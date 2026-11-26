@@ -9,6 +9,9 @@
 //   The window opens centered; the arrows beside the name switch between the
 //   passed files when there are several.
 //
+//   On Windows the header is the title bar: drag it to move the window, and the
+//   close button sits at its right edge.
+//
 //   .md / .markdown       ui.Markdown in a scroll area — headings, lists,
 //                         tables, code and links. A local PNG/JPEG that is
 //                         alone on its line is drawn inline, and a table whose
@@ -33,17 +36,26 @@
 //                         Edit switches to the text, where Save works.
 //
 //   Esc goes back a page; with nowhere to go it closes the window.
-//   .png/.jpg/.jpeg/...   ui.ImageViewer — zoom, pan, a checkerboard behind
-//                         transparency.
+//   .png/.jpg/.jpeg/.ico  ui.ImageViewer — zoom, pan, a checkerboard behind
+//                         transparency. ICO picks the largest embedded image.
 //   anything else text    ui.CodeEditor — syntax highlighting, editable;
-//                         Save writes the file back. CUI has no C# or F#
+//                         Ctrl+S (or Save) writes the file back. CUI has no C# or F#
 //                         grammar, so a .cs file uses its C/C++ tokenizer and a
 //                         .fs one its JavaScript tokenizer (see LangOf).
+//   Inspect               any path: signature and container facts, entropy,
+//                         printable strings, and a read-only, paged hex view.
+//                         PE/ELF/Mach-O, SQLite, PNG/JPEG/GIF/BMP/WebP, RIFF,
+//                         MP4, ZIP, PDF, gzip, tar and font headers are decoded.
+//                         Only a bounded sample is analyzed; hex pages are read
+//                         on demand, so a huge file costs no huge allocation.
 //   video, archives,
 //   executables, missing
 //   paths and folders     a metadata page: format, size, dates, and for an
-//                         MP4/MOV its duration and resolution. Nothing is read
-//                         into a string, so a 6 GB movie opens at once.
+//                         MP4/MOV its duration and resolution. Inspect adds the
+//                         filesystem node type, attributes, permissions and link
+//                         target. Folders open in a browser; devices, FIFOs,
+//                         sockets and pipes are described but never opened,
+//                         because reading one can block or have side effects.
 //   tracked file with
 //   local changes         the git HEAD version against the working tree,
 //                         shown by default; Code switches back to editing.
@@ -75,6 +87,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Unicode;
 using CuiSharp;
@@ -119,7 +132,7 @@ internal enum FileKind
     Image,
     Csv,
     Video,
-    Binary,     // anything whose first bytes are not text; metadata only
+    Binary,     // anything whose first bytes are not text; inspectable, not editable
 }
 
 internal enum ViewMode
@@ -129,13 +142,17 @@ internal enum ViewMode
     Image,
     Diff,
     Csv,
-    Info,       // no preview: size, dates, format, and whatever the container tells us
+    Info,       // size, dates, format, and whatever the container tells us
+    Inspect,    // bounded analysis, strings and paged hex for any readable file
 }
 
 internal sealed class FileApp : IDisposable
 {
     private const int CapMargin = 4096;
     private const int MaxHistory = 64;
+    private const float ChromeHeight = 44f;
+
+    private static readonly string[] InspectTabs = ["Overview", "Hex", "Strings"];
 
     private readonly string[] _paths;            // the files passed on the command line
     private readonly List<Page> _history = [];   // where Back goes, newest last
@@ -165,6 +182,8 @@ internal sealed class FileApp : IDisposable
     private ImageView _view;            // the viewer's zoom and pan, kept between frames
     private string? _imgPath;
     private CuiWindow? _window;
+    private bool _draggingWindow;
+    private (float X, float Y) _dragPointer;
 
     // The CSV grid: the parsed table, the row order the header sort produced,
     // and the grid's own selection/scroll state.
@@ -185,6 +204,26 @@ internal sealed class FileApp : IDisposable
     private Mutation<GitInfo>? _gitLoad;
     private Mutation<string>? _headLoad;
     private Mutation<CsvTable>? _tableLoad;
+    private Mutation<HexPage>? _hexLoad;
+    private Mutation<StringsPage>? _stringsLoad;
+
+    // Inspection is bounded: one sample for format/entropy/strings, and one
+    // replaceable page for the hex viewer. The original page is kept so the
+    // editable HexView overload can be used as a read-only view without losing
+    // that promise when someone types a hex digit.
+    private FileInspection? _inspection;
+    private byte[] _hexBytes = [];
+    private byte[] _hexOriginal = [];
+    private long _hexOffset;
+    private HexSelection _hexSelection;
+    private HexRange[] _hexRanges = [];
+    private string _hexAddress = "00000000";
+    private string _hexViewId = "binary-hex";
+    private long? _hexGoto;
+    private int _inspectTab;
+    private StringsPage? _stringsPage;
+    private string _browsePath = "";
+    private string _inspectScrollId = "inspect";
 
     public FileApp(string[] paths)
     {
@@ -198,6 +237,7 @@ internal sealed class FileApp : IDisposable
             Accent = Accent.Violet,
             LiveAttach = true,
             Renderer = Renderer.Software,
+            CustomTitleBar = OperatingSystem.IsWindows(),
         };
         Options.WindowCreated += OnWindowCreated;
     }
@@ -210,6 +250,9 @@ internal sealed class FileApp : IDisposable
         _gitLoad?.Dispose();
         _headLoad?.Dispose();
         _tableLoad?.Dispose();
+        _hexLoad?.Dispose();
+        _stringsLoad?.Dispose();
+        _viewer.Dispose();
     }
 
     public void Draw(Ui ui)
@@ -234,6 +277,14 @@ internal sealed class FileApp : IDisposable
             else if (_window is { NativeWindow: not 0 } window) window.RequestClose();
         }
 
+        // Read the key directly rather than ui.Shortcut: the code editor owns
+        // keyboard focus while typing, but Ctrl+S belongs to the document.
+        if (_mode is ViewMode.Text && _dirty
+            && ui.KeyPressed(Key.S) && ui.Modifiers == Mods.Ctrl)
+        {
+            Save();
+        }
+
         // Last frame is flushed, so the pictures it drew can go now.
         _markdown.Collect(ui);
         if (_releaseViewer)
@@ -248,13 +299,22 @@ internal sealed class FileApp : IDisposable
         PollGit();
         PollHead();
         PollTable();
+        PollHex();
+        PollStrings();
 
-        using (ui.Column(new Box { Pad = 8, Gap = 8, Height = Size.Fill }))
+        var theme = ui.Style;
+        theme.RadiusControl = 0;
+        theme.RadiusSurface = 0;
+
+        using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill }))
         {
             DrawHeader(ui);
             DrawBody(ui);
             DrawFooter(ui);
         }
+
+        DragWindow(ui);
+        if (_draggingWindow) ui.RequestWakeup(1f / 60f);
     }
 
     /// Keeps the window for Esc, and centers it in the work area once it exists.
@@ -286,10 +346,50 @@ internal sealed class FileApp : IDisposable
             Native.SwpNosize | Native.SwpNoactivate);
     }
 
+    /// <summary>
+    /// Moves the window from the non-interactive part of the header. Controls
+    /// keep their clicks; the offset is measured once and the window follows
+    /// the pointer delta.
+    /// </summary>
+    private void DragWindow(Ui ui)
+    {
+        if (!OperatingSystem.IsWindows() || _window is not { } window
+            || !ui.MouseDown(MouseButton.Left))
+        {
+            _draggingWindow = false;
+            return;
+        }
+
+        var (x, y) = ui.MousePosition;
+
+        if (!_draggingWindow)
+        {
+            if (y < 0 || y >= ChromeHeight || ui.WantsMouse) return;
+            _draggingWindow = true;
+            _dragPointer = (x, y);
+            return;
+        }
+
+        if (window.IsMaximized || !window.TryGetPlacement(out var placement)) return;
+
+        // MousePosition is in points while a placement is in physical pixels.
+        var (viewWidth, _) = ui.ViewportSize();
+        var (pixelWidth, _) = window.PixelSize;
+        var scale = viewWidth > 0 && pixelWidth > 0 ? pixelWidth / viewWidth : 1f;
+
+        // MousePosition is relative to the client, which moves with the window;
+        // adding the delta to the current placement tracks the pointer exactly.
+        var dx = (int)((x - _dragPointer.X) * scale);
+        var dy = (int)((y - _dragPointer.Y) * scale);
+        if (dx != 0 || dy != 0) window.SetPosition(placement.X + dx, placement.Y + dy);
+    }
+
     // ---- loading ----------------------------------------------------------
 
     /// A page Back can return to: the file, and the view it was shown in.
     private readonly record struct Page(string Path, ViewMode Mode);
+
+    private enum PageMove { None, First, Previous, Next, Last }
 
     private bool CanGoBack => _history.Count > 0;
 
@@ -346,6 +446,10 @@ internal sealed class FileApp : IDisposable
         _gitLoad = null;
         _headLoad?.Dispose();
         _headLoad = null;
+        _hexLoad?.Dispose();
+        _hexLoad = null;
+        _stringsLoad?.Dispose();
+        _stringsLoad = null;
 
         _text = null;
         _cap = 0;
@@ -363,29 +467,34 @@ internal sealed class FileApp : IDisposable
         _kind = FileKind.Text;
         _mode = ViewMode.Text;
         _facts = null;
+        _inspection = null;
+        _hexBytes = [];
+        _hexOriginal = [];
+        _hexOffset = 0;
+        _hexSelection = default;
+        _hexRanges = [];
+        _hexAddress = "00000000";
+        _hexGoto = null;
+        _inspectTab = 0;
+        _stringsPage = null;
+        _browsePath = path;
 
-        var info = new FileInfo(path);
-        _dir = info.DirectoryName ?? Directory.GetCurrentDirectory();
+        _dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path))
+            ?? Directory.GetCurrentDirectory();
         Options.Title = NameOf(path);
 
         // The scroll keeps its position per id, so a page has its own: coming
         // back to a long document returns to the line it was left on, and a
         // new one starts at the top.
         _scrollId = "md:" + path;
+        _inspectScrollId = "inspect:" + path;
 
-        // A folder or a path that no longer exists still opens: the info page
-        // says what it is, instead of leaving the window on a spinner.
-        if (Directory.Exists(path))
+        // Stat the node before choosing a reader. A device, FIFO, socket or
+        // named pipe is metadata, not a FileStream waiting to happen.
+        _facts = FileFacts.ForPath(path);
+        if (_facts.IsDirectory || !_facts.CanReadBytes)
         {
-            _mode = ViewMode.Info;
-            _facts = FileFacts.ForFolder(path);
-            return;
-        }
-
-        if (!info.Exists)
-        {
-            _mode = ViewMode.Info;
-            _facts = FileFacts.ForMissing(path);
+            _mode = mode ?? ViewMode.Info;
             return;
         }
 
@@ -396,10 +505,10 @@ internal sealed class FileApp : IDisposable
             FileKind.Image => ViewMode.Image,
             FileKind.Csv => ViewMode.Csv,
             FileKind.Video => ViewMode.Info,
+            FileKind.Binary => ViewMode.Inspect,
             _ => ViewMode.Text,
         };
         _lang = LangOf(path);
-        _facts = FileFacts.ForFile(info);
 
         // A grid keeps its column widths per id, so a second file with other
         // columns does not inherit the first one's widths.
@@ -489,6 +598,92 @@ internal sealed class FileApp : IDisposable
         }
     }
 
+    private void PollHex()
+    {
+        if (_hexLoad is not { } load) return;
+
+        if (load.Latest is { } page)
+        {
+            _hexOffset = page.Offset;
+            SetHexPage(page.Bytes);
+            _hexLoad = null;
+            load.Dispose();
+        }
+        else if (load.Error is { } error)
+        {
+            _error = Describe(error);
+            _hexGoto = null;
+            _hexLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void PollStrings()
+    {
+        if (_stringsLoad is not { } load) return;
+
+        if (load.Latest is { } page)
+        {
+            _stringsPage = page;
+            _stringsLoad = null;
+            load.Dispose();
+        }
+        else if (load.Error is { } error)
+        {
+            _error = Describe(error);
+            _stringsLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void LoadStringsPage(int index)
+    {
+        if (_inspection is not { } inspection) return;
+        index = Math.Clamp(index, 0, Math.Max(0, inspection.StringPageCount - 1));
+        if (_stringsPage?.Index == index) return;
+
+        _stringsLoad?.Dispose();
+        _stringsLoad = new Mutation<StringsPage>(_ => Task.FromResult(
+            new StringsPage(index, inspection.StringCount, inspection.StringPage(index))));
+        _stringsLoad.Run();
+    }
+
+    private void SetHexPage(byte[] bytes)
+    {
+        _hexBytes = bytes;
+        _hexOriginal = bytes.ToArray();
+        _hexSelection = default;
+        // A fresh native id per page resets the viewer's scroll position. A
+        // forced goto on the shared id can leave CUI's hex painter with an
+        // empty visible range, so only explicit Go actions use HexViewGoto.
+        _hexViewId = $"binary-hex:{_path}:{_hexOffset:X8}";
+        _hexRanges = _inspection?.RangesFor(_hexOffset, bytes.Length) ?? [];
+        _hexAddress = _hexOffset.ToString("X8");
+        _footer = null;
+    }
+
+    private void LoadHexPage(long offset)
+    {
+        if (_path is not { } path || _facts is not { CanReadBytes: true }) return;
+
+        _hexLoad?.Dispose();
+        _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token));
+        _hexLoad.Run();
+    }
+
+    private void GoToHex(ulong offset, bool selectByte)
+    {
+        var length = _facts?.Length ?? 0;
+        if (length == 0) return;
+
+        var absolute = (long)Math.Min(offset, (ulong)(length - 1));
+        var page = absolute / HexPage.Size * HexPage.Size;
+        if (selectByte) _hexGoto = absolute;
+        else _hexGoto = null;
+
+        if (page != _hexOffset || _hexBytes.Length == 0) LoadHexPage(page);
+    }
+
     /// Parses the CSV on the pool, once per version of the text. A table that
     /// is already parsed is kept until the view that shows it is left.
     private void EnsureTable()
@@ -539,13 +734,32 @@ internal sealed class FileApp : IDisposable
         _footer = null;
 
         // The extension was only a guess. The first bytes can turn a text file
-        // into a binary one, and a file too large for the editor arrives with
-        // no text at all; both belong on the info page.
-        if (content.Kind != _kind) _kind = content.Kind;
+        // into a binary one. A binary opens in the inspector; a text file too
+        // large for the editor keeps its metadata page, with Inspect available.
+        if (content.Kind != _kind)
+        {
+            _kind = content.Kind;
+            if (_kind is FileKind.Binary && _mode is ViewMode.Text) _mode = ViewMode.Inspect;
+        }
+
+        if (content.Inspection is { } inspection)
+        {
+            _inspection = inspection;
+            _hexOffset = 0;
+            SetHexPage(inspection.Bytes[..Math.Min(HexPage.Size, inspection.Bytes.Length)]);
+            _stringsPage = new StringsPage(0, inspection.StringCount, inspection.Strings);
+        }
 
         if (content.Text is not { } text)
         {
-            if (_kind is not FileKind.Image) _mode = ViewMode.Info;
+            if (_kind is FileKind.Binary)
+            {
+                if (_mode is not (ViewMode.Info or ViewMode.Inspect)) _mode = ViewMode.Inspect;
+            }
+            else if (_kind is not FileKind.Image && _mode is not (ViewMode.Info or ViewMode.Inspect))
+            {
+                _mode = ViewMode.Info;
+            }
             return;
         }
 
@@ -585,41 +799,42 @@ internal sealed class FileApp : IDisposable
 
     private void DrawHeader(Ui ui)
     {
-        using (ui.Row(new Box { Gap = 4, Align = Align.Center, Wrap = false, Height = Size.Fit }))
+        using (ui.Row(new Box { PadLeft = 8, Gap = 4, Align = Align.Center, Wrap = false, Height = Size.Fit }))
         {
             if (_paths.Length > 1)
             {
-                if (ui.IconButton(Icons.ArrowLeft, new()
+                using (ui.Row(new Box { Align = Align.Center }))
                 {
-                    Size = ControlSize.Sm,
-                    Disabled = _paths.Length < 2 || _index <= 0,
-                    Tooltip = "Previous file",
-                }))
-                {
-                    LoadFor(_index - 1);
+                    if (ui.IconButton(Icons.ChevronLeft, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Disabled = _paths.Length < 2 || _index <= 0,
+                        Tooltip = "Previous file",
+                    }))
+                    {
+                        LoadFor(_index - 1);
+                    }
+                    if (ui.IconButton(Icons.ChevronRight, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Disabled = _paths.Length < 2 || _index >= _paths.Length - 1,
+                        Tooltip = "Next file",
+                    }))
+                    {
+                        LoadFor(_index + 1);
+                    }
                 }
             }
+
             // A movie's name is often a paragraph. Leave room for the arrows,
             // badges and buttons, and let the path ellipsize in what is left.
-            var pathWidth = MathF.Max(120f, ui.ViewportSize().X - 360f);
+            var pathWidth = MathF.Max(120f, ui.ViewportSize().X - 420f);
             ui.Text(_path ?? "File Preview", new TextOpts
             {
                 Size = 12,
                 NoWrap = true,
-                Width = Size.Px(pathWidth),
+                Width = Size.Fill,
             });
-            if (_paths.Length > 1)
-            {
-                if (ui.IconButton(Icons.ArrowRight, new()
-                {
-                    Size = ControlSize.Sm,
-                    Disabled = _paths.Length < 2 || _index >= _paths.Length - 1,
-                    Tooltip = "Next file",
-                }))
-                {
-                    LoadFor(_index + 1);
-                }
-            }
 
             if (_gitInfo.Tracked) ui.Badge("tracked", new() { Tone = Tone.Success });
             if (_dirty) ui.Badge("unsaved changes", new() { Tone = Tone.Warning });
@@ -629,8 +844,6 @@ internal sealed class FileApp : IDisposable
                 _notice = null;
             }
             if (_error is { } error) ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
-
-            ui.Spacer();
 
             using (ui.Row(new Box { Gap = 0, Align = Align.Center, Wrap = false, Height = Size.Fit }))
             {
@@ -644,17 +857,24 @@ internal sealed class FileApp : IDisposable
                     }))
                     GoBack();
 
+                if (_mode is ViewMode.Inspect
+                    && ui.Button("Details", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    ShowDetails();
+                else if (_mode is not ViewMode.Inspect && _path is not null
+                    && ui.Button("Inspect", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    ShowInspect();
+
                 if (_mode is ViewMode.Markdown or ViewMode.Csv
-                    && ui.Button("Edit", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(Icons.Pencil, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
                     ShowText();
 
                 if (_mode is ViewMode.Text && (_kind is FileKind.Markdown or FileKind.Csv)
-                    && ui.Button("Preview", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(Icons.Eye, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
                     ShowPreview();
 
                 if (_mode is ViewMode.Text or ViewMode.Csv
                     && (_kind is FileKind.Text or FileKind.Csv) && _gitInfo.Tracked
-                    && ui.Button("Diff", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(Icons.GitBranch, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
                 {
                     EnsureHead();
                     _mode = ViewMode.Diff;
@@ -662,7 +882,7 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_mode is ViewMode.Diff
-                    && ui.Button(_kind is FileKind.Csv ? "Grid" : "Code", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(_kind is FileKind.Csv ? Icons.Grid3x3 : Icons.Code, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
                 {
                     _mode = _kind is FileKind.Csv ? ViewMode.Csv : ViewMode.Text;
                     _head = null;
@@ -683,7 +903,13 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_mode is ViewMode.Text && _path is not null
-                    && ui.IconButton(Icons.Save, new() { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm, }))
+                    && ui.IconButton(Icons.Save, new()
+                    {
+                        Variant = ButtonVariant.Ghost,
+                        Size = ControlSize.Sm,
+                        Tooltip = "Save (Ctrl+S)",
+                        Shortcut = "Ctrl+S",
+                    }))
                 {
                     Save();
                 }
@@ -691,6 +917,17 @@ internal sealed class FileApp : IDisposable
                 if (ui.IconButton(Icons.RefreshCw, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
                 {
                     Reload();
+                }
+
+                if (OperatingSystem.IsWindows()
+                    && ui.IconButton(Icons.X, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Close window",
+                    }))
+                {
+                    _window?.RequestClose();
                 }
             }
         }
@@ -719,6 +956,9 @@ internal sealed class FileApp : IDisposable
                 break;
             case ViewMode.Info:
                 DrawInfo(ui);
+                break;
+            case ViewMode.Inspect:
+                DrawInspect(ui);
                 break;
         }
     }
@@ -750,8 +990,8 @@ internal sealed class FileApp : IDisposable
                 Width = Size.Fill,
                 MinWidth = 300,
                 MaxWidth = 520,
-                Pad = 24,
-                Gap = 10,
+                Pad = ui.ViewportSize().X < 620 ? 16 : 24,
+                Gap = ui.ViewportSize().X < 620 ? 6 : 10,
                 Align = Align.Center,
             }))
             {
@@ -766,9 +1006,11 @@ internal sealed class FileApp : IDisposable
                 ui.Secondary(facts.Format);
 
                 var hasDetails = facts.Length is not null || facts.Duration is not null
-                    || facts.Width > 0 || facts.Created is not null || facts.Modified is not null;
+                    || facts.Width > 0 || facts.Created is not null || facts.Modified is not null
+                    || facts.NodeKind is not FileNodeKind.File;
                 if (hasDetails) ui.Separator();
 
+                InfoRow(ui, "Type", facts.NodeKind.ToString());
                 if (facts.Length is { } length) InfoRow(ui, "Size", HumanSize(length));
                 if (facts.Width > 0 && facts.Height > 0)
                     InfoRow(ui, "Resolution", $"{facts.Width} x {facts.Height}");
@@ -781,6 +1023,7 @@ internal sealed class FileApp : IDisposable
                 if (facts.Created is { } created) InfoRow(ui, "Created", created.ToString("g"));
                 if (facts.Modified is { } modified) InfoRow(ui, "Modified", modified.ToString("g"));
                 if (_path is { } path) InfoRow(ui, "Location", FolderOf(path));
+                DrawNodeRows(ui, facts);
 
                 if ((note ?? facts.Note) is { } reason)
                 {
@@ -797,25 +1040,62 @@ internal sealed class FileApp : IDisposable
             {
                 OpenExternally(open);
             }
+            if (facts.LinkTarget is { } target
+                && ui.Button("Open link target", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+            {
+                Navigate(target, null);
+            }
         }
     }
 
     private static void InfoRow(Ui ui, string label, string value)
     {
-        using (ui.Row(new Box { Gap = 12, Align = Align.Center, Height = Size.Fit }))
+        var narrow = ui.ViewportSize().X < 620;
+        using (ui.Row(new Box { Gap = narrow ? 8 : 12, Align = Align.Center, Height = Size.Fit }))
         {
             ui.Text(label, new TextOpts
             {
                 Size = 12,
-                Width = Size.Px(88),
+                Width = Size.Px(narrow ? 88 : 112),
                 NoWrap = true,
                 Color = Color.TextMuted,
             });
-            ui.Text(value, new TextOpts { Size = 12 });
+            // Paths, hashes and link targets have no spaces to wrap at. Let
+            // CUI ellipsize them inside the row instead of painting over the
+            // label or outside the card.
+            ui.Text(value, new TextOpts { Size = 12, Width = Size.Fill, NoWrap = true });
         }
     }
 
-    private static string IconFor(FileFacts facts) => facts.Format switch
+    private static void SummaryMetric(Ui ui, string label, string value)
+    {
+        using (ui.Column(new Box { Gap = 1 }))
+        {
+            ui.Muted(label);
+            ui.Text(value, new TextOpts { Size = 12, NoWrap = true });
+        }
+    }
+
+    private void DrawNodeRows(Ui ui, FileFacts facts)
+    {
+        if (facts.Attributes != FileAttributes.None)
+            InfoRow(ui, "Attributes", facts.Attributes.ToString());
+        if (facts.Permissions is { } permissions)
+            InfoRow(ui, "Permissions", permissions);
+        if (facts.LinkTarget is { } target)
+            InfoRow(ui, "Link target", target);
+    }
+
+    private static string IconFor(FileFacts facts) => facts.NodeKind switch
+    {
+        FileNodeKind.Directory => Icons.Folder,
+        FileNodeKind.SymbolicLink => Icons.Link,
+        FileNodeKind.BlockDevice or FileNodeKind.CharacterDevice
+            or FileNodeKind.Device or FileNodeKind.NamedPipe => Icons.Cpu,
+        _ => IconForFormat(facts.Format),
+    };
+
+    private static string IconForFormat(string format) => format switch
     {
         "Folder" => Icons.Folder,
         "MP4 video" or "QuickTime video" or "Matroska video" or "WebM video"
@@ -824,7 +1104,8 @@ internal sealed class FileApp : IDisposable
         "ZIP archive" or "7-Zip archive" or "RAR archive" or "Gzip archive"
             or "Tar archive" or "Disc image" => Icons.Archive,
         "Windows executable" or "Windows library" or "Windows installer" => Icons.Package,
-        _ when facts.Format.EndsWith("image", StringComparison.OrdinalIgnoreCase) => Icons.Image,
+        "Windows icon" or "Windows cursor" => Icons.Image,
+        _ when format.EndsWith("image", StringComparison.OrdinalIgnoreCase) => Icons.Image,
         _ => Icons.File,
     };
 
@@ -839,6 +1120,331 @@ internal sealed class FileApp : IDisposable
         {
             _error = Describe(error);
         }
+    }
+
+    private void DrawInspect(Ui ui)
+    {
+        if (_facts is not { } facts)
+        {
+            DrawEmpty(ui);
+            return;
+        }
+
+        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        {
+            using (ui.Card(new Card
+            {
+                Width = Size.Fill,
+                Pad = 10,
+                Gap = 8,
+                Align = Align.Center,
+            }))
+            using (ui.Row(new Box { Gap = 16, Align = Align.Center, Wrap = true }))
+            {
+                if (_inspection is { } inspection)
+                {
+                    ui.Badge(inspection.Content, new BadgeOpts { Tone = Tone.Info, Size = ControlSize.Lg });
+                }
+
+                using (ui.Column(new Box { Gap = 2, Width = Size.Grow(1) }))
+                {
+                    ui.Text(NameOf(_path ?? "File"), new TextOpts
+                    {
+                        Size = 15,
+                        NoWrap = true,
+                    });
+                    ui.Secondary($"{facts.NodeKind} · {facts.Format}");
+                }
+
+                if (_inspection is { } inspection1)
+                {
+                    SummaryMetric(ui, "Analyzed", $"{HumanSize(inspection1.Bytes.Length)} / {HumanSize(facts.Length ?? inspection1.Bytes.Length)}");
+                    SummaryMetric(ui, "Entropy", $"{inspection1.Entropy:0.000} / 8");
+                }
+            }
+
+            if (facts.IsDirectory)
+            {
+                ui.Secondary("Double-click an entry to inspect it. Hidden entries are included.");
+                var result = ui.FileBrowser("inspect-files", ref _browsePath, 4096, new FileBrowserOpts
+                {
+                    Width = Size.Fill,
+                    Height = Size.Fill,
+                    Hidden = true,
+                    NoPlaces = true,
+                });
+                if (result.Picked is { } picked) Navigate(picked, null);
+                else if (result.Navigated && !string.Equals(_browsePath, _path, StringComparison.OrdinalIgnoreCase))
+                    Navigate(_browsePath, null);
+                return;
+            }
+
+            if (!facts.CanReadBytes || _inspection is null)
+            {
+                if (_load is { IsRunning: true })
+                {
+                    using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+                    {
+                        ui.Spinner(32);
+                        ui.Secondary("Analyzing...");
+                    }
+                }
+                else
+                {
+                    ui.Alert("No readable byte stream", new AlertOpts
+                    {
+                        Description = facts.Note ?? "This is not a regular readable file. It was not opened.",
+                        Tone = Tone.Warning,
+                        Icon = Icons.CircleAlert,
+                    });
+                }
+                return;
+            }
+
+            ui.Tabs("inspect-tabs", InspectTabs, ref _inspectTab, new TabsOpts { FullWidth = true });
+
+            using (ui.Box(new Box { PadX = 8, Width = Size.Fill, Height = Size.Fill }))
+            {
+                switch (_inspectTab)
+                {
+                    case 0:
+                        DrawInspectOverview(ui);
+                        break;
+                    case 1:
+                        DrawHex(ui);
+                        break;
+                    default:
+                        DrawStrings(ui);
+                        break;
+                }
+            }
+        }
+    }
+
+    private void DrawInspectOverview(Ui ui)
+    {
+        if (_inspection is not { } inspection) return;
+
+        using (ui.Scroll(new ScrollOpts
+        {
+            Id = _inspectScrollId,
+            Width = Size.Fill,
+            Height = Size.Fill,
+            FadeEdges = true,
+        }))
+        using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
+        {
+            foreach (var fact in inspection.Facts) InfoRow(ui, fact.Label, fact.Value);
+            if (_facts is { } facts)
+            {
+                DrawNodeRows(ui, facts);
+                if (facts.LinkTarget is { } target
+                    && ui.Button("Open link target", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    Navigate(target, null);
+            }
+        }
+    }
+
+    private static PageMove DrawPageControls(Ui ui, long page, long pageCount, bool loading)
+    {
+        using (ui.ButtonGroup())
+        {
+            if (ui.IconButton(Icons.SkipBack, new()
+            {
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Ghost,
+                Tooltip = "First page",
+                Disabled = loading || page <= 1,
+            })) return PageMove.First;
+
+            if (ui.IconButton(Icons.ArrowLeft, new()
+            {
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Ghost,
+                Tooltip = "Previous page",
+                Disabled = loading || page <= 1,
+            })) return PageMove.Previous;
+
+            if (ui.IconButton(Icons.ArrowRight, new()
+            {
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Ghost,
+                Tooltip = "Next page",
+                Disabled = loading || page >= pageCount,
+            })) return PageMove.Next;
+
+            if (ui.IconButton(Icons.SkipForward, new()
+            {
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Ghost,
+                Tooltip = "Last page",
+                Disabled = loading || pageCount == 0 || page >= pageCount,
+            })) return PageMove.Last;
+        }
+        return PageMove.None;
+    }
+
+    private void DrawHex(Ui ui)
+    {
+        var length = _facts?.Length ?? 0;
+        var loading = _hexLoad is { IsRunning: true };
+
+        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        {
+            var pageCount = length == 0 ? 0 : (length - 1) / HexPage.Size + 1;
+            var pageNumber = _hexOffset / HexPage.Size + 1;
+            var pageEnd = length == 0 ? 0 : _hexOffset + Math.Min(_hexBytes.Length, length - _hexOffset);
+
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
+            {
+                switch (DrawPageControls(ui, pageNumber, pageCount, loading))
+                {
+                    case PageMove.First: GoToHex(0, false); break;
+                    case PageMove.Previous: GoToHex((ulong)Math.Max(0, _hexOffset - HexPage.Size), false); break;
+                    case PageMove.Next: GoToHex((ulong)(_hexOffset + HexPage.Size), false); break;
+                    case PageMove.Last: GoToHex((ulong)(length - 1), false); break;
+                }
+                ui.Spacer();
+                using (ui.Row(new Box { Gap = 4, Align = Align.Center, Wrap = false, Height = Size.Fit }))
+                {
+                    ui.Input("hex-address", ref _hexAddress, new InputOpts
+                    {
+                        Placeholder = "Hex offset",
+                        Prefix = "0x",
+                        Width = Size.Px(190),
+                        Size = ControlSize.Sm,
+                        Clearable = true,
+                    });
+                    if (ui.Button("Go", new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Primary,
+                        Disabled = loading || length == 0,
+                    }))
+                    {
+                        if (TryParseHexOffset(_hexAddress, out var offset))
+                        {
+                            _error = null;
+                            GoToHex(offset, true);
+                        }
+                        else
+                        {
+                            _error = "Enter a hexadecimal byte offset.";
+                            _footer = null;
+                        }
+                    }
+                }
+            }
+
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
+            {
+                ui.Secondary(length == 0
+                    ? "Empty file"
+                    : $"0x{_hexOffset:X8}..0x{pageEnd:X8} · {HumanSize(pageEnd - _hexOffset)} page");
+                ui.Spacer();
+                ui.Secondary(length == 0 ? "No pages" : $"Page {pageNumber:N0} of {pageCount:N0}");
+            }
+
+            if (loading || (length > 0 && _hexBytes.Length == 0))
+            {
+                using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+                {
+                    ui.Spinner(28);
+                    ui.Secondary(_error ?? "Reading hex page...");
+                }
+                return;
+            }
+
+            if (_hexGoto is { } absolute)
+            {
+                var local = Math.Clamp(absolute - _hexOffset, 0L, Math.Max(0L, _hexBytes.Length - 1L));
+                ui.HexViewGoto(_hexViewId, (ulong)local);
+                _hexGoto = null;
+            }
+
+            var result = ui.HexView(_hexViewId, _hexBytes.AsSpan(), ref _hexSelection, new HexViewOpts
+            {
+                Width = Size.Fill,
+                Height = -1,
+                Base = (ulong)_hexOffset,
+                Ranges = _hexRanges,
+            });
+            if (result.Edited)
+            {
+                // CuiSharp currently exposes the editing overload. Keep this
+                // inspector read-only rather than letting a typed nibble change
+                // the sample or imply that the file was written.
+                Array.Copy(_hexOriginal, _hexBytes, _hexBytes.Length);
+                _notice = "Read-only preview";
+                _footer = null;
+            }
+        }
+    }
+
+    private void DrawStrings(Ui ui)
+    {
+        var page = _stringsPage;
+        var loading = _stringsLoad is { IsRunning: true };
+        var pageCount = page is null ? 0 : (page.Total + FileInspection.StringsPerPage - 1) / FileInspection.StringsPerPage;
+        var pageNumber = page is null ? 1 : page.Index + 1;
+
+        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        {
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
+            {
+                switch (DrawPageControls(ui, pageNumber, pageCount, loading))
+                {
+                    case PageMove.First: LoadStringsPage(0); break;
+                    case PageMove.Previous: LoadStringsPage(pageNumber - 2); break;
+                    case PageMove.Next: LoadStringsPage(pageNumber); break;
+                    case PageMove.Last: LoadStringsPage(pageCount - 1); break;
+                }
+                ui.Spacer();
+                ui.Secondary("Printable ASCII · 4+ bytes");
+            }
+
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
+            {
+                ui.Secondary(page is null || page.Total == 0
+                    ? "No strings in the analyzed sample"
+                    : $"Sample strings {page.Start + 1:N0}–{page.End:N0} of {page.Total:N0}");
+                ui.Spacer();
+                ui.Secondary(pageCount == 0 ? "No pages" : $"Page {pageNumber:N0} of {pageCount:N0}");
+            }
+
+            if (loading || page is null)
+            {
+                using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+                {
+                    ui.Spinner(28);
+                    ui.Secondary(_error ?? "Reading strings...");
+                }
+                return;
+            }
+
+            if (page.Items.Length == 0)
+            {
+                ui.Secondary("No printable ASCII strings of four or more bytes were found in the sample.");
+                return;
+            }
+
+            using (ui.VirtualList($"inspect-strings:{_path}:{page.Index}", page.Items.Length, 14, Size.Fill, out var first, out var last))
+            {
+                for (var i = first; i < last; i++)
+                {
+                    using (ui.Id($"string:{i}"))
+                        ui.Text($"0x{page.Items[i].Offset:X8}  {page.Items[i].Text}", new TextOpts { Size = 12, NoWrap = true });
+                }
+            }
+        }
+    }
+
+    private static bool TryParseHexOffset(string text, out ulong offset)
+    {
+        offset = 0;
+        var value = text.AsSpan().Trim();
+        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) value = value[2..];
+        return !value.IsEmpty && ulong.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out offset);
     }
 
     private void DrawCsv(Ui ui)
@@ -901,8 +1507,16 @@ internal sealed class FileApp : IDisposable
         }
 
         // The editor keeps the text in its own buffer and draws only the lines
-        // in view, so a large file scrolls like a small one.
-        _editor = ui.CodeEditor("text", ref _text, _cap, new CodeEditorOpts { Height = -1, Lang = _lang });
+        // in view, so a large file scrolls like a small one. The tighter size
+        // keeps the text view compact; the native editor's own chrome cannot
+        // be disabled from the app layer today.
+        _editor = ui.CodeEditor("text", ref _text, _cap, new CodeEditorOpts
+        {
+            Width = Size.Fill,
+            Height = -1,
+            Size = 12,
+            Lang = _lang,
+        });
 
         if (_editor.Changed)
         {
@@ -934,6 +1548,7 @@ internal sealed class FileApp : IDisposable
             Width = Size.Fill,
             FadeEdges = true,
         }))
+        using (ui.Box(new Box { PadX = 8, Height = Size.Fill }))
         {
             open = _markdown.Draw(ui);
         }
@@ -950,8 +1565,10 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
+        _viewer.Poll(ui);
         var decoded = _viewer.Loaded;
         _viewer.Load(ui, _imgPath);
+        _viewer.Poll(ui);
         if (_viewer.Loaded && !decoded) _footer = null;   // the size is part of it now
 
         if (_viewer.Loaded)
@@ -963,7 +1580,7 @@ internal sealed class FileApp : IDisposable
         {
             // An image with no decoder (SVG, HEIC, ICO…) gets the same page a
             // video does: what it is, how big, where it lives.
-            DrawInfo(ui, "This image format has no decoder (PNG and JPEG are supported).");
+            DrawInfo(ui, "This image format has no decoder (PNG, JPEG and ICO are supported).");
         }
     }
 
@@ -1032,13 +1649,15 @@ internal sealed class FileApp : IDisposable
     {
         _footer ??= BuildFooter();
 
-        using (ui.Row(new Box { Gap = 12, Align = Align.Center, Height = Size.Fit }))
+        using (ui.Row(new Box { PadX = 8, Gap = 12, Align = Align.Center, Height = Size.Fit }))
         {
             ui.Secondary(_footer);
             if (_mode is ViewMode.Text && _editor.Line > 0)
                 ui.Secondary($"Ln {_editor.Line}, Col {_editor.Column}");
             else if (_mode is ViewMode.Diff && _head is not null)
                 ui.Secondary($"+{_diff.Added} -{_diff.Removed}");
+            else if (_mode is ViewMode.Inspect && _inspectTab == 1 && _hexSelection.Length > 0)
+                ui.Secondary($"Hex 0x{_hexOffset + (long)_hexSelection.Start:X8} +{_hexSelection.Length}");
         }
     }
 
@@ -1049,13 +1668,22 @@ internal sealed class FileApp : IDisposable
         if (_mode is ViewMode.Info || (_mode is ViewMode.Image && _viewer.Failed))
         {
             if (_facts is not { } facts) return "No file";
-            if (facts.Length is null && facts.Modified is null) return $"Not found - {facts.Format}";
+            if (facts.NodeKind is FileNodeKind.Missing) return $"Not found - {facts.Format}";
+            if (facts.Length is null) return $"{facts.NodeKind} - {facts.Format}";
 
             var parts = new List<string>(3);
             if (facts.Length is { } length) parts.Add(HumanSize(length));
             if (facts.Modified is { } modifiedAt) parts.Add(modifiedAt.ToString());
             parts.Add(facts.Format);
             return string.Join(" - ", parts);
+        }
+
+        if (_mode is ViewMode.Inspect)
+        {
+            if (_facts is not { } facts) return "No file";
+            if (_inspection is { } inspection && facts.Length is { } size)
+                return $"{HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
+            return $"{facts.NodeKind} - {facts.Format}";
         }
 
         var shown = _mode is ViewMode.Image ? _imgPath ?? _path : _path;
@@ -1137,11 +1765,29 @@ internal sealed class FileApp : IDisposable
             ViewMode.Text when _kind is not FileKind.Image => ViewMode.Text,
             ViewMode.Diff when _kind is FileKind.Text or FileKind.Csv => ViewMode.Diff,
             ViewMode.Info => ViewMode.Info,
+            ViewMode.Inspect => ViewMode.Inspect,
             _ => (ViewMode?)null,
         };
 
         Open(path, mode);
         _notice = "Reloaded";
+    }
+
+    private void ShowInspect()
+    {
+        if (_mode is ViewMode.Inspect) return;
+        if (_path is { } path) Remember(new Page(path, _mode));
+        _mode = ViewMode.Inspect;
+        _footer = null;
+    }
+
+    private void ShowDetails()
+    {
+        if (_history.Count > 0 && _path is { } path
+            && string.Equals(_history[^1].Path, path, StringComparison.OrdinalIgnoreCase))
+            GoBack();
+        else
+            Show(ViewMode.Info);
     }
 
     private void ShowText()
@@ -1496,7 +2142,10 @@ internal sealed class MarkdownPreview
             }
             else if (block is MermaidBlock mermaid)
             {
-                DrawDiagram(ui, mermaid);
+                using (ui.Box(new Box { PadY = 8 }))
+                {
+                    DrawDiagram(ui, mermaid);
+                }
             }
 
             previousImage = block is ImageBlock;
@@ -1590,6 +2239,7 @@ internal sealed class MarkdownPreview
     private bool DrawCard(Ui ui, string id, string path, ref ImageTexture? slot, string caption, float maxWidth)
     {
         var texture = EnsureTexture(path, ref slot);
+        texture.Poll(ui);
         var size = texture.Loaded ? Fit(texture.Width, texture.Height, maxWidth) : default;
 
         bool clicked;
@@ -2454,8 +3104,14 @@ internal sealed class MermaidDiagram
         {
             var pair = text[0] switch
             {
-                '(' => ')', '[' => ']', '{' => '}', '/' => '/', '\\' => '\\',
-                '"' => '"', '\'' => '\'', _ => '\0',
+                '(' => ')',
+                '[' => ']',
+                '{' => '}',
+                '/' => '/',
+                '\\' => '\\',
+                '"' => '"',
+                '\'' => '\'',
+                _ => '\0',
             };
 
             if (pair == '\0' || text[^1] != pair) break;
@@ -2594,14 +3250,23 @@ internal sealed class ImageTexture
     public string? Source;
     public bool Failed;
 
+    private Mutation<IconImage?>? _iconLoad;
+
     public bool Loaded => Handle != 0;
 
     public void Load(Ui ui, string path)
     {
-        if (Source == path && (Loaded || Failed)) return;
+        if (Source == path && (Loaded || Failed || _iconLoad is { IsRunning: true })) return;
 
         Release(ui);
         Source = path;
+
+        if (IconFiles.IsIcon(path))
+        {
+            _iconLoad = new Mutation<IconImage?>(token => IconFiles.ReadAsync(path, token));
+            _iconLoad.Run();
+            return;
+        }
 
         if (ui.LoadImage(path, out var texture, out var width, out var height))
         {
@@ -2615,10 +3280,51 @@ internal sealed class ImageTexture
         }
     }
 
+    public void Poll(Ui ui)
+    {
+        if (_iconLoad is not { } load) return;
+        if (load.Latest is { } icon)
+        {
+            _iconLoad = null;
+            load.Dispose();
+            try
+            {
+                if (icon.Rgba is { } rgba)
+                {
+                    Width = icon.Width;
+                    Height = icon.Height;
+                    Handle = ui.CreateImage(Width, Height, rgba);
+                }
+                else if (icon.TempPath is { } temp)
+                    ui.LoadImage(temp, out Handle, out Width, out Height);
+                Failed = Handle == 0;
+            }
+            finally
+            {
+                icon.Dispose();
+            }
+        }
+        else if (load.Error is not null || !load.IsRunning)
+        {
+            _iconLoad = null;
+            load.Dispose();
+            Failed = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        var load = _iconLoad;
+        _iconLoad = null;
+        load?.Dispose();
+        if (load?.Latest is { } icon) icon.Dispose();
+    }
+
     /// Destroys the handle. Only call it from a frame that has not drawn this
     /// picture yet — the frame that did still refers to the handle.
     public void Release(Ui ui)
     {
+        Dispose();
         if (Handle != 0) ui.DestroyImage(Handle);
 
         Handle = 0;
@@ -3005,10 +3711,12 @@ internal sealed class CsvTable
 /// <summary>
 /// The result of one background read of a file. <see cref="Text"/> is null for
 /// everything that is not text: a picture, a video, a binary, or a file too
-/// large for the editor. <see cref="Facts"/> is what the info page shows.
+/// large for the editor. <see cref="Facts"/> is what the info page shows;
+/// <see cref="Inspection"/> is the bounded sample behind the inspector.
 /// </summary>
 internal sealed record FileContent(
-    FileKind Kind, string? Text, GitInfo Status, string? Head, FileFacts Facts)
+    FileKind Kind, string? Text, GitInfo Status, string? Head, FileFacts Facts,
+    FileInspection? Inspection = null)
 {
     /// <summary>
     /// Above this a file is metadata only. The editor holds the text twice —
@@ -3017,30 +3725,18 @@ internal sealed record FileContent(
     /// </summary>
     private const long MaxTextBytes = 32L * 1024 * 1024;
 
-    /// <summary>Enough to tell text from binary and to name a format.</summary>
-    private const int SniffBytes = 8 * 1024;
+    /// <summary>Enough for structure, entropy and strings without sizing by the file.</summary>
+    private const int InspectBytes = 1024 * 1024;
 
     public static async Task<FileContent> LoadAsync(string path, FileKind kind, CancellationToken token)
     {
-        var info = new FileInfo(path);
-        var facts = FileFacts.ForFile(info);
-
-        // Video and binary files are never decoded into a string. A 6 GB movie
-        // used to be read as text, which cost ~2.5x its size in memory and
-        // could not even fit in a string at all.
-        if (kind is FileKind.Video)
-        {
-            var video = facts with { Note = "Playback is not built in; open it in your player." };
-            return new FileContent(kind, null, GitInfo.None, null, await MediaFacts.ReadAsync(path, video, token));
-        }
-
-        if (kind is FileKind.Image)
-            return new FileContent(kind, null, await Git.ReadAsync(path, token), null, facts);
+        var facts = FileFacts.ForPath(path);
+        if (!facts.CanReadBytes) return new FileContent(kind, null, GitInfo.None, null, facts);
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
 
-        var head = new byte[SniffBytes];
+        var head = new byte[InspectBytes];
         var read = 0;
         while (read < head.Length)
         {
@@ -3048,24 +3744,38 @@ internal sealed record FileContent(
             if (count == 0) break;
             read += count;
         }
+        if (read != head.Length) Array.Resize(ref head, read);
+
+        var inspection = FileInspection.Analyze(path, head, facts.Length ?? head.Length);
+        var span = head.AsSpan();
+        var signature = FileFormats.FromSignature(span);
+        if (signature is not null && FileFormats.FromExtension(path) is null)
+            facts = facts with { Format = signature };
+
+        // Video and image files still get their bounded analysis, but never a
+        // text buffer.
+        if (kind is FileKind.Video)
+        {
+            var video = facts with { Note = "Playback is not built in; open it in your player." };
+            return new FileContent(kind, null, GitInfo.None, null,
+                await MediaFacts.ReadAsync(path, video, token), inspection);
+        }
+
+        if (kind is FileKind.Image)
+            return new FileContent(kind, null, await Git.ReadAsync(path, token), null, facts, inspection);
 
         // The bytes decide before the size does: a 190 MB installer is binary,
         // not a text file that happens to be too large to edit.
-        var span = head.AsSpan(0, read);
-        if (FileFormats.LooksBinary(span))
+        if (inspection.IsBinary)
         {
-            // The extension may have said .txt; the bytes say otherwise. Name
-            // the real format when the extension is unknown and the signature
-            // is one we know.
-            var format = FileFormats.FromExtension(path) ?? FileFormats.FromSignature(span) ?? facts.Format;
             return new FileContent(FileKind.Binary, null, GitInfo.None, null,
-                facts with { Format = format, Note = "No preview for this file type." });
+                facts with { Note = "No rendered preview; Inspect shows its bytes and format." }, inspection);
         }
 
-        if (info.Length > MaxTextBytes)
+        if (facts.Length > MaxTextBytes)
         {
             return new FileContent(kind, null, GitInfo.None, null,
-                facts with { Note = "This file is too large to preview here." });
+                facts with { Note = "This file is too large to preview here." }, inspection);
         }
 
         stream.Position = 0;
@@ -3077,8 +3787,25 @@ internal sealed record FileContent(
         if (kind is FileKind.Text && git.Tracked && git.Changed)
             headText = await Git.ReadHeadAsync(path, token);
 
-        return new FileContent(kind, text, git, headText, facts);
+        return new FileContent(kind, text, git, headText, facts, inspection);
     }
+}
+
+/// <summary>The filesystem node, which is not always a regular file.</summary>
+internal enum FileNodeKind
+{
+    Missing,
+    Directory,
+    File,
+    SymbolicLink,
+    ReparsePoint,
+    BlockDevice,
+    CharacterDevice,
+    Device,
+    Fifo,
+    Socket,
+    NamedPipe,
+    Unknown,
 }
 
 /// <summary>Everything the info page can say without a preview.</summary>
@@ -3093,11 +3820,21 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
     /// <summary>Why there is no preview, when the reason is worth stating.</summary>
     public string? Note { get; init; }
 
+    public FileNodeKind NodeKind { get; init; } = FileNodeKind.File;
+    public FileAttributes Attributes { get; init; }
+    public string? Permissions { get; init; }
+    public string? LinkTarget { get; init; }
+    public bool IsDirectory { get; init; }
+    public bool CanReadBytes { get; init; } = true;
+
     public static FileFacts ForFile(FileInfo info) => new(
         FileFormats.Describe(info.FullName),
         info.Length,
         info.CreationTimeUtc.ToLocalTime(),
-        info.LastWriteTimeUtc.ToLocalTime());
+        info.LastWriteTimeUtc.ToLocalTime())
+    {
+        Attributes = info.Attributes,
+    };
 
     public static FileFacts ForFolder(string path)
     {
@@ -3105,15 +3842,195 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
         return new FileFacts("Folder", null, info.CreationTimeUtc.ToLocalTime(),
             info.LastWriteTimeUtc.ToLocalTime())
         {
-            Note = "Folders are not previewed. Pass a file inside it instead.",
+            NodeKind = FileNodeKind.Directory,
+            Attributes = info.Attributes,
+            IsDirectory = true,
+            CanReadBytes = false,
+            Note = "Inspect opens this folder in a file browser.",
         };
     }
 
     public static FileFacts ForMissing(string path) =>
         new(FileFormats.Describe(path), null, null, null)
         {
+            NodeKind = FileNodeKind.Missing,
+            CanReadBytes = false,
             Note = "This path does not exist.",
         };
+
+    /// <summary>
+    /// Stats a path without opening it. In particular, a FIFO or device can
+    /// exist and still make a FileStream constructor or first read block.
+    /// </summary>
+    public static FileFacts ForPath(string path)
+    {
+        if (IsNamedPipePath(path)) return ForNamedPipe(path);
+        if (OperatingSystem.IsWindows() && path.StartsWith(@"\\.\", StringComparison.OrdinalIgnoreCase))
+            return ForDevice(path);
+
+        var hasStat = TryStatMode(path, out var statMode);
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(path);
+        }
+        catch (Exception error) when (!hasStat && (error is FileNotFoundException or DirectoryNotFoundException))
+        {
+            return ForMissing(path);
+        }
+        catch (Exception) when (hasStat)
+        {
+            // Some managed filesystem wrappers reject sockets and FIFOs even
+            // though lstat described the node. Its type is enough to keep the
+            // app from opening it.
+            attributes = FileAttributes.None;
+        }
+        catch (Exception error)
+        {
+            return new FileFacts(FileFormats.Describe(path), null, null, null)
+            {
+                NodeKind = FileNodeKind.Unknown,
+                CanReadBytes = false,
+                Note = Describe(error),
+            };
+        }
+
+        FileSystemInfo? link = null;
+        FileSystemInfo? finalTarget = null;
+        try { link = File.ResolveLinkTarget(path, returnFinalTarget: false); } catch { }
+        try { finalTarget = File.ResolveLinkTarget(path, returnFinalTarget: true); } catch { }
+
+        var permissions = UnixFileMode.None;
+        if (!OperatingSystem.IsWindows())
+        {
+            try { permissions = File.GetUnixFileMode(path); } catch { }
+        }
+
+        var node = FileNodeKind.File;
+        if (hasStat)
+        {
+            node = (statMode & 0xf000) switch
+            {
+                0xc000 => FileNodeKind.Socket,
+                0xa000 => FileNodeKind.SymbolicLink,
+                0x6000 => FileNodeKind.BlockDevice,
+                0x2000 => FileNodeKind.CharacterDevice,
+                0x1000 => FileNodeKind.Fifo,
+                0x4000 => FileNodeKind.Directory,
+                0x8000 => FileNodeKind.File,
+                _ => FileNodeKind.Unknown,
+            };
+        }
+        else if (attributes.HasFlag(FileAttributes.Device)) node = FileNodeKind.Device;
+        else if (attributes.HasFlag(FileAttributes.ReparsePoint))
+            node = link is null ? FileNodeKind.ReparsePoint : FileNodeKind.SymbolicLink;
+
+        var directory = attributes.HasFlag(FileAttributes.Directory) || finalTarget is DirectoryInfo
+            || (hasStat && (statMode & 0xf000) == 0x4000);
+        if (directory && node is FileNodeKind.File) node = FileNodeKind.Directory;
+
+        var readable = !directory && node is FileNodeKind.File && !attributes.HasFlag(FileAttributes.Device);
+        if (node is FileNodeKind.SymbolicLink)
+        {
+            // Exists only says the link resolves. A link may lead to a FIFO,
+            // socket or device, so classify the final target before allowing
+            // any byte reader to follow it.
+            readable = finalTarget is FileInfo targetFile && targetFile.Exists
+                && FileFacts.ForPath(targetFile.FullName).CanReadBytes;
+        }
+
+        DateTime? created = null;
+        DateTime? modified = null;
+        try
+        {
+            FileSystemInfo metadata = directory ? new DirectoryInfo(path) : new FileInfo(path);
+            created = metadata.CreationTimeUtc.ToLocalTime();
+            modified = metadata.LastWriteTimeUtc.ToLocalTime();
+        }
+        catch { }
+
+        long? length = null;
+        if (readable)
+        {
+            try
+            {
+                // FileInfo reports the reparse record's size on Windows; the
+                // preview follows the link, so its facts must describe the target.
+                length = finalTarget is FileInfo targetFile ? targetFile.Length : new FileInfo(path).Length;
+            }
+            catch { readable = false; }
+        }
+
+        var target = link?.FullName;
+        string? note = node switch
+        {
+            FileNodeKind.Directory => "Inspect opens this folder in a file browser.",
+            FileNodeKind.SymbolicLink when !readable => "The link does not lead to a readable regular file.",
+            FileNodeKind.ReparsePoint => "This reparse point was not opened as a byte stream.",
+            FileNodeKind.BlockDevice or FileNodeKind.CharacterDevice or FileNodeKind.Device
+                or FileNodeKind.Fifo or FileNodeKind.Socket => "This is not a regular file and was not opened.",
+            _ => null,
+        };
+
+        return new FileFacts(directory ? "Folder" : FileFormats.Describe(target ?? path), length, created, modified)
+        {
+            NodeKind = node,
+            Attributes = attributes,
+            Permissions = permissions == UnixFileMode.None ? null : permissions.ToString(),
+            LinkTarget = target,
+            IsDirectory = directory,
+            CanReadBytes = readable,
+            Note = note,
+        };
+    }
+
+    private static FileFacts ForNamedPipe(string path) =>
+        new("Named pipe", null, null, null)
+        {
+            NodeKind = FileNodeKind.NamedPipe,
+            CanReadBytes = false,
+            Note = "A named pipe was not opened: reading it can wait for a writer.",
+        };
+
+    private static FileFacts ForDevice(string path) =>
+        new("Device", null, null, null)
+        {
+            NodeKind = FileNodeKind.Device,
+            CanReadBytes = false,
+            Note = "A device path was not opened: reading it can block or have side effects.",
+        };
+
+    private static bool IsNamedPipePath(string path) =>
+        OperatingSystem.IsWindows()
+        && (path.StartsWith(@"\\.\pipe\", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(@"\\?\pipe\", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// .NET exposes Unix permission bits but not the file-type bits. The
+    /// package supports Linux and macOS, whose 64-bit libc stat layouts put
+    /// st_mode at 24 and 4 respectively. lstat never follows the final link
+    /// and, unlike opening a FIFO, never waits for a peer.
+    /// </summary>
+    private static unsafe bool TryStatMode(string path, out uint mode)
+    {
+        mode = 0;
+        if (OperatingSystem.IsWindows()) return false;
+
+        byte* buffer = stackalloc byte[256];
+        if (lstat(path, buffer) != 0) return false;
+        var offset = OperatingSystem.IsMacOS() ? 4 : 24;
+        var value = new ReadOnlySpan<byte>(buffer + offset, 4);
+        mode = BitConverter.IsLittleEndian
+            ? BinaryPrimitives.ReadUInt32LittleEndian(value)
+            : BinaryPrimitives.ReadUInt32BigEndian(value);
+        return true;
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern unsafe int lstat(string path, byte* buffer);
+
+    private static string Describe(Exception error) =>
+        string.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message;
 }
 
 /// <summary>The extension lists that decide whether a file is a video.</summary>
@@ -3228,6 +4145,35 @@ internal static class FileFormats
         [".stp"] = "CAD model (STEP)",
         [".step"] = "CAD model (STEP)",
         [".psd"] = "Photoshop document",
+        [".wav"] = "WAV audio",
+        [".mp3"] = "MP3 audio",
+        [".flac"] = "FLAC audio",
+        [".ogg"] = "Ogg media",
+        [".oga"] = "Ogg audio",
+        [".opus"] = "Opus audio",
+        [".m4a"] = "M4A audio",
+        [".aac"] = "AAC audio",
+        [".aiff"] = "AIFF audio",
+        [".aif"] = "AIFF audio",
+        [".mid"] = "MIDI sequence",
+        [".midi"] = "MIDI sequence",
+        [".avif"] = "AVIF image",
+        [".jxl"] = "JPEG XL image",
+        [".qoi"] = "QOI image",
+        [".icns"] = "macOS icon",
+        [".deb"] = "Debian package",
+        [".rpm"] = "RPM package",
+        [".cab"] = "Windows cabinet",
+        [".lz4"] = "LZ4 archive",
+        [".parquet"] = "Parquet data",
+        [".avro"] = "Avro data",
+        [".orc"] = "ORC data",
+        [".h5"] = "HDF5 data",
+        [".hdf5"] = "HDF5 data",
+        [".pcap"] = "Packet capture",
+        [".pcapng"] = "Packet capture",
+        [".dcm"] = "DICOM medical image",
+        [".dicom"] = "DICOM medical image",
     };
 
     /// <summary>
@@ -3254,26 +4200,158 @@ internal static class FileFormats
         if (head.StartsWith("%PDF"u8)) return "PDF document";
         if (head.StartsWith("MZ"u8)) return "Windows executable";
         if (head.StartsWith("\x7fELF"u8)) return "ELF binary";
+        if (head.Length >= 4)
+        {
+            var magic = BinaryPrimitives.ReadUInt32LittleEndian(head);
+            if (magic is 0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe) return "Mach-O binary";
+        }
         if (head.StartsWith("SQLite format 3\0"u8)) return "SQLite database";
-        if (head.StartsWith("\x1f\x8b"u8)) return "Gzip archive";
-        if (head.StartsWith("7z\xbc\xaf\x27\x1c"u8)) return "7-Zip archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x8b])) return "Gzip archive";
+        if (head.StartsWith("BZh"u8)) return "Bzip2 archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00])) return "XZ archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x28, 0xb5, 0x2f, 0xfd])) return "Zstandard archive";
+        if (head.StartsWith("\x04\x22\x4d\x18"u8)) return "LZ4 archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x9d])) return "Compress archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c])) return "7-Zip archive";
         if (head.StartsWith("Rar!"u8)) return "RAR archive";
+        if (head.StartsWith("MSCF"u8)) return "Windows cabinet";
+        if (head.StartsWith("!<arch>\n"u8)) return "ar archive";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xed, 0xab, 0xee, 0xdb])) return "RPM package";
         if (head.StartsWith("PK"u8) && head.Length > 3 && head[2] is 3 or 5 or 7) return "ZIP archive";
-        if (head.StartsWith("\xd0\xcf\x11\xe0"u8)) return "Office document";
-        if (head.StartsWith("\x89PNG"u8)) return "PNG image";
-        if (head.StartsWith("\xff\xd8\xff"u8)) return "JPEG image";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xd0, 0xcf, 0x11, 0xe0])) return "Office document";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47])) return "PNG image";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff])) return "JPEG image";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0x0a])) return "JPEG XL image";
         if (head.StartsWith("GIF8"u8)) return "GIF image";
-        if (head.StartsWith("\x1a\x45\xdf\xa3"u8)) return "Matroska video";
+        if (head.StartsWith("BM"u8)) return "Bitmap image";
+        if (head.StartsWith("II*\0"u8) || head.StartsWith("MM\0*"u8)) return "TIFF image";
+        if (head.StartsWith("II+\0"u8) || head.StartsWith("MM\0+"u8)) return "BigTIFF image";
+        if (head.StartsWith("8BPS"u8)) return "Photoshop document";
+        if (head.StartsWith("gimp xcf"u8)) return "GIMP image";
+        if (head.StartsWith("qoif"u8)) return "QOI image";
+        if (head.StartsWith("\0\0\x01\0"u8)) return "Windows icon";
+        if (head.StartsWith("\0\0\x02\0"u8)) return "Windows cursor";
+        if (head.StartsWith("icns"u8)) return "macOS icon";
+        if (head.Length >= 12 && head[..12].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a])) return "JPEG 2000 image";
+        if (head.Length >= 132 && head[128..132].SequenceEqual("DICM"u8)) return "DICOM medical image";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1a, 0x45, 0xdf, 0xa3])) return "Matroska video";
         if (head.StartsWith("OggS"u8)) return "Ogg media";
-        if (head.Length >= 12 && head[4..8].SequenceEqual("ftyp"u8)) return "MP4 video";
+        if (head.StartsWith("fLaC"u8)) return "FLAC audio";
+        if (head.StartsWith("ID3"u8)) return "MP3 audio";
+        if (head.Length >= 2 && head[0] == 0xff && head[1] is 0xfb or 0xf3 or 0xf2) return "MP3 audio";
+        if (head.StartsWith("MThd"u8)) return "MIDI sequence";
+        if (head.StartsWith("FORM"u8) && head.Length >= 12)
+            return head[8..12].SequenceEqual("AIFC"u8) ? "AIFF-C audio" : "AIFF audio";
+        if (head.StartsWith("#!AMR\n"u8)) return "AMR audio";
+        if (head.StartsWith("FLV"u8)) return "Flash video";
+        if (head.Length >= 4 && head[..4].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x01, 0xba])) return "MPEG video";
+        if (head.Length >= 12 && head[4..8].SequenceEqual("ftyp"u8))
+        {
+            var brand = head[8..12];
+            if (brand.SequenceEqual("avif"u8) || brand.SequenceEqual("avis"u8)) return "AVIF image";
+            if (brand.SequenceEqual("heic"u8) || brand.SequenceEqual("heix"u8)
+                || brand.SequenceEqual("hevc"u8) || brand.SequenceEqual("mif1"u8)) return "HEIF image";
+            if (brand.SequenceEqual("M4A "u8) || brand.SequenceEqual("M4B "u8)) return "M4A audio";
+            if (brand.SequenceEqual("3gp"u8)) return "3GPP media";
+            return "MP4 video";
+        }
         if (head.Length >= 12 && head[..4].SequenceEqual("RIFF"u8))
         {
             if (head[8..12].SequenceEqual("AVI "u8)) return "AVI video";
             if (head[8..12].SequenceEqual("WEBP"u8)) return "WebP image";
             if (head[8..12].SequenceEqual("WAVE"u8)) return "WAV audio";
         }
+        if (head.StartsWith("wOFF"u8)) return "Web font";
+        if (head.StartsWith("wOF2"u8)) return "Web font";
+        if (head.StartsWith("OTTO"u8) || head.StartsWith("\0\x01\0\0"u8)) return "TrueType/OpenType font";
+        if (head.StartsWith("ttcf"u8)) return "TrueType collection";
+        if (head.StartsWith("{\\rtf"u8)) return "RTF document";
+        if (head.StartsWith("%!PS"u8)) return "PostScript document";
+        if (head.StartsWith("FWS"u8) || head.StartsWith("CWS"u8) || head.StartsWith("ZWS"u8)) return "Flash document";
+        if (head.StartsWith("\0asm"u8)) return "WebAssembly module";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xca, 0xfe, 0xba, 0xbe])) return "Java class";
+        if (head.StartsWith("dex\n"u8)) return "Dalvik executable";
+        if (head.StartsWith("PAR1"u8)) return "Parquet data";
+        if (head.StartsWith("Obj\x01"u8)) return "Avro data";
+        if (head.StartsWith("ORC"u8)) return "ORC data";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a])) return "HDF5 data";
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xd4, 0xc3, 0xb2, 0xa1]) || head.StartsWith((ReadOnlySpan<byte>)[0xa1, 0xb2, 0xc3, 0xd4])
+            || head.StartsWith((ReadOnlySpan<byte>)[0x4d, 0x3c, 0xb2, 0xa1]) || head.StartsWith((ReadOnlySpan<byte>)[0xa1, 0xb2, 0x3c, 0x4d])) return "Packet capture";
+        if (head.StartsWith("\x0a\x0d\x0d\x0a"u8)) return "Packet capture";
 
         return null;
+    }
+
+    /// <summary>A best-effort MIME type, from magic first and the extension second.</summary>
+    public static string MimeFor(string path, ReadOnlySpan<byte> head, bool binary)
+    {
+        if (FromSignature(head) is { } format)
+        {
+            return format switch
+            {
+                "PNG image" => "image/png",
+                "JPEG image" or "JPEG 2000 image" => "image/jpeg",
+                "JPEG XL image" => "image/jxl",
+                "GIF image" => "image/gif",
+                "Bitmap image" => "image/bmp",
+                "TIFF image" or "BigTIFF image" => "image/tiff",
+                "WebP image" => "image/webp",
+                "AVIF image" => "image/avif",
+                "HEIF image" => "image/heif",
+                "QOI image" => "image/qoi",
+                "Windows icon" or "macOS icon" => "image/x-icon",
+                "PDF document" => "application/pdf",
+                "ZIP archive" or "Java archive" => "application/zip",
+                "Gzip archive" => "application/gzip",
+                "Bzip2 archive" => "application/x-bzip2",
+                "XZ archive" => "application/x-xz",
+                "Zstandard archive" => "application/zstd",
+                "7-Zip archive" => "application/x-7z-compressed",
+                "RAR archive" => "application/vnd.rar",
+                "SQLite database" => "application/vnd.sqlite3",
+                "Windows executable" or "Windows library" => "application/vnd.microsoft.portable-executable",
+                "ELF binary" or "Mach-O binary" => "application/x-executable",
+                "WebAssembly module" => "application/wasm",
+                "Java class" or "Dalvik executable" => "application/java-vm",
+                "MP4 video" or "QuickTime video" or "Matroska video" => "video/mp4",
+                "AVI video" => "video/x-msvideo",
+                "WebM video" => "video/webm",
+                "WAV audio" => "audio/wav",
+                "AIFF audio" or "AIFF-C audio" => "audio/aiff",
+                "FLAC audio" => "audio/flac",
+                "MP3 audio" => "audio/mpeg",
+                "Ogg media" or "Ogg audio" or "Ogg video" => "application/ogg",
+                "MIDI sequence" => "audio/midi",
+                "Parquet data" => "application/vnd.apache.parquet",
+                "Avro data" => "application/avro",
+                "ORC data" => "application/vnd.apache.orc",
+                "HDF5 data" => "application/x-hdf5",
+                "Packet capture" => "application/vnd.tcpdump.pcap",
+                "DICOM medical image" => "application/dicom",
+                "RTF document" => "application/rtf",
+                "PostScript document" => "application/postscript",
+                _ => "application/octet-stream",
+            };
+        }
+
+        var ext = Path.GetExtension(path);
+        if (ext.Equals(".md", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".markdown", StringComparison.OrdinalIgnoreCase)) return "text/markdown";
+        if (ext.Equals(".csv", StringComparison.OrdinalIgnoreCase)) return "text/csv";
+        if (ext.Equals(".tsv", StringComparison.OrdinalIgnoreCase)) return "text/tab-separated-values";
+        if (ext.Equals(".json", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".jsonc", StringComparison.OrdinalIgnoreCase)) return "application/json";
+        if (ext.Equals(".xml", StringComparison.OrdinalIgnoreCase)) return "application/xml";
+        if (ext.Equals(".html", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".htm", StringComparison.OrdinalIgnoreCase)) return "text/html";
+        if (ext.Equals(".cs", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".csx", StringComparison.OrdinalIgnoreCase)) return "text/x-csharp";
+        if (ext.Equals(".js", StringComparison.OrdinalIgnoreCase)) return "text/javascript";
+        if (ext.Equals(".ts", StringComparison.OrdinalIgnoreCase)) return "text/typescript";
+        if (ext.Equals(".py", StringComparison.OrdinalIgnoreCase)) return "text/x-python";
+        if (ext.Equals(".sql", StringComparison.OrdinalIgnoreCase)) return "application/sql";
+        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase)) return "image/svg+xml";
+        return binary ? "application/octet-stream" : "text/plain";
     }
 
     /// <summary>
@@ -3284,7 +4362,7 @@ internal static class FileFormats
     public static bool LooksBinary(ReadOnlySpan<byte> head)
     {
         if (head.Length == 0) return false;
-        if (head.StartsWith("\xff\xfe"u8) || head.StartsWith("\xfe\xff"u8)) return false;
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe]) || head.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff])) return false;
         if (head.IndexOf((byte)0) >= 0) return true;
 
         var chars = ArrayPool<char>.Shared.Rent(head.Length);
@@ -3298,6 +4376,755 @@ internal static class FileFormats
         {
             ArrayPool<char>.Shared.Return(chars);
         }
+    }
+}
+
+internal sealed record InspectionFact(string Label, string Value);
+
+internal sealed record InspectedString(long Offset, string Text);
+
+internal sealed record StringsPage(int Index, int Total, InspectedString[] Items)
+{
+    public int Start => Total == 0 ? 0 : Index * FileInspection.StringsPerPage;
+    public int End => Math.Min(Total, Start + Items.Length);
+}
+
+/// <summary>
+/// A bounded, read-only analysis of a regular file. Structure readers consume
+/// only this sample and every offset they mark is relative to the file, so the
+/// same ranges can tint whichever hex page is later read from disk.
+/// </summary>
+internal sealed class FileInspection
+{
+    public const int StringsPerPage = 200;
+
+    public byte[] Bytes { get; init; } = [];
+    public bool IsBinary { get; init; }
+    public string Content { get; init; } = "Empty";
+    public string DetectedFormat { get; init; } = "Unknown";
+    public string Mime { get; init; } = "application/octet-stream";
+    public double Entropy { get; init; }
+    public InspectionFact[] Facts { get; init; } = [];
+    public HexRange[] Ranges { get; init; } = [];
+    public InspectedString[] Strings { get; init; } = [];
+    public int StringCount { get; init; }
+    public int StringPageCount => (StringCount + StringsPerPage - 1) / StringsPerPage;
+
+    public static FileInspection Analyze(string path, byte[] bytes, long length)
+    {
+        var span = bytes.AsSpan();
+        var binary = FileFormats.LooksBinary(span);
+        var detected = FileFormats.FromSignature(span) ?? (binary ? "Binary data" : "Text");
+        var mime = FileFormats.MimeFor(path, span, binary);
+        var facts = new List<InspectionFact>(24);
+        var ranges = new List<HexRange>(32);
+
+        facts.Add(new InspectionFact("Signature", detected));
+        facts.Add(new InspectionFact("MIME type", mime));
+        facts.Add(new InspectionFact("File size", $"{length:N0} bytes"));
+        facts.Add(new InspectionFact("Sample size", $"{bytes.Length:N0} bytes"));
+        facts.Add(new InspectionFact("Signature bytes", bytes.Length == 0 ? "(empty)" : Hex(bytes.AsSpan(0, Math.Min(16, bytes.Length)))));
+        facts.Add(new InspectionFact("Sample SHA-256", Convert.ToHexString(SHA256.HashData(bytes))));
+
+        var entropy = EntropyOf(span);
+        facts.Add(new InspectionFact("Shannon entropy", $"{entropy:0.000} / 8"));
+        facts.Add(new InspectionFact("Byte distribution", entropy >= 7.2 ? "Very high; compressed, encrypted or random data is likely"
+            : entropy >= 6 ? "High; mixed binary or compressed data"
+            : entropy >= 4 ? "Moderate; structured binary data"
+            : "Low; text, padding or sparse data is likely"));
+
+        if (bytes.Length > 0)
+            AddRange(ranges, 0, Math.Min(16, bytes.Length), detected == "Text" ? "Text sample" : "File header");
+
+        ReadStructure(span, detected, facts, ranges);
+        var stringCount = CountStrings(bytes);
+        facts.Add(new InspectionFact("Printable strings", stringCount.ToString("N0")));
+
+        return new FileInspection
+        {
+            Bytes = bytes,
+            IsBinary = binary,
+            Content = ContentOf(span, binary),
+            DetectedFormat = detected,
+            Mime = mime,
+            Entropy = entropy,
+            Facts = [.. facts],
+            Ranges = [.. ranges],
+            Strings = ExtractStrings(bytes, 0),
+            StringCount = stringCount,
+        };
+    }
+
+    public InspectedString[] StringPage(int index)
+    {
+        if ((uint)index >= (uint)StringPageCount) return [];
+        return ExtractStrings(Bytes, index);
+    }
+
+    public HexRange[] RangesFor(long offset, int length)
+    {
+        if (length <= 0 || Ranges.Length == 0) return [];
+
+        var result = new List<HexRange>(Ranges.Length);
+        foreach (var range in Ranges)
+        {
+            var from = Math.Max((long)range.Offset, offset);
+            var to = Math.Min((long)(range.Offset + range.Length), offset + length);
+            if (to <= from) continue;
+            result.Add(new HexRange((ulong)(from - offset), (ulong)(to - from), range.Tone, range.Label));
+        }
+        return [.. result];
+    }
+
+    private static string ContentOf(ReadOnlySpan<byte> bytes, bool binary)
+    {
+        if (bytes.Length == 0) return "Empty";
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe, 0x00, 0x00]) || bytes.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0xfe, 0xff])) return "UTF-32 text";
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe])) return "UTF-16 LE text";
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff])) return "UTF-16 BE text";
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xef, 0xbb, 0xbf])) return "UTF-8 text (BOM)";
+        return binary ? "Binary data" : "UTF-8 text";
+    }
+
+    private static double EntropyOf(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length == 0) return 0;
+
+        Span<int> counts = stackalloc int[256];
+        foreach (var value in bytes) counts[value]++;
+        var entropy = 0d;
+        foreach (var count in counts)
+        {
+            if (count == 0) continue;
+            var probability = (double)count / bytes.Length;
+            entropy -= probability * Math.Log2(probability);
+        }
+        return entropy;
+    }
+
+    private static int CountStrings(byte[] bytes)
+    {
+        var count = 0;
+        var position = 0;
+        while (position < bytes.Length)
+        {
+            if (!IsPrintable(bytes[position])) { position++; continue; }
+
+            var start = position;
+            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position])) position++;
+            if (position - start >= 4) count++;
+            while (position < bytes.Length && IsPrintable(bytes[position])) position++;
+        }
+        return count;
+    }
+
+    private static InspectedString[] ExtractStrings(byte[] bytes, int pageIndex)
+    {
+        var strings = new List<InspectedString>(StringsPerPage);
+        var skip = pageIndex * StringsPerPage;
+        var position = 0;
+        while (position < bytes.Length)
+        {
+            if (!IsPrintable(bytes[position])) { position++; continue; }
+
+            var start = position;
+            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position])) position++;
+            if (position - start >= 4)
+            {
+                if (skip > 0) skip--;
+                else if (strings.Count < StringsPerPage)
+                    strings.Add(new InspectedString(start, Encoding.ASCII.GetString(bytes, start, position - start)));
+                else break;
+            }
+            while (position < bytes.Length && IsPrintable(bytes[position])) position++;
+        }
+        return [.. strings];
+    }
+
+    private static bool IsPrintable(byte value) => value is >= 0x20 and <= 0x7e;
+
+    private static string Hex(ReadOnlySpan<byte> bytes)
+    {
+        var text = new StringBuilder(bytes.Length * 3);
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            if (i > 0) text.Append(' ');
+            text.Append(bytes[i].ToString("X2"));
+        }
+        return text.ToString();
+    }
+
+    private static string Ascii(ReadOnlySpan<byte> bytes)
+    {
+        var end = bytes.IndexOf((byte)0);
+        if (end >= 0) bytes = bytes[..end];
+        return Encoding.ASCII.GetString(bytes).Trim();
+    }
+
+    private static void AddRange(List<HexRange> ranges, int offset, int length, string label, Tone tone = Tone.Info)
+    {
+        if (offset < 0 || length <= 0 || ranges.Count >= 256) return;
+        ranges.Add(new HexRange((ulong)offset, (ulong)length, tone, label));
+    }
+
+    private static void ReadStructure(
+        ReadOnlySpan<byte> bytes, string detected, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        // Tar has no signature at offset zero; its magic is at 257.
+        if (bytes.Length >= 262 && bytes[257..262].SequenceEqual("ustar"u8)) { ReadTar(bytes, facts, ranges); return; }
+
+        switch (detected)
+        {
+            case "PNG image": ReadPng(bytes, facts, ranges); break;
+            case "JPEG image": ReadJpeg(bytes, facts, ranges); break;
+            case "GIF image": ReadGif(bytes, facts, ranges); break;
+            case "Bitmap image": ReadBmp(bytes, facts, ranges); break;
+            case "WebP image": ReadWebP(bytes, facts, ranges); break;
+            case "Windows icon" or "Windows cursor": ReadIcon(bytes, facts, ranges); break;
+            case "WAV audio" or "AVI video": ReadRiff(bytes, facts, ranges); break;
+            case "MP4 video" or "QuickTime video" or "M4A audio" or "AVIF image"
+                or "HEIF image" or "3GPP media":
+                ReadMp4(bytes, facts, ranges); break;
+            case "ZIP archive": ReadZip(bytes, facts, ranges); break;
+            case "PDF document": ReadPdf(bytes, facts, ranges); break;
+            case "Gzip archive": ReadGzip(bytes, facts, ranges); break;
+            case "Windows executable": ReadPe(bytes, facts, ranges); break;
+            case "ELF binary": ReadElf(bytes, facts, ranges); break;
+            case "Mach-O binary": ReadMachO(bytes, facts, ranges); break;
+            case "SQLite database": ReadSqlite(bytes, facts, ranges); break;
+            case "TrueType/OpenType font" or "Web font" or "TrueType collection": ReadFont(bytes, facts, ranges); break;
+            case "WebAssembly module" or "Java class": ReadCodeContainer(bytes, detected, facts, ranges); break;
+            case "Photoshop document": ReadPsd(bytes, facts, ranges); break;
+            case "QOI image": ReadQoi(bytes, facts, ranges); break;
+        }
+    }
+
+    private static void ReadPng(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        var position = 8;
+        var chunks = 0;
+        while (position + 12 <= bytes.Length && chunks < 64)
+        {
+            var length = ReadI32Be(bytes, position);
+            if (length < 0 || length > bytes.Length - position - 12) break;
+            var type = Ascii(bytes.Slice(position + 4, 4));
+            AddRange(ranges, position, length + 12, $"PNG {type} chunk");
+            if (chunks < 12) facts.Add(new InspectionFact($"PNG chunk {chunks + 1}", $"{type} · {length:N0} bytes"));
+            if (type == "IHDR" && length >= 13 && position + 21 <= bytes.Length)
+            {
+                facts.Add(new InspectionFact("Dimensions", $"{ReadI32Be(bytes, position + 8):N0} x {ReadI32Be(bytes, position + 12):N0}"));
+                facts.Add(new InspectionFact("Bit depth", bytes[position + 16].ToString()));
+                facts.Add(new InspectionFact("Color type", bytes[position + 17].ToString()));
+            }
+            position += length + 12;
+            chunks++;
+        }
+    }
+
+    private static void ReadJpeg(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        var position = 2;
+        while (position + 1 < bytes.Length)
+        {
+            if (bytes[position] != 0xff) { position++; continue; }
+            while (position < bytes.Length && bytes[position] == 0xff) position++;
+            if (position >= bytes.Length) break;
+            var marker = bytes[position++];
+            if (marker == 0xd9) break;
+            if (marker is 0x01 or 0xd8 or >= 0xd0 and <= 0xd7) continue;
+            if (position + 2 > bytes.Length) break;
+            var length = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(position, 2));
+            if (length < 2 || position + length > bytes.Length) break;
+            AddRange(ranges, position - 2, length + 2, $"JPEG marker FF{marker:X2}");
+            if (marker is 0xc0 or 0xc1 or 0xc2 or 0xc3 or 0xc5 or 0xc6 or 0xc7
+                or 0xc9 or 0xca or 0xcb or 0xcd or 0xce or 0xcf)
+            {
+                if (length >= 8)
+                {
+                    facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(position + 5, 2)):N0} x {BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(position + 3, 2)):N0}"));
+                    facts.Add(new InspectionFact("Precision", $"{bytes[position + 2]} bits"));
+                    facts.Add(new InspectionFact("Components", bytes[position + 7].ToString()));
+                }
+                return;
+            }
+            position += length;
+            if (marker == 0xda) return;
+        }
+    }
+
+    private static void ReadGif(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 10) return;
+        AddRange(ranges, 0, Math.Min(13, bytes.Length), "GIF header");
+        facts.Add(new InspectionFact("GIF version", Ascii(bytes[..6])));
+        facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(6, 2)):N0} x {BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(8, 2)):N0}"));
+    }
+
+    private static void ReadBmp(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 34) return;
+        AddRange(ranges, 0, Math.Min(30, bytes.Length), "BMP header");
+        var width = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(18, 4));
+        var height = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(22, 4));
+        facts.Add(new InspectionFact("Dimensions", $"{Math.Abs((long)width):N0} x {Math.Abs((long)height):N0}"));
+        facts.Add(new InspectionFact("Bits per pixel", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(28, 2)).ToString()));
+        facts.Add(new InspectionFact("Compression", BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(30, 4)).ToString()));
+    }
+
+    private static void ReadWebP(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 20 || !bytes[..4].SequenceEqual("RIFF"u8) || !bytes[8..12].SequenceEqual("WEBP"u8)) return;
+        var chunk = Ascii(bytes.Slice(12, 4));
+        var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
+        var data = 20;
+        AddRange(ranges, 0, (int)Math.Min((ulong)bytes.Length, (ulong)size + 8), "WebP container");
+        facts.Add(new InspectionFact("VP8 chunk", chunk));
+        if (chunk == "VP8X" && bytes.Length >= data + 10)
+        {
+            var width = 1 + (bytes[data] | (bytes[data + 1] << 8) | (bytes[data + 2] << 16));
+            var height = 1 + (bytes[data + 3] | (bytes[data + 4] << 8) | (bytes[data + 5] << 16));
+            facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
+        }
+        else if (chunk == "VP8L" && bytes.Length >= data + 5 && bytes[data] == 0x2f)
+        {
+            var bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(data + 1, 4));
+            var width = 1 + (int)(bits & 0x3fff);
+            var height = 1 + (int)((bits >> 14) & 0x3fff);
+            facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
+        }
+        else if (chunk == "VP8 " && bytes.Length >= data + 10
+            && bytes[data + 3] == 0x9d && bytes[data + 4] == 0x01 && bytes[data + 5] == 0x2a)
+        {
+            var width = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 6, 2)) & 0x3fff;
+            var height = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 8, 2)) & 0x3fff;
+            facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
+        }
+    }
+
+    private static void ReadIcon(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 6) return;
+        var count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(4, 2));
+        AddRange(ranges, 0, Math.Min(bytes.Length, 6 + count * 16), "Icon directory");
+        facts.Add(new InspectionFact("Images", count.ToString("N0")));
+        var bestArea = 0L;
+        var bestWidth = 0;
+        var bestHeight = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var entry = 6 + i * 16;
+            if (entry + 16 > bytes.Length) break;
+            var width = bytes[entry] == 0 ? 256 : bytes[entry];
+            var height = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
+            var area = (long)width * height;
+            if (area <= bestArea) continue;
+            bestArea = area;
+            bestWidth = width;
+            bestHeight = height;
+        }
+        if (bestArea > 0) facts.Add(new InspectionFact("Largest image", $"{bestWidth} x {bestHeight}"));
+    }
+
+    private static void ReadRiff(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 12) return;
+        var form = Ascii(bytes.Slice(8, 4));
+        facts.Add(new InspectionFact("RIFF form", form));
+        var position = 12;
+        var chunks = 0;
+        while (position + 8 <= bytes.Length && chunks++ < 32)
+        {
+            var type = Ascii(bytes.Slice(position, 4));
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(position + 4, 4));
+            if (size > bytes.Length - position - 8) break;
+            AddRange(ranges, position, (int)size + 8, $"RIFF {type} chunk");
+            if (type == "fmt " && size >= 16 && position + 24 <= bytes.Length)
+            {
+                var data = position + 8;
+                facts.Add(new InspectionFact("Audio encoding", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data, 2)).ToString()));
+                facts.Add(new InspectionFact("Channels", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 2, 2)).ToString()));
+                facts.Add(new InspectionFact("Sample rate", $"{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(data + 4, 4)):N0} Hz"));
+                facts.Add(new InspectionFact("Bits per sample", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 14, 2)).ToString()));
+            }
+            if (type == "data") facts.Add(new InspectionFact("Data size", $"{size:N0} bytes"));
+            position += (int)size + 8 + (int)(size & 1);
+        }
+    }
+
+    private static void ReadMp4(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        var position = 0L;
+        var boxes = 0;
+        while (position + 8 <= bytes.Length && boxes < 64)
+        {
+            long size = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice((int)position, 4));
+            var header = 8L;
+            if (size == 1)
+            {
+                if (position + 16 > bytes.Length) break;
+                var large = BinaryPrimitives.ReadUInt64BigEndian(bytes.Slice((int)position + 8, 8));
+                if (large > long.MaxValue) break;
+                size = (long)large;
+                header = 16;
+            }
+            else if (size == 0) size = bytes.Length - position;
+            if (size < header || size > bytes.Length - position) break;
+
+            var type = Ascii(bytes.Slice((int)position + 4, 4));
+            AddRange(ranges, (int)position, (int)Math.Min(size, int.MaxValue), $"MP4 {type} box");
+            if (boxes < 16) facts.Add(new InspectionFact($"MP4 box {boxes + 1}", $"{type} · {size:N0} bytes"));
+            if (type == "ftyp" && size >= header + 4)
+                facts.Add(new InspectionFact("Major brand", Ascii(bytes.Slice((int)position + (int)header, 4))));
+            position += size;
+            boxes++;
+        }
+    }
+
+    private static void ReadZip(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        var local = bytes.IndexOf("PK\x03\x04"u8);
+        if (local >= 0 && local + 30 <= bytes.Length)
+        {
+            var flags = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 6, 2));
+            var compressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 18, 4));
+            var uncompressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 22, 4));
+            var nameLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 26, 2));
+            var extraLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 28, 2));
+            if (local + 30 + nameLength <= bytes.Length)
+            {
+                var name = (flags & 0x800) != 0
+                    ? Encoding.UTF8.GetString(bytes.Slice(local + 30, nameLength))
+                    : Ascii(bytes.Slice(local + 30, nameLength));
+                facts.Add(new InspectionFact("First ZIP entry", name));
+                facts.Add(new InspectionFact("First entry sizes", $"{uncompressed:N0} raw / {compressed:N0} stored"));
+                AddRange(ranges, local, Math.Min(bytes.Length - local, 30 + nameLength + extraLength), "First ZIP local header");
+            }
+        }
+
+        var eocd = bytes.LastIndexOf("PK\x05\x06"u8);
+        if (eocd >= 0 && eocd + 22 <= bytes.Length)
+        {
+            var entries = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(eocd + 10, 2));
+            var directorySize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 12, 4));
+            var directoryOffset = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 16, 4));
+            facts.Add(new InspectionFact("ZIP entries", entries.ToString("N0")));
+            facts.Add(new InspectionFact("Central directory", $"{directorySize:N0} bytes at 0x{directoryOffset:X}"));
+            AddRange(ranges, eocd, Math.Min(22, bytes.Length - eocd), "ZIP end record");
+        }
+    }
+
+    private static void ReadPdf(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        AddRange(ranges, 0, Math.Min(8, bytes.Length), "PDF header");
+        facts.Add(new InspectionFact("PDF version", Ascii(bytes[..Math.Min(8, bytes.Length)])));
+        facts.Add(new InspectionFact("Encryption", bytes.IndexOf("/Encrypt"u8) >= 0 ? "Present in sample" : "Not seen in sample"));
+    }
+
+    private static void ReadGzip(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 10) return;
+        AddRange(ranges, 0, Math.Min(10, bytes.Length), "gzip header");
+        facts.Add(new InspectionFact("Compression method", bytes[2] == 8 ? "DEFLATE" : bytes[2].ToString()));
+        facts.Add(new InspectionFact("gzip flags", $"0x{bytes[3]:X2}"));
+        var time = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4));
+        facts.Add(new InspectionFact("Modified", time == 0 ? "Not set" : DateTimeOffset.FromUnixTimeSeconds(time).ToString("g")));
+        facts.Add(new InspectionFact("Operating system", bytes[9] switch
+        {
+            0 => "FAT",
+            3 => "Unix",
+            7 => "macOS",
+            10 => "NTFS",
+            11 => "Amiga",
+            255 => "Unknown",
+            _ => bytes[9].ToString(),
+        }));
+    }
+
+    private static void ReadTar(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        AddRange(ranges, 0, Math.Min(512, bytes.Length), "tar header");
+        facts.Add(new InspectionFact("First entry", Ascii(bytes[..100])));
+        facts.Add(new InspectionFact("Entry size", $"{ParseOctal(bytes.Slice(124, 12)):N0} bytes"));
+        facts.Add(new InspectionFact("tar variant", Ascii(bytes.Slice(257, 32))));
+    }
+
+    private static void ReadFont(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.StartsWith("wOF2"u8))
+        {
+            // WOFF2 has a 48-byte header and variable-length UIntBase128 table
+            // records. Report the count without treating those records as the
+            // fixed-width sfnt directory used by WOFF1.
+            if (bytes.Length < 48) return;
+            var woff2Count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2));
+            facts.Add(new InspectionFact("Flavor", Ascii(bytes.Slice(4, 4))));
+            facts.Add(new InspectionFact("Font tables", woff2Count.ToString("N0")));
+            AddRange(ranges, 0, 48, "WOFF2 header");
+            return;
+        }
+
+        int count;
+        int directory;
+        if (bytes.StartsWith("wOFF"u8))
+        {
+            if (bytes.Length < 44) return;
+            count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2));
+            directory = 44;
+            facts.Add(new InspectionFact("Flavor", Ascii(bytes.Slice(4, 4))));
+        }
+        else if (bytes.StartsWith("ttcf"u8))
+        {
+            if (bytes.Length < 12) return;
+            var fonts = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(8, 4));
+            if (fonts > (uint)((bytes.Length - 12) / 4)) return;
+            count = (int)fonts;
+            directory = 12 + count * 4;
+            facts.Add(new InspectionFact("Collection fonts", fonts.ToString("N0")));
+        }
+        else
+        {
+            if (bytes.Length < 12) return;
+            count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(4, 2));
+            directory = 12;
+        }
+        if (directory > bytes.Length) count = Math.Min(count, Math.Max(0, (bytes.Length - directory) / 16));
+        facts.Add(new InspectionFact("Font tables", count.ToString("N0")));
+        AddRange(ranges, 0, Math.Min(bytes.Length, directory), "Font table directory");
+        var tags = new List<string>(8);
+        for (var i = 0; i < count && tags.Count < 8; i++)
+        {
+            var at = directory + i * 16;
+            if (at + 16 > bytes.Length) break;
+            tags.Add(Ascii(bytes.Slice(at, 4)));
+        }
+        if (tags.Count > 0) facts.Add(new InspectionFact("Table tags", string.Join(", ", tags)));
+    }
+
+    private static void ReadCodeContainer(ReadOnlySpan<byte> bytes, string detected, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        AddRange(ranges, 0, Math.Min(8, bytes.Length), "Container header");
+        if (detected == "WebAssembly module" && bytes.Length >= 8)
+            facts.Add(new InspectionFact("Wasm version", BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4)).ToString()));
+        else if (bytes.Length >= 8)
+            facts.Add(new InspectionFact("Class version", $"{BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(6, 2))}.{BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(4, 2))}"));
+    }
+
+    private static void ReadPsd(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 32) return;
+        AddRange(ranges, 0, 26, "PSD header");
+        facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(28, 4)):N0} x {BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(24, 4)):N0}"));
+        facts.Add(new InspectionFact("Channels", BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2)).ToString()));
+        facts.Add(new InspectionFact("Bit depth", BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(16, 2)).ToString()));
+    }
+
+    private static void ReadQoi(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 14) return;
+        AddRange(ranges, 0, 14, "QOI header");
+        facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(4, 4)):N0} x {BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(8, 4)):N0}"));
+        facts.Add(new InspectionFact("Channels", bytes[12].ToString()));
+        facts.Add(new InspectionFact("Color space", bytes[13] == 0 ? "sRGB with linear alpha" : "All channels linear"));
+    }
+
+    private static void ReadPe(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 64) return;
+        var pe = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(0x3c, 4));
+        if (pe < 0 || pe > bytes.Length - 24 || !bytes.Slice(pe, 4).SequenceEqual("PE\0\0"u8)) return;
+        AddRange(ranges, pe, 4, "PE signature");
+        var coff = pe + 4;
+        var machine = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff, 2));
+        var sections = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 2, 2));
+        var timestamp = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(coff + 4, 4));
+        var optionalSize = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 16, 2));
+        var optional = coff + 20;
+        facts.Add(new InspectionFact("COFF machine", MachineName(machine)));
+        facts.Add(new InspectionFact("Sections", sections.ToString("N0")));
+        facts.Add(new InspectionFact("PE timestamp", timestamp == 0 ? "Not set" : DateTimeOffset.FromUnixTimeSeconds(timestamp).ToString("g")));
+        if (optional + 2 > bytes.Length) return;
+        var magic = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional, 2));
+        var is64 = magic == 0x20b;
+        facts.Add(new InspectionFact("Optional header", magic == 0x10b ? "PE32" : is64 ? "PE32+" : $"0x{magic:X4}"));
+        if (optional + 72 <= bytes.Length)
+        {
+            facts.Add(new InspectionFact("Entry point", $"0x{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 16, 4)):X8}"));
+            var imageBase = is64
+                ? BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(optional + 24, 8))
+                : BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 28, 4));
+            facts.Add(new InspectionFact("Image base", is64 ? $"0x{imageBase:X16}" : $"0x{imageBase:X8}"));
+            facts.Add(new InspectionFact("Size of image", $"{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 56, 4)):N0} bytes"));
+        }
+        if (optional + 70 <= bytes.Length)
+            facts.Add(new InspectionFact("Subsystem", SubsystemName(BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional + 68, 2)))));
+
+        var table = optional + optionalSize;
+        var names = new List<string>(8);
+        for (var i = 0; i < sections && names.Count < 8; i++)
+        {
+            var at = table + i * 40;
+            if (at + 40 > bytes.Length) break;
+            names.Add(Ascii(bytes.Slice(at, 8)));
+            AddRange(ranges, at, 40, "PE section header");
+        }
+        if (names.Count > 0) facts.Add(new InspectionFact("Section names", string.Join(", ", names)));
+    }
+
+    private static string MachineName(ushort machine) => machine switch
+    {
+        0x14c => "x86",
+        0x8664 => "x64",
+        0x1c0 or 0x1c2 => "ARM",
+        0xaa64 => "ARM64",
+        0x200 => "IA64",
+        0x1c4 => "ARMNT",
+        0x6264 => "LoongArch64",
+        _ => $"0x{machine:X4}",
+    };
+
+    private static string SubsystemName(ushort subsystem) => subsystem switch
+    {
+        1 => "Native",
+        2 => "Windows GUI",
+        3 => "Windows CUI",
+        5 => "OS/2 CUI",
+        7 => "POSIX CUI",
+        9 => "Windows CE GUI",
+        10 => "EFI application",
+        11 => "EFI boot service driver",
+        12 => "EFI runtime driver",
+        14 => "Xbox",
+        16 => "Windows boot application",
+        _ => $"0x{subsystem:X4}",
+    };
+
+    private static void ReadElf(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 52 || !bytes.StartsWith("\x7fELF"u8)) return;
+        var is64 = bytes[4] == 2;
+        var big = bytes[5] == 2;
+        AddRange(ranges, 0, is64 ? 64 : 52, "ELF header");
+        facts.Add(new InspectionFact("ELF class", is64 ? "64-bit" : bytes[4] == 1 ? "32-bit" : "Unknown"));
+        facts.Add(new InspectionFact("Byte order", big ? "Big endian" : "Little endian"));
+        facts.Add(new InspectionFact("File type", Read16(bytes, 16, big) switch { 1 => "Relocatable", 2 => "Executable", 3 => "Shared object", 4 => "Core", _ => "Unknown" }));
+        facts.Add(new InspectionFact("Machine", Read16(bytes, 18, big) switch
+        {
+            3 => "x86",
+            40 => "ARM",
+            62 => "x64",
+            183 => "ARM64",
+            243 => "RISC-V",
+            8 => "MIPS",
+            _ => "Unknown",
+        }));
+        facts.Add(new InspectionFact("Entry point", is64 ? $"0x{Read64(bytes, 24, big):X16}" : $"0x{Read32(bytes, 24, big):X8}"));
+        if (bytes.Length >= (is64 ? 64 : 52))
+        {
+            var sectionOffset = is64 ? Read64(bytes, 40, big) : Read32(bytes, 32, big);
+            var sectionSize = Read16(bytes, is64 ? 58 : 46, big);
+            var sectionCount = Read16(bytes, is64 ? 60 : 48, big);
+            facts.Add(new InspectionFact("Section table", $"{sectionCount:N0} entries at 0x{sectionOffset:X}"));
+            facts.Add(new InspectionFact("Section entry size", $"{sectionSize} bytes"));
+        }
+    }
+
+    private static void ReadMachO(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 28) return;
+        var magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+        var is64 = magic is 0xfeedfacf or 0xcffaedfe;
+        var big = magic is 0xcefaedfe or 0xcffaedfe;
+        if (magic is not (0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe)) return;
+        AddRange(ranges, 0, is64 ? 32 : 28, "Mach-O header");
+        facts.Add(new InspectionFact("Mach-O class", is64 ? "64-bit" : "32-bit"));
+        facts.Add(new InspectionFact("Byte order", big ? "Big endian" : "Little endian"));
+        facts.Add(new InspectionFact("CPU type", $"0x{Read32(bytes, 4, big):X8}"));
+        facts.Add(new InspectionFact("File type", Read32(bytes, 12, big) switch
+        {
+            1 => "Object",
+            2 => "Executable",
+            3 => "Fixed VM shared library",
+            4 => "Core",
+            5 => "Preload",
+            6 => "Dynamic library",
+            7 => "Bundle",
+            8 => "Dynamic library stub",
+            9 => "Debug symbols",
+            10 => "Kernel extension",
+            _ => "Unknown",
+        }));
+        facts.Add(new InspectionFact("Load commands", Read32(bytes, 16, big).ToString("N0")));
+    }
+
+    private static void ReadSqlite(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
+    {
+        if (bytes.Length < 100) return;
+        AddRange(ranges, 0, 100, "SQLite database header");
+        var pageSize = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(16, 2));
+        facts.Add(new InspectionFact("Page size", pageSize == 1 ? "65,536 bytes" : $"{pageSize:N0} bytes"));
+        facts.Add(new InspectionFact("Payload fractions", $"{bytes[21]}% / {bytes[22]}% / {bytes[23]}%"));
+        facts.Add(new InspectionFact("Change counter", BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(24, 4)).ToString("N0")));
+        facts.Add(new InspectionFact("Database pages", BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(28, 4)).ToString("N0")));
+        facts.Add(new InspectionFact("Text encoding", BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(56, 4)) switch
+        {
+            1 => "UTF-8",
+            2 => "UTF-16 LE",
+            3 => "UTF-16 BE",
+            _ => "Unknown",
+        }));
+        facts.Add(new InspectionFact("SQLite version", BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(96, 4)).ToString("N0")));
+    }
+
+    private static ushort Read16(ReadOnlySpan<byte> bytes, int offset, bool big) =>
+        big ? BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(offset, 2)) : BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(offset, 2));
+
+    private static uint Read32(ReadOnlySpan<byte> bytes, int offset, bool big) =>
+        big ? BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(offset, 4)) : BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset, 4));
+
+    private static ulong Read64(ReadOnlySpan<byte> bytes, int offset, bool big) =>
+        big ? BinaryPrimitives.ReadUInt64BigEndian(bytes.Slice(offset, 8)) : BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(offset, 8));
+
+    private static int ReadI32Be(ReadOnlySpan<byte> bytes, int offset) =>
+        BinaryPrimitives.ReadInt32BigEndian(bytes.Slice(offset, 4));
+
+    private static long ParseOctal(ReadOnlySpan<byte> bytes)
+    {
+        long value = 0;
+        foreach (var digit in bytes)
+        {
+            if (digit is < (byte)'0' or > (byte)'7') continue;
+            value = value * 8 + digit - '0';
+            if (value > long.MaxValue / 8) return 0;
+        }
+        return value;
+    }
+}
+
+/// <summary>One on-demand hex page. No file is mapped or read in full.</summary>
+internal sealed record HexPage(long Offset, byte[] Bytes)
+{
+    public const int Size = 64 * 1024;
+
+    public static async Task<HexPage> ReadAsync(string path, long offset, CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        if (!FileFacts.ForPath(path).CanReadBytes)
+            throw new IOException("The path is no longer a readable regular file.");
+
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.RandomAccess);
+        stream.Seek(offset, SeekOrigin.Begin);
+
+        var bytes = new byte[Size];
+        var read = 0;
+        while (read < bytes.Length)
+        {
+            var count = await stream.ReadAsync(bytes.AsMemory(read), token);
+            if (count == 0) break;
+            read += count;
+        }
+        if (read != bytes.Length) Array.Resize(ref bytes, read);
+        return new HexPage(offset, bytes);
     }
 }
 
@@ -3568,6 +5395,221 @@ internal static class Git
     }
 }
 
+internal sealed class IconImage : IDisposable
+{
+    public int Width;
+    public int Height;
+    public byte[]? Rgba;
+    public string? TempPath;
+
+    public void Dispose()
+    {
+        if (TempPath is not { } path) return;
+        TempPath = null;
+        _ = Task.Run(() =>
+        {
+            try { File.Delete(path); } catch { }
+        });
+    }
+}
+
+/// <summary>
+/// Windows icon preview without adding a platform imaging dependency. Modern
+/// ICO files embed PNGs; older ones embed a DIB plus a 1-bit AND mask.
+/// </summary>
+internal static class IconFiles
+{
+    private const int MaxFileBytes = 64 * 1024 * 1024;
+    private const int MaxDimension = 1024;
+    private const int MaxPixels = 4 * 1024 * 1024;
+
+    public static bool IsIcon(string path) =>
+        Path.GetExtension(path.AsSpan()).Equals(".ico", StringComparison.OrdinalIgnoreCase);
+
+    public static async Task<IconImage?> ReadAsync(string path, CancellationToken token)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length > MaxFileBytes) return null;
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var bytes = new byte[(int)info.Length];
+            var read = 0;
+            while (read < bytes.Length)
+            {
+                var count = await stream.ReadAsync(bytes.AsMemory(read), token);
+                if (count == 0) return null;
+                read += count;
+            }
+            if (!TrySelect(bytes, out var offset, out var length, out var width, out var height, out var png)) return null;
+
+            if (png)
+            {
+                var tempPath = Path.Combine(Path.GetTempPath(), $"cuisharp-icon-{Guid.NewGuid():N}.png");
+                var temp = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write,
+                    FileShare.Read, 4096, FileOptions.Asynchronous);
+                try
+                {
+                    await temp.WriteAsync(bytes.AsMemory(offset, length), token);
+                    await temp.FlushAsync(token);
+                    temp.Dispose();
+                    return new IconImage { Width = width, Height = height, TempPath = tempPath };
+                }
+                catch
+                {
+                    temp.Dispose();
+                    throw;
+                }
+            }
+
+            var rgba = DecodeDib(bytes.AsSpan(offset, length), out width, out height);
+            return rgba is null ? null : new IconImage { Width = width, Height = height, Rgba = rgba };
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool TrySelect(
+        byte[] bytes, out int offset, out int length, out int width, out int height, out bool png)
+    {
+        offset = 0;
+        length = 0;
+        width = 0;
+        height = 0;
+        png = false;
+        if (bytes.Length < 6 || BinaryPrimitives.ReadUInt16LittleEndian(bytes) != 0
+            || BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(2, 2)) != 1) return false;
+
+        var count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4, 2));
+        if (count == 0 || count > 256 || 6 + count * 16 > bytes.Length) return false;
+
+        var bestPng = -1L;
+        var bestDib = -1L;
+        for (var i = 0; i < count; i++)
+        {
+            var entry = 6 + i * 16;
+            var w = bytes[entry] == 0 ? 256 : bytes[entry];
+            var h = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 8, 4));
+            var start = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 12, 4));
+            if (size == 0 || start > bytes.Length || size > bytes.Length - start) continue;
+
+            var isPng = size >= 24 && bytes.AsSpan((int)start, 8).SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+            if (isPng)
+            {
+                w = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan((int)start + 16, 4));
+                h = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan((int)start + 20, 4));
+                if (!ValidSize(w, h)) continue;
+            }
+            else if (size < 40) continue;
+
+            var area = (long)w * h;
+            if (isPng ? area > bestPng : area > bestDib)
+            {
+                if (isPng) bestPng = area;
+                else bestDib = area;
+                offset = (int)start;
+                length = (int)size;
+                width = w;
+                height = h;
+                png = isPng;
+            }
+        }
+        return offset > 0 && length > 0;
+    }
+
+    private static bool ValidSize(int width, int height) =>
+        width is > 0 and <= MaxDimension && height is > 0 and <= MaxDimension
+        && (long)width * height <= MaxPixels;
+
+    private static byte[]? DecodeDib(ReadOnlySpan<byte> bytes, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        if (bytes.Length < 40) return null;
+        var header = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        if (header < 40 || header > bytes.Length) return null;
+
+        width = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(4, 4));
+        var storedHeight = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(8, 4));
+        var bits = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(14, 2));
+        var compression = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
+        if (!ValidSize(width, Math.Abs(storedHeight / 2)) || compression != 0
+            || bits is not (1 or 4 or 8 or 16 or 24 or 32)) return null;
+
+        height = Math.Abs(storedHeight / 2);
+        var topDown = storedHeight < 0;
+        var colors = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(32, 4));
+        var paletteCount = bits <= 8 ? (colors > 0 ? colors : 1 << bits) : 0;
+        if (paletteCount > 256) return null;
+        var palette = header;
+        if (palette + paletteCount * 4 > bytes.Length) return null;
+
+        var stride = ((width * bits + 31) / 32) * 4;
+        var maskStride = ((width + 31) / 32) * 4;
+        var maskOffset = palette + stride * height;
+        var hasMask = maskOffset + maskStride * height <= bytes.Length;
+        var rgba = new byte[width * height * 4];
+
+        for (var y = 0; y < height; y++)
+        {
+            var sourceY = topDown ? y : height - 1 - y;
+            var row = palette + sourceY * stride;
+            for (var x = 0; x < width; x++)
+            {
+                byte b, g, r, a = 255;
+                switch (bits)
+                {
+                    case 32:
+                        var p = row + x * 4;
+                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2]; a = bytes[p + 3];
+                        break;
+                    case 24:
+                        p = row + x * 3;
+                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2];
+                        break;
+                    case 16:
+                        var value = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(row + x * 2, 2));
+                        r = (byte)(((value >> 10) & 31) * 255 / 31);
+                        g = (byte)(((value >> 5) & 31) * 255 / 31);
+                        b = (byte)((value & 31) * 255 / 31);
+                        break;
+                    default:
+                        var index = IndexAt(bytes, row, x, bits);
+                        if (index >= paletteCount) return null;
+                        p = palette + index * 4;
+                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2];
+                        break;
+                }
+
+                if (hasMask && (bytes[maskOffset + sourceY * maskStride + x / 8] & (0x80 >> (x & 7))) != 0)
+                    a = 0;
+                var target = (y * width + x) * 4;
+                rgba[target] = r;
+                rgba[target + 1] = g;
+                rgba[target + 2] = b;
+                rgba[target + 3] = a;
+            }
+        }
+        return rgba;
+    }
+
+    private static int IndexAt(ReadOnlySpan<byte> bytes, int row, int x, int bits) => bits switch
+    {
+        8 => bytes[row + x],
+        4 => (bytes[row + x / 2] >> (x % 2 == 0 ? 4 : 0)) & 0x0f,
+        1 => (bytes[row + x / 8] >> (7 - (x & 7))) & 1,
+        _ => 0,
+    };
+}
+
 internal static class ImageFiles
 {
     public static bool IsPreviewable(string path)
@@ -3575,7 +5617,8 @@ internal static class ImageFiles
         var ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".png", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase);
+            || ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".ico", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsImage(string path)

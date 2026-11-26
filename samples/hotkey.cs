@@ -2735,8 +2735,11 @@ internal sealed class LauncherWindow : IDisposable
         }
 
         nint hwnd = _hwnd;
-        if (hwnd == 0) return;
-        CenterOnScreen(hwnd);
+        if (hwnd == 0 || _window is not { } window) return;
+        CenterOnScreen(window);
+
+        // Showing raises the window without taking the foreground, so the app underneath keeps its
+        // selection until the capture in Complete() has read it.
         Win32.ShowWindow(hwnd, ShowWindowCommand.ShowNoActivate);
         Win32.PostMessage(hwnd, 0, 0, 0); // wake the idle loop so the first frame is prompt
     }
@@ -2775,12 +2778,9 @@ internal sealed class LauncherWindow : IDisposable
     }
 
     /// <summary>Centers the window in the work area of the monitor the cursor is on.</summary>
-    private static void CenterOnScreen(nint hwnd)
+    private static void CenterOnScreen(CuiWindow window)
     {
-        if (!Win32.GetWindowRect(hwnd, out Win32.RECT rect)) return;
-
-        int width = rect.Right - rect.Left;
-        int height = rect.Bottom - rect.Top;
+        var (width, height) = window.PixelSize;
         if (width <= 0 || height <= 0) return;
 
         Win32.GetCursorPos(out Win32.POINT cursor);
@@ -2794,14 +2794,11 @@ internal sealed class LauncherWindow : IDisposable
         int workHeight = info.rcWork.Bottom - info.rcWork.Top;
         if (workWidth <= 0 || workHeight <= 0) return;
 
-        int x = info.rcWork.Left + (workWidth - width) / 2;
-        int y = info.rcWork.Top + (workHeight - height) / 2;
-
-        // Move and raise to the top of the z-order (insertAfter = HWND_TOP = 0) so the window is
-        // visible right away, but do not activate: the foreground app must keep its selection
-        // until the capture in Complete() has read it.
-        Win32.SetWindowPos(hwnd, 0, x, y, 0, 0,
-            SetWindowPosFlags.NoSize | SetWindowPosFlags.NoActivate);
+        // Content coordinates: SetPosition adds the window's frame, so this stays centered whatever
+        // chrome the window carries.
+        window.SetPosition(
+            info.rcWork.Left + (workWidth - width) / 2,
+            info.rcWork.Top + (workHeight - height) / 2);
     }
 
     private void Loop()
@@ -2822,10 +2819,13 @@ internal sealed class LauncherWindow : IDisposable
         Title = "Quick launcher",
         Width = 380,
         Height = 340,   // the palette panel is ~262 high plus its top offset
-        MinWidth = 240,
-        MinHeight = 240,
         Theme = Theme.Dark,
         Hidden = true,
+
+        // The palette is its own chrome: the framework drops the system caption, and a fixed size
+        // keeps the resize edges off the search field at the top of the panel.
+        CustomTitleBar = true,
+        FixedSize = true,
 
         // Neutral, not violet, and the palette paints the violet back into the accent token. A
         // field's focus edge is the accent unless the window's accent is neutral, where it becomes
@@ -2845,29 +2845,14 @@ internal sealed class LauncherWindow : IDisposable
 
         // Watch WM_KILLFOCUS so clicking another window dismisses the launcher.
         _hook = new WindowProcedure(_hwnd, OnMessage);
-        ApplyLauncherStyle(_hwnd);
+
+        // The palette draws its own panel on a colour-keyed canvas: the window is layered, and the
+        // one colour the panel never paints is the desktop showing through.
+        int exStyle = Win32.GetWindowLong(_hwnd, WindowLong.ExStyle);
+        Win32.SetWindowLongPtr(_hwnd, WindowLong.ExStyle, exStyle | Win32.WsExLayered);
+        Win32.SetLayeredWindowAttributes(_hwnd, Win32.ColorKey, 0, Win32.LwaColorKey);
 
         _ready.Set();
-    }
-
-    /// <summary>
-    /// Makes the window a borderless, transparent canvas: the palette draws its own panel, so the
-    /// black framebuffer around it must not show as a rectangle over the desktop.
-    /// </summary>
-    private static void ApplyLauncherStyle(nint hwnd)
-    {
-        int style = Win32.GetWindowLong(hwnd, WindowLong.Style);
-        style &= ~(int)(WindowStyle.Border | WindowStyle.Caption
-                        | WindowStyle.ThickFrame | WindowStyle.SysMenu);
-        Win32.SetWindowLongPtr(hwnd, WindowLong.Style, style);
-
-        int exStyle = Win32.GetWindowLong(hwnd, WindowLong.ExStyle);
-        Win32.SetWindowLongPtr(hwnd, WindowLong.ExStyle, exStyle | Win32.WsExLayered);
-        Win32.SetLayeredWindowAttributes(hwnd, Win32.ColorKey, 0, Win32.LwaColorKey);
-
-        Win32.SetWindowPos(hwnd, 0, 0, 0, 0, 0,
-            SetWindowPosFlags.NoSize | SetWindowPosFlags.NoMove
-            | SetWindowPosFlags.NoZOrder | SetWindowPosFlags.FrameChanged);
     }
 
     private void Draw(Ui ui)
@@ -2878,8 +2863,8 @@ internal sealed class LauncherWindow : IDisposable
         // corners, the manager's control scale, and motion on for the spotlight beam.
         ThemeStyle style = ui.Style;
         style.RadiusControl = 8;
-        style.RadiusPanel = 0;
-        style.RadiusSurface = 12;
+        style.RadiusPanel = 8;
+        style.RadiusSurface = 8;
         style.ControlMd = 34;
         style.ControlSm = 28;
         style.Motion = 1;
@@ -2964,7 +2949,7 @@ internal sealed class LauncherWindow : IDisposable
                 {
                     Width = Size.Fill,
                     Height = Size.Fill,
-                    Pad = 1,
+                    Pad = 0.1f,
                     Beam = true,
                     Color = Color.Accent,
                 }))
@@ -2976,9 +2961,6 @@ internal sealed class LauncherWindow : IDisposable
                         Width = Size.Fill,
                         Height = Size.Fill,
                         Bg = Color.SurfaceRaised,
-                        Border = 1,
-                        BorderColor = Color.Border,
-                        Radius = 0,
                         Clip = true,
                     }))
                     using (ui.Id(generation * 8 + _viewEpoch))
@@ -3037,7 +3019,7 @@ internal sealed class LauncherWindow : IDisposable
         bool down = ui.KeyPressed(Key.Down);
         bool enter = acceptEnter && ui.KeyPressed(Key.Enter);
 
-        using (ui.Box(new Box { Width = Size.Fill, PadX = 10, PadY = 8 }))
+        using (ui.Box(new Box { Width = Size.Fill, Pad = 4 }))
         {
             // The search is plain text on the panel, not a form control: a field's fill is
             // Surface, its resting edge BorderStrong and its focused edge the accent — under this
@@ -3257,7 +3239,7 @@ internal sealed class LauncherWindow : IDisposable
 
     private static void DrawEditBody(Ui ui, ref string payloadText)
     {
-        using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill, Pad = 12 }))
+        using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill, Pad = 4 }))
         {
             // The same flat field as the search: the captured text is the panel, so no fill and
             // no edge in any state — including focus, which is why the window's accent is neutral.
@@ -3293,6 +3275,7 @@ internal sealed class LauncherWindow : IDisposable
             Gap = 16,
             Wrap = true,
             Bg = Color.SurfaceMuted,
+            Justify = Justify.End,
         }))
         {
             Hint(ui, "↑ ↓", "navigate");
@@ -3396,29 +3379,9 @@ internal enum ShowWindowCommand
     Restore = 9,
 }
 
-[Flags]
-internal enum SetWindowPosFlags : uint
-{
-    NoSize = 0x0001,
-    NoMove = 0x0002,
-    NoZOrder = 0x0004,
-    NoActivate = 0x0010,
-    FrameChanged = 0x0020,
-}
-
-[Flags]
-internal enum WindowStyle : int
-{
-    Border = 0x00800000,
-    Caption = 0x00C00000,
-    ThickFrame = 0x00040000,
-    SysMenu = 0x00080000,
-}
-
 internal enum WindowLong
 {
     WndProc = -4,
-    Style = -16,
     ExStyle = -20,
 }
 
@@ -3709,17 +3672,10 @@ internal static class Win32
     // ---- windows, monitors and subclassing --------------------------------
 
     [DllImport("user32.dll")]
-    internal static extern bool GetWindowRect(nint hWnd, out RECT rect);
-
-    [DllImport("user32.dll")]
     internal static extern nint MonitorFromPoint(POINT point, MonitorDefault flags);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     internal static extern bool GetMonitorInfoW(nint monitor, ref MONITORINFO info);
-
-    [DllImport("user32.dll")]
-    internal static extern bool SetWindowPos(nint hWnd, nint insertAfter, int x, int y, int cx, int cy,
-        SetWindowPosFlags flags);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
     internal static extern int GetWindowLong(nint hWnd, WindowLong index);

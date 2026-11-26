@@ -133,7 +133,7 @@ internal sealed class Dashboard(MarketService service)
 
             using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
             {
-                _chart.Draw(ui, view, _state, wide: true, chartHeight);
+                _chart.Draw(ui, view, _state, wide: true, chartHeight, service.IsBusy);
                 RankingPanel.Draw(ui, view, _state, Size.Fill, Size.Px(listWidth));
             }
 
@@ -150,7 +150,7 @@ internal sealed class Dashboard(MarketService service)
         {
             HeaderView.Draw(ui, service, _state, wide: false);
             SummaryView.Draw(ui, view, _state, wide: false);
-            _chart.Draw(ui, view, _state, wide: false, chartHeight);
+            _chart.Draw(ui, view, _state, wide: false, chartHeight, service.IsBusy);
             RankingPanel.Draw(ui, view, _state, Size.Px(440), Size.Fill);
             FooterView.Draw(ui, service, _state, view, wide: false);
         }
@@ -282,6 +282,10 @@ internal static class MiniView
 
         DrawSummaryBanner(ui, snapshot, stats);
 
+        // A row with no series yet is either still syncing or done for this cycle; only the
+        // first case gets a spinner, so a feed that gave up does not look busy forever.
+        var syncing = service.IsBusy;
+
         using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Width = Size.Fill, Pad = 0, Gap = 0 }))
         using (ui.Column(new Box { Gap = 5, Width = Size.Fill }))
         {
@@ -291,7 +295,7 @@ internal static class MiniView
                 var selected = state.IsSelected(row.Ticker);
                 var dimmed = anySelected && !selected;
 
-                if (DrawMiniRow(ui, i + 1, row, state.Horizon, selected, dimmed))
+                if (DrawMiniRow(ui, i + 1, row, state.Horizon, selected, dimmed, syncing))
                     state.Toggle(row.Ticker);
             }
         }
@@ -374,7 +378,8 @@ internal static class MiniView
         QuoteRow row,
         ChartHorizon horizon,
         bool selected,
-        bool dimmed)
+        bool dimmed,
+        bool syncing)
     {
         var company = row.Company;
         var series = row.SeriesFor(horizon);
@@ -445,7 +450,16 @@ internal static class MiniView
             }
             else
             {
-                using (ui.Box(new Box { Width = Size.Px(104), Height = Size.Px(26) })) { }
+                using (ui.Box(new Box
+                {
+                    Width = Size.Px(104),
+                    Height = Size.Px(26),
+                    Align = Align.Center,
+                    Justify = Justify.Center,
+                }))
+                {
+                    if (syncing) ui.Spinner(14, new SpinnerOpts { Color = Palette.Dim(company) });
+                }
             }
 
             using (ui.Column(new Box { Width = Size.Px(68), Gap = 1, Align = Align.End }))
@@ -606,7 +620,7 @@ internal sealed class ChartPanel
     private readonly Series[] _scratch = new Series[Catalog.Count];
     private Series[] _visible = [];
 
-    public void Draw(Ui ui, MarketView view, DashboardState state, bool wide, float height)
+    public void Draw(Ui ui, MarketView view, DashboardState state, bool wide, float height, bool syncing)
     {
         var horizon = state.Horizon;
 
@@ -632,7 +646,7 @@ internal sealed class ChartPanel
                     return;
 
                 case MarketSnapshot snapshot:
-                    DrawChartBody(ui, snapshot, state, horizon, wide, height);
+                    DrawChartBody(ui, snapshot, state, horizon, wide, height, syncing);
                     break;
             }
         }
@@ -670,13 +684,18 @@ internal sealed class ChartPanel
         DashboardState state,
         ChartHorizon horizon,
         bool wide,
-        float height)
+        float height,
+        bool syncing)
     {
         var count = state.TopCount(snapshot.Rows.Length);
         var anySelected = state.AnySelected(snapshot.Rows, count);
         var seriesCount = FillSeries(snapshot.Rows.AsSpan(0, count), horizon, state, anySelected);
 
-        if (seriesCount == 0)
+        if (seriesCount == 0 && syncing)
+        {
+            ui.LoadingCenter("Syncing chart series...", Size.Px(height));
+        }
+        else if (seriesCount == 0)
         {
             ui.ErrorCenter(
                 "No series available",
@@ -1532,11 +1551,16 @@ internal abstract class MarketSource : IDisposable
         where T : class
     {
         // Feeds drop connections when a burst arrives at once, so requests stay few and far
-        // apart and a throttled one is retried with backoff instead of being lost.
+        // apart and a throttled one is retried with backoff instead of being lost. The drop
+        // lasts seconds and hits whole batches, so the wait doubles and is jittered: a batch
+        // that started together must not retry together and land in the same dead window.
         for (var attempt = 0; attempt < _maxAttempts; attempt++)
         {
             if (attempt > 0)
-                await Task.Delay(_retryDelay * attempt, ct).ConfigureAwait(false);
+            {
+                var backoff = _retryDelay * (1 << (attempt - 1));
+                await Task.Delay(backoff * (0.6 + Random.Shared.NextDouble() * 0.8), ct).ConfigureAwait(false);
+            }
 
             var url = urls[attempt % urls.Length];
 
@@ -1682,7 +1706,7 @@ internal abstract class MarketSource : IDisposable
 }
 
 /// <summary>Eastmoney: one batch quote call, then a k-line and a trend call per symbol.</summary>
-internal sealed class EastmoneySource() : MarketSource(2, 3, TimeSpan.FromMilliseconds(300))
+internal sealed class EastmoneySource() : MarketSource(3, 4, TimeSpan.FromMilliseconds(350))
 {
     private const string QuoteUrl = "https://push2.eastmoney.com/api/qt/ulist.np/get";
     private const string KlineUrl = "https://push2his.eastmoney.com/api/qt/stock/kline/get";
