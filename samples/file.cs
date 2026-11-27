@@ -64,7 +64,6 @@
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
-#:property DebugType=none
 #:property AllowUnsafeBlocks=true
 
 using System.Buffers;

@@ -21,7 +21,6 @@
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
-#:property DebugType=none
 
 using System.Buffers.Binary;
 using System.Collections.Concurrent;

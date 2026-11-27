@@ -18,7 +18,6 @@
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
-#:property DebugType=none
 #:property OutputType=WinExe
 #:property ApplicationIcon=music.ico
 #:property NoWarn=CA2266

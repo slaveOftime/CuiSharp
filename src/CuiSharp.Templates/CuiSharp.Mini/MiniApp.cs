@@ -33,7 +33,6 @@
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
-#:property DebugType=none
 
 using CuiSharp;
 using CuiSharp.Hosting;
@@ -43,33 +42,52 @@ var options = new CuiAppOptions
     Title = "MiniApp",
     Width = 480,
     Height = 320,
+    FollowSystemTheme = true,
     // Lets `dotnet cui … -a` drive this window while you look at it. File-based apps run in
     // Release too; published apps still omit the listener unless CuiSharpLive=true.
     LiveAttach = true,
+    Renderer = Renderer.Auto,
 };
 
 var clicks = 0;
 // Wait without blocking Draw, then update the local counter on the UI thread.
 using var increment = new Mutation(
-    static token => Task.Delay(TimeSpan.FromSeconds(3), token),
-    onSuccess: () => clicks++);
+    static token => Task.Delay(TimeSpan.FromSeconds(2), token),
+    onSuccess: () => clicks++
+);
 
 return CuiApp.Run(options, ui =>
 {
-    using (ui.Column(new Box { Pad = 24, Gap = 12 }))
+    using (ui.Column(new() { Pad = 24, Gap = 12 }))
     {
         ui.Heading("MiniApp", 1);
-
-        using (ui.Disabled(increment.IsRunning))
-        {
-            ui.ActionButton("Increment", increment, new() { Variant = ButtonVariant.Primary, Icon = Icons.Plus });
-        }
-
-        ui.Text($"Clicked {clicks} times");
 
         if (ui.Button("Toggle theme"))
         {
             ui.ToggleTheme();
+        }
+
+        using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
+        {
+            if (ui.Button("Increment", new()
+            {
+                Icon = Icons.Plus,
+                Variant = ButtonVariant.Primary,
+                Loading = increment.IsRunning,
+                Disabled = increment.IsRunning
+            }))
+            {
+                increment.Run();
+            }
+            if (increment.IsRunning && ui.Button("Cancel", new()
+            {
+                Icon = Icons.X,
+                Variant = ButtonVariant.Ghost
+            }))
+            {
+                increment.Cancel();
+            }
+            ui.Text($"Clicked {clicks} times");
         }
     }
 });
