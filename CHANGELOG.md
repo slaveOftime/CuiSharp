@@ -45,15 +45,14 @@ CUI repository and verify against its official `v1.6.0` release.
 
 ### Changed
 
-- **`ui.TitleBar` is CUI's own title bar.** It used to be composed from a row, a text and three
-  `IconButton`s, with a Windows window-procedure hook deciding which points were the caption and the
-  maximize button. `cui_title_bar` landed upstream, so the bar now draws the caption and CUI's window
-  buttons itself — minimize, restore and close, and on Windows 11 the maximize button opens the snap
-  layouts — and CUI's own backend answers `WM_NCHITTEST` from the frame it painted. The managed hook
-  and `Hosting/WindowTitleBar` are gone. The call shape is unchanged (`ui.TitleBar(title, leading,
-  trailing)`), and `TitleBarOpts` adds an icon and `NoWindowButtons` for a bar a sidebar shares.
-  CUI places its title before either callback; `leading` and `trailing` now place app controls on
-  either side of the flexible gap. `ui.Disabled` alone no longer disables the caption.
+- **Custom title bars compose inline (breaking).** `ui.TitleBar(title)` still draws the standard
+  bar. Replace the `leading:` and `trailing:` callbacks with a `using (ui.TitleBar(id, title, opts))`
+  scope and draw controls and spacers in order. CUI owns the window buttons, caption hit testing,
+  resize borders and Windows Snap Layout target; the managed window-procedure fallback is gone.
+  Use `TitleBarOpts.NoWindowButtons` for adjoining segments such as a sidebar, and
+  `ui.HasCustomTitleBar` if the layout needs to branch when the system draws the caption. The
+  gallery and file preview use the inline scope. `ui.Disabled` alone does not disable native
+  caption dragging.
 - **CUI pin:** 600 non-variadic functions (was 574), 320 generated wrappers, 207 hand-written, 26
   excluded, 0 pending; 199 option structs and 114 records.
 

@@ -548,8 +548,8 @@ GENERATED cui_status_bar_spacer
 GENERATED cui_status_bar_text_ex
 GENERATED cui_status_bar_item_ex
 GENERATED cui_status_bar_progress_ex
-MANUAL cui_title_bar_begin: Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's own title bar and closes it in a finally, so a child that throws cannot leave the segment open; the title is a UiText, written into the frame arena.
-MANUAL cui_title_bar_end: the scope closes with cui_title_bar_begin (Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's own title bar and closes it in a finally, so a child that throws cannot leave the segment open; the title is a UiText, written into the frame arena.)
+MANUAL cui_title_bar_begin: Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's native title-bar segment as a LayoutScope and takes its title as UiText.
+MANUAL cui_title_bar_end: the scope closes with cui_title_bar_begin (Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's native title-bar segment as a LayoutScope and takes its title as UiText.)
 GENERATED cui_doc_tabs_ex
 GENERATED cui_dockspace_begin_ex
 GENERATED cui_dockspace_end

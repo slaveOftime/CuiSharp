@@ -5,6 +5,32 @@ namespace CuiSharp.Tests;
 
 public class GalleryPageTests
 {
+    [Fact]
+    public void AHeadlessCaptionKeepsAppControlsButOmitsWindowControls()
+    {
+        int next = 0;
+        using var app = TestApp.Start(ui =>
+        {
+            Assert.False(ui.HasCustomTitleBar);
+            using (ui.TitleBar("preview-heading", "File preview"))
+            {
+                ui.Button("Previous file", new ButtonOpts { Size = ControlSize.Sm });
+                ui.Spacer();
+                if (ui.Button("Next file", new ButtonOpts { Size = ControlSize.Sm })) next++;
+            }
+            ui.Button("Body control");
+        }, 420, 320);
+
+        var heading = app.Find("TitleBar", "preview-heading").Rect;
+        var action = app.Find("Button", "Next file");
+        // The last app control reaches the right padding only when CUI omits its window buttons.
+        Assert.InRange(heading.X + heading.W - action.Rect.X - action.Rect.W, 0, 12);
+        Assert.True(app.Find("Button", "Body control").Rect.Y >= heading.Y + heading.H);
+        action.Click();
+        Assert.Equal(1, next);
+        Assert.Empty(app.Faults);
+    }
+
     [Theory]
     [InlineData(420)]
     [InlineData(1240)]

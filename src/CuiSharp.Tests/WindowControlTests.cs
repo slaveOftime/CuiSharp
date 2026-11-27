@@ -47,6 +47,7 @@ public partial class WindowControlTests
             FixedSize = fixedSize,
         });
         Assert.NotNull(app);
+        Assert.Equal(custom, app.Ui.HasCustomTitleBar);
         nint hwnd = app.NativeWindow;
         var origin = new Point();
         Assert.NotEqual(0, ClientToScreen(hwnd, ref origin));
@@ -58,28 +59,32 @@ public partial class WindowControlTests
         }
 
         Assert.Equal(outer.Top, origin.Y);
-        float scale = Win32.GetDpiForWindow(hwnd) / 96f;
-        nint Hit(int x, int y)
-        {
-            int screenX = origin.X + (int)MathF.Round(x * scale), screenY = origin.Y + (int)MathF.Round(y * scale);
-            nint coords = (ushort)screenX | ((nint)(ushort)screenY << 16);
-            return Win32.SendMessage(hwnd, Win32.WmNcHitTest, 0, coords);
-        }
+        nint Hit(float x, float y) => HitClient(hwnd, x, y);
 
         uint action = 0;
-        void DrawAction(Ui ui)
+        void Draw(Ui ui)
         {
-            ui.Button("Action");
-            action = ui.LastId;
+            using var row = ui.Row(new Box { Width = Size.Fill });
+            using (ui.Column(new Box { Width = 100 }))
+            using (ui.TitleBar("side", "Workspace", new TitleBarOpts { NoWindowButtons = true })) { }
+            using (ui.Column(new Box { Width = Size.Fill }))
+            using (ui.TitleBar("main", "Window under test"))
+            {
+                ui.Spacer();
+                ui.Button("Action", new ButtonOpts { Size = ControlSize.Sm });
+                action = ui.LastId;
+            }
         }
 
         Assert.True(app.Frame());
-        app.Ui.TitleBar("Window under test", trailing: DrawAction);
+        Draw(app.Ui);
         Assert.True(app.Frame()); // CUI has now laid out the preceding frame.
         RectF control = app.Ui.RectOf(action);
         Assert.True(control.W > 0 && control.H > 0);
-        Assert.Equal(Win32.HtClient, Hit((int)(control.X + control.W / 2), (int)(control.Y + control.H / 2)));
-        app.Ui.TitleBar("Window under test", trailing: DrawAction);
+        Assert.Equal(Win32.HtClient, Hit(control.X + control.W / 2, control.Y + control.H / 2));
+        Assert.Equal(Win32.HtCaption, Hit(30, 18)); // The side segment is draggable without buttons.
+        Assert.Equal(Win32.HtCaption, Hit(155, 18)); // The main segment is draggable too.
+        Draw(app.Ui);
 
         // CUI's own bar answers the hit test, so ask CUI which points are what and then check that
         // Windows receives the matching non-client target. The buttons are CUI's, not managed
@@ -118,6 +123,70 @@ public partial class WindowControlTests
             Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(app.Ui.Handle, x, 18));
         Assert.Equal(Win32.HtClient, Hit(80, 18));
     }
+
+    [Fact]
+    public void TheNativeMaximizeHitTargetRoutesClicksAndReleasesCapture()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+            CustomTitleBar = true,
+        });
+        Assert.NotNull(app);
+        nint hwnd = app.NativeWindow;
+
+        Assert.True(app.Frame());
+        app.Ui.TitleBar("Window controls");
+        Assert.True(app.Frame());
+        const int y = 18;
+        nint ctx = app.Ui.Handle;
+        int[] maximize = Enumerable.Range(0, 420)
+            .Where(x => Native.TitleBarHitTest(ctx, x, y) == TitleBarHit.Maximize).ToArray();
+        Assert.NotEmpty(maximize);
+        int x = maximize[maximize.Length / 2];
+        Assert.Equal(Win32.HtMaxButton, HitClient(hwnd, x, y));
+
+        var client = ClientPoint(hwnd, x, y);
+        var screen = client;
+        Assert.NotEqual(0, ClientToScreen(hwnd, ref screen));
+        app.Ui.TitleBar("Window controls");
+        // Post to the wait between frames so CUI does not clear the input with the old frame.
+        Assert.NotEqual(0, Win32.PostMessage(hwnd, 0x00A1 /* WM_NCLBUTTONDOWN */, Win32.HtMaxButton, Pack(screen)));
+        Assert.True(app.Frame());
+        app.Ui.TitleBar("Window controls");
+        Assert.Equal(hwnd, GetCapture());
+        Assert.Equal(Win32.HtClient, HitClient(hwnd, x, y));
+
+        Assert.NotEqual(0, Win32.PostMessage(hwnd, 0x0202 /* WM_LBUTTONUP */, 0, Pack(client)));
+        Assert.True(app.Frame());
+        app.Ui.TitleBar("Window controls");
+        Assert.Equal(0, GetCapture());
+        Assert.True(app.IsMaximized);
+    }
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetCapture();
+
+    private static nint HitClient(nint hwnd, float x, float y)
+    {
+        var point = ClientPoint(hwnd, x, y);
+        Assert.NotEqual(0, ClientToScreen(hwnd, ref point));
+        return Win32.SendMessage(hwnd, Win32.WmNcHitTest, 0, Pack(point));
+    }
+
+    private static Point ClientPoint(nint hwnd, float x, float y)
+    {
+        float scale = Win32.GetDpiForWindow(hwnd) / 96f;
+        return new Point { X = (int)MathF.Round(x * scale), Y = (int)MathF.Round(y * scale) };
+    }
+
+    private static nint Pack(Point point) => (ushort)point.X | ((nint)(ushort)point.Y << 16);
 
     [Fact]
     public void TheBackdropReportSaysWhatTheWindowGotRatherThanWhatItAskedFor()

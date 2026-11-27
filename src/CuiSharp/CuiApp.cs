@@ -55,7 +55,7 @@ public sealed record CuiAppOptions
     public WindowPlacement? Placement { get; set; }
 
     /// <summary>
-    /// On Windows, removes the system caption. Call <see cref="Ui.TitleBar(UiText, DrawFn?, DrawFn?)"/>
+    /// On Windows, removes the system caption. Call <see cref="Ui.TitleBar(UiText)"/>
     /// each frame to draw its replacement. Off by default; ignored off Windows and in headless mode.
     /// </summary>
     public bool CustomTitleBar { get; set; }
@@ -65,7 +65,7 @@ public sealed record CuiAppOptions
     /// reports the applied role, which can differ from the request.
     /// <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/> need a per-pixel layered
     /// window on Windows, which has no system caption, border or shadow: set
-    /// <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText, DrawFn?, DrawFn?)"/> for a title bar there.
+    /// <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText)"/> for a title bar there.
     /// </summary>
     public Backdrop Backdrop { get; set; } = Backdrop.None;
 
@@ -215,6 +215,7 @@ public sealed unsafe class CuiApp : IDisposable
         if (handle == 0) return null;
 
         var app = new CuiApp(handle, options);
+        app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
         app.Window.FileDialog = options.FileDialog;
         LiveResize.Install(app.NativeWindow, options.NoVsync);
         WindowIcon.Install(app.NativeWindow);
@@ -431,6 +432,7 @@ public sealed unsafe class CuiApp : IDisposable
         {
             var desc = Describe(options, out var placement);
             if (options.Placement.HasValue) desc.Placement = (nint)(&placement);
+            state.Frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
 
             // Deferred canvas painters run inside CUI's paint phase, which happens
             // on this same thread but outside the callback, so the painting state

@@ -195,6 +195,7 @@ internal sealed class FileApp : IDisposable
             Height = 960,
             Theme = Theme.Dark,
             Accent = Accent.Violet,
+            CustomTitleBar = true,
             LiveAttach = true,
             Renderer = Renderer.Software,
         };
@@ -248,9 +249,9 @@ internal sealed class FileApp : IDisposable
         PollHead();
         PollTable();
 
+        DrawHeader(ui);
         using (ui.Column(new Box { Pad = 8, Gap = 8, Height = Size.Fill }))
         {
-            DrawHeader(ui);
             DrawBody(ui);
             DrawFooter(ui);
         }
@@ -584,7 +585,7 @@ internal sealed class FileApp : IDisposable
 
     private void DrawHeader(Ui ui)
     {
-        using (ui.Row(new Box { Gap = 4, Align = Align.Center, Wrap = false, Height = Size.Fit }))
+        using (ui.TitleBar("file-header", title: default))
         {
             if (_paths.Length > 1)
             {
@@ -598,14 +599,12 @@ internal sealed class FileApp : IDisposable
                     LoadFor(_index - 1);
                 }
             }
-            // A movie's name is often a paragraph. Leave room for the arrows,
-            // badges and buttons, and let the path ellipsize in what is left.
-            var pathWidth = MathF.Max(120f, ui.ViewportSize().X - 360f);
+            // Let the path ellipsize in the space left by the file actions and window buttons.
             ui.Text(_path ?? "File Preview", new TextOpts
             {
                 Size = 12,
                 NoWrap = true,
-                Width = Size.Px(pathWidth),
+                Width = Size.Fill,
             });
             if (_paths.Length > 1)
             {
@@ -628,8 +627,6 @@ internal sealed class FileApp : IDisposable
                 _notice = null;
             }
             if (_error is { } error) ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
-
-            ui.Spacer();
 
             using (ui.Row(new Box { Gap = 0, Align = Align.Center, Wrap = false, Height = Size.Fit }))
             {

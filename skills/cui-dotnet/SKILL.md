@@ -96,12 +96,27 @@ maximizes it, and minimize, restore and close are CUI's own buttons — the maxi
 the Windows 11 snap layouts. Elsewhere, and headless, the same bar draws without window buttons
 beside the system caption.
 
-The bar belongs to the frame that drew it: a frame that draws no bar has no caption and no buttons,
-which is how a full-screen view hides the chrome. Controls inside the bar stay clickable and the
-space around them still drags the window. CUI draws the title, then the `leading:` controls,
-a flexible gap, and the `trailing:` controls. Use `ui.TitleBar(new TitleBarOpts { Icon = Icons.X }, "Notes")`
-to add an icon. For separate segments, give each its own `ui.Id(...)` scope and set
-`NoWindowButtons = true` on all but one. `ui.Disabled` disables controls, not native caption dragging.
+To put a title bar around your existing toolbar, open a scope and draw the controls in the order
+and layout you want. Put `ui.Spacer()` where the bar should grow; there is no implicit spacer.
+
+```csharp
+using (ui.TitleBar("notes-header", "Notes", new TitleBarOpts { Icon = Icons.FileText }))
+{
+    if (ui.Button("Back", new ButtonOpts { Size = ControlSize.Sm })) GoBack();
+    ui.Spacer();
+    if (ui.Button("Save", new ButtonOpts { Size = ControlSize.Sm })) Save();
+}
+```
+
+The native title and icon precede the body. Pass `title: default` to place your own title among the
+controls. CUI places window buttons at the end and handles dragging and occlusion; app controls
+remain clickable. For up to four adjoining, non-nested segments, give each a distinct ID and set
+`NoWindowButtons = true` on all but one. The bar belongs to the frame that drew it: without a bar,
+there is no app-drawn caption or buttons. `ui.Disabled` disables controls, not native caption
+dragging. Check `ui.HasCustomTitleBar` if the layout should differ when the system owns the caption.
+
+To migrate from `leading:` and `trailing:`, place those controls in the `using` body and add a
+spacer explicitly if you want them separated.
 
 ### Window background
 

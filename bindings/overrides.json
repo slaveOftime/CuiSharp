@@ -982,10 +982,10 @@
       "why": "CuiSurface.SetPlatform (CuiSurface.cs) installs native host callbacks on a windowless context."
     },
     "cui_title_bar_begin": {
-      "why": "Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's own title bar and closes it in a finally, so a child that throws cannot leave the segment open; the title is a UiText, written into the frame arena."
+      "why": "Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's native title-bar segment as a LayoutScope and takes its title as UiText."
     },
     "cui_title_bar_end": {
-      "why": "Closed by Ui.TitleBar (Ui/Ui.TitleBar.cs) in a finally."
+      "why": "Ui.TitleBar (Ui/Ui.TitleBar.cs) hands this end function to its LayoutScope, which closes the segment even if a child throws."
     },
     "cui_app_create_with_backdrop": {
       "why": "CuiApp.Create (CuiApp.cs) applies startup backdrop and opacity before showing a window for the explicit frame loop."
