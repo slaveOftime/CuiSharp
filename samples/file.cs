@@ -1,4 +1,4 @@
-#:package CuiSharp@*
+#:package CuiSharp@0.6.0-preview.*
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and
@@ -59,6 +59,9 @@
 //   tracked file with
 //   local changes         the git HEAD version against the working tree,
 //                         shown by default; Code switches back to editing.
+//                         Blame and History load lazily in the background.
+//   two text files        compared side by side by default; binary pairs fall
+//                         back to the normal single-file preview.
 //
 // Files open behind a spinner while the pool reads them; the CSV is parsed
 // there too, and the grid and the editor draw only the rows and lines in view,
@@ -143,6 +146,9 @@ internal enum ViewMode
     Csv,
     Info,       // size, dates, format, and whatever the container tells us
     Inspect,    // bounded analysis, strings and paged hex for any readable file
+    Compare,    // two selected text files, side by side
+    Blame,      // lazy git blame for the current tracked text file
+    History,    // lazy, bounded git log for the current tracked file
 }
 
 internal sealed class FileApp : IDisposable
@@ -175,6 +181,13 @@ internal sealed class FileApp : IDisposable
     private FileFacts? _facts;          // size, dates and format, for the info page
     private GitInfo _gitInfo = GitInfo.None;
     private string? _head;              // the file's text at HEAD, read only when a diff is shown
+    private string? _comparePath;       // the right-hand file in a two-file comparison
+    private string? _compareText;
+    private int _compareCursor;
+    private BlameData? _blame;
+    private int _blameSelected = -1;
+    private CommitHistory? _commitHistory;
+    private int _historySelected = -1;
     private CodeEditorResult _editor;
     private DiffResult _diff;
     private int _diffCursor;
@@ -205,6 +218,9 @@ internal sealed class FileApp : IDisposable
     private Mutation<CsvTable>? _tableLoad;
     private Mutation<HexPage>? _hexLoad;
     private Mutation<StringsPage>? _stringsLoad;
+    private Mutation<FilePair>? _pairLoad;
+    private Mutation<BlameData>? _blameLoad;
+    private Mutation<CommitHistory>? _historyLoad;
 
     // Inspection is bounded: one sample for format/entropy/strings, and one
     // replaceable page for the hex viewer. The original page is kept so the
@@ -237,7 +253,7 @@ internal sealed class FileApp : IDisposable
             CustomTitleBar = true,
             LiveAttach = true,
             Renderer = Renderer.Software,
-            CustomTitleBar = OperatingSystem.IsWindows(),
+            Backdrop = Backdrop.Blur,
         };
         Options.WindowCreated += OnWindowCreated;
     }
@@ -252,6 +268,9 @@ internal sealed class FileApp : IDisposable
         _tableLoad?.Dispose();
         _hexLoad?.Dispose();
         _stringsLoad?.Dispose();
+        _pairLoad?.Dispose();
+        _blameLoad?.Dispose();
+        _historyLoad?.Dispose();
         _viewer.Dispose();
     }
 
@@ -260,7 +279,11 @@ internal sealed class FileApp : IDisposable
         if (!_started)
         {
             _started = true;
-            LoadFor(0);
+            if (_paths.Length == 2 && FileFacts.ForPath(_paths[0]).CanReadBytes
+                && FileFacts.ForPath(_paths[1]).CanReadBytes)
+                OpenPair();
+            else
+                LoadFor(0);
         }
 
         // Names outside the bundled faces draw nothing; install the OS faces
@@ -301,19 +324,21 @@ internal sealed class FileApp : IDisposable
         PollTable();
         PollHex();
         PollStrings();
+        PollPair();
+        PollBlame();
+        PollHistory();
 
         var theme = ui.Style;
         theme.RadiusControl = 0;
         theme.RadiusSurface = 0;
+        theme[Token.Surface] = new Color(18, 18, 18, 50);
 
-        using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill }))
+        using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
         {
+            DrawHeader(ui);
             DrawBody(ui);
             DrawFooter(ui);
         }
-
-        DragWindow(ui);
-        if (_draggingWindow) ui.RequestWakeup(1f / 60f);
     }
 
     /// Keeps the window for Esc, and centers it in the work area once it exists.
@@ -433,8 +458,14 @@ internal sealed class FileApp : IDisposable
     /// HEAD when a text file actually needs a diff. Nothing here blocks a frame.
     /// <paramref name="mode"/> keeps a page's view across Back; null picks the
     /// one its kind wants.
-    private void Open(string path, ViewMode? mode)
+    private void Open(string path, ViewMode? mode, bool startLoad = true)
     {
+        if (startLoad && mode is ViewMode.Compare && _paths.Length == 2)
+        {
+            OpenPair();
+            return;
+        }
+
         _path = path;
 
         _markdown.Reset();
@@ -449,6 +480,12 @@ internal sealed class FileApp : IDisposable
         _hexLoad = null;
         _stringsLoad?.Dispose();
         _stringsLoad = null;
+        _pairLoad?.Dispose();
+        _pairLoad = null;
+        _blameLoad?.Dispose();
+        _blameLoad = null;
+        _historyLoad?.Dispose();
+        _historyLoad = null;
 
         _text = null;
         _cap = 0;
@@ -459,6 +496,13 @@ internal sealed class FileApp : IDisposable
         _editor = default;
         _diff = default;
         _diffCursor = 0;
+        _comparePath = null;
+        _compareText = null;
+        _compareCursor = 0;
+        _blame = null;
+        _blameSelected = -1;
+        _commitHistory = null;
+        _historySelected = -1;
         _head = null;
         _gitInfo = GitInfo.None;
         _imgPath = null;
@@ -517,6 +561,7 @@ internal sealed class FileApp : IDisposable
         // new file is a picture too, Load frees it as it decodes the new one.
         if (_kind is FileKind.Image) _imgPath = path;
         else _releaseViewer = true;
+        if (!startLoad) return;
 
         var kind = _kind;
         _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token));
@@ -538,6 +583,48 @@ internal sealed class FileApp : IDisposable
             _error = Describe(error);
             _load = null;
             load.Dispose();
+        }
+    }
+
+    private void OpenPair()
+    {
+        if (_paths.Length != 2) return;
+        Open(_paths[0], ViewMode.Compare, startLoad: false);
+        _comparePath = _paths[1];
+        Options.Title = $"Compare - {NameOf(_paths[0])} vs {NameOf(_paths[1])}";
+        _pairLoad = new Mutation<FilePair>(token => FilePair.LoadAsync(_paths[0], _paths[1], token));
+        _pairLoad.Run();
+    }
+
+    private void PollPair()
+    {
+        if (_pairLoad is not { } load) return;
+        if (load.Latest is { } pair)
+        {
+            _pairLoad = null;
+            load.Dispose();
+            if (pair.IsTextPair)
+            {
+                _text = pair.Left.Text;
+                _compareText = pair.Right.Text;
+                _cap = ComputeCap(_text!);
+                _kind = pair.Left.Kind;
+                _facts = pair.Left.Facts;
+                _lang = LangOf(_path!);
+                _mode = ViewMode.Compare;
+                _footer = null;
+            }
+            else
+            {
+                Open(_paths[0], null);
+            }
+        }
+        else if (load.Error is { } error)
+        {
+            _pairLoad = null;
+            load.Dispose();
+            _error = Describe(error);
+            Open(_paths[0], null);
         }
     }
 
@@ -633,6 +720,58 @@ internal sealed class FileApp : IDisposable
             _stringsLoad = null;
             load.Dispose();
         }
+    }
+
+    private void PollBlame()
+    {
+        if (_blameLoad is not { } load) return;
+        if (load.Latest is { } blame)
+        {
+            _blame = blame;
+            _blameSelected = -1;
+            _blameLoad = null;
+            load.Dispose();
+            _footer = null;
+        }
+        else if (load.Error is { } error)
+        {
+            _error = Describe(error);
+            _blameLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void PollHistory()
+    {
+        if (_historyLoad is not { } load) return;
+        if (load.Latest is { } history)
+        {
+            _commitHistory = history;
+            _historySelected = history.Commits.Length > 0 ? 0 : -1;
+            _historyLoad = null;
+            load.Dispose();
+            _footer = null;
+        }
+        else if (load.Error is { } error)
+        {
+            _error = Describe(error);
+            _historyLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void EnsureBlame()
+    {
+        if (_blame is not null || _blameLoad is not null || _path is not { } path || !_gitInfo.Tracked) return;
+        _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token));
+        _blameLoad.Run();
+    }
+
+    private void EnsureHistory()
+    {
+        if (_commitHistory is not null || _historyLoad is not null || _path is not { } path || !_gitInfo.Tracked) return;
+        _historyLoad = new Mutation<CommitHistory>(token => Git.ReadHistoryAsync(path, token));
+        _historyLoad.Run();
     }
 
     private void LoadStringsPage(int index)
@@ -825,16 +964,22 @@ internal sealed class FileApp : IDisposable
                 }
             }
 
-            // A movie's name is often a paragraph. Leave room for the arrows,
-            // badges and buttons, and let the path ellipsize in what is left.
-            var pathWidth = MathF.Max(120f, ui.ViewportSize().X - 420f);
-            ui.Text(_path ?? "File Preview", new TextOpts
+            using (ui.TitleBarDragRegion(new() { Width = Size.Fill }))
             {
-                Size = 12,
-                NoWrap = true,
-                Width = Size.Fill,
-            });
+                // A movie's name is often a paragraph. Leave room for the arrows,
+                // badges and buttons, and let the path ellipsize in what is left.
+                var title = _mode is ViewMode.Compare && _comparePath is { } right
+                    ? $"{NameOf(_path ?? "File")} vs {NameOf(right)}"
+                    : _path ?? "File Preview";
+                ui.Text(title, new TextOpts
+                {
+                    Size = 12,
+                    NoWrap = true,
+                    Width = Size.Fill,
+                });
+            }
 
+            if (_mode is ViewMode.Compare) ui.Badge("compare", new() { Tone = Tone.Info });
             if (_gitInfo.Tracked) ui.Badge("tracked", new() { Tone = Tone.Success });
             if (_dirty) ui.Badge("unsaved changes", new() { Tone = Tone.Warning });
             if (_notice is { } notice)
@@ -873,12 +1018,35 @@ internal sealed class FileApp : IDisposable
 
                 if (_mode is ViewMode.Text or ViewMode.Csv
                     && (_kind is FileKind.Text or FileKind.Csv) && _gitInfo.Tracked
-                    && ui.IconButton(Icons.GitBranch, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(Icons.GitBranch, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Diff against HEAD",
+                    }))
                 {
                     EnsureHead();
                     _mode = ViewMode.Diff;
                     _footer = null;
                 }
+
+                if (_gitInfo.Tracked && _text is not null
+                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History
+                    && ui.IconButton(Icons.Clock, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Blame",
+                    })) ShowBlame();
+
+                if (_gitInfo.Tracked && _text is not null
+                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History
+                    && ui.IconButton(Icons.History, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Commit history",
+                    })) ShowHistory();
 
                 if (_mode is ViewMode.Diff
                     && ui.IconButton(_kind is FileKind.Csv ? Icons.Grid3x3 : Icons.Code, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
@@ -918,16 +1086,7 @@ internal sealed class FileApp : IDisposable
                     Reload();
                 }
 
-                if (OperatingSystem.IsWindows()
-                    && ui.IconButton(Icons.X, new()
-                    {
-                        Size = ControlSize.Sm,
-                        Variant = ButtonVariant.Ghost,
-                        Tooltip = "Close window",
-                    }))
-                {
-                    _window?.RequestClose();
-                }
+                ui.TitleBarButton(WindowButton.Close);
             }
         }
     }
@@ -958,6 +1117,15 @@ internal sealed class FileApp : IDisposable
                 break;
             case ViewMode.Inspect:
                 DrawInspect(ui);
+                break;
+            case ViewMode.Compare:
+                DrawCompare(ui);
+                break;
+            case ViewMode.Blame:
+                DrawBlame(ui);
+                break;
+            case ViewMode.History:
+                DrawHistory(ui);
                 break;
         }
     }
@@ -1618,6 +1786,114 @@ internal sealed class FileApp : IDisposable
             });
     }
 
+    private void DrawCompare(Ui ui)
+    {
+        if (_text is null || _compareText is null)
+        {
+            using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+            {
+                ui.Spinner(28);
+                ui.Secondary(_pairLoad is { IsRunning: true } ? "Comparing files..." : _error ?? "Nothing to compare");
+            }
+            return;
+        }
+
+        _diff = ui.DiffView("compare", _text, _compareText, ref _compareCursor,
+            new DiffOpts
+            {
+                Height = -1,
+                Language = _lang == "text" ? null : _lang,
+                OldTitle = NameOf(_path ?? "Left"),
+                NewTitle = NameOf(_comparePath ?? "Right"),
+            });
+    }
+
+    private void DrawBlame(Ui ui)
+    {
+        if (_blame is not { } blame)
+        {
+            EnsureBlame();
+            using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+            {
+                ui.Spinner(28);
+                ui.Secondary(_error ?? "Loading blame...");
+            }
+            return;
+        }
+
+        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        {
+            if (_blameSelected >= 0 && _blameSelected < blame.Commits.Length)
+            {
+                var commit = blame.Commits[_blameSelected];
+                using (ui.Card(new Card { Width = Size.Fill, Pad = 10, Gap = 4 }))
+                {
+                    ui.Text($"{ShortHash(commit.Hash)} · {commit.Author}", new TextOpts { Size = 13, NoWrap = true });
+                    ui.Secondary(commit.Summary);
+                    ui.Muted(commit.Time > 0
+                        ? DateTimeOffset.FromUnixTimeSeconds(commit.Time).LocalDateTime.ToString("g")
+                        : "Uncommitted");
+                }
+            }
+
+            var result = ui.Blame("blame", blame.Lines, blame.LineCommit, blame.Commits,
+                new BlameOpts
+                {
+                    Width = Size.Fill,
+                    Height = MathF.Max(220f, ui.ViewportSize().Y - (_blameSelected >= 0 ? 190f : 120f)),
+                    Lang = _lang,
+                    Now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                });
+            if (result.Clicked >= 0 && result.Clicked < blame.Commits.Length)
+            {
+                _blameSelected = result.Clicked;
+                _footer = null;
+            }
+        }
+    }
+
+    private void DrawHistory(Ui ui)
+    {
+        if (_commitHistory is not { } history)
+        {
+            EnsureHistory();
+            using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+            {
+                ui.Spinner(28);
+                ui.Secondary(_error ?? "Loading history...");
+            }
+            return;
+        }
+
+        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        {
+            var result = ui.CommitGraph("history", history.Commits, ref _historySelected,
+                new CommitGraphOpts
+                {
+                    Width = Size.Fill,
+                    Height = MathF.Max(220f, ui.ViewportSize().Y - (_historySelected >= 0 ? 220f : 120f)),
+                });
+            if (result.Clicked >= 0 && result.Clicked < history.Commits.Length)
+                _historySelected = result.Clicked;
+            if (result.Activated >= 0 && result.Activated < history.Commits.Length)
+                _historySelected = result.Activated;
+
+            if (_historySelected >= 0 && _historySelected < history.Commits.Length)
+            {
+                var commit = history.Commits[_historySelected];
+                using (ui.Card(new Card { Width = Size.Fill, Pad = 10, Gap = 4 }))
+                {
+                    ui.Text(commit.Message, new TextOpts { Size = 13 });
+                    ui.Secondary($"{commit.Author} · {commit.Date} · {ShortHash(commit.Hash)}");
+                    if (commit.Refs is { Length: > 0 } refs) ui.Muted(refs);
+                }
+            }
+        }
+    }
+
+    private static string ShortHash(string? hash) =>
+        string.IsNullOrEmpty(hash) ? "unknown" : hash.Length <= 8 ? hash : hash[..8];
+
     private void DrawEmpty(Ui ui)
     {
         using (ui.Column(new Box
@@ -1653,7 +1929,8 @@ internal sealed class FileApp : IDisposable
             ui.Secondary(_footer);
             if (_mode is ViewMode.Text && _editor.Line > 0)
                 ui.Secondary($"Ln {_editor.Line}, Col {_editor.Column}");
-            else if (_mode is ViewMode.Diff && _head is not null)
+            else if ((_mode is ViewMode.Diff && _head is not null)
+                || (_mode is ViewMode.Compare && _compareText is not null))
                 ui.Secondary($"+{_diff.Added} -{_diff.Removed}");
             else if (_mode is ViewMode.Inspect && _inspectTab == 1 && _hexSelection.Length > 0)
                 ui.Secondary($"Hex 0x{_hexOffset + (long)_hexSelection.Start:X8} +{_hexSelection.Length}");
@@ -1676,6 +1953,17 @@ internal sealed class FileApp : IDisposable
             parts.Add(facts.Format);
             return string.Join(" - ", parts);
         }
+
+        if (_mode is ViewMode.Compare)
+        {
+            var left = _path is { } leftPath && File.Exists(leftPath) ? new FileInfo(leftPath).Length : 0;
+            var right = _comparePath is { } rightPath && File.Exists(rightPath) ? new FileInfo(rightPath).Length : 0;
+            return $"{HumanSize(left)} vs {HumanSize(right)} - comparison";
+        }
+        if (_mode is ViewMode.Blame)
+            return _blame is { } blame ? $"{blame.Lines.Length:N0} lines · {blame.Commits.Length:N0} commits" : "Loading blame...";
+        if (_mode is ViewMode.History)
+            return _commitHistory is { } history ? $"{history.Commits.Length:N0} commits" : "Loading history...";
 
         if (_mode is ViewMode.Inspect)
         {
@@ -1733,6 +2021,10 @@ internal sealed class FileApp : IDisposable
             _error = null;
             _notice = "Saved";
             _footer = null;
+            _blame = null;
+            _blameSelected = -1;
+            _commitHistory = null;
+            _historySelected = -1;
             RefreshGit();
         }
         catch (Exception error)
@@ -1757,6 +2049,13 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
+        if (_mode is ViewMode.Compare && _paths.Length == 2)
+        {
+            OpenPair();
+            _notice = "Reloaded";
+            return;
+        }
+
         // The same page, so the same view, and no history entry: a reload is
         // not somewhere Back should go.
         var mode = _mode switch
@@ -1765,6 +2064,8 @@ internal sealed class FileApp : IDisposable
             ViewMode.Diff when _kind is FileKind.Text or FileKind.Csv => ViewMode.Diff,
             ViewMode.Info => ViewMode.Info,
             ViewMode.Inspect => ViewMode.Inspect,
+            ViewMode.Blame => ViewMode.Blame,
+            ViewMode.History => ViewMode.History,
             _ => (ViewMode?)null,
         };
 
@@ -1787,6 +2088,24 @@ internal sealed class FileApp : IDisposable
             GoBack();
         else
             Show(ViewMode.Info);
+    }
+
+    private void ShowBlame()
+    {
+        if (_mode is ViewMode.Blame) return;
+        if (_path is { } path) Remember(new Page(path, _mode));
+        _mode = ViewMode.Blame;
+        _footer = null;
+        EnsureBlame();
+    }
+
+    private void ShowHistory()
+    {
+        if (_mode is ViewMode.History) return;
+        if (_path is { } path) Remember(new Page(path, _mode));
+        _mode = ViewMode.History;
+        _footer = null;
+        EnsureHistory();
     }
 
     private void ShowText()
@@ -1856,7 +2175,7 @@ internal sealed class FileApp : IDisposable
 
     // ---- helpers ----------------------------------------------------------
 
-    private static FileKind Classify(string path) =>
+    internal static FileKind Classify(string path) =>
         ImageFiles.IsImage(path) ? FileKind.Image
         : ImageFiles.IsMarkdown(path) ? FileKind.Markdown
         : IsCsv(path) ? FileKind.Csv
@@ -3788,6 +4107,53 @@ internal sealed record FileContent(
 
         return new FileContent(kind, text, git, headText, facts, inspection);
     }
+
+    /// <summary>
+    /// The two-file comparison path: sniff and read only the two texts, without
+    /// git processes, hashing, entropy or string extraction.
+    /// </summary>
+    public static async Task<FileContent> LoadTextOnlyAsync(string path, FileKind kind, CancellationToken token)
+    {
+        var facts = FileFacts.ForPath(path);
+        if (!facts.CanReadBytes) return new FileContent(kind, null, GitInfo.None, null, facts);
+
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        var head = new byte[8 * 1024];
+        var read = 0;
+        while (read < head.Length)
+        {
+            var count = await stream.ReadAsync(head.AsMemory(read), token);
+            if (count == 0) break;
+            read += count;
+        }
+
+        if (FileFormats.LooksBinary(head.AsSpan(0, read)))
+            return new FileContent(FileKind.Binary, null, GitInfo.None, null, facts);
+        if (facts.Length > MaxTextBytes)
+            return new FileContent(kind, null, GitInfo.None, null,
+                facts with { Note = "This file is too large to compare here." });
+
+        stream.Position = 0;
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var text = await reader.ReadToEndAsync(token);
+        return new FileContent(kind, text, GitInfo.None, null, facts);
+    }
+}
+
+internal sealed record FilePair(FileContent Left, FileContent Right)
+{
+    public bool IsTextPair => Left.Text is not null && Right.Text is not null
+        && Left.Kind is FileKind.Text or FileKind.Markdown or FileKind.Csv
+        && Right.Kind is FileKind.Text or FileKind.Markdown or FileKind.Csv;
+
+    public static async Task<FilePair> LoadAsync(string left, string right, CancellationToken token)
+    {
+        var leftTask = FileContent.LoadTextOnlyAsync(left, FileApp.Classify(left), token);
+        var rightTask = FileContent.LoadTextOnlyAsync(right, FileApp.Classify(right), token);
+        await Task.WhenAll(leftTask, rightTask);
+        return new FilePair(await leftTask, await rightTask);
+    }
 }
 
 /// <summary>The filesystem node, which is not always a regular file.</summary>
@@ -5303,6 +5669,10 @@ internal sealed record GitInfo(bool Tracked, bool Changed)
     public static readonly GitInfo None = new(false, false);
 }
 
+internal sealed record BlameData(string[] Lines, int[] LineCommit, BlameCommit[] Commits);
+
+internal sealed record CommitHistory(Commit[] Commits);
+
 /// <summary>
 /// git, off the frame. Spawning a process in Draw freezes the window for as
 /// long as it runs, so the status and the HEAD blob are read on the pool and
@@ -5348,7 +5718,128 @@ internal static class Git
         return ok ? output : null;
     }
 
-    private static async Task<(bool Ok, string Output)> RunAsync(string[] args, CancellationToken token)
+    public static async Task<BlameData> ReadBlameAsync(string path, CancellationToken token)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (dir is null) return new BlameData([], [], []);
+        var (ok, output) = await RunAsync(
+            ["-C", dir, "blame", "--line-porcelain", "--", path], token,
+            maxOutputChars: 64 * 1024 * 1024, timeout: TimeSpan.FromSeconds(30));
+        if (!ok) throw new IOException("git blame failed or produced too much output.");
+        return ParseBlame(output);
+    }
+
+    public static async Task<CommitHistory> ReadHistoryAsync(string path, CancellationToken token)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (dir is null) return new CommitHistory([]);
+        const string format = "%H%x1f%an%x1f%ad%x1f%s%x1f%D%x1f%P%x1e";
+        var (ok, output) = await RunAsync(
+            ["-C", dir, "log", "--follow", "--max-count=200", "--date=short", "--no-color",
+                $"--pretty=format:{format}", "--", path], token,
+            maxOutputChars: 4 * 1024 * 1024, timeout: TimeSpan.FromSeconds(20));
+        if (!ok) throw new IOException("git log failed or produced too much output.");
+        return new CommitHistory(ParseHistory(output));
+    }
+
+    private static BlameData ParseBlame(string output)
+    {
+        var lines = new List<string>();
+        var lineCommit = new List<int>();
+        var commits = new List<BlameCommit>();
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        var current = -1;
+        var position = 0;
+
+        while (position < output.Length)
+        {
+            var end = output.IndexOf('\n', position);
+            if (end < 0) end = output.Length;
+            var line = output.AsSpan(position, end - position);
+            position = end + 1;
+            if (line.IsEmpty) continue;
+
+            if (line[0] == '\t')
+            {
+                if (current >= 0)
+                {
+                    lines.Add(line[1..].ToString());
+                    lineCommit.Add(current);
+                }
+                current = -1;
+                continue;
+            }
+
+            var space = line.IndexOf(' ');
+            if (space <= 0) continue;
+            var hash = line[..space].ToString();
+            if (!index.TryGetValue(hash, out current))
+            {
+                current = commits.Count;
+                index[hash] = current;
+                commits.Add(new BlameCommit(hash, string.Empty, string.Empty, 0));
+            }
+
+            var metadata = line[(space + 1)..];
+            var commit = commits[current];
+            if (metadata.StartsWith("author ", StringComparison.Ordinal))
+                commit.Author = metadata[7..].ToString();
+            else if (metadata.StartsWith("summary ", StringComparison.Ordinal))
+                commit.Summary = metadata[8..].ToString();
+            else if (metadata.StartsWith("author-time ", StringComparison.Ordinal)
+                && long.TryParse(metadata[12..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var time))
+                commit.Time = time;
+            commits[current] = commit;
+        }
+
+        return new BlameData([.. lines], [.. lineCommit], [.. commits]);
+    }
+
+    private static Commit[] ParseHistory(string output)
+    {
+        var commits = new List<Commit>();
+        var parentHashes = new List<string[]>();
+        foreach (var record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var fields = record.Split('\x1f');
+            if (fields.Length < 6 || fields[0].Length == 0) continue;
+            commits.Add(new Commit
+            {
+                Hash = fields[0],
+                Author = fields[1],
+                Date = fields[2],
+                Message = fields[3],
+                Refs = fields[4],
+                Parent = [],
+            });
+            parentHashes.Add(fields[5].Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < commits.Count; i++) index[commits[i].Hash!] = i;
+        for (var i = 0; i < commits.Count; i++)
+        {
+            var hashes = parentHashes[i];
+            var mapped = new int[hashes.Length];
+            for (var p = 0; p < hashes.Length; p++)
+                mapped[p] = index.TryGetValue(hashes[p], out var parent) ? parent : -1;
+            var raw = commits[i];
+            commits[i] = new Commit
+            {
+                Hash = raw.Hash,
+                Message = raw.Message,
+                Author = raw.Author,
+                Date = raw.Date,
+                Refs = raw.Refs,
+                Parent = mapped,
+            };
+        }
+        return [.. commits];
+    }
+
+    private static async Task<(bool Ok, string Output)> RunAsync(
+        string[] args, CancellationToken token,
+        int maxOutputChars = 64 * 1024 * 1024, TimeSpan? timeout = null)
     {
         var startInfo = new ProcessStartInfo("git")
         {
@@ -5367,14 +5858,14 @@ internal static class Git
         {
             if (!process.Start()) return (false, string.Empty);
 
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(Timeout);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
+            linked.CancelAfter(timeout ?? Timeout);
 
-            // Drain both pipes while waiting: a full stderr pipe would stop git
-            // before it exits, and WaitForExit would then wait forever.
-            var stdout = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            var stderr = process.StandardError.ReadToEndAsync(timeout.Token);
-            await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(timeout.Token));
+            // Drain both pipes while waiting, with a hard output cap so blame
+            // or a pathological repository cannot allocate without bound.
+            var stdout = ReadBoundedAsync(process.StandardOutput, maxOutputChars, linked.Token);
+            var stderr = ReadBoundedAsync(process.StandardError, Math.Min(maxOutputChars, 1024 * 1024), linked.Token);
+            await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(linked.Token));
 
             return (process.ExitCode == 0, await stdout);
         }
@@ -5391,6 +5882,20 @@ internal static class Git
         {
             return (false, string.Empty);
         }
+    }
+
+    private static async Task<string> ReadBoundedAsync(TextReader reader, int maxChars, CancellationToken token)
+    {
+        var text = new StringBuilder(Math.Min(maxChars, 16 * 1024));
+        var buffer = new char[4096];
+        int read;
+        while ((read = await reader.ReadAsync(buffer.AsMemory(), token)) > 0)
+        {
+            if (text.Length + read > maxChars)
+                throw new OperationCanceledException("git output exceeded its limit.");
+            text.Append(buffer, 0, read);
+        }
+        return text.ToString();
     }
 }
 
