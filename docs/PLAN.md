@@ -6,28 +6,22 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 
 ## 1. Open work
 
-- **Remaining analyzer code fixes** for CUI001, CUI006–CUI008. CUI002/CUI003 rewrite scope disposal
+- **Remaining analyzer code fixes** for CUI001, CUI006â€“CUI008. CUI002/CUI003 rewrite scope disposal
   and guards; CUI004 keys repeated widgets in simple for/foreach loops. IDE-only fixes ship in
   a separate assembly so command-line analyzers do not depend on Workspaces. Still needed: safe rewrites for the remaining rules and sequential
   fix-all for overlapping scope bodies. Nested loops and ambiguous row keys remain manual.
 
 - **Profile the real-time chart regression since the post-1.4.0 sync.** Alternating old-pin and
-  post-1.4.0 builds measured 0.82–0.84 ms versus 0.94 ms at 1280x720, with 0 B/frame. The
+  post-1.4.0 builds measured 0.82â€“0.84 ms versus 0.94 ms at 1280x720, with 0 B/frame. The
   subsequent v1.5.0 measurement is not an isolated comparison; identify the cost before assigning
   it to upstream. Native fixes still belong upstream.
-- **A managed GPU renderer bridge** — `cui_gpu_*` are excluded: CUI builds them behind compile-time
+- **A managed GPU renderer bridge** â€” `cui_gpu_*` are excluded: CUI builds them behind compile-time
   flags and hands over a native interface of function pointers and device handles. Worth a design
   only if an app needs to skip OpenGL.
 - **Remove the Data display page's other idle allocations.** The page allocated before v1.5.0;
   the tree table's callbacks now reuse frame slots and the gallery caches their delegates. Profile
   the non-tree demo before attributing the remaining bytes.
 
-- **Four copies of the Win32 link list.** The libraries CUI links against are spelled out in
-  `src/CuiSharp/build/CuiSharp.targets` (the package), `Directory.Build.targets` (repo apps),
-  `samples/CuiSharp.Gallery/CuiSharp.Gallery.csproj` and `tools/size-matrix/Shapes.csproj`. Adding
-  the backdrop's `msimg32` to one was not enough: the AOT publish failed to link until all four had
-  it. One item list, imported by the three repo files and restated only in the packed copy, would
-  make an upstream link dependency a one-line change.
 - **A gallery page for boards, and a backdrop demo.** Board tests drive zoom and link edits, but no
   gallery page draws one yet. Refresh the affected gallery snapshots after the preview chrome settles. The board needs app-owned items, rectangles and links plus a context menu to be worth a page;
   do the same for a `Backdrop.Window` window, which belongs in a snapshot only once a machine with
@@ -46,8 +40,8 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   definition, the component's paragraph wherever upstream attached it, and every field and constant
   comment), so what is left is what upstream has not written: `ui.Button`, `ui.Text`, `ui.Card` and
   their neighbours get a sentence only when CUI documents the function itself. A few components are
-  documented in a block that no declaration follows — `cui_code_editor_ex`'s paragraph sits between
-  the previous struct's comment and `cui_text_mark`'s own one-liner — and libclang attaches it to
+  documented in a block that no declaration follows â€” `cui_code_editor_ex`'s paragraph sits between
+  the previous struct's comment and `cui_text_mark`'s own one-liner â€” and libclang attaches it to
   neither, so it is unreachable without reading sections rather than declarations.
 
 
@@ -56,7 +50,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 - **One access violation in `cui_end_frame`, seen once.** A full-suite run crashed the test host with
   `0xC0000005` in `Native.EndFrame` while `NewComponentTests.TerminalKeepsItsScrollbackAndCostsNothingPerFrame`
   drew on a `CuiSurface`: the test passes alone, and two later full runs passed. It arrived with the
-  `8c8ff45` pin — the same suite was clean at `6864776` — so treat it as upstream or ABI work until
+  `8c8ff45` pin â€” the same suite was clean at `6864776` â€” so treat it as upstream or ABI work until
   proven otherwise, and reproduce it with the whole suite, not the one test. A native fault is not a
   flake to rerun away: find the order that triggers it before shipping the pin. The separately
   reproduced first-frame `CuiApp.Screenshot` failure was guarded in managed code; that does not
@@ -75,15 +69,15 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   lower-bound unions, but CUI exposes neither id-0 container rectangles nor authoritative
   scroll/content extents. A read-only layout walk and scroll-info API belong upstream.
 - **A wake for an idle window off Windows, and pixels for a live one.** Live attach works on every
-  backend, but two things still need the Win32 backend. Only it can be woken from another thread —
-  CUI pumps messages inside `cui__plat_wait` there, so a post is a frame — while the other backends
+  backend, but two things still need the Win32 backend. Only it can be woken from another thread â€”
+  CUI pumps messages inside `cui__plat_wait` there, so a post is a frame â€” while the other backends
   are reached by a half-second heartbeat the frame loop arms itself (`LiveSession.FrameDrew`), which
   is why a command that arrives at a sleeping X11 or Cocoa window can take that long to answer. And
   only it hands back the `cui_app*`: `cui_app_screenshot` takes no `NULL` for "the running app" the
   way the other `cui_app_*` calls do, so `dotnet cui png -a` answers with that reason off Windows
   while the tree, the rectangles and every input step work. A backend that can be woken from another
-  thread — an X11 client message, `glfwPostEmptyEvent`, `SDL_PushEvent`, a main-queue dispatch on
-  Cocoa — needs an upstream API for it; the same wake retires the 500 ms idle cap
+  thread â€” an X11 client message, `glfwPostEmptyEvent`, `SDL_PushEvent`, a main-queue dispatch on
+  Cocoa â€” needs an upstream API for it; the same wake retires the 500 ms idle cap
   `Hosting/HotReloadWake` arms under `dotnet watch` off Windows. A `cui_app_screenshot` that honours
   `NULL` retires the second, and both belong upstream, not in `native/patches/`. Do not substitute a
   background render loop or silently start a headless app.
@@ -91,7 +85,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   `GalleryPageTests.TheNewGalleryPagesDrawWithoutAllocating` measured 2 256 B in one frame of the
   Collaboration page on a `windows-11-arm` runner, and again in
   `ConvenienceApiTests.ConvenienceControlsAllocateNothingInSteadyState` on Windows x64. Both move with the
-  run: the paid test differs, and neither reproduces alone — 20 isolated runs and 4 full-suite runs
+  run: the paid test differs, and neither reproduces alone â€” 20 isolated runs and 4 full-suite runs
   passed, then one full suite failed. That shape is a process-wide first use that lands in whichever
   draw reaches it first, not a page's own cost, and the candidates are still open (a formatter
   cache, the UTF-8 arena growing a chunk beside its managed capacity array, a recorded label). Both
