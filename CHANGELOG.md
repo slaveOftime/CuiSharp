@@ -6,7 +6,7 @@ different things.
 
 ## [0.6.0-preview.2] — unreleased
 
-This preview pins CUI to `367cbf7` from the fork's `feature/window-backdrop` branch. The submodule is
+This preview pins CUI to `c245807` from the fork's `feature/window-backdrop` branch. The submodule is
 unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original CUI
 repository and verify against its official `v1.6.0` release.
 
@@ -20,6 +20,12 @@ repository and verify against its official `v1.6.0` release.
   window is not maximized, and every edge still resizes. Changing backdrop or maximizing keeps the
   content rectangle.
 - **A window without a system caption maximizes to the work area**, instead of covering the taskbar.
+- **A backdrop change Windows refuses leaves the role it had.** `SetBackdrop` returns `false` and
+  `Backdrop` still reports the previous one, rather than a frame caught half-way between the two:
+  styles, the restore rectangle and the corner region are put back when native placement fails.
+- **A failed `BlurAlways` falls back to `Translucent`.** When the always-on blur cannot be installed
+  and Windows cannot restore the opaque frame either, the window keeps its layered presentation and
+  reports `Backdrop.Translucent`, which still draws, instead of a mode that cannot.
 
 ### Changed
 
