@@ -611,6 +611,7 @@ public class GeneratedAbiTests
         Assert.Equal(32, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Icon)));
         Assert.Equal(40, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Width)));
         Assert.Equal(48, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.LowerIsBetter)));
+        Assert.Equal(49, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Color)));
     }
 
     [Fact]
@@ -643,6 +644,7 @@ public class GeneratedAbiTests
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Width)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Align)));
         Assert.Equal(20, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Sortable)));
+        Assert.Equal(21, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.DescendingFirst)));
     }
 
     [Fact]
@@ -953,13 +955,14 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeGridColumn_MatchesC()
     {
-        Assert.Equal(24, Unsafe.SizeOf<NativeGridColumn>());
+        Assert.Equal(32, Unsafe.SizeOf<NativeGridColumn>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Title)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Align)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Sortable)));
         Assert.Equal(17, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Fixed)));
         Assert.Equal(20, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Priority)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.DescendingFirst)));
     }
 
     [Fact]
@@ -1128,10 +1131,11 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeJsonOpts_MatchesC()
     {
-        Assert.Equal(12, Unsafe.SizeOf<NativeJsonOpts>());
+        Assert.Equal(16, Unsafe.SizeOf<NativeJsonOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.ExpandDepth)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxHeight)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxNodes)));
     }
 
     [Fact]
@@ -2402,6 +2406,67 @@ public class GeneratedAbiTests
     }
 
     [Fact]
+    public void NativeBoardOpts_MatchesC()
+    {
+        Assert.Equal(40, Unsafe.SizeOf<NativeBoardOpts>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Sentinel)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Width)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Height)));
+        Assert.Equal(20, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MinZoom)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MaxZoom)));
+        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Snap)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoGrid)));
+        Assert.Equal(33, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Minimap)));
+        Assert.Equal(34, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.DragSelects)));
+        Assert.Equal(35, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.ReadOnly)));
+        Assert.Equal(36, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoConnect)));
+    }
+
+    [Fact]
+    public void NativeBoardItemOpts_MatchesC()
+    {
+        Assert.Equal(40, Unsafe.SizeOf<NativeBoardItemOpts>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Sentinel)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Fill)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Tone)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Border)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.BorderWidth)));
+        Assert.Equal(20, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Radius)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Pad)));
+        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinWidth)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinHeight)));
+        Assert.Equal(36, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.FixedSize)));
+        Assert.Equal(37, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Locked)));
+    }
+
+    [Fact]
+    public void NativeBoardLinkOpts_MatchesC()
+    {
+        Assert.Equal(64, Unsafe.SizeOf<NativeBoardLinkOpts>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Sentinel)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Path)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Dash)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.StartCap)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.EndCap)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Label)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelEdit)));
+        Assert.Equal(40, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelCap)));
+        Assert.Equal(48, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Width)));
+        Assert.Equal(52, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Color)));
+        Assert.Equal(56, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Tone)));
+    }
+
+    [Fact]
+    public void NativeBoardTarget_MatchesC()
+    {
+        Assert.Equal(16, Unsafe.SizeOf<NativeBoardTarget>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Item)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Link)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.X)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Y)));
+    }
+
+    [Fact]
     public void NativeMenuBarOpts_MatchesC()
     {
         Assert.Equal(8, Unsafe.SizeOf<NativeMenuBarOpts>());
@@ -2477,6 +2542,17 @@ public class GeneratedAbiTests
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Label)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Indeterminate)));
         Assert.Equal(20, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Width)));
+    }
+
+    [Fact]
+    public void NativeTitleBarOpts_MatchesC()
+    {
+        Assert.Equal(32, Unsafe.SizeOf<NativeTitleBarOpts>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Sentinel)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Icon)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Title)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoBorder)));
+        Assert.Equal(25, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoWindowButtons)));
     }
 
     [Fact]

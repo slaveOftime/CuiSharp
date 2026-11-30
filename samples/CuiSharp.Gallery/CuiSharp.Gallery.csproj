@@ -76,6 +76,7 @@
     <NativeLibrary Include="../../native/cui.lib" />
     <LinkerArg Include="user32.lib" />
     <LinkerArg Include="gdi32.lib" />
+    <LinkerArg Include="msimg32.lib" />
     <LinkerArg Include="opengl32.lib" />
     <LinkerArg Include="shell32.lib" />
     <LinkerArg Include="imm32.lib" />

@@ -166,18 +166,36 @@ public unsafe ref partial struct Ui
     public Theme Theme
     {
         readonly get => Native.GetThemeMode(Handle);
-        set => Native.SetTheme(Handle, value);
+        set
+        {
+            CheckStyleChange();
+            Native.SetTheme(Handle, value);
+        }
     }
 
     /// <summary>The accent in use, and the way to change it. See <see cref="Theme"/>. </summary>
     public Accent Accent
     {
         readonly get => Native.GetAccent(Handle);
-        set => Native.SetAccent(Handle, value);
+        set
+        {
+            CheckStyleChange();
+            Native.SetAccent(Handle, value);
+        }
     }
 
     /// <summary>Switches to the other theme: what a "dark mode" command is.</summary>
-    public readonly void ToggleTheme() => Native.SetTheme(Handle, Theme == Theme.Dark ? Theme.Light : Theme.Dark);
+    public readonly void ToggleTheme()
+    {
+        CheckStyleChange();
+        Native.SetTheme(Handle, Theme == Theme.Dark ? Theme.Light : Theme.Dark);
+    }
+
+    private readonly void CheckStyleChange()
+    {
+        if (_frame?.HasStyleOverride == true)
+            throw new InvalidOperationException("close the OverrideStyle scope before changing the theme, accent or reduced motion");
+    }
 
     /// <summary>
     /// The design tokens this frame draws with — radii, control heights, text and heading sizes, the
@@ -186,7 +204,9 @@ public unsafe ref partial struct Ui
     /// <remarks>
     /// Take it into a local first: it is a pointer into CUI's own theme, so the local allocates
     /// nothing and an assignment through it applies from the next frame. <see cref="ThemeStyle"/> says
-    /// what each member means and how a theme switch treats it.
+    /// what each member means and how a theme switch treats it. To restyle one widget and put the
+    /// tokens back, use <see cref="OverrideStyle"/> instead: a write here is the app's, and an
+    /// enclosing scope reverts it when it closes.
     /// </remarks>
     /// <example><code>
     /// var style = ui.Style;
@@ -205,6 +225,48 @@ public unsafe ref partial struct Ui
         }
     }
 
+    /// <summary>
+    /// The same tokens for one block: assign what the block needs, draw in it, and closing it puts
+    /// back what was there before. The way to restyle a single widget without a second theme.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The scope starts from the tokens in use, not from CUI's defaults, so restyling one button is
+    /// one assignment and everything above it is untouched. Closing it restores those tokens on the
+    /// same frame — a widget built inside draws with the overrides, a widget built after it does
+    /// not — and <c>using</c> restores them when the body throws.
+    /// </para>
+    /// <para>
+    /// Scopes nest: an inner one starts from the outer one's tokens, and closing it restores those
+    /// rather than the app's own. Only the innermost scope can be written, so an outer variable kept
+    /// across an inner block throws instead of losing a write the next close would undo.
+    /// </para>
+    /// <para>
+    /// Open only while building widgets, not before the frame or in a paint callback. Tokens read
+    /// at paint time use the restored theme. Change <see cref="Theme"/>, <see cref="Accent"/> and
+    /// <see cref="SetReducedMotion(bool)"/> outside the scope.
+    /// </para>
+    /// <para>
+    /// The frame reuses snapshot storage, so overrides allocate nothing after warming up to the
+    /// needed nesting depth.
+    /// </para>
+    /// </remarks>
+    /// <example><code>
+    /// using (var style = ui.OverrideStyle())
+    /// {
+    ///     style.RadiusControl = 4;
+    ///     style[Token.Danger] = Color.Rgb(0xB42318);
+    ///     if (ui.Button("Delete", new ButtonOpts { Variant = ButtonVariant.Danger })) Delete();
+    /// }
+    /// </code></example>
+    public readonly StyleScope OverrideStyle()
+    {
+        if (Handle == 0)
+            throw new InvalidOperationException("a theme belongs to a frame; there is no context to borrow it from");
+
+        return _frame.PushStyle(Handle);
+    }
+
     /// <summary>Resolves a semantic token to its channels; other colors come back unchanged.</summary>
     public Color ColorOf(Color color)
     {
@@ -216,7 +278,11 @@ public unsafe ref partial struct Ui
     public Color TokenColor(Token token) => UiMarshal.FromNative(Native.TokenColor(Handle, token));
 
     /// <summary>Turns off animation (transitions, springs and spinners) for accessibility.</summary>
-    public void SetReducedMotion(bool reduced) => Native.SetReducedMotion(Handle, (byte)(reduced ? 1 : 0));
+    public void SetReducedMotion(bool reduced)
+    {
+        CheckStyleChange();
+        Native.SetReducedMotion(Handle, (byte)(reduced ? 1 : 0));
+    }
 
     /// <summary>The name of an accent as the UI shows it: "Violet".</summary>
     public static string AccentName(Accent accent) => Marshal.PtrToStringUTF8(Native.AccentName(accent)) ?? "";

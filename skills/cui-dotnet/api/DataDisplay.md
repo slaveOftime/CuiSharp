@@ -102,6 +102,14 @@ public void TableCellText(UiText text)
 
 Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.
 
+## `TableRevealRow`
+
+```csharp
+public void TableRevealRow(int row)
+```
+
+Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.
+
 ## `TableRow`
 
 ```csharp

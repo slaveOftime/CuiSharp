@@ -42,9 +42,9 @@ For a file-based C# app: install `CuiSharp.Templates`, then `dotnet new cui-mini
 and `dotnet run demo1.cs` — a JIT build of one file, so a second or two. This creates
 `demo1.cs` and a demo icon `demo1.ico` in the current directory, without a new folder; replacing
 the .ico and rebuilding changes the exe and window icon. Add `-o <folder>` only for a separate
-output directory. `dotnet publish demo1.cs -c Release -o .` turns it into one native binary beside
-the source, about 1.2 MB, needing no .NET on the machine that runs it; the generated file sets the
-properties that do that, explained in its header.
+output directory. `dotnet publish demo1.cs -c Release -p:DebugType=none -o .` writes one native
+binary beside the source, needing no .NET on the target machine. Set `DebugType=none` only when
+publishing without symbols: `dotnet watch run demo1.cs` needs development symbols for hot reload.
 The generated file uses `#:package CuiSharp@*`; pass
 `--CuiSharpVersion <version>` to the template to pin it. Use `cui-app` instead for a solution with
 components, services and tests.
@@ -90,12 +90,74 @@ return CuiApp.Run(new CuiAppOptions { Title = "Notes", CustomTitleBar = true }, 
 });
 ```
 
-Draw the bar once at the top of every frame. On Windows, the option removes the system caption and
-`ui.TitleBar` supplies the drag area and window buttons. Pass `leading:` or `trailing:` to draw
-extra controls outside the drag area. On Windows, wrap the bar in `using (ui.Disabled(overlayOpen))`
-while a modal overlay should block dragging and window buttons; overlap alone does not disable the
-caption. In headless mode and on other platforms, the bar still draws without desktop window
-buttons and the system caption is unchanged.
+Draw the bar once at the top of every frame. On Windows the option removes the system caption and
+`ui.TitleBar` *is* the window's title bar: its title and empty space move the window, a double click
+maximizes it, and minimize, restore and close are CUI's own buttons — the maximize button also opens
+the Windows 11 snap layouts. Elsewhere, and headless, the same bar draws without window buttons
+beside the system caption.
+
+To put a title bar around your existing toolbar, open a scope and draw the controls in the order
+and layout you want. Put `ui.Spacer()` where the bar should grow; there is no implicit spacer.
+
+```csharp
+using (ui.TitleBar("notes-header", "Notes", new TitleBarOpts { Icon = Icons.FileText }))
+{
+    if (ui.Button("Back", new ButtonOpts { Size = ControlSize.Sm })) GoBack();
+    ui.Spacer();
+    if (ui.Button("Save", new ButtonOpts { Size = ControlSize.Sm })) Save();
+}
+```
+
+The native title and icon precede the body. Pass `title: default` to place your own title among the
+controls. CUI places window buttons at the end and handles dragging and occlusion; app controls
+remain clickable. For up to four adjoining, non-nested segments, give each a distinct ID and set
+`NoWindowButtons = true` on all but one. The bar belongs to the frame that drew it: without a bar,
+there is no app-drawn caption or buttons. `ui.Disabled` disables controls, not native caption
+dragging. Check `ui.HasCustomTitleBar` if the layout should differ when the system owns the caption.
+
+To migrate from `leading:` and `trailing:`, place those controls in the `using` body and add a
+spacer explicitly if you want them separated.
+
+For a layout that needs its own drag regions, button order, or button styling, use the same
+`CustomTitleBar = true` option with the lower-level primitives:
+
+```csharp
+using (ui.Row(new Box { Width = Size.Fill, Height = 36, PadX = 8, Gap = 4 }))
+{
+    if (ui.Button("Back", new ButtonOpts { Size = ControlSize.Sm })) GoBack();
+    using (ui.TitleBarDragRegion(new Box { Dir = Dir.Row, Width = Size.Fill, Height = Size.Fill, Clip = true }))
+        ui.Text(documentName, new TextOpts { Width = Size.Fill, NoWrap = true });
+    ui.TitleBarButton(WindowButton.Minimize);
+    ui.TitleBarButton(WindowButton.Maximize);
+    ui.TitleBarButton(WindowButton.Close, new ButtonOpts { Variant = ButtonVariant.Danger, Size = ControlSize.Sm });
+}
+```
+
+Keep interactive controls outside drag regions. Use `ui.Disabled(overlayOpen)` around the composed
+chrome when a modal overlay should block it; unlike the native title bar, these drag regions do not
+infer overlay occlusion. You can combine a native segment and composed chrome in separate areas of
+one window, but supply only one set of window buttons. Resize borders and native hit targets take
+priority. On headless surfaces and off Windows, a drag region behaves like `ui.Box` and the
+composed window buttons are omitted.
+
+### Window background
+
+```csharp
+return CuiApp.Run(new CuiAppOptions { Backdrop = Backdrop.Window, CustomTitleBar = true }, ui =>
+{
+    ui.TitleBar("Notes");
+    ui.Label("The desktop shows through the window's material, not through the text.");
+});
+```
+
+`Backdrop` asks for the material behind the window: `Window` (Mica on Windows), `Sidebar` (Mica Alt),
+`Popover` (Acrylic), `Blur` and `BlurAlways`, or `Translucent` — where `Opacity` (0 transparent, 255
+opaque) decides how much desktop shows. Backends that cannot provide one leave the window opaque, so
+`app.Backdrop` reports what was applied rather than echoing the request, and
+`app.SetBackdrop(...)` / `app.SetOpacity(...)` change it later on the window thread. Hosted apps use
+those same members on the `CuiWindow` supplied by `WindowCreated`. A `Translucent` or
+`BlurAlways` window has no system caption, border or shadow: set `CustomTitleBar` and draw
+`ui.TitleBar`, as above.
 
 ## Cheat sheet
 
@@ -494,7 +556,9 @@ Primitives inside a canvas: `DrawRect` (fill, border, gradient), `DrawShadow`, `
 
 Interactive canvases: pass `new CanvasOpts { Focusable = true }` for a Tab stop (Enter/Space clicks
 it) or `new CanvasOpts { ComponentInput = true }` when the canvas handles keys itself; ask for focus
-with `ui.RequestComponentFocus(id)` and check eligibility with `ui.ComponentHasInput(id)`.
+with `ui.RequestComponentFocus(id)` — the canvas grant comes from that call only — and check
+eligibility with `ui.ComponentHasInput(id)`. For any other control, `ui.Focus(id)` gives it the
+keyboard focus when it is next built, which is how a Ctrl+F shortcut reaches a search field.
 
 While building the canvas, resolve `canvasId = ui.MakeId(id)` for the focus ring and
 `wheelId = ui.MakeId("plot-wheel")` for the wheel region. Pass those numeric IDs to the painter:
@@ -544,6 +608,7 @@ million-sample feed holds 144 fps with 0 B of managed allocation per frame.
 | The window freezes when a file button is pressed | an OS file dialog ran inside `Draw` | call `window.PickFile` from a click and let that frame pause, or use `ui.FilePicker` inside the frame |
 | Frame rate sags | allocation per frame: LINQ, `new`, string concat | interpolate into a widget; hoist arrays with `static readonly` (CUI007) |
 | Background work changes UI state from the wrong thread | a worker or `async void` handler edits frame-owned state | return data through `Mutation` or `Progressive` (CUI006) |
+| A style override also affects the next widget | a `using var` declaration lasts until the end of the enclosing block | wrap only the intended widgets in `using (var style = ui.OverrideStyle()) { … }` |
 | A tour never advances, or Done leaves the card on screen | the widget's return was assigned to the `ref` it also writes | `ui.Tour(…, ref step)` writes the step; its `TourAction` result is what the user pressed |
 
 **`ui.FilePicker` is the picker that belongs in `Draw`.** It is CUI's own dialog, drawn like every
@@ -641,6 +706,40 @@ t[Token.Accent] = Color.Oklch(0.62f, 0.19f, 145);   // a brand colour, still a t
 A theme or accent switch keeps the radii, the motion multiplier and the font scale, so an app that
 retunes those once at startup keeps them through a dark-mode command. Every other member is a read
 of what CUI is drawing with this frame, which is the honest way to react to it.
+
+### Overriding one widget
+
+A widget is styled by the tokens in use while it is built, so one widget is restyled by borrowing the
+tokens for the block that draws it:
+
+```csharp
+using (var style = ui.OverrideStyle())
+{
+    style.RadiusControl = 4;
+    style.ControlMd = 30;
+    style[Token.Danger] = Color.Rgb(0xB42318);
+
+    ui.Button("Delete", new ButtonOpts { Variant = ButtonVariant.Danger });
+}
+
+ui.Button("Cancel");    // the app's own tokens again
+```
+
+The scope starts from the tokens in use, not from CUI's defaults, so one assignment is the whole
+override, and closing it puts them back — on the same frame, and even when the body threw. Scopes
+nest: an inner block starts from the outer block's tokens and closing it restores those.
+
+- **Only the innermost scope can write.** Writes through `ui.Style` inside a scope are also
+  reverted when it closes. For an app-wide change, write `ui.Style` outside all overrides.
+- **Open the scope while building widgets, not during paint.** It is stack-only, and the frame
+  reuses snapshot storage after warming up to the needed nesting depth. CUI002 catches a dropped
+  scope result.
+- **Prefer the widget's own option when it has one** — `ButtonOpts.Variant`, `TextOpts.Color`,
+  `Box.Bg`. The scope is for the tokens an option does not reach.
+- **Some tokens are read during paint**, including focus-ring colours and elevation shadows.
+  Those use the restored theme, so this scope cannot customize them per widget.
+- **Change theme, accent and reduced motion outside the override.** These operations affect
+  native state beyond the tokens and throw while a scope is open.
 
 **Spacing is not a token.** Padding and gap belong to the container that has them, so one rhythm is
 a preset struct the app declares once and passes around:
@@ -990,10 +1089,10 @@ vocabulary, and the defaults are right for most apps:
 
 `OptimizationPreference=Size` and `InvariantGlobalization=true` are the app's call, not the
 package's: the first slows your own arithmetic, the second changes how a culture formats. Both
-templates set them, and a file-based app sets them with `#:property`, together with
-`DebugType=none` and `StripSymbols=true` — without the first of those a publish leaves a 6 MB `.pdb`
-next to the exe. What each switch is worth, and what a widget costs: `docs/SIZE.md` in the CuiSharp
-repository.
+templates set them, and the file-based template also sets `StripSymbols=true`. Use
+`-p:DebugType=none` on the publish command if you want no separate native symbols. Do not set it
+in a file-based app that you run with `dotnet watch`. For size measurements, see `docs/SIZE.md` in
+the CuiSharp repository.
 
 ## Widget behaviour
 
@@ -1024,6 +1123,7 @@ dialog is modal, a dropzone returns the paths it received.
 - **Without a frame** — the pure helpers the widgets use, callable from a component or a test: `CuiRegex.TrySearch(…)` with its groups, `CuiCron.TryNext(…)`, `CuiHttp.ParseQuery`/`SetQuery`/`Reason`/`MethodName`, `CuiQuery.Text`/`Match`/`OperatorName`, `CuiFiles.ListDirectory`/`SortFlameSpans`/`SortTraceSpans`, `CuiMath.EvaluateCurve`/`EvaluateGradient`/`DiffLines`
 - **AI interfaces** — `ChatComposer`, `ModelPicker`, `PromptSuggestions`, `Reasoning`, `ResponseActions`, `Citation`, `ContextMeter`, `AgentPlan`, `AgentStatus`
 - **Onboarding** — `Tour(id, steps, ref int step, TourOpts)`; build each `TourStep.Target` from `ui.LastId` right after the control
+- **Boards** — `Board(id, ref NodeView view, BoardOpts)` with `BoardItem(itemId, ref RectF rect, BoardItemOpts)`, `BoardLink`, `BoardMenu(id, ref BoardTarget)` and the report calls (`BoardItemDeleted`, `BoardLinkRemoved`, `BoardLabelChanged`, `BoardLinkCreated`, `BoardLinkDropped`, `BoardActivated`, `BoardSelected`). Use `BoardLinkOpts.Label` for a static label or pass `ref string` to edit one. You own the ids, rectangles and links; `Snap`, `Minimap`, `ReadOnly`, `NoConnect`, `DragSelects` and `NoGrid` shape it, and `CanvasControls`/`LiveCursors` share its view.
 - **Custom drawing** — inside `ui.Canvas(...)` (with `CanvasOpts` for focus and `WheelRegion` / `TryTakeWheel` for the wheel), plus `ui.SignaturePoints` to read strokes from `SignaturePad`; see [Custom controls](#custom-controls)
 - **Per-id state** — `ui.State<T>(id)`, `ui.State<T>(id, onFree)` when it owns something CUI should release
 - **Gates and clocks** — `using (ui.Disabled(flag)) { … }`, `ui.Time`, `ui.DeltaTime`, `ui.FrameCount`, `ui.MousePosition`, `ui.MouseDown`, `ui.MouseClicked`, `ui.KeyDown`, `ui.KeyPressed`, `ui.Cursor`, `ui.FocusedId`, `ui.IsWindowFocused`, `ui.RectOf(id)`

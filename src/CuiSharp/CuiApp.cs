@@ -55,11 +55,27 @@ public sealed record CuiAppOptions
     public WindowPlacement? Placement { get; set; }
 
     /// <summary>
-    /// On Windows, replaces the system caption with <see cref="Ui.TitleBar"/>. Draw the bar once
-    /// per frame. Native resize borders and the shadow remain. Off by default; ignored on other
-    /// platforms and in headless mode.
+    /// On Windows, removes the system caption. Draw <see cref="Ui.TitleBar(UiText)"/> or compose
+    /// it with <see cref="Ui.TitleBarDragRegion"/> and <see cref="Ui.TitleBarButton"/> each frame.
+    /// Off by default; ignored off Windows and in headless mode.
     /// </summary>
     public bool CustomTitleBar { get; set; }
+
+    /// <summary>
+    /// The material behind the window, requested before it is shown. <see cref="CuiWindow.Backdrop"/>
+    /// reports the applied role, which can differ from the request.
+    /// <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/> need a per-pixel layered
+    /// window on Windows, which has no system caption, border or shadow: set
+    /// <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText)"/> for a title bar there.
+    /// </summary>
+    public Backdrop Backdrop { get; set; } = Backdrop.None;
+
+    /// <summary>
+    /// How much of the desktop shows through a <see cref="Backdrop.Translucent"/> background: 0 is fully
+    /// transparent, 255 fully opaque (the default). This value is also kept when opening with another
+    /// role, for a later switch to translucency. It never fades the controls.
+    /// </summary>
+    public byte Opacity { get; set; } = 255;
 
     /// <summary>
     /// What <see cref="CuiWindow.PickFile"/> uses. Null asks the OS through CUI; a test supplies one
@@ -105,12 +121,11 @@ public sealed unsafe class CuiApp : IDisposable
     private readonly UiFrameState _frame = new();
     private UiFrameState.DrawScope _drawScope;
 
-    private CuiApp(nint handle, CuiAppOptions options, bool customTitleBar)
+    private CuiApp(nint handle, CuiAppOptions options)
     {
         _handle = handle;
         _window = new CuiWindow(handle);
         _ctx = Native.AppUi(handle);
-        if (customTitleBar) _frame.TitleBar = new WindowTitleBar(_window, _ctx, options.FixedSize);
         _theme = options.Theme;
         _accent = options.Accent;
     }
@@ -154,6 +169,15 @@ public sealed unsafe class CuiApp : IDisposable
         _window.SetFollowSystemTheme(follow);
     }
 
+    /// <inheritdoc cref="CuiWindow.SetBackdrop"/>
+    public bool SetBackdrop(Backdrop backdrop) => _window.SetBackdrop(backdrop);
+
+    /// <inheritdoc cref="CuiWindow.Backdrop"/>
+    public Backdrop Backdrop => _window.Backdrop;
+
+    /// <inheritdoc cref="CuiWindow.SetOpacity"/>
+    public void SetOpacity(byte opacity) => _window.SetOpacity(opacity);
+
     /// <summary>
     /// Resizes this window's content area in logical points (the same units as
     /// <see cref="CuiAppOptions.Width"/> and <see cref="CuiAppOptions.Height"/>).
@@ -182,7 +206,7 @@ public sealed unsafe class CuiApp : IDisposable
         nint handle;
         try
         {
-            handle = Native.AppCreate(in desc);
+            handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
         }
         catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
@@ -191,9 +215,12 @@ public sealed unsafe class CuiApp : IDisposable
 
         if (handle == 0) return null;
 
-        var app = new CuiApp(handle, options, desc.CustomTitleBar != 0);
+        var app = new CuiApp(handle, options);
+        app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
+        app._frame.CaptionFixedSize = desc.FixedSize != 0;
+        if (app._frame.HasCustomTitleBar) app._frame.CaptionWindow = app.Window;
         app.Window.FileDialog = options.FileDialog;
-        LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame.TitleBar);
+        LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame);
         WindowIcon.Install(app.NativeWindow);
         HotReloadWake.Attach(app.NativeWindow);
         if (OperatingSystem.IsWindows()) app._frame.WakeWindow = app.NativeWindow;
@@ -230,7 +257,11 @@ public sealed unsafe class CuiApp : IDisposable
         // cui_app_frame presents the frame drawn last time, which runs the
         // deferred canvas paint callbacks. Only then is it safe to drop them.
         bool alive;
-        using (_frame.EnterPaint()) alive = Native.AppFrame(_handle) != 0;
+        using (_frame.EnterPaint())
+        {
+            _frame.ComposedTitleBar?.FinishFrame(_ctx);
+            alive = Native.AppFrame(_handle) != 0;
+        }
         _frame.Reset();
 
         // The frame that just presented is over: a changed name table reaches the next one, and a
@@ -270,11 +301,37 @@ public sealed unsafe class CuiApp : IDisposable
     /// <summary>Closes this window, exactly as its own close button would.</summary>
     public void RequestClose() => _window.RequestClose();
 
-    /// <summary>Renders the current UI into an RGBA buffer. Handy for tests and screenshots.</summary>
+    /// <summary>Renders the current UI into an RGBA buffer sized in physical pixels.</summary>
+    /// <returns>False if no frame is available or the buffer is too small.</returns>
+    /// <exception cref="InvalidOperationException">A style override is still open.</exception>
     public bool Screenshot(byte[] rgba, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(rgba);
-        if (_handle == 0) return false;
+        if (_handle == 0 || width <= 0 || height <= 0 || (long)width * height > rgba.LongLength / 4)
+            return false;
+
+        // CUI checks the last completed frame before painting the current one. On the first
+        // frame or after a resize, that check can accept a buffer smaller than what it writes.
+        if (_inFrame)
+        {
+            var viewport = Native.ViewportSize(_ctx);
+            float scale = Native.DpiScale(_ctx);
+            int frameWidth = (int)(viewport.X * scale + 0.5f);
+            int frameHeight = (int)(viewport.Y * scale + 0.5f);
+            if (frameWidth <= 0 || frameHeight <= 0 || width < frameWidth || height < frameHeight)
+                return false;
+        }
+        else
+        {
+            var draw = (NativeDrawData*)Native.GetDrawData(_ctx);
+            if (draw == null || draw->WidthPx <= 0 || draw->HeightPx <= 0) return false;
+        }
+
+        if (_frame.HasStyleOverride)
+            throw new InvalidOperationException("close the OverrideStyle scope before capturing a screenshot");
+
+        using var paint = _frame.EnterPaint();
+        _frame.ComposedTitleBar?.FinishFrame(_ctx);
         fixed (byte* p = rgba) return Native.AppScreenshot(_handle, (nint)p, width, height) != 0;
     }
 
@@ -387,7 +444,8 @@ public sealed unsafe class CuiApp : IDisposable
         {
             var desc = Describe(options, out var placement);
             if (options.Placement.HasValue) desc.Placement = (nint)(&placement);
-            state.CustomTitleBar = desc.CustomTitleBar != 0;
+            state.Frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
+            state.Frame.CaptionFixedSize = desc.FixedSize != 0;
 
             // Deferred canvas painters run inside CUI's paint phase, which happens
             // on this same thread but outside the callback, so the painting state
@@ -396,7 +454,8 @@ public sealed unsafe class CuiApp : IDisposable
             {
                 try
                 {
-                    int code = Native.AppRun(in desc, (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
+                    int code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
+                        (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
                     if (code != 0)
                     {
                         throw new InvalidOperationException(
@@ -435,7 +494,6 @@ public sealed unsafe class CuiApp : IDisposable
         internal readonly UiFrameState Frame = new();
         internal nint WindowHandle;
         internal CuiWindow? Window;
-        internal bool CustomTitleBar;
         internal Hosting.LiveSession? Live;
         private bool _hooked;
 
@@ -469,8 +527,8 @@ public sealed unsafe class CuiApp : IDisposable
             WindowHandle = Native.AppNativeWindow(app);
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
-            if (CustomTitleBar) Frame.TitleBar = new WindowTitleBar(Window, ui, Options.FixedSize);
-            LiveResize.Install(WindowHandle, Options.NoVsync, Frame.TitleBar);
+            if (Frame.HasCustomTitleBar) Frame.CaptionWindow = Window;
+            LiveResize.Install(WindowHandle, Options.NoVsync, Frame);
             WindowIcon.Install(WindowHandle);
             HotReloadWake.Attach(WindowHandle);
             Options.WindowCreated?.Invoke(Window);
@@ -499,6 +557,7 @@ public sealed unsafe class CuiApp : IDisposable
         try
         {
             using (state.Frame.EnterDraw(ui, window: true)) state.Draw(new Ui(ui, state.Frame));
+            state.Frame.ComposedTitleBar?.FinishFrame(ui);
         }
         finally
         {

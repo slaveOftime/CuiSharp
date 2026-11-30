@@ -29,3 +29,19 @@ public bool JsonView(UiText id, UiText json, JsonOpts o = default)
 ```
 
 JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error).
+
+## `JsonViewSelectedPath`
+
+```csharp
+public string? JsonViewSelectedPath(UiText id)
+```
+
+The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, ["..."] for a key that isn't a plain name, and "" for the root: "items[2].name". Its value is a string's text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer's own and change with its next call.
+
+## `JsonViewSelectedValue`
+
+```csharp
+public string? JsonViewSelectedValue(UiText id)
+```
+
+The selected node's value as text, or NULL when nothing is selected; see the header.

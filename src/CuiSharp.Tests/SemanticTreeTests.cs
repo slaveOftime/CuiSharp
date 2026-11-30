@@ -30,6 +30,18 @@ public class SemanticTreeTests
         public string Draft = "";
     }
 
+    private sealed class SelfDisabling : Component
+    {
+        protected override void Draw(Ui ui)
+        {
+            using (ui.Row(new() { Gap = 8 }))
+            {
+                ui.Button("Save");
+                ui.Button("Publish", new ButtonOpts { Disabled = true });
+            }
+        }
+    }
+
     private sealed class AnonymousColumns : Component
     {
         protected override void Draw(Ui ui)
@@ -802,5 +814,16 @@ public class SemanticTreeTests
         Assert.Equal(0, batches.Median());
         Assert.NotEmpty(surface.Widgets);
         Assert.Empty(surface.Faults);
+    }
+
+    [Fact]
+    public void AButtonItsOwnOptionsDisableRecordsAsDisabled()
+    {
+        using var app = TestApp.Start(new SelfDisabling(), 320, 200);
+
+        // CUI pushes the option's disabled state for the call and pops it before it returns, so a
+        // recording that only asked the context would call this button clickable.
+        Assert.Equal(SemanticState.None, app.Find("Button", "Publish").Node.State & SemanticState.Enabled);
+        Assert.NotEqual(SemanticState.None, app.Find("Button", "Save").Node.State & SemanticState.Enabled);
     }
 }

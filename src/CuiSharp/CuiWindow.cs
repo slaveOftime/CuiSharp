@@ -122,6 +122,22 @@ public sealed class CuiWindow
         if (_app != 0) Native.AppFollowSystemTheme(_app, (byte)(follow ? 1 : 0));
     }
 
+    /// <summary>Switches the backdrop on the window thread. Returns true if the requested role is in use.</summary>
+    /// <remarks>Read <see cref="Backdrop"/> to see the applied role after a fallback.</remarks>
+    public bool SetBackdrop(Backdrop backdrop) => _app != 0 && Native.AppSetBackdrop(_app, backdrop) != 0;
+
+    /// <summary>The applied backdrop, or <see cref="Backdrop.None"/> if the window is gone.</summary>
+    public Backdrop Backdrop => _app == 0 ? Backdrop.None : Native.AppBackdrop(_app);
+
+    /// <summary>
+    /// Sets background opacity for the current or next translucent backdrop, from 0 (transparent)
+    /// to 255 (opaque). Call on the window thread.
+    /// </summary>
+    public void SetOpacity(byte opacity)
+    {
+        if (_app != 0) Native.AppSetOpacity(_app, opacity);
+    }
+
     /// <summary>Minimizes the window, to the taskbar or the dock. Nothing happens where the window
     /// manager does not support it.</summary>
     public void Minimize()

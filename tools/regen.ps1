@@ -52,6 +52,9 @@ try {
     $staged = @(
         @{ From = 'native/CUI/docs/components.md'; To = 'widgets.md' }
         @{ From = 'native/CUI/docs/components-more.md'; To = 'widgets-more.md' }
+        # Linked from the widget pages as `chart-navigation.md`; staged so no page in the folder
+        # points at a file the folder does not carry.
+        @{ From = 'native/CUI/docs/chart-navigation.md'; To = 'chart-navigation.md' }
     )
 
     function Copy-Bundled {

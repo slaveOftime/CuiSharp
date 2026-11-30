@@ -4,6 +4,73 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.1] — unreleased
+
+This preview pins CUI to `8c8ff45` from the fork's `feature/window-backdrop` branch. The submodule
+is unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original
+CUI repository and verify against its official `v1.6.0` release.
+
+### Added
+
+- **`ui.OverrideStyle()` borrows design tokens for a block.** Use `using (var style = ui.OverrideStyle())`
+  to override a radius, control height or palette colour and restore it on exit, even if the body
+  throws. Scopes nest, only the innermost can write, and storage is reused after warm-up. Tokens
+  read during paint, such as focus-ring colours and shadows, keep their original values. Use
+  `ui.Style` outside the scope for an app-wide change. CUI002 reports a dropped scope.
+- **Window backdrops.** `CuiAppOptions.Backdrop` asks for the material behind the window at creation —
+  `Translucent`, `Blur`, `BlurAlways`, `Window` (Mica), `Sidebar` (Mica Alt) or `Popover` (Acrylic) —
+  and `CuiAppOptions.Opacity` sets how much desktop shows through a translucent one (255 is opaque,
+  the default). `CuiApp.SetBackdrop` switches at runtime, `CuiApp.Backdrop` reports what was applied
+  after any platform fallback, and `CuiApp.SetOpacity` adjusts the current one. The same methods are
+  available on `CuiWindow` for hosted apps. Windows maps the roles
+  and every other backend leaves the window opaque. A translucent or always-blurred window has no
+  system caption: pair it with `CustomTitleBar` and `ui.TitleBar`.
+- **Boards.** `ui.Board(id, ref NodeView view, BoardOpts)` draws boxes placed freely on a canvas that
+  pans, zooms and minimises, joined by curved, straight or elbow lines with optional labels, dashes and
+  caps: `ui.BoardItem(itemId, ref RectF rect, BoardItemOpts)` builds an item's content, `ui.BoardLink`
+  a line (pass `ref string` for an editable label), and `ui.BoardMenu(id, ref BoardTarget)` the context menu. Dragging, resizing, deleting,
+  selecting, handles that pull a new line, and double-click activation are reported by the widget
+  (`BoardItemDeleted`, `BoardLinkRemoved`, `BoardLabelChanged`, `BoardLinkCreated`,
+  `BoardLinkDropped`, `BoardActivated`, `BoardSelected`). You own the item ids, rectangles and links,
+  as with the node editor, and the board writes the rectangles back in place.
+- **`ui.Focus(id)`** gives the keyboard focus to any focusable control when it is next built (0 clears
+  it), for a shortcut such as Ctrl+F that reaches a search field. `ui.RequestComponentFocus` stays the
+  call for a canvas built with `CanvasOpts.ComponentInput`: CUI grants component input from that path
+  only, and the two are pinned by `CanvasRuntimeTests`.
+- **Table and data-grid columns sort high to low first** when `DescendingFirst` is set, as counts,
+  sizes and dates are read. The existing constructors keep working and mean `DescendingFirst = false`.
+- **`ui.TableRevealRow(row)`** keeps a row of a scrolling table in view with the least movement, as
+  `ui.ScrollReveal` does for a list.
+- **JSON viewer selection:** a click selects a value, and `ui.JsonViewSelectedPath` /
+  `ui.JsonViewSelectedValue` answer its path and text; `JsonOpts.MaxNodes` raises the size at which a
+  document is reported as too large.
+- **`ui.CommandPaletteQuery()`** returns the text typed in the palette's search field, and the field
+  holds 1023 bytes instead of 127.
+- **`ui.Metric` takes a `Color`** for its value, so a count that needs attention can show it.
+
+### Changed
+
+- **Custom title bars compose inline (breaking).** `ui.TitleBar(title)` still draws the standard
+  bar. Replace the `leading:` and `trailing:` callbacks with a `using (ui.TitleBar(id, title, opts))`
+  scope and draw controls and spacers in order. CUI owns the standard bar's window buttons, caption
+  hit testing, resize borders and Windows Snap Layout target. For layouts that need arbitrary drag
+  areas or individually styled controls, use `ui.TitleBarDragRegion` and `ui.TitleBarButton` instead.
+  The two can share a frame in separate areas; when they do, use `TitleBarOpts.NoWindowButtons`
+  for native segments if you supply your own buttons. `ui.HasCustomTitleBar` is available for
+  platform-specific layouts. The gallery and file preview use the native scope. `ui.Disabled`
+  disables composed hit targets but does not disable native caption dragging.
+- **CUI pin:** 600 non-variadic functions (was 574), 320 generated wrappers, 207 hand-written, 26
+  excluded, 0 pending; 199 option structs and 114 records.
+
+### Fixed
+
+- `cui-mini --CuiSharpVersion` now writes the requested package version instead of always restoring
+  the latest stable version. Disabled and loading buttons now report as unavailable in the semantic tree.
+- The file-based template no longer sets `DebugType=none`, which had stopped `dotnet watch` from
+  hot reloading it. Pass `-p:DebugType=none` on the publish command for a binary with no symbols.
+- `CuiApp.Screenshot` checks the current frame's physical size and the array length before letting
+  CUI render into it, including on the first frame and after a resize.
+
 ## [0.5.1] — 2026-11-26
 
 ### Added

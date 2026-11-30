@@ -24,5 +24,12 @@ public static unsafe class CommandPaletteBlockUiExtensions
             return __result;
         }
 
+        /// <summary>The text typed into the palette&apos;s search field, or &quot;&quot; while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette&apos;s own and changes with its next call.</summary>
+        public string? CommandPaletteQuery()
+        {
+            var __result = Native.CommandPaletteQuery(ui.Handle);
+            return Marshal.PtrToStringUTF8(__result);
+        }
+
     }
 }

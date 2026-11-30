@@ -4694,6 +4694,18 @@
             "Kind": "Bool"
           },
           "Doc": "build times, errors, latency: a fall is good news, shown in green"
+        },
+        {
+          "CName": "color",
+          "CsName": "Color",
+          "CsType": "NativeColor",
+          "CType": "cui_color",
+          "Offset": 49,
+          "Type": {
+            "Spelling": "cui_color",
+            "Kind": "Record"
+          },
+          "Doc": "the value's color, e.g. CUI_COLOR_DANGER while a count needs attention; unset: the text color"
         }
       ],
       "Doc": ""
@@ -4916,6 +4928,18 @@
             "Kind": "Bool"
           },
           "Doc": ""
+        },
+        {
+          "CName": "descending_first",
+          "CsName": "DescendingFirst",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 21,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "the first click sorts high to low, as counts, sizes and dates are read"
         }
       ],
       "Doc": "Table: sortable headers and selectable rows show keyboard focus."
@@ -7094,7 +7118,7 @@
     {
       "CName": "cui_grid_column",
       "CsName": "NativeGridColumn",
-      "Size": 24,
+      "Size": 32,
       "Helpers": [],
       "Fields": [
         {
@@ -7172,6 +7196,18 @@
             "Kind": "Int"
           },
           "Doc": "0 always shown; when the grid is too narrow, columns with a priority hide, the highest number first, until the rest fit"
+        },
+        {
+          "CName": "descending_first",
+          "CsName": "DescendingFirst",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "the first click sorts high to low, as counts, sizes and dates are read"
         }
       ],
       "Doc": "A virtualized table for large data: sticky header, resizable and sortable columns, checkbox selection (click, Ctrl+click, Shift+click, Ctrl+A), keyboard navigation and editable cells. Build only the rows in [first, last):"
@@ -8534,7 +8570,7 @@
     {
       "CName": "cui_json_opts",
       "CsName": "NativeJsonOpts",
-      "Size": 12,
+      "Size": 16,
       "Helpers": [],
       "Fields": [
         {
@@ -8571,6 +8607,18 @@
             "Kind": "Float"
           },
           "Doc": "points; taller content scrolls. 0 shows everything"
+        },
+        {
+          "CName": "max_nodes",
+          "CsName": "MaxNodes",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "the most values a document may hold before it shows as too large, default 4096"
         }
       ],
       "Doc": "JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error)."
@@ -17687,6 +17735,491 @@
       "Doc": "A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link."
     },
     {
+      "CName": "cui_board_opts",
+      "CsName": "NativeBoardOpts",
+      "Size": 40,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "_",
+          "CsName": "Sentinel",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "width",
+          "CsName": "Width",
+          "CsType": "NativeSize",
+          "CType": "cui_size",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "cui_size",
+            "Kind": "Record"
+          },
+          "Doc": "default: fill the width, 480 tall"
+        },
+        {
+          "CName": "height",
+          "CsName": "Height",
+          "CsType": "NativeSize",
+          "CType": "cui_size",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "cui_size",
+            "Kind": "Record"
+          },
+          "Doc": "default: fill the width, 480 tall"
+        },
+        {
+          "CName": "min_zoom",
+          "CsName": "MinZoom",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 20,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "default 0.1 .. 4"
+        },
+        {
+          "CName": "max_zoom",
+          "CsName": "MaxZoom",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "default 0.1 .. 4"
+        },
+        {
+          "CName": "snap",
+          "CsName": "Snap",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 28,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "moved and resized items land on this grid step, in canvas points, when dropped; 0 off"
+        },
+        {
+          "CName": "no_grid",
+          "CsName": "NoGrid",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "minimap",
+          "CsName": "Minimap",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 33,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "an overview in the bottom right corner; click or drag it to move there"
+        },
+        {
+          "CName": "drag_selects",
+          "CsName": "DragSelects",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 34,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "dragging the empty canvas draws a marquee and Shift and drag pans"
+        },
+        {
+          "CName": "read_only",
+          "CsName": "ReadOnly",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 35,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "pan, zoom and select only: nothing moves, resizes, is deleted or joined"
+        },
+        {
+          "CName": "no_connect",
+          "CsName": "NoConnect",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 36,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no handles on the items: lines are not made from the board"
+        }
+      ],
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_item_opts",
+      "CsName": "NativeBoardItemOpts",
+      "Size": 40,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "_",
+          "CsName": "Sentinel",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "fill",
+          "CsName": "Fill",
+          "CsType": "NativeColor",
+          "CType": "cui_color",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "cui_color",
+            "Kind": "Record"
+          },
+          "Doc": "background; unset: `tone`. Content keeps the theme's text colors, so pick a light fill in a light theme"
+        },
+        {
+          "CName": "tone",
+          "CsName": "Tone",
+          "CsType": "Tone",
+          "CType": "cui_tone",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "cui_tone",
+            "Kind": "Enum"
+          },
+          "Doc": "background as a light tint of a tone of the theme when `fill` is unset; NEUTRAL: the surface"
+        },
+        {
+          "CName": "border",
+          "CsName": "Border",
+          "CsType": "NativeColor",
+          "CType": "cui_color",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "cui_color",
+            "Kind": "Record"
+          },
+          "Doc": "unset: from the fill's tone"
+        },
+        {
+          "CName": "border_width",
+          "CsName": "BorderWidth",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "default 1; negative for none"
+        },
+        {
+          "CName": "radius",
+          "CsName": "Radius",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 20,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "corner radius, default the theme's control radius; negative: a pill"
+        },
+        {
+          "CName": "pad",
+          "CsName": "Pad",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "space around the content, default 12"
+        },
+        {
+          "CName": "min_width",
+          "CsName": "MinWidth",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 28,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "resizing stops here, default 64 x 32"
+        },
+        {
+          "CName": "min_height",
+          "CsName": "MinHeight",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "resizing stops here, default 64 x 32"
+        },
+        {
+          "CName": "fixed_size",
+          "CsName": "FixedSize",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 36,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "the edges do not resize it"
+        },
+        {
+          "CName": "locked",
+          "CsName": "Locked",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 37,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "cannot be moved, resized or deleted; it can still be selected"
+        }
+      ],
+      "Doc": "An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it."
+    },
+    {
+      "CName": "cui_board_link_opts",
+      "CsName": "NativeBoardLinkOpts",
+      "Size": 64,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "_",
+          "CsName": "Sentinel",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "path",
+          "CsName": "Path",
+          "CsType": "BoardPath",
+          "CType": "cui_board_path",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "cui_board_path",
+            "Kind": "Enum"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "dash",
+          "CsName": "Dash",
+          "CsType": "BoardDash",
+          "CType": "cui_board_dash",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "cui_board_dash",
+            "Kind": "Enum"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "start_cap",
+          "CsName": "StartCap",
+          "CsType": "BoardCap",
+          "CType": "cui_board_cap",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "cui_board_cap",
+            "Kind": "Enum"
+          },
+          "Doc": "at the `from` item; default none"
+        },
+        {
+          "CName": "end_cap",
+          "CsName": "EndCap",
+          "CsType": "BoardCap",
+          "CType": "cui_board_cap",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "cui_board_cap",
+            "Kind": "Enum"
+          },
+          "Doc": "at the `to` item; default none"
+        },
+        {
+          "CName": "label",
+          "CsName": "Label",
+          "CsType": "nint",
+          "CType": "const char *",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          },
+          "Doc": "text in a pill halfway along the line; `NULL` for none"
+        },
+        {
+          "CName": "label_edit",
+          "CsName": "LabelEdit",
+          "CsType": "nint",
+          "CType": "char *",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "char",
+              "Kind": "Char_S"
+            }
+          },
+          "Doc": "an editable label instead: a click edits it in place, Enter or a click elsewhere keeps it, Esc puts it back; empty, it shows only while the line is selected"
+        },
+        {
+          "CName": "label_cap",
+          "CsName": "LabelCap",
+          "CsType": "nuint",
+          "CType": "size_t",
+          "Offset": 40,
+          "Type": {
+            "Spelling": "size_t",
+            "Kind": "ULongLong"
+          },
+          "Doc": "size of `label_edit` in bytes"
+        },
+        {
+          "CName": "width",
+          "CsName": "Width",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 48,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "points at 100%, default 1.5"
+        },
+        {
+          "CName": "color",
+          "CsName": "Color",
+          "CsType": "NativeColor",
+          "CType": "cui_color",
+          "Offset": 52,
+          "Type": {
+            "Spelling": "cui_color",
+            "Kind": "Record"
+          },
+          "Doc": "unset: `tone`"
+        },
+        {
+          "CName": "tone",
+          "CsName": "Tone",
+          "CsType": "Tone",
+          "CType": "cui_tone",
+          "Offset": 56,
+          "Type": {
+            "Spelling": "cui_tone",
+            "Kind": "Enum"
+          },
+          "Doc": "NEUTRAL: the strong border color"
+        }
+      ],
+      "Doc": "A line between two items, drawn under them. Returns true while it is selected."
+    },
+    {
+      "CName": "cui_board_target",
+      "CsName": "NativeBoardTarget",
+      "Size": 16,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "item",
+          "CsName": "Item",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "the item, or -1"
+        },
+        {
+          "CName": "link",
+          "CsName": "Link",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "the line, or -1; both -1 on the empty canvas"
+        },
+        {
+          "CName": "x",
+          "CsName": "X",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "canvas points"
+        },
+        {
+          "CName": "y",
+          "CsName": "Y",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "canvas points"
+        }
+      ],
+      "Doc": "What a board's context menu was opened on: an item or a line (-1 when not one), and the canvas point. A right click opens it (selecting what it was on), as does Shift+F10 for the selected item or line."
+    },
+    {
       "CName": "cui_menu_bar_opts",
       "CsName": "NativeMenuBarOpts",
       "Size": 8,
@@ -18153,6 +18686,84 @@
         }
       ],
       "Doc": "A small progress bar with an optional label. value is 0..1."
+    },
+    {
+      "CName": "cui_title_bar_opts",
+      "CsName": "NativeTitleBarOpts",
+      "Size": 32,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "_",
+          "CsName": "Sentinel",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "icon",
+          "CsName": "Icon",
+          "CsType": "nint",
+          "CType": "const char *",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          },
+          "Doc": "before the title, in the accent color"
+        },
+        {
+          "CName": "title",
+          "CsName": "Title",
+          "CsType": "nint",
+          "CType": "const char *",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          },
+          "Doc": "the app's or the document's name"
+        },
+        {
+          "CName": "no_border",
+          "CsName": "NoBorder",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no hairline under the bar"
+        },
+        {
+          "CName": "no_window_buttons",
+          "CsName": "NoWindowButtons",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 25,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "a segment over a sidebar: the window buttons are in another one"
+        }
+      ],
+      "Doc": "Title bar: the top row of a window that draws its own title bar (cui_app_desc.custom_title_bar), with an optional icon and title, then the app's controls, and the window buttons (minimize, maximize or restore, close) at the end. Its empty space and its title move the window, and a double click there maximizes or restores it, as on the system's title bar. The bar is 40 points high: give the controls in it CUI_SIZE_SM. Like the other bars it has no fill of its own and a hairline under it. The title and the window buttons dim while the window is in the background. Where the system draws the title bar (macOS, X11, Wayland, SDL2, GLFW, an app without custom_title_bar) it is the same bar without window buttons, so one layout serves both."
     },
     {
       "CName": "cui_doc_tab",
@@ -24063,7 +24674,7 @@
           "Doc": "the lane shows only its top row; a click on its name toggles this"
         }
       ],
-      "Doc": "A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel zooms around the pointer, Shift+wheel or a drag pans, click selects a span, Shift+drag measures a time range. A lane's name folds it. Keys: Left and Right step through the selected span's lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited."
+      "Doc": "A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane's name folds it. Keys: Left and Right step through the selected span's lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited."
     },
     {
       "CName": "cui_trace_span",
@@ -30011,9 +30622,45 @@
           "Doc": ""
         },
         {
+          "CName": "CUI_KEY_LEFT_BRACKET",
+          "CsName": "LeftBracket",
+          "Value": "68",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_KEY_RIGHT_BRACKET",
+          "CsName": "RightBracket",
+          "Value": "69",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_KEY_SEMICOLON",
+          "CsName": "Semicolon",
+          "Value": "70",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_KEY_APOSTROPHE",
+          "CsName": "Apostrophe",
+          "Value": "71",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_KEY_BACKSLASH",
+          "CsName": "Backslash",
+          "Value": "72",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_KEY_GRAVE",
+          "CsName": "Grave",
+          "Value": "73",
+          "Doc": ""
+        },
+        {
           "CName": "CUI_KEY_COUNT",
           "CsName": "Count",
-          "Value": "68",
+          "Value": "74",
           "Doc": ""
         }
       ],
@@ -31087,6 +31734,81 @@
       "Doc": "Gantt chart: a task list beside a timeline of bars. Drag a bar to move it, its ends to resize it. Bars are colored by state (done, active, planned) with their progress inside, dependencies are soft curves with small arrowheads, and today is an accent line. Returns the index of a clicked task, or -1."
     },
     {
+      "CName": "cui_board_path",
+      "CsName": "BoardPath",
+      "Values": [
+        {
+          "CName": "CUI_BOARD_CURVE",
+          "CsName": "Curve",
+          "Value": "0",
+          "Doc": "leaves and enters the sides facing each other, in a soft curve"
+        },
+        {
+          "CName": "CUI_BOARD_STRAIGHT",
+          "CsName": "Straight",
+          "Value": "1",
+          "Doc": "from centre to centre, cut at the edges"
+        },
+        {
+          "CName": "CUI_BOARD_ELBOW",
+          "CsName": "Elbow",
+          "Value": "2",
+          "Doc": "between the sides facing each other in right angles, with rounded corners"
+        }
+      ],
+      "Doc": "Board: boxes placed freely on a canvas that pans and zooms, joined by lines, for mind maps, concept maps and whiteboards. You own the items (an id and a rectangle in canvas points each) and the links; the board moves and resizes the rectangles you pass and reports what the user did. Read what it reports right after cui_board_begin, so an item you remove is not built in that frame:"
+    },
+    {
+      "CName": "cui_board_dash",
+      "CsName": "BoardDash",
+      "Values": [
+        {
+          "CName": "CUI_BOARD_SOLID",
+          "CsName": "Solid",
+          "Value": "0",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_BOARD_DASHED",
+          "CsName": "Dashed",
+          "Value": "1",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_BOARD_DOTTED",
+          "CsName": "Dotted",
+          "Value": "2",
+          "Doc": ""
+        }
+      ],
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_cap",
+      "CsName": "BoardCap",
+      "Values": [
+        {
+          "CName": "CUI_BOARD_CAP_NONE",
+          "CsName": "None",
+          "Value": "0",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_BOARD_CAP_ARROW",
+          "CsName": "Arrow",
+          "Value": "1",
+          "Doc": "a filled arrowhead touching the item"
+        },
+        {
+          "CName": "CUI_BOARD_CAP_DOT",
+          "CsName": "Dot",
+          "Value": "2",
+          "Doc": "a dot on the item's edge"
+        }
+      ],
+      "Doc": ""
+    },
+    {
       "CName": "cui_toolbar_style",
       "CsName": "ToolbarStyle",
       "Values": [
@@ -32018,6 +32740,55 @@
           "CsName": "Toggled",
           "Value": "4",
           "Doc": "a toggle flipped"
+        }
+      ],
+      "Doc": ""
+    },
+    {
+      "CName": "CUI_BACKDROP_NONE",
+      "CsName": "Backdrop",
+      "Values": [
+        {
+          "CName": "CUI_BACKDROP_NONE",
+          "CsName": "None",
+          "Value": "0",
+          "Doc": "an opaque window, the default"
+        },
+        {
+          "CName": "CUI_BACKDROP_TRANSLUCENT",
+          "CsName": "Translucent",
+          "Value": "1",
+          "Doc": "the desktop shows through the background; opacity controls it"
+        },
+        {
+          "CName": "CUI_BACKDROP_BLUR",
+          "CsName": "Blur",
+          "Value": "2",
+          "Doc": "a blur behind the window, following window focus"
+        },
+        {
+          "CName": "CUI_BACKDROP_BLUR_ALWAYS",
+          "CsName": "BlurAlways",
+          "Value": "3",
+          "Doc": "a blur that stays when the window is not focused"
+        },
+        {
+          "CName": "CUI_BACKDROP_WINDOW",
+          "CsName": "Window",
+          "Value": "4",
+          "Doc": "the window material: Mica, or window vibrancy"
+        },
+        {
+          "CName": "CUI_BACKDROP_SIDEBAR",
+          "CsName": "Sidebar",
+          "Value": "5",
+          "Doc": "the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy"
+        },
+        {
+          "CName": "CUI_BACKDROP_POPOVER",
+          "CsName": "Popover",
+          "Value": "6",
+          "Doc": "the transient variant: desktop Acrylic, or popover vibrancy"
         }
       ],
       "Doc": ""
@@ -33952,7 +34723,7 @@
         "Kind": "Bool"
       },
       "Module": "Input (called by the platform layer)",
-      "Doc": "True when a text field has keyboard focus (so the app should not treat typing as shortcuts)."
+      "Doc": "True when a text field has keyboard focus (so the app should not treat typing as shortcuts). Safe to call at any point in a frame, including before the focused text field is built."
     },
     {
       "CName": "cui_wants_mouse",
@@ -37580,7 +38351,7 @@
         "Kind": "Bool"
       },
       "Module": "Navigation",
-      "Doc": ""
+      "Doc": "Scroll a newly selected tab into view once the strip and the tab have been laid out."
     },
     {
       "CName": "cui_nav_item_ex",
@@ -40008,6 +40779,41 @@
       "Doc": "Begin a row. Returns true when the row is clicked."
     },
     {
+      "CName": "cui_table_reveal_row",
+      "CsName": "TableRevealRow",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "row",
+          "CsName": "row",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Data display",
+      "Doc": "Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone."
+    },
+    {
       "CName": "cui_table_cell",
       "CsName": "TableCell",
       "CsReturn": "void",
@@ -41111,6 +41917,37 @@
       },
       "Module": "Command palette (block)",
       "Doc": "Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;"
+    },
+    {
+      "CName": "cui_command_palette_query",
+      "CsName": "CommandPaletteQuery",
+      "CsReturn": "nint",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "const char *",
+        "Kind": "Pointer",
+        "Element": {
+          "Spelling": "const char",
+          "Kind": "Char_S",
+          "IsConst": true
+        }
+      },
+      "Module": "Command palette (block)",
+      "Doc": "The text typed into the palette's search field, or \"\" while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette's own and changes with its next call."
     },
     {
       "CName": "cui_radio_cards_ex",
@@ -44100,6 +44937,96 @@
       },
       "Module": "Code",
       "Doc": ""
+    },
+    {
+      "CName": "cui_json_view_selected_path",
+      "CsName": "JsonViewSelectedPath",
+      "CsReturn": "nint",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "const char *",
+        "Kind": "Pointer",
+        "Element": {
+          "Spelling": "const char",
+          "Kind": "Char_S",
+          "IsConst": true
+        }
+      },
+      "Module": "Code",
+      "Doc": "The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, [\"...\"] for a key that isn't a plain name, and \"\" for the root: \"items[2].name\". Its value is a string's text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer's own and change with its next call."
+    },
+    {
+      "CName": "cui_json_view_selected_value",
+      "CsName": "JsonViewSelectedValue",
+      "CsReturn": "nint",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "const char *",
+        "Kind": "Pointer",
+        "Element": {
+          "Spelling": "const char",
+          "Kind": "Char_S",
+          "IsConst": true
+        }
+      },
+      "Module": "Code",
+      "Doc": "The selected node's value as text, or NULL when nothing is selected; see the header."
     },
     {
       "CName": "cui_markdown_ex",
@@ -48505,7 +49432,7 @@
         "Kind": "Int"
       },
       "Module": "AI interfaces",
-      "Doc": ""
+      "Doc": "Draw the chat composer, its field as tall as the wrapped draft up to max_lines."
     },
     {
       "CName": "cui_voice_orb_ex",
@@ -52319,6 +53246,667 @@
       "Doc": ""
     },
     {
+      "CName": "cui_board_begin_ex",
+      "CsName": "BoardBegin",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "view",
+          "CsName": "view",
+          "CsType": "ref NativeNodeView",
+          "Type": {
+            "Spelling": "cui_node_view *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_node_view",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "opts",
+          "CsName": "opts",
+          "CsType": "in NativeBoardOpts",
+          "Type": {
+            "Spelling": "const cui_board_opts *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_board_opts",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_end",
+      "CsName": "BoardEnd",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_item_begin_ex",
+      "CsName": "BoardItemBegin",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "item_id",
+          "CsName": "itemId",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "rect",
+          "CsName": "rect",
+          "CsType": "ref NativeRect",
+          "Type": {
+            "Spelling": "cui_rect *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_rect",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "opts",
+          "CsName": "opts",
+          "CsType": "in NativeBoardItemOpts",
+          "Type": {
+            "Spelling": "const cui_board_item_opts *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_board_item_opts",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_item_end",
+      "CsName": "BoardItemEnd",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_selected",
+      "CsName": "BoardSelected",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "item_id",
+          "CsName": "itemId",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "Inside a board: the item is selected."
+    },
+    {
+      "CName": "cui_board_link_ex",
+      "CsName": "BoardLink",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "link_id",
+          "CsName": "linkId",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "from_item",
+          "CsName": "fromItem",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "to_item",
+          "CsName": "toItem",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "opts",
+          "CsName": "opts",
+          "CsType": "in NativeBoardLinkOpts",
+          "Type": {
+            "Spelling": "const cui_board_link_opts *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_board_link_opts",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_item_deleted",
+      "CsName": "BoardItemDeleted",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "item_id",
+          "CsName": "itemId",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "What the user deleted, one id per call; call them right after cui_board_begin. Delete is weighed against the frame it was pressed in (its items, their locks and its lines) and reported in the next one. Deleting an item also removes its lines."
+    },
+    {
+      "CName": "cui_board_link_removed",
+      "CsName": "BoardLinkRemoved",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "link_id",
+          "CsName": "linkId",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_board_label_changed",
+      "CsName": "BoardLabelChanged",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "link_id",
+          "CsName": "linkId",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "A line whose `label_edit` was changed and kept, one per call, reported in the frame after; call it right after cui_board_begin, like the events below."
+    },
+    {
+      "CName": "cui_board_link_created",
+      "CsName": "BoardLinkCreated",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "from_item",
+          "CsName": "fromItem",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        },
+        {
+          "CName": "to_item",
+          "CsName": "toItem",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "A line pulled from an item's handle and dropped on another item: add it if you want it. The board does not report a second line between the same two items."
+    },
+    {
+      "CName": "cui_board_link_dropped",
+      "CsName": "BoardLinkDropped",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "from_item",
+          "CsName": "fromItem",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        },
+        {
+          "CName": "x",
+          "CsName": "x",
+          "CsType": "ref float",
+          "Type": {
+            "Spelling": "float *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "float",
+              "Kind": "Float"
+            }
+          }
+        },
+        {
+          "CName": "y",
+          "CsName": "y",
+          "CsType": "ref float",
+          "Type": {
+            "Spelling": "float *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "float",
+              "Kind": "Float"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "A line pulled from an item's handle and dropped on the empty canvas at (*x, *y), canvas points: the place for a new item joined to it."
+    },
+    {
+      "CName": "cui_board_activated",
+      "CsName": "BoardActivated",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "item_id",
+          "CsName": "itemId",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        },
+        {
+          "CName": "x",
+          "CsName": "x",
+          "CsType": "ref float",
+          "Type": {
+            "Spelling": "float *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "float",
+              "Kind": "Float"
+            }
+          }
+        },
+        {
+          "CName": "y",
+          "CsName": "y",
+          "CsType": "ref float",
+          "Type": {
+            "Spelling": "float *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "float",
+              "Kind": "Float"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "An item double-clicked or given Enter, with (*x, *y) the canvas point clicked (its centre for Enter), reported in the frame after; *item_id -1 for a double click on the empty canvas: the place for a new item."
+    },
+    {
+      "CName": "cui_board_menu_begin",
+      "CsName": "BoardMenuBegin",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "target",
+          "CsName": "target",
+          "CsType": "ref NativeBoardTarget",
+          "Type": {
+            "Spelling": "cui_board_target *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_board_target",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Board",
+      "Doc": "The context menu of board `id` (after cui_board_end): true while it is open, with what it is for in *target; fill it with cui_menu_item and friends, then call cui_board_menu_end. A board whose caller builds no menu opens none."
+    },
+    {
+      "CName": "cui_board_menu_end",
+      "CsName": "BoardMenuEnd",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Board",
+      "Doc": ""
+    },
+    {
       "CName": "cui_menu_bar_begin",
       "CsName": "MenuBarBegin",
       "CsReturn": "void",
@@ -53238,6 +54826,86 @@
               "Spelling": "const cui_status_progress_opts",
               "Kind": "Record",
               "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "App chrome: menu bar, toolbar, status bar, document tabs",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_title_bar_begin",
+      "CsName": "TitleBarBegin",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "opts",
+          "CsName": "opts",
+          "CsType": "in NativeTitleBarOpts",
+          "Type": {
+            "Spelling": "const cui_title_bar_opts *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_title_bar_opts",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "App chrome: menu bar, toolbar, status bar, document tabs",
+      "Doc": ""
+    },
+    {
+      "CName": "cui_title_bar_end",
+      "CsName": "TitleBarEnd",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
             }
           }
         }
@@ -61048,6 +62716,41 @@
       "Doc": "Current owner, including built-ins. Ownership alone does not imply eligibility."
     },
     {
+      "CName": "cui_focus_id",
+      "CsName": "FocusId",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "id",
+          "CsName": "id",
+          "CsType": "uint",
+          "Type": {
+            "Spelling": "cui_id",
+            "Kind": "UInt"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Custom drawing",
+      "Doc": "Request keyboard focus for any focusable control by id (takes effect when that control is next built; pass 0 to clear focus)."
+    },
+    {
       "CName": "cui_window_focused",
       "CsName": "WindowFocused",
       "CsReturn": "byte",
@@ -61548,6 +63251,55 @@
       "Doc": ""
     },
     {
+      "CName": "cui_app_create_with_backdrop",
+      "CsName": "AppCreateWithBackdrop",
+      "CsReturn": "nint",
+      "Params": [
+        {
+          "CName": "desc",
+          "CsName": "desc",
+          "CsType": "in NativeAppDesc",
+          "Type": {
+            "Spelling": "const cui_app_desc *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_app_desc",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "backdrop",
+          "CsName": "backdrop",
+          "CsType": "Backdrop",
+          "Type": {
+            "Spelling": "cui_window_backdrop",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "opacity",
+          "CsName": "opacity",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "uint8_t",
+            "Kind": "UChar"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "cui_app *",
+        "Kind": "Pointer",
+        "Element": {
+          "Spelling": "cui_app",
+          "Kind": "Record"
+        }
+      },
+      "Module": "cui_app",
+      "Doc": "As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque."
+    },
+    {
       "CName": "cui_app_destroy",
       "CsName": "AppDestroy",
       "CsReturn": "void",
@@ -61683,6 +63435,77 @@
       "Doc": "Creates the app, calls frame() until the window closes, destroys it."
     },
     {
+      "CName": "cui_app_run_with_backdrop",
+      "CsName": "AppRunWithBackdrop",
+      "CsReturn": "int",
+      "Params": [
+        {
+          "CName": "desc",
+          "CsName": "desc",
+          "CsType": "in NativeAppDesc",
+          "Type": {
+            "Spelling": "const cui_app_desc *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_app_desc",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "backdrop",
+          "CsName": "backdrop",
+          "CsType": "Backdrop",
+          "Type": {
+            "Spelling": "cui_window_backdrop",
+            "Kind": "Int"
+          }
+        },
+        {
+          "CName": "opacity",
+          "CsName": "opacity",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "uint8_t",
+            "Kind": "UChar"
+          }
+        },
+        {
+          "CName": "frame",
+          "CsName": "frame",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "void (*)(cui_ctx *, void *)",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "void (cui_ctx *, void *)",
+              "Kind": "FunctionProto"
+            }
+          }
+        },
+        {
+          "CName": "user",
+          "CsName": "user",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "void *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "void",
+              "Kind": "Void"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "int",
+        "Kind": "Int"
+      },
+      "Module": "cui_app",
+      "Doc": "As cui_app_run, with the startup options of cui_app_create_with_backdrop."
+    },
+    {
       "CName": "cui_app_quit",
       "CsName": "AppQuit",
       "CsReturn": "void",
@@ -61747,6 +63570,102 @@
       },
       "Module": "cui_app",
       "Doc": ""
+    },
+    {
+      "CName": "cui_app_set_backdrop",
+      "CsName": "AppSetBackdrop",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "backdrop",
+          "CsName": "backdrop",
+          "CsType": "Backdrop",
+          "Type": {
+            "Spelling": "cui_window_backdrop",
+            "Kind": "Int"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "uint8_t",
+        "Kind": "UChar"
+      },
+      "Module": "cui_app",
+      "Doc": "Call the backdrop functions on the window thread. The setter returns 1 if the requested role is in use or 0 if it fell back or there is no app. An unknown value returns 0 without changing the backdrop."
+    },
+    {
+      "CName": "cui_app_backdrop",
+      "CsName": "AppBackdrop",
+      "CsReturn": "Backdrop",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "cui_window_backdrop",
+        "Kind": "Int"
+      },
+      "Module": "cui_app",
+      "Doc": "The role in use, after any platform fallback; CUI_BACKDROP_NONE without an app."
+    },
+    {
+      "CName": "cui_app_set_opacity",
+      "CsName": "AppSetOpacity",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "opacity",
+          "CsName": "opacity",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "uint8_t",
+            "Kind": "UChar"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. cui_app_create and cui_app_run default it to 0."
     },
     {
       "CName": "cui_app_set_size",
@@ -62899,7 +64818,7 @@
         }
       },
       "Module": "Direct3D 12, Vulkan and Metal (built with CUI_D3D12, CUI_VULKAN, CUI_METAL)",
-      "Doc": "window: an HWND, on Linux a cui_x11_window *, on macOS an NSWindow * (its content view gets a CAMetalLayer). NULL when the device or window cannot be set up. CUI_GPU set to part of an adapter's name (e.g. \"nvidia\") picks the GPU."
+      "Doc": "window: an HWND, on Linux a cui_x11_window * (X11 or Wayland), on macOS an NSWindow * (its content view gets a CAMetalLayer). NULL when the device or window cannot be set up. CUI_GPU set to part of an adapter's name (e.g. \"nvidia\") picks the GPU."
     },
     {
       "CName": "cui_gpu_destroy",

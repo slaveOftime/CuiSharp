@@ -61,12 +61,15 @@ public unsafe ref partial struct Ui
 
         var live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
         live?.EnterCallback();
+        bool wasPainting = frame.InCanvasPainter;
+        frame.InCanvasPainter = true;
         try
         {
             frame.Painters[slot](new Ui(ui, frame), new RectF(rect.X, rect.Y, rect.W, rect.H));
         }
         finally
         {
+            frame.InCanvasPainter = wasPainting;
             live?.ExitCallback();
         }
     }
@@ -150,6 +153,14 @@ public unsafe ref partial struct Ui
     /// Asks for keyboard focus on a canvas built with <see cref="CanvasOpts.ComponentInput"/>.
     /// </summary>
     public void RequestComponentFocus(UiText id) => RequestComponentFocus(MakeId(id));
+
+    /// <summary>Requests keyboard focus by id at the end of the frame; 0 clears it immediately.</summary>
+    /// <remarks>Use <see cref="RequestComponentFocus(uint)"/> instead for a canvas built with
+    /// <see cref="CanvasOpts.ComponentInput"/>.</remarks>
+    public void Focus(uint id) => Native.FocusId(Handle, id);
+
+    /// <summary>Gives the keyboard focus to the focusable control with this id when it is next built.</summary>
+    public void Focus(UiText id) => Focus(MakeId(id));
 
     /// <summary>
     /// True when the component with <paramref name="id"/> owns component input right now (the

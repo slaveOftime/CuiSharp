@@ -51,9 +51,11 @@
     <DirectPInvoke Include="cui" />
     <NativeLibrary Include="$(_CuiSharpArchive)" />
 
-    <!-- What CUI's Win32 backend links against. -->
+    <!-- What CUI's Win32 backend links against: msimg32 for the AlphaBlend that composites a
+         translucent or blurred backdrop, added upstream with cui_window_backdrop. -->
     <LinkerArg Include="user32.lib" />
     <LinkerArg Include="gdi32.lib" />
+    <LinkerArg Include="msimg32.lib" />
     <LinkerArg Include="opengl32.lib" />
     <LinkerArg Include="shell32.lib" />
     <LinkerArg Include="imm32.lib" />

@@ -451,6 +451,9 @@ internal static class AnalyzerProbe
     # exact characters; this check never silently skips because a sample page happened to be ASCII.
     $miniPath = Join-Path $miniApp $miniFile
     $miniSource = [System.IO.File]::ReadAllText($miniPath)
+    if (($miniSource -split '\r?\n', 2)[0] -cne "#:package CuiSharp@$version") {
+        throw "cui-mini did not pin the package under test ($version): $miniPath"
+    }
     $asciiHeading = "ui.Heading(`"$miniName`", 1);"
     if (-not $miniSource.Contains($asciiHeading, [StringComparison]::Ordinal)) {
         throw "the generated mini no longer contains the expected heading: $miniPath"
@@ -482,7 +485,7 @@ internal static class AnalyzerProbe
         if ($mini.ExitCode -ne 0) { throw "dotnet run $miniFile failed: $errors $output" }
         if ($output -notmatch 'CUI-READY 480 320' -or $output -match 'CUI-ERR' -or
             ([regex]::Matches($output, 'CUI-OK ').Count -ne 7) -or
-            $output -cnotmatch '(?m)^ +Button "Increment" role=button\r?\n +Text "Clicked 0 times"' -or
+            $output -cnotmatch '(?m)^ +Button "Increment" role=button\r?\n +Button "Cancel" role=button state=enabled\r?\n +Text "Clicked 0 times"' -or
             $output -cnotmatch '(?m)^ +Button "Increment" role=button state=enabled\r?\n +Text "Clicked 1 times"') {
             throw "the file-based app did not disable Increment while waiting and re-enable it after one increment: $output"
         }
@@ -535,14 +538,13 @@ internal static class AnalyzerProbe
         $badTool.Dispose()
     }
 
-    # The template's promise is one binary, and a publish that leaves a .pdb beside it is how that
-    # breaks quietly: the app still runs, and the folder has two things in it. DebugType=none is
-    # what suppresses the native symbols on every platform: .pdb, .dbg or .dSYM.
+    # Run the documented single-file publish. Suppress native symbols only on this command:
+    # the template must keep development symbols for dotnet watch.
     if (-not $NoPublish) {
         Step 'publishing the file-based app as one file'
         $miniPublish = Join-Path $miniApp 'publish'
         $miniExe = if ($IsWindows) { "$miniName.exe" } else { $miniName }
-        & dotnet publish (Join-Path $miniApp $miniFile) -c $Configuration -o $miniPublish --nologo | Out-Null
+        & dotnet publish (Join-Path $miniApp $miniFile) -c $Configuration -p:DebugType=none -o $miniPublish --nologo | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'the file-based app does not publish' }
 
         $published = @(Get-ChildItem $miniPublish -File)

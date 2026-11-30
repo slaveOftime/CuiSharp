@@ -36,7 +36,7 @@ Agent status pill: what the agent is doing right now and for how long.
 public ComposerEvents ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
 ```
 
-cui_chat_composer_ex
+Draw the chat composer, its field as tall as the wrapped draft up to max_lines.
 
 ## `Citation`
 

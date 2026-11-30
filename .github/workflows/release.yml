@@ -362,6 +362,7 @@ jobs:
         with:
           body_path: release-notes.md
           generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             packages/*.nupkg
             packages/*.snupkg

@@ -9,6 +9,46 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
+/// <summary>What a board&apos;s context menu was opened on: an item or a line (-1 when not one), and the canvas point. A right click opens it (selecting what it was on), as does Shift+F10 for the selected item or line. Elements are copied into the frame arena by the wrapper.</summary>
+public unsafe partial struct BoardTarget
+{
+    /// <summary>the item, or -1</summary>
+    public int Item;
+    /// <summary>the line, or -1; both -1 on the empty canvas</summary>
+    public int Link;
+    /// <summary>canvas points</summary>
+    public float X;
+    /// <summary>canvas points</summary>
+    public float Y;
+
+    public BoardTarget(int Item, int Link = default, float X = default, float Y = default) { this.Item = Item; this.Link = Link; this.X = X; this.Y = Y; }
+
+    internal readonly NativeBoardTarget ToNative() => new()
+    {
+        Item = Item,
+        Link = Link,
+        X = X,
+        Y = Y,
+    };
+
+    /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
+    internal static nint ToFrameArray(BoardTarget[]? items)
+    {
+        if (items is null || items.Length is 0) return 0;
+        var block = Utf8.AllocFrame<NativeBoardTarget>(items.Length);
+        for (int i = 0; i < items.Length; i++) block[i] = items[i].ToNative();
+        return (nint)block;
+    }
+
+    internal static BoardTarget FromNative(NativeBoardTarget n) => new()
+    {
+        Item = n.Item,
+        Link = n.Link,
+        X = n.X,
+        Y = n.Y,
+    };
+}
+
 /// <summary>Elements are copied into the frame arena by the wrapper.</summary>
 public unsafe partial struct TraceLink
 {
@@ -1737,7 +1777,7 @@ public unsafe partial struct TraceSpan
     };
 }
 
-/// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel zooms around the pointer, Shift+wheel or a drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. Elements are copied into the frame arena by the wrapper.</summary>
+/// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. Elements are copied into the frame arena by the wrapper.</summary>
 public unsafe partial struct TraceTrack
 {
     /// <summary>the lane&apos;s name, in the column on the left</summary>
@@ -3762,8 +3802,10 @@ public unsafe partial struct GridColumn
     public bool Fixed;
     /// <summary>0 always shown; when the grid is too narrow, columns with a priority hide, the highest number first, until the rest fit</summary>
     public int Priority;
+    /// <summary>the first click sorts high to low, as counts, sizes and dates are read</summary>
+    public bool DescendingFirst;
 
-    public GridColumn(string? Title, float Width = default, TextAlign Align = default, bool Sortable = default, bool Fixed = default, int Priority = default) { this.Title = Title; this.Width = Width; this.Align = Align; this.Sortable = Sortable; this.Fixed = Fixed; this.Priority = Priority; }
+    public GridColumn(string? Title, float Width = default, TextAlign Align = default, bool Sortable = default, bool Fixed = default, int Priority = default, bool DescendingFirst = default) { this.Title = Title; this.Width = Width; this.Align = Align; this.Sortable = Sortable; this.Fixed = Fixed; this.Priority = Priority; this.DescendingFirst = DescendingFirst; }
 
     internal readonly NativeGridColumn ToNative() => new()
     {
@@ -3773,6 +3815,7 @@ public unsafe partial struct GridColumn
         Sortable = (byte)(Sortable ? 1 : 0),
         Fixed = (byte)(Fixed ? 1 : 0),
         Priority = Priority,
+        DescendingFirst = (byte)(DescendingFirst ? 1 : 0),
     };
 
     /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
@@ -3792,6 +3835,7 @@ public unsafe partial struct GridColumn
         Sortable = n.Sortable != 0,
         Fixed = n.Fixed != 0,
         Priority = n.Priority,
+        DescendingFirst = n.DescendingFirst != 0,
     };
 }
 
@@ -4394,8 +4438,10 @@ public unsafe partial struct TableColumn
     public TextAlign Align;
     /// <summary>_Bool sortable</summary>
     public bool Sortable;
+    /// <summary>the first click sorts high to low, as counts, sizes and dates are read</summary>
+    public bool DescendingFirst;
 
-    public TableColumn(string? Title, Size Width = default, TextAlign Align = default, bool Sortable = default) { this.Title = Title; this.Width = Width; this.Align = Align; this.Sortable = Sortable; }
+    public TableColumn(string? Title, Size Width = default, TextAlign Align = default, bool Sortable = default, bool DescendingFirst = default) { this.Title = Title; this.Width = Width; this.Align = Align; this.Sortable = Sortable; this.DescendingFirst = DescendingFirst; }
 
     internal readonly NativeTableColumn ToNative() => new()
     {
@@ -4403,6 +4449,7 @@ public unsafe partial struct TableColumn
         Width = UiMarshal.ToNative(Width),
         Align = Align,
         Sortable = (byte)(Sortable ? 1 : 0),
+        DescendingFirst = (byte)(DescendingFirst ? 1 : 0),
     };
 
     /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
@@ -4420,6 +4467,7 @@ public unsafe partial struct TableColumn
         Width = UiMarshal.FromNative(n.Width),
         Align = n.Align,
         Sortable = n.Sortable != 0,
+        DescendingFirst = n.DescendingFirst != 0,
     };
 }
 

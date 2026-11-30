@@ -94,6 +94,49 @@ C `cui_blame_opts`.
 - `Now`: long (default `Now`)
 - `FirstLine`: int (default `FirstLine`)
 
+## `BoardItemOpts`
+
+C `cui_board_item_opts`.
+
+- `Fill`: Color (default `UiMarshal.ToNative(Fill)`)
+- `Tone`: Tone (default `Tone`)
+- `Border`: Color (default `UiMarshal.ToNative(Border)`)
+- `BorderWidth`: float (default `BorderWidth`)
+- `Radius`: float (default `Radius`)
+- `Pad`: float (default `Pad`)
+- `MinWidth`: float (default `MinWidth`)
+- `MinHeight`: float (default `MinHeight`)
+- `FixedSize`: bool (default `(byte)(FixedSize ? 1 : 0)`)
+- `Locked`: bool (default `(byte)(Locked ? 1 : 0)`)
+
+## `BoardLinkOpts`
+
+C `cui_board_link_opts`.
+
+- `Path`: BoardPath (default `Path`)
+- `Dash`: BoardDash (default `Dash`)
+- `StartCap`: BoardCap (default `StartCap`)
+- `EndCap`: BoardCap (default `EndCap`)
+- `Label`: string? (default `Utf8.Get(Label)`)
+- `Width`: float (default `Width`)
+- `Color`: Color (default `UiMarshal.ToNative(Color)`)
+- `Tone`: Tone (default `Tone`)
+
+## `BoardOpts`
+
+C `cui_board_opts`.
+
+- `Width`: Size (default `UiMarshal.ToNative(Width)`)
+- `Height`: Size (default `UiMarshal.ToNative(Height)`)
+- `MinZoom`: float (default `MinZoom`)
+- `MaxZoom`: float (default `MaxZoom`)
+- `Snap`: float (default `Snap`)
+- `NoGrid`: bool (default `(byte)(NoGrid ? 1 : 0)`)
+- `Minimap`: bool (default `(byte)(Minimap ? 1 : 0)`)
+- `DragSelects`: bool (default `(byte)(DragSelects ? 1 : 0)`)
+- `ReadOnly`: bool (default `(byte)(ReadOnly ? 1 : 0)`)
+- `NoConnect`: bool (default `(byte)(NoConnect ? 1 : 0)`)
+
 ## `Box`
 
 C `cui_box`.
@@ -884,6 +927,7 @@ C `cui_json_opts`.
 
 - `ExpandDepth`: int (default `ExpandDepth`)
 - `MaxHeight`: float (default `MaxHeight`)
+- `MaxNodes`: int (default `MaxNodes`)
 
 ## `KanbanColumnOpts`
 
@@ -1034,6 +1078,7 @@ C `cui_metric_opts`.
 - `Icon`: string? (default `Utf8.Get(Icon)`)
 - `Width`: Size (default `UiMarshal.ToNative(Width)`)
 - `LowerIsBetter`: bool (default `(byte)(LowerIsBetter ? 1 : 0)`)
+- `Color`: Color (default `UiMarshal.ToNative(Color)`)
 
 ## `ModelPickerOpts`
 
@@ -1765,6 +1810,14 @@ C `cui_timeline_opts`.
 - `Icon`: string? (default `Utf8.Get(Icon)`)
 - `Tone`: Tone (default `Tone`)
 - `Last`: bool (default `(byte)(Last ? 1 : 0)`)
+
+## `TitleBarOpts`
+
+C `cui_title_bar_opts`.
+
+- `Icon`: string? (default `Utf8.Get(Icon)`)
+- `NoBorder`: bool (default `(byte)(NoBorder ? 1 : 0)`)
+- `NoWindowButtons`: bool (default `(byte)(NoWindowButtons ? 1 : 0)`)
 
 ## `ToastOpts`
 
