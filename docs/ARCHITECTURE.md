@@ -241,6 +241,12 @@ because a write to those would not be visible until the next rebuild.
 `CuiSurface` runs the same draw code with no window, driving frames by hand: that is what the
 tests, the benchmarks, the snapshots and `dotnet cui` use.
 
+A native title-bar segment keeps its hit testing in CUI. Composed chrome registers layout IDs only
+when asked; the window host ends that frame to publish its actual rectangles before the next
+message wait. During nested message pumps the previous completed rectangles still apply. The Win32
+hook only consults them after CUI returns a client hit, and never while a control has mouse capture.
+A native-only title bar neither creates the registry nor takes this early frame-end path.
+
 **Worker execution is not UI-thread continuation.** There is no synchronization context. Both
 operation types share `OperationState`: the first start binds the operation to the active frame
 host. A distinct run object is the identity checked on every publish and apply. `Cancel`,

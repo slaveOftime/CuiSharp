@@ -1,3 +1,4 @@
+using CuiSharp.Hosting;
 using CuiSharp.Interop;
 
 namespace CuiSharp;
@@ -31,5 +32,81 @@ public unsafe ref partial struct Ui
         uint key = WidgetRecorder.Enabled ? Native.MakeId(Handle, label) : 0;
         Native.TitleBarBegin(Handle, label, in native);
         return new LayoutScope(Handle, &Native.TitleBarEnd, "TitleBar", id, nativeId: key);
+    }
+
+    private ComposedTitleBar ComposedCaption =>
+        (ComposedTitleBar)(_frame.ComposedTitleBar ??= new ComposedTitleBar());
+
+    /// <summary>Opens a box whose laid-out bounds act as a draggable caption.</summary>
+    /// <remarks>
+    /// Use for static content or empty space. Keep interactive controls, scroll areas, and native
+    /// title-bar segments outside the region. Without custom chrome or inside <see cref="Disabled(bool)"/>,
+    /// it is an ordinary box. Draw it each frame while it should be draggable.
+    /// </remarks>
+    public LayoutScope TitleBarDragRegion(Box o = default)
+    {
+        if (_frame.CaptionWindow is null || IsDisabled) return this.Box(o);
+
+        var chrome = ComposedCaption;
+        var native = o.ToNative();
+        uint id;
+        if (native.Id == 0)
+        {
+            // Only named boxes have queryable rectangles. Use distinct internal IDs for unnamed
+            // regions without overriding the caller's automation scope.
+            Native.PushIdInt(Handle, chrome.DragRegionCount);
+            using var key = new IdScope(Handle);
+            native.Id = Utf8.Get("#window-drag-region"u8);
+            id = Native.BoxBegin(Handle, in native);
+        }
+        else
+        {
+            id = Native.BoxBegin(Handle, in native);
+        }
+
+        chrome.AddDragRegion(id);
+        return new LayoutScope(Handle, &Native.BoxEnd, "Box", o.Id, nativeId: id);
+    }
+
+    /// <summary>Draws and handles an individual window button where the app places it.</summary>
+    /// <remarks>
+    /// Does not draw outside custom chrome. <see cref="WindowButton.Maximize"/> toggles between
+    /// maximize and restore; <see cref="WindowButton.Restore"/> draws only when maximized.
+    /// Neither draws on a fixed-size window. An enabled maximize or restore button is a Windows
+    /// Snap Layout target. Use one set of window buttons per window.
+    /// </remarks>
+    public void TitleBarButton(WindowButton button, ButtonOpts? o = null, UiText icon = default)
+    {
+        bool resize = button is WindowButton.Maximize or WindowButton.Restore;
+        if (_frame.CaptionWindow is not { } window || (resize && _frame.CaptionFixedSize)) return;
+
+        bool restore = resize && window.IsMaximized;
+        if (button == WindowButton.Restore && !restore) return;
+        var (glyph, tooltip) = button switch
+        {
+            WindowButton.Minimize => (Icons.Minus, "Minimize window"),
+            WindowButton.Restore or WindowButton.Maximize when restore => (Icons.Copy, "Restore window"),
+            WindowButton.Maximize => (Icons.Square, "Maximize window"),
+            WindowButton.Close => (Icons.X, "Close window"),
+            _ => throw new ArgumentOutOfRangeException(nameof(button)),
+        };
+        var options = o ?? new ButtonOpts { Size = ControlSize.Sm };
+        options.Tooltip ??= tooltip;
+        // The glyph is also the native button ID. Don't collide with app buttons using that icon.
+        Native.PushId(Handle, Utf8.Get("#window-button"u8));
+        using var group = new IdScope(Handle);
+        Native.PushIdInt(Handle, (int)button);
+        using var key = new IdScope(Handle);
+        bool clicked = this.IconButton(icon.IsEmpty ? glyph : icon, options);
+        if (resize && !options.Disabled && !options.Loading && !IsDisabled)
+            ComposedCaption.MaximizeId = LastId;
+
+        if (!clicked) return;
+        switch (button)
+        {
+            case WindowButton.Minimize: window.Minimize(); break;
+            case WindowButton.Maximize or WindowButton.Restore: window.ToggleMaximize(); break;
+            case WindowButton.Close: window.RequestClose(); break;
+        }
     }
 }

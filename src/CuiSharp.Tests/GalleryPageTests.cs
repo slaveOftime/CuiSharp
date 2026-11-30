@@ -31,6 +31,23 @@ public class GalleryPageTests
         Assert.Empty(app.Faults);
     }
 
+    [Fact]
+    public void AHeadlessComposedCaptionKeepsItsLayoutWithoutWindowButtons()
+    {
+        using var app = TestApp.Start(ui =>
+        {
+            using var row = ui.Row(new Box { Width = Size.Fill, Height = 40 });
+            using (ui.TitleBarDragRegion(new Box { Id = "heading", Width = Size.Fill, Height = Size.Fill })) { }
+            ui.Button("File actions");
+            ui.TitleBarButton(WindowButton.Close);
+        }, 420, 320);
+
+        var heading = app.Find("Box", "heading").Rect;
+        var actions = app.Find("Button", "File actions").Rect;
+        Assert.True(heading.W > 0 && actions.X >= heading.X + heading.W);
+        Assert.False(app.TryFind("IconButton \"Close window\"", out _));
+    }
+
     [Theory]
     [InlineData(420)]
     [InlineData(1240)]

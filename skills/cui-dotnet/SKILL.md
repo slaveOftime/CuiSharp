@@ -118,6 +118,28 @@ dragging. Check `ui.HasCustomTitleBar` if the layout should differ when the syst
 To migrate from `leading:` and `trailing:`, place those controls in the `using` body and add a
 spacer explicitly if you want them separated.
 
+For a layout that needs its own drag regions, button order, or button styling, use the same
+`CustomTitleBar = true` option with the lower-level primitives:
+
+```csharp
+using (ui.Row(new Box { Width = Size.Fill, Height = 36, PadX = 8, Gap = 4 }))
+{
+    if (ui.Button("Back", new ButtonOpts { Size = ControlSize.Sm })) GoBack();
+    using (ui.TitleBarDragRegion(new Box { Dir = Dir.Row, Width = Size.Fill, Height = Size.Fill, Clip = true }))
+        ui.Text(documentName, new TextOpts { Width = Size.Fill, NoWrap = true });
+    ui.TitleBarButton(WindowButton.Minimize);
+    ui.TitleBarButton(WindowButton.Maximize);
+    ui.TitleBarButton(WindowButton.Close, new ButtonOpts { Variant = ButtonVariant.Danger, Size = ControlSize.Sm });
+}
+```
+
+Keep interactive controls outside drag regions. Use `ui.Disabled(overlayOpen)` around the composed
+chrome when a modal overlay should block it; unlike the native title bar, these drag regions do not
+infer overlay occlusion. You can combine a native segment and composed chrome in separate areas of
+one window, but supply only one set of window buttons. Resize borders and native hit targets take
+priority. On headless surfaces and off Windows, a drag region behaves like `ui.Box` and the
+composed window buttons are omitted.
+
 ### Window background
 
 ```csharp

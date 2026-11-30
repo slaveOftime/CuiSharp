@@ -26,6 +26,9 @@ internal sealed class UiFrameState
     internal IFrameWork? Work;
     internal nint WakeWindow;
     internal bool HasCustomTitleBar;
+    internal CuiWindow? CaptionWindow;
+    internal bool CaptionFixedSize;
+    internal IComposedTitleBar? ComposedTitleBar;
     internal bool WantsFrames;
     internal List<Exception>? Faults;
     internal bool IsLive => WantsFrames || Work is { NextFrameSeconds: >= 0f };
@@ -135,6 +138,8 @@ internal sealed class UiFrameState
         _localizationClear = false;
         FrameReady = false;
         LastFrameReady = false;
+        CaptionWindow = null;
+        ComposedTitleBar = null;
         SystemFontFallbacks?.ReleaseAfterContextDestroyed();
         SystemFontFallbacks = null;
         Callbacks?.Release();

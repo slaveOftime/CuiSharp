@@ -68,7 +68,7 @@ internal static unsafe class LiveResize
     };
 
     /// <summary>Hooks the window once. Safe to call from the frame loop: the second call does nothing.</summary>
-    internal static void Install(nint hwnd, bool noVsync)
+    internal static void Install(nint hwnd, bool noVsync, UiFrameState frame)
     {
         if (!OperatingSystem.IsWindows() || hwnd == 0 || Installed.ContainsKey(hwnd)) return;
 
@@ -76,7 +76,7 @@ internal static unsafe class LiveResize
         nint previous = Win32.HookWindowProc(hwnd, _proc);
         if (previous == 0) return;
 
-        Installed[hwnd] = new Hook(hwnd, previous, wantsVsync: !noVsync);
+        Installed[hwnd] = new Hook(hwnd, previous, wantsVsync: !noVsync, frame);
     }
 
     /// <summary>Puts the window procedure back, and the display interval with it.</summary>
@@ -133,7 +133,12 @@ internal static unsafe class LiveResize
             return 0;
         }
 
-        return Win32.CallWindowProc(hook.Previous, hwnd, message, wparam, lparam);
+        nint result = Win32.CallWindowProc(hook.Previous, hwnd, message, wparam, lparam);
+        // Do not replace native hit targets, including resize edges and the native title bar.
+        if (message == Win32.WmNcHitTest && result == Win32.HtClient &&
+            hook.Frame.ComposedTitleBar is { } chrome)
+            return chrome.HitTest(hwnd, lparam);
+        return result;
     }
 
     /// <summary>
@@ -180,13 +185,15 @@ internal static unsafe class LiveResize
     }
 
     /// <summary>The state of one hooked window.</summary>
-    private sealed class Hook(nint handle, nint previous, bool wantsVsync)
+    private sealed class Hook(nint handle, nint previous, bool wantsVsync, UiFrameState frame)
     {
         internal nint Handle { get; } = handle;
 
         internal nint Previous { get; } = previous;
 
         internal bool WantsVsync { get; } = wantsVsync;
+
+        internal UiFrameState Frame { get; } = frame;
 
         internal bool InSizeMove { get; set; }
 

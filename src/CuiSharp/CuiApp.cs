@@ -55,8 +55,9 @@ public sealed record CuiAppOptions
     public WindowPlacement? Placement { get; set; }
 
     /// <summary>
-    /// On Windows, removes the system caption. Call <see cref="Ui.TitleBar(UiText)"/>
-    /// each frame to draw its replacement. Off by default; ignored off Windows and in headless mode.
+    /// On Windows, removes the system caption. Draw <see cref="Ui.TitleBar(UiText)"/> or compose
+    /// it with <see cref="Ui.TitleBarDragRegion"/> and <see cref="Ui.TitleBarButton"/> each frame.
+    /// Off by default; ignored off Windows and in headless mode.
     /// </summary>
     public bool CustomTitleBar { get; set; }
 
@@ -216,8 +217,10 @@ public sealed unsafe class CuiApp : IDisposable
 
         var app = new CuiApp(handle, options);
         app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
+        app._frame.CaptionFixedSize = desc.FixedSize != 0;
+        if (app._frame.HasCustomTitleBar) app._frame.CaptionWindow = app.Window;
         app.Window.FileDialog = options.FileDialog;
-        LiveResize.Install(app.NativeWindow, options.NoVsync);
+        LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame);
         WindowIcon.Install(app.NativeWindow);
         HotReloadWake.Attach(app.NativeWindow);
         if (OperatingSystem.IsWindows()) app._frame.WakeWindow = app.NativeWindow;
@@ -254,7 +257,11 @@ public sealed unsafe class CuiApp : IDisposable
         // cui_app_frame presents the frame drawn last time, which runs the
         // deferred canvas paint callbacks. Only then is it safe to drop them.
         bool alive;
-        using (_frame.EnterPaint()) alive = Native.AppFrame(_handle) != 0;
+        using (_frame.EnterPaint())
+        {
+            _frame.ComposedTitleBar?.FinishFrame(_ctx);
+            alive = Native.AppFrame(_handle) != 0;
+        }
         _frame.Reset();
 
         // The frame that just presented is over: a changed name table reaches the next one, and a
@@ -320,6 +327,7 @@ public sealed unsafe class CuiApp : IDisposable
         }
 
         using var paint = _frame.EnterPaint();
+        _frame.ComposedTitleBar?.FinishFrame(_ctx);
         fixed (byte* p = rgba) return Native.AppScreenshot(_handle, (nint)p, width, height) != 0;
     }
 
@@ -433,6 +441,7 @@ public sealed unsafe class CuiApp : IDisposable
             var desc = Describe(options, out var placement);
             if (options.Placement.HasValue) desc.Placement = (nint)(&placement);
             state.Frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
+            state.Frame.CaptionFixedSize = desc.FixedSize != 0;
 
             // Deferred canvas painters run inside CUI's paint phase, which happens
             // on this same thread but outside the callback, so the painting state
@@ -514,7 +523,8 @@ public sealed unsafe class CuiApp : IDisposable
             WindowHandle = Native.AppNativeWindow(app);
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
-            LiveResize.Install(WindowHandle, Options.NoVsync);
+            if (Frame.HasCustomTitleBar) Frame.CaptionWindow = Window;
+            LiveResize.Install(WindowHandle, Options.NoVsync, Frame);
             WindowIcon.Install(WindowHandle);
             HotReloadWake.Attach(WindowHandle);
             Options.WindowCreated?.Invoke(Window);
@@ -543,6 +553,7 @@ public sealed unsafe class CuiApp : IDisposable
         try
         {
             using (state.Frame.EnterDraw(ui, window: true)) state.Draw(new Ui(ui, state.Frame));
+            state.Frame.ComposedTitleBar?.FinishFrame(ui);
         }
         finally
         {

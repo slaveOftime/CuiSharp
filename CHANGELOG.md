@@ -47,12 +47,13 @@ CUI repository and verify against its official `v1.6.0` release.
 
 - **Custom title bars compose inline (breaking).** `ui.TitleBar(title)` still draws the standard
   bar. Replace the `leading:` and `trailing:` callbacks with a `using (ui.TitleBar(id, title, opts))`
-  scope and draw controls and spacers in order. CUI owns the window buttons, caption hit testing,
-  resize borders and Windows Snap Layout target; the managed window-procedure fallback is gone.
-  Use `TitleBarOpts.NoWindowButtons` for adjoining segments such as a sidebar, and
-  `ui.HasCustomTitleBar` if the layout needs to branch when the system draws the caption. The
-  gallery and file preview use the inline scope. `ui.Disabled` alone does not disable native
-  caption dragging.
+  scope and draw controls and spacers in order. CUI owns the standard bar's window buttons, caption
+  hit testing, resize borders and Windows Snap Layout target. For layouts that need arbitrary drag
+  areas or individually styled controls, use `ui.TitleBarDragRegion` and `ui.TitleBarButton` instead.
+  The two can share a frame in separate areas; when they do, use `TitleBarOpts.NoWindowButtons`
+  for native segments if you supply your own buttons. `ui.HasCustomTitleBar` is available for
+  platform-specific layouts. The gallery and file preview use the native scope. `ui.Disabled`
+  disables composed hit targets but does not disable native caption dragging.
 - **CUI pin:** 600 non-variadic functions (was 574), 320 generated wrappers, 207 hand-written, 26
   excluded, 0 pending; 199 option structs and 114 records.
 
