@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.2] — unreleased
+## [0.6.0-preview.2] — 2026-11-30
 
 This preview pins CUI to `c245807` from the fork's `feature/window-backdrop` branch. The submodule is
 unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original CUI
@@ -31,6 +31,10 @@ repository and verify against its official `v1.6.0` release.
 
 - **The gallery opens with a `Window` backdrop.** It paints its own background while the window is
   inactive, because Windows replaces the material with a neutral colour of its own there.
+- **The CHART size ceiling moves from 1 250 000 to 1 255 000 B.** The `c245807` pin added 4 096 B to
+  every app shape — `MIN` and `CHART` grew by the same bytes, so the cost is CUI's core, not the
+  chart surface — and 1 840 B of it carried `CHART` over the old ceiling. The gallery publishes at
+  3 450 880 B under its unchanged 3.30 MiB ceiling.
 
 ## [0.6.0-preview.1] — 2026-11-30
 
