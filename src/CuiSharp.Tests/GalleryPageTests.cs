@@ -87,6 +87,7 @@ public class GalleryPageTests
     [InlineData(29, "Creative controls")]
     [InlineData(30, "Collaboration")]
     [InlineData(31, "Voice")]
+    [InlineData(32, "Boards")]
     public void TheNewGalleryPagesDrawWithoutAllocating(int page, string heading)
     {
         using var gallery = new GalleryApp { Page = page };
@@ -98,6 +99,7 @@ public class GalleryPageTests
         Assert.Empty(app.Faults);
     }
 }
+
 public class PickersProbe
 {
     [Fact]

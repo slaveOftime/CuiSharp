@@ -45,4 +45,5 @@ $GalleryPages = @(
     [pscustomobject]@{ Number = '30'; Key = 'creative';    Label = 'Creative controls';    Heading = 'Creative controls';  Scrolled = $true }
     [pscustomobject]@{ Number = '31'; Key = 'collab';      Label = 'Collaboration';        Heading = 'Collaboration';      Scrolled = $true }
     [pscustomobject]@{ Number = '32'; Key = 'voice';       Label = 'Voice';                Heading = 'Voice';              Scrolled = $true }
+    [pscustomobject]@{ Number = '33'; Key = 'boards';      Label = 'Boards';               Heading = 'Boards';             Scrolled = $true }
 )

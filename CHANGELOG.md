@@ -47,6 +47,10 @@ CUI repository and verify against its official `v1.6.0` release.
 - **`ui.CommandPaletteQuery()`** returns the text typed in the palette's search field, and the field
   holds 1023 bytes instead of 127.
 - **`ui.Metric` takes a `Color`** for its value, so a count that needs attention can show it.
+- **A Boards page in the gallery.** Tiles, rectangles and links the app owns: the board moves and
+  resizes them, joins them from handles, keeps the labels a user edits, and reports deletions,
+  double clicks and created lines back; a read-only board shows the same canvas with the editing
+  switched off.
 
 ### Changed
 
@@ -70,6 +74,8 @@ CUI repository and verify against its official `v1.6.0` release.
   hot reloading it. Pass `-p:DebugType=none` on the publish command for a binary with no symbols.
 - `CuiApp.Screenshot` checks the current frame's physical size and the array length before letting
   CUI render into it, including on the first frame and after a resize.
+- The frame-callback sweep frees expired keys without building a temporary list, so a frame that
+  retires them no longer allocates; a regression test pins 0 B for that path.
 
 ## [0.5.1] — 2026-11-26
 
