@@ -19,6 +19,11 @@ which is the pin a scaffolded app writes into its csproj (`TemplateVersionTests`
 disagree), and the gallery's `ReleaseVersion`. `pwsh tools/regen.ps1` moves `catalog.json`, which is
 generated.
 
+Use NuGet SemVer prerelease versions such as `0.6.0-preview.1`, `0.6.0-preview.2` for previews.
+The backdrop fork is a preview-only pin; restore `.gitmodules` to the original CUI repository and
+verify the official CUI `v1.6.0` pin before tagging stable CuiSharp `0.6.0`. `cui-mini` defaults to
+stable packages, so pass `--CuiSharpVersion 0.6.0-preview.1` to try the preview there.
+
 ## 2. Run every gate
 
 ```sh

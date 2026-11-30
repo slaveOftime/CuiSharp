@@ -66,7 +66,7 @@
 
 - `ui.AgentPlan(UiText id, ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)` → `int` — Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.AgentStatus(UiText text, AgentStatusOpts o = default)` → `void` — Agent status pill: what the agent is doing right now and for how long.  ([AI interfaces](api/AiInterfaces.md))
-- `ui.ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)` → `ComposerEvents`  ([AI interfaces](api/AiInterfaces.md))
+- `ui.ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)` → `ComposerEvents` — Draw the chat composer, its field as tall as the wrapped draft up to max_lines.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.Citation(int number, in Source source)` → `bool`  ([AI interfaces](api/AiInterfaces.md))
 - `ui.ContextMeter(UiText id, float used, float limit, ContextOpts o = default)` → `void` — Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)` → `bool` — Model picker: the current model on a button; a list with details opens.  ([AI interfaces](api/AiInterfaces.md))
@@ -95,6 +95,17 @@
 - `ui.ToolbarSeparator()` → `void`  ([App chrome: menu bar, toolbar, status bar, document tabs](api/AppChrome.md))
 - `ui.ToolbarSpacer()` → `void` — pushes the following items to the right  ([App chrome: menu bar, toolbar, status bar, document tabs](api/AppChrome.md))
 - `ui.Blame(UiText id, ReadOnlySpan<string> lines, ReadOnlySpan<int> lineCommit, ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)` → `BlameResult` — Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit's summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials.  ([Blame](api/Blame.md))
+- `ui.Board(UiText id, ref NodeView view, BoardOpts o = default)` → `OpenScope`  ([Board](api/Board.md))
+- `ui.BoardActivated(out int itemId, out float x, out float y)` → `bool` — An item double-clicked or given Enter, with (*x, *y) the canvas point clicked (its centre for Enter), reported in the frame after; *item_id -1 for a double click on the empty canvas: the place for a new item.  ([Board](api/Board.md))
+- `ui.BoardItem(int itemId, ref RectF rect, BoardItemOpts o = default)` → `OpenScope` — An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it.  ([Board](api/Board.md))
+- `ui.BoardItemDeleted(out int itemId)` → `bool` — What the user deleted, one id per call; call them right after cui_board_begin. Delete is weighed against the frame it was pressed in (its items, their locks and its lines) and reported in the next one. Deleting an item also removes its lines.  ([Board](api/Board.md))
+- `ui.BoardLabelChanged(out int linkId)` → `bool` — A line whose `label_edit` was changed and kept, one per call, reported in the frame after; call it right after cui_board_begin, like the events below.  ([Board](api/Board.md))
+- `ui.BoardLink(int linkId, int fromItem, int toItem, ref string labelEdit, BoardLinkOpts o = default)` → `bool` — A line between two items, drawn under them. Returns true while it is selected.  ([Board](api/Board.md))
+- `ui.BoardLinkCreated(out int fromItem, out int toItem)` → `bool` — A line pulled from an item's handle and dropped on another item: add it if you want it. The board does not report a second line between the same two items.  ([Board](api/Board.md))
+- `ui.BoardLinkDropped(out int fromItem, out float x, out float y)` → `bool` — A line pulled from an item's handle and dropped on the empty canvas at (*x, *y), canvas points: the place for a new item joined to it.  ([Board](api/Board.md))
+- `ui.BoardLinkRemoved(out int linkId)` → `bool`  ([Board](api/Board.md))
+- `ui.BoardMenu(UiText id, ref BoardTarget target)` → `OpenScope` — The context menu of board `id` (after cui_board_end): true while it is open, with what it is for in *target; fill it with cui_menu_item and friends, then call cui_board_menu_end. A board whose caller builds no menu opens none.  ([Board](api/Board.md))
+- `ui.BoardSelected(int itemId)` → `bool` — Inside a board: the item is selected.  ([Board](api/Board.md))
 - `ui.Button(UiText label, ButtonOpts o = default)` → `bool`  ([Buttons](api/Buttons.md))
 - `ui.IconButton(UiText icon, ButtonOpts o = default)` → `bool` — Square/round button with only an icon. Give it a tooltip so it has a name.  ([Buttons](api/Buttons.md))
 - `ui.Segmented(UiText id, ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)` → `bool` — Segmented control: a row of options with a gliding highlight.  ([Buttons](api/Buttons.md))
@@ -104,11 +115,14 @@
 - `ui.SignaturePad(UiText id, SignatureOpts o = default)` → `bool` — Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i).  ([Capture](api/Capture.md))
 - `ui.CodeBlock(UiText id, UiText code, CodeOpts o = default)` → `void` — Code block with syntax highlighting (lang: "c", "cpp", "js", "ts", "python", "rust", "go", "json", "shell", "sql", or "text" for none), line numbers, a title bar and a copy button. Long lines scroll sideways.  ([Code](api/Code.md))
 - `ui.JsonView(UiText id, UiText json, JsonOpts o = default)` → `bool` — JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error).  ([Code](api/Code.md))
+- `ui.JsonViewSelectedPath(UiText id)` → `string?` — The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, ["..."] for a key that isn't a plain name, and "" for the root: "items[2].name". Its value is a string's text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer's own and change with its next call.  ([Code](api/Code.md))
+- `ui.JsonViewSelectedValue(UiText id)` → `string?` — The selected node's value as text, or NULL when nothing is selected; see the header.  ([Code](api/Code.md))
 - `ui.CodeEditor(UiText id, ref string buf, int cap, CodeEditorOpts o = default)` → `CodeEditorResult`  ([Code editor](api/CodeEditor.md))
 - `ui.CodeEditorFind(UiText id, UiText query)` → `void` — Opens the find bar with query and selects the next match (NULL closes).  ([Code editor](api/CodeEditor.md))
 - `ui.CodeEditorGoto(UiText id, int line, int column)` → `void` — On the editor's next frame: put the caret at a line and column (1 based), focus the editor and scroll there. Call from the same id scope.  ([Code editor](api/CodeEditor.md))
 - `ui.CodeEditorSelect(UiText id, int anchor, int cursor)` → `void` — On the next frame: select bytes anchor..cursor, focus and scroll there.  ([Code editor](api/CodeEditor.md))
 - `ui.CommandPalette(ref bool open, ReadOnlySpan<Command> commands)` → `int` — Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;  ([Command palette (block)](api/CommandPaletteBlock.md))
+- `ui.CommandPaletteQuery()` → `string?` — The text typed into the palette's search field, or "" while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette's own and changes with its next call.  ([Command palette (block)](api/CommandPaletteBlock.md))
 - `ui.CommitGraph(UiText id, ReadOnlySpan<Commit> commits, ref int selected, CommitGraphOpts o = default)` → `CommitGraphResult` — Version history: the branch lanes drawn beside each commit, newest first, with its message, branch and tag names, author, date and short hash. Each commit names its parents by row (parents come later in the array), so merges and branches draw as lines between lanes. Only the rows in view are built. Up and Down move the selection; Enter or a double-click activates.  ([Commit graph](api/CommitGraph.md))
 - `ui.ChatDivider(UiText label)` → `void` — "Today"  ([Conversation](api/Conversation.md))
 - `ui.ChatMessage(UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)` → `void` — Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once.  ([Conversation](api/Conversation.md))
@@ -136,6 +150,7 @@
 - `ui.Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)` → `OpenScope` — Begin a table with keyboard focus indicators for its sortable headers.  ([Data display](api/DataDisplay.md))
 - `ui.TableCell()` → `void` — Next cell; put any components inside, or use cui_table_cell_text.  ([Data display](api/DataDisplay.md))
 - `ui.TableCellText(UiText text)` → `void` — Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.  ([Data display](api/DataDisplay.md))
+- `ui.TableRevealRow(int row)` → `void` — Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.  ([Data display](api/DataDisplay.md))
 - `ui.TableRow(bool selected)` → `bool` — Begin a row. Returns true when the row is clicked.  ([Data display](api/DataDisplay.md))
 - `ui.Tree(UiText label, ref bool open, TreeOpts o = default)` → `OpenScope`  ([Data display](api/DataDisplay.md))
 - `ui.TreeClicked()` → `bool` — the node created by the last cui_tree_begin was clicked  ([Data display](api/DataDisplay.md))
@@ -299,7 +314,7 @@
 - `ui.NavSection(UiText title)` → `void`  ([Navigation](api/Navigation.md))
 - `ui.Pagination(UiText id, ref int page, int pageCount)` → `bool` — Page buttons, which show keyboard focus; page is 0 based. The compact layout is chosen from the parent's inner width.  ([Navigation](api/Navigation.md))
 - `ui.Stepper(ReadOnlySpan<string> steps, int current)` → `void` — Process steps; labels collapse to fit the width of their own row.  ([Navigation](api/Navigation.md))
-- `ui.Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)` → `bool`  ([Navigation](api/Navigation.md))
+- `ui.Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)` → `bool` — Scroll a newly selected tab into view once the strip and the tab have been laid out.  ([Navigation](api/Navigation.md))
 - `ui.Waterfall(UiText id, ReadOnlySpan<NetRequest> requests, ref int selected, WaterfallOpts o = default)` → `WaterfallResult` — HTTP requests as a table with a timing bar each: queued, DNS, connect, TLS, waiting for the first byte and downloading, on one time scale with the page's DOMContentLoaded and load lines. Hover a bar for the breakdown. Narrow panels drop the type and size columns. Only the rows in view are built. Up and Down move the selection.  ([Network waterfall](api/NetworkWaterfall.md))
 - `ui.Node(int nodeId, ref float x, ref float y, UiText title, NodeOpts o = default)` → `OpenScope` — A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected.  ([Node editor](api/NodeEditor.md))
 - `ui.NodeContent()` → `LayoutScope` — A row for ordinary components. They are laid out at 100% and scaled with the view, so their text is sharpest at 100% zoom and below.  ([Node editor](api/NodeEditor.md))
@@ -412,6 +427,7 @@ Hand-written, because the wrapper needs state a C call cannot carry; they are pa
 - `ui.DrawText(...)` — hand-written in `Ui/Ui.Draw.cs`
 - `ui.DroppedFile(...)` — hand-written in `Ui/Ui.Overlays.cs`
 - `ui.FilterBar(...)` — hand-written in `Ui/Ui.BoolGroups.cs`
+- `ui.Focus(...)` — hand-written in `Ui/Ui.Draw.cs`
 - `ui.GetEnumerator(...)` — hand-written in `Ui/Ui.IdScopes.cs`
 - `ui.GetHeading(...)` — hand-written in `Ui/Ui.Style.cs`
 - `ui.GetShadow(...)` — hand-written in `Ui/Ui.Style.cs`

@@ -61,34 +61,123 @@ public partial class WindowControlTests
         float scale = Win32.GetDpiForWindow(hwnd) / 96f;
         nint Hit(int x, int y)
         {
-            int screenX = origin.X + (int)(x * scale), screenY = origin.Y + (int)(y * scale);
+            int screenX = origin.X + (int)MathF.Round(x * scale), screenY = origin.Y + (int)MathF.Round(y * scale);
             nint coords = (ushort)screenX | ((nint)(ushort)screenY << 16);
             return Win32.SendMessage(hwnd, Win32.WmNcHitTest, 0, coords);
         }
 
-        Assert.True(app.Frame());
-        app.Ui.TitleBar("Window under test");
-        Assert.True(app.Frame()); // CUI has now laid out the preceding frame.
-        app.Ui.TitleBar("Window under test");
-
-        Assert.Equal(Win32.HtCaption, Hit(80, 24));
-        Assert.Equal(Win32.HtClient, Hit(393, 24)); // Close is an ordinary CUI control.
-        Assert.Equal(fixedSize ? Win32.HtClient : Win32.HtMaxButton, Hit(353, 24));
-        if (!fixedSize) Assert.Equal(12, Hit(80, 1)); // HTTOP: the resize border still wins.
-
-        if (!fixedSize)
+        uint action = 0;
+        void DrawAction(Ui ui)
         {
-            // Compare the same points on the same frame: replacing the Windows hook with
-            // the raw query would lose both hits; managed widgets do not register native chrome.
-            Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(app.Ui.Handle, 80, 24));
-            Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(app.Ui.Handle, 353, 24));
+            ui.Button("Action");
+            action = ui.LastId;
         }
 
         Assert.True(app.Frame());
-        var ui = app.Ui;
-        using (ui.Disabled(true)) ui.TitleBar("Window under test");
-        Assert.Equal(Win32.HtClient, Hit(80, 24));
-        Assert.Equal(Win32.HtClient, Hit(353, 24));
+        app.Ui.TitleBar("Window under test", trailing: DrawAction);
+        Assert.True(app.Frame()); // CUI has now laid out the preceding frame.
+        RectF control = app.Ui.RectOf(action);
+        Assert.True(control.W > 0 && control.H > 0);
+        Assert.Equal(Win32.HtClient, Hit((int)(control.X + control.W / 2), (int)(control.Y + control.H / 2)));
+        app.Ui.TitleBar("Window under test", trailing: DrawAction);
+
+        // CUI's own bar answers the hit test, so ask CUI which points are what and then check that
+        // Windows receives the matching non-client target. The buttons are CUI's, not managed
+        // controls: minimize and close are ordinary client points, the maximize button is not.
+        var caption = new List<int>();
+        var maximize = new List<int>();
+        for (int x = 8; x < 412; x++)
+        {
+            switch (Native.TitleBarHitTest(app.Ui.Handle, x, 18))
+            {
+                case TitleBarHit.Caption: caption.Add(x); break;
+                case TitleBarHit.Maximize: maximize.Add(x); break;
+            }
+        }
+
+        Assert.NotEmpty(caption);
+        Assert.Equal(Win32.HtCaption, Hit(caption[caption.Count / 2], 18));
+        if (fixedSize)
+        {
+            // A fixed-size window has no maximize button, which is where CUI's snap layouts live.
+            Assert.Empty(maximize);
+        }
+        else
+        {
+            Assert.NotEmpty(maximize);
+            Assert.Equal(Win32.HtMaxButton, Hit(maximize[maximize.Count / 2], 18));
+            Assert.Equal(12, Hit(80, 1)); // HTTOP: the resize border still wins over the caption.
+        }
+
+        // The bar belongs to the frame that drew it: once a frame paints without one, no point is
+        // a caption and Windows sees an ordinary client area there.
+        Assert.True(app.Frame());
+        app.Ui.Label("a frame without the bar");
+        Assert.True(app.Frame());
+        for (int x = 1; x < 419; x += 7)
+            Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(app.Ui.Handle, x, 18));
+        Assert.Equal(Win32.HtClient, Hit(80, 18));
+    }
+
+    [Fact]
+    public void TheBackdropReportSaysWhatTheWindowGotRatherThanWhatItAskedFor()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Renderer = Renderer.Software,
+            Backdrop = Backdrop.None,
+        });
+        Assert.NotNull(app);
+        Assert.Equal(Backdrop.None, app.Backdrop);
+
+        // A role the backend cannot provide falls back, and the setter's answer agrees with the
+        // report: the window says which backdrop it is using instead of echoing the request.
+        foreach (var role in new[] { Backdrop.Window, Backdrop.Sidebar, Backdrop.Popover, Backdrop.Blur, Backdrop.Translucent })
+        {
+            bool applied = app.SetBackdrop(role);
+            Assert.Equal(applied, app.Backdrop == role);
+            Assert.True(Enum.IsDefined(app.Backdrop));
+        }
+
+        // Opacity never fails, and an unknown role is refused without changing the window.
+        app.SetOpacity(200);
+        var before = app.Backdrop;
+        Assert.False(app.SetBackdrop((Backdrop)99));
+        Assert.Equal(before, app.Backdrop);
+    }
+
+    [Fact]
+    public void OpacitySurvivesAnOpaqueStartAndDisposedWindowsCannotChangeAnotherBackdrop()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var options = new CuiAppOptions { Width = 420, Height = 320, Hidden = true, Continuous = true, Renderer = Renderer.Software };
+        using var old = CuiApp.Create(options);
+        Assert.NotNull(old);
+        old.Dispose();
+        using var app = CuiApp.Create(options with { Opacity = 123 });
+        Assert.NotNull(app);
+        Assert.Equal(Backdrop.None, app.Window.Backdrop);
+        Assert.True(app.Window.SetBackdrop(Backdrop.Translucent));
+
+        // CUI treats a null native app as the current window. A disposed wrapper must not pass it.
+        Assert.False(old.SetBackdrop(Backdrop.None));
+        Assert.Equal(Backdrop.None, old.Backdrop);
+        old.SetOpacity(42);
+        Assert.Equal(Backdrop.Translucent, app.Backdrop);
+        Assert.True(app.Frame());
+        var (w, h) = app.Ui.ViewportSize();
+        int width = (int)(w * app.Ui.DpiScale + 0.5f), height = (int)(h * app.Ui.DpiScale + 0.5f);
+        Assert.False(app.Screenshot(new byte[4], 1, 1)); // The first frame has not populated native draw data yet.
+        Assert.False(app.Screenshot(new byte[4], width, height));
+        byte[] pixels = new byte[width * height * 4];
+        Assert.True(app.Screenshot(pixels, width, height));
+        Assert.Equal(123, pixels[^1]);
     }
 
     [Fact]

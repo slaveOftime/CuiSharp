@@ -1,51 +1,38 @@
+using CuiSharp.Interop;
+
 namespace CuiSharp;
 
 public unsafe ref partial struct Ui
 {
-    /// <summary>Draws a themed title bar with optional controls before and after the title.</summary>
+    /// <summary>Draws CUI's own window title bar, with the window buttons when the window has none.</summary>
     /// <remarks>
-    /// Draw once per frame at the top of the window. With <see cref="CuiAppOptions.CustomTitleBar"/>
-    /// on Windows, the title and empty space move the window, and the window buttons are automatic.
-    /// Elsewhere, including headless surfaces, the bar draws without window buttons. Use a
-    /// <see cref="Disabled(bool)"/> scope if an overlay should also block dragging the caption.
+    /// Draw at the top of the window. On Windows with <see cref="CuiAppOptions.CustomTitleBar"/>,
+    /// empty space in the bar drags the window and the native maximize button supports snap layouts.
+    /// On other platforms and on headless surfaces, the bar draws without window buttons.
+    /// CUI draws the title before either callback; a flexible gap separates <paramref name="leading"/>
+    /// from <paramref name="trailing"/>. Interactive controls keep their own hit targets.
     /// </remarks>
-    public void TitleBar(UiText title, DrawFn? leading = null, DrawFn? trailing = null)
+    public void TitleBar(UiText title, DrawFn? leading = null, DrawFn? trailing = null) =>
+        TitleBar(default, title, leading, trailing);
+
+    /// <summary>As <see cref="TitleBar(UiText, DrawFn?, DrawFn?)"/>, with an icon and the bar's options.
+    /// Give separate segments distinct <see cref="Id(UiText)"/> scopes, and draw window buttons in only one.</summary>
+    public void TitleBar(in TitleBarOpts options, UiText title, DrawFn? leading = null, DrawFn? trailing = null)
     {
-        using var ids = Id("#window-title-bar");
-        using var bar = this.Column(new Box { Width = Size.Fill });
-        using (this.Row(new Box { Width = Size.Fill, Height = 48, Align = Align.Center, PadX = 12, Gap = 10, Bg = Color.SurfaceMuted }))
+        var native = options.ToNative();
+        native.Title = (nint)Utf8.Get(title);
+
+        Native.TitleBarBegin(Handle, Utf8.Get("#window-title-bar"), in native);
+        try
         {
             leading?.Invoke(this);
-
-            const string caption = "caption";
-            var chrome = _frame.TitleBar;
-            using (this.Row(new Box { Id = caption, Width = Size.Fill, Height = Size.Fill, Align = Align.Center, Clip = true }))
-            {
-                if (chrome is not null && !IsDisabled) chrome.CaptionId = MakeId(caption);
-                this.Text(title, new TextOpts { Font = Font.Medium, Size = 15, NoWrap = true });
-            }
-
+            this.Spacer();
             trailing?.Invoke(this);
-            if (chrome is not null)
-            {
-                var window = chrome.Window;
-                var button = new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm };
-                button.Tooltip = "Minimize window";
-                if (this.IconButton(Icons.Minus, button)) window.Minimize();
-
-                if (!chrome.FixedSize)
-                {
-                    bool maximized = window.IsMaximized;
-                    button.Tooltip = maximized ? "Restore window" : "Maximize window";
-                    bool toggle = this.IconButton(maximized ? Icons.Copy : Icons.Square, button);
-                    if (!IsDisabled) chrome.MaximizeId = LastId;
-                    if (toggle) window.ToggleMaximize();
-                }
-
-                button.Tooltip = "Close window";
-                if (this.IconButton(Icons.X, button)) window.RequestClose();
-            }
         }
-        this.Separator();
+        finally
+        {
+            // CUI closes the segment even when a child threw, so the next frame's layout starts clean.
+            Native.TitleBarEnd(Handle);
+        }
     }
 }

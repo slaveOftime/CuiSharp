@@ -60,4 +60,4 @@ Process steps; labels collapse to fit the width of their own row.
 public bool Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
 ```
 
-cui_tabs_ex
+Scroll a newly selected tab into view once the strip and the tab have been laid out.

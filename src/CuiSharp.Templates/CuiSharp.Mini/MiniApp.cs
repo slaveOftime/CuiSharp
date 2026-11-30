@@ -1,10 +1,11 @@
-#:package CuiSharp@*
+#:package CuiSharp@__CUISHARP_VERSION__
 
 // One file, one native window. Needs the .NET 10 SDK.
 //   dotnet run MiniApp.cs
-//   dotnet publish MiniApp.cs -c Release -o .
+//   dotnet publish MiniApp.cs -c Release -p:DebugType=none -o .
 //
-// The publish leaves one executable that needs no .NET runtime on the target machine.
+// That publish leaves one executable with no separate symbols or .NET runtime dependency.
+// Keep debug symbols in development builds so `dotnet watch run MiniApp.cs` can hot reload.
 // It compiles the two driving channels out to save space: add -p:CuiSharpHeadless=true and
 // -p:CuiSharpLive=true when a tool has to drive that executable.
 //
@@ -18,7 +19,7 @@
 //   waittext 10 Clicked 1 times
 // Run both steps in the same app:
 //   dotnet cui session -p MiniApp.cs --script steps.txt
-// The click starts a 3-second delay: the button shows a spinner and is disabled, and the count
+// The click starts a 2-second delay: the button shows a spinner and is disabled, and the count
 // stays at 0. When the delay ends, the count reaches 1 and the button is enabled again.
 //
 // One command is one process, starting at frame 1; a session keeps its lines in one process, so

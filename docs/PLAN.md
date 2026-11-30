@@ -22,19 +22,20 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   the tree table's callbacks now reuse frame slots and the gallery caches their delegates. Profile
   the non-tree demo before attributing the remaining bytes.
 
+- **Four copies of the Win32 link list.** The libraries CUI links against are spelled out in
+  `src/CuiSharp/build/CuiSharp.targets` (the package), `Directory.Build.targets` (repo apps),
+  `samples/CuiSharp.Gallery/CuiSharp.Gallery.csproj` and `tools/size-matrix/Shapes.csproj`. Adding
+  the backdrop's `msimg32` to one was not enough: the AOT publish failed to link until all four had
+  it. One item list, imported by the three repo files and restated only in the packed copy, would
+  make an upstream link dependency a one-line change.
+- **A gallery page for boards, and a backdrop demo.** Board tests drive zoom and link edits, but no
+  gallery page draws one yet. Refresh the affected gallery snapshots after the preview chrome settles. The board needs app-owned items, rectangles and links plus a context menu to be worth a page;
+  do the same for a `Backdrop.Window` window, which belongs in a snapshot only once a machine with
+  composition reports the same pixels twice.
+
 ## 2. Where upstream has to move first
 
 `native/CUI` is pristine (D2). These are its work, not ours:
-
-- **Use the native `cui_title_bar` widget when it ships.** At pin `6864776`, CUI can hide the system
-  caption on Windows, but `cui_title_bar_hit_test` only reads native title-bar state and no public API
-  populates it. CuiSharp's `ui.TitleBar` composes ordinary widgets and supplies their layout IDs to
-  `Hosting/LiveResize`; CUI still owns the resize borders. The raw hit test returns `None` over that
-  managed caption and maximize button, so it stays `EXCLUDED` from the higher-level surface. The
-  managed hook honors Win32 mouse capture, but it does not check popup or dialog occlusion; use
-  `ui.Disabled(overlayOpen)` around the bar while an overlay should block it. When upstream ships
-  the widget, verify caption, maximize, resize edges, overlays and active drags through
-  `WM_NCHITTEST` before retiring the managed fallback or exposing a query for other hosts.
 
 - **A glyph-coverage query** (`cui_font_has_glyph`). `UseSystemFontFallback` currently decides by
   painting a sample and comparing pixels, because a missing glyph still reports a `.notdef` advance.
@@ -49,8 +50,17 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   the previous struct's comment and `cui_text_mark`'s own one-liner — and libclang attaches it to
   neither, so it is unreachable without reading sections rather than declarations.
 
+
 ## 3. Tracked gaps, not planned
 
+- **One access violation in `cui_end_frame`, seen once.** A full-suite run crashed the test host with
+  `0xC0000005` in `Native.EndFrame` while `NewComponentTests.TerminalKeepsItsScrollbackAndCostsNothingPerFrame`
+  drew on a `CuiSurface`: the test passes alone, and two later full runs passed. It arrived with the
+  `8c8ff45` pin — the same suite was clean at `6864776` — so treat it as upstream or ABI work until
+  proven otherwise, and reproduce it with the whole suite, not the one test. A native fault is not a
+  flake to rerun away: find the order that triggers it before shipping the pin. The separately
+  reproduced first-frame `CuiApp.Screenshot` failure was guarded in managed code; that does not
+  explain the headless terminal failure.
 - **Accessibility.** CUI publishes no accessibility tree, so there is no UIA, AT-SPI or
   NSAccessibility. The semantic tree is the foundation to build on, not a substitute.
 - **Installing a skill into a particular agent harness.** `dotnet cui docs` is the portable form of

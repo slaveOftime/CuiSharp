@@ -18,7 +18,7 @@ public static unsafe class ButtonsUiExtensions
         {
             var __opts = o.ToNative();
             var __result = Native.Button(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Button", label);
+            WidgetRecorder.Note(ui.Handle, "Button", label, o.Disabled || o.Loading);
             return __result != 0;
         }
 
@@ -27,7 +27,7 @@ public static unsafe class ButtonsUiExtensions
         {
             var __opts = o.ToNative();
             var __result = Native.IconButton(ui.Handle, Utf8.Get(icon), in __opts);
-            WidgetRecorder.Note(ui.Handle, "IconButton", string.IsNullOrEmpty(o.Tooltip) ? icon : (UiText)o.Tooltip);
+            WidgetRecorder.Note(ui.Handle, "IconButton", string.IsNullOrEmpty(o.Tooltip) ? icon : (UiText)o.Tooltip, o.Disabled || o.Loading);
             return __result != 0;
         }
 

@@ -146,6 +146,14 @@ struct CuiSharp.AvatarOpts
 enum CuiSharp.AxisUnits
   Hours
   Number
+enum CuiSharp.Backdrop
+  Blur
+  BlurAlways
+  None
+  Popover
+  Sidebar
+  Translucent
+  Window
 struct CuiSharp.BadgeOpts
   ctor(Tone)
   field Boolean Dot
@@ -185,6 +193,88 @@ class CuiSharp.BlameUiExtensions
 class CuiSharp.BlameUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   BlameResult Blame(UiText, ReadOnlySpan<String>, ReadOnlySpan<Int32>, ReadOnlySpan<BlameCommit>, BlameOpts)
 class CuiSharp.BlameUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
+enum CuiSharp.BoardCap
+  Arrow
+  Dot
+  None
+enum CuiSharp.BoardDash
+  Dashed
+  Dotted
+  Solid
+struct CuiSharp.BoardItemOpts
+  field Boolean FixedSize
+  field Boolean Locked
+  field Color Border
+  field Color Fill
+  field Single BorderWidth
+  field Single MinHeight
+  field Single MinWidth
+  field Single Pad
+  field Single Radius
+  field Tone Tone
+struct CuiSharp.BoardLinkOpts
+  field BoardCap EndCap
+  field BoardCap StartCap
+  field BoardDash Dash
+  field BoardPath Path
+  field Color Color
+  field Single Width
+  field String Label
+  field Tone Tone
+struct CuiSharp.BoardOpts
+  field Boolean DragSelects
+  field Boolean Minimap
+  field Boolean NoConnect
+  field Boolean NoGrid
+  field Boolean ReadOnly
+  field Single MaxZoom
+  field Single MinZoom
+  field Single Snap
+  field Size Height
+  field Size Width
+enum CuiSharp.BoardPath
+  Curve
+  Elbow
+  Straight
+struct CuiSharp.BoardTarget
+  ctor(Int32, Int32, Single, Single)
+  field Int32 Item
+  field Int32 Link
+  field Single X
+  field Single Y
+class CuiSharp.BoardUiExtensions
+  static Boolean BoardActivated(Ui, out Int32, out Single, out Single)
+  static Boolean BoardItemDeleted(Ui, out Int32)
+  static Boolean BoardLabelChanged(Ui, out Int32)
+  static Boolean BoardLink(Ui, Int32, Int32, Int32, BoardLinkOpts)
+  static Boolean BoardLink(Ui, Int32, Int32, Int32, ref String, BoardLinkOpts)
+  static Boolean BoardLinkCreated(Ui, out Int32, out Int32)
+  static Boolean BoardLinkDropped(Ui, out Int32, out Single, out Single)
+  static Boolean BoardLinkRemoved(Ui, out Int32)
+  static Boolean BoardSelected(Ui, Int32)
+  static OpenScope Board(Ui, UiText, ref NodeView, BoardOpts)
+  static OpenScope BoardItem(Ui, Int32, ref RectF, BoardItemOpts)
+  static OpenScope BoardMenu(Ui, UiText, ref BoardTarget)
+  static Void Board(Ui, UiText, ref NodeView, DrawFn, BoardOpts)
+  static Void BoardItem(Ui, Int32, ref RectF, DrawFn, BoardItemOpts)
+  static Void BoardMenu(Ui, UiText, ref BoardTarget, DrawFn)
+class CuiSharp.BoardUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
+  Boolean BoardActivated(out Int32, out Single, out Single)
+  Boolean BoardItemDeleted(out Int32)
+  Boolean BoardLabelChanged(out Int32)
+  Boolean BoardLink(Int32, Int32, Int32, BoardLinkOpts)
+  Boolean BoardLink(Int32, Int32, Int32, ref String, BoardLinkOpts)
+  Boolean BoardLinkCreated(out Int32, out Int32)
+  Boolean BoardLinkDropped(out Int32, out Single, out Single)
+  Boolean BoardLinkRemoved(out Int32)
+  Boolean BoardSelected(Int32)
+  OpenScope Board(UiText, ref NodeView, BoardOpts)
+  OpenScope BoardItem(Int32, ref RectF, BoardItemOpts)
+  OpenScope BoardMenu(UiText, ref BoardTarget)
+  Void Board(UiText, ref NodeView, DrawFn, BoardOpts)
+  Void BoardItem(Int32, ref RectF, DrawFn, BoardItemOpts)
+  Void BoardMenu(UiText, ref BoardTarget, DrawFn)
+class CuiSharp.BoardUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 struct CuiSharp.Box
   ctor(Single, Single, Align, Size, Size)
   field Align Align
@@ -459,9 +549,13 @@ struct CuiSharp.CodeOpts
   field String Title
 class CuiSharp.CodeUiExtensions
   static Boolean JsonView(Ui, UiText, UiText, JsonOpts)
+  static String JsonViewSelectedPath(Ui, UiText)
+  static String JsonViewSelectedValue(Ui, UiText)
   static Void CodeBlock(Ui, UiText, UiText, CodeOpts)
 class CuiSharp.CodeUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Boolean JsonView(UiText, UiText, JsonOpts)
+  String JsonViewSelectedPath(UiText)
+  String JsonViewSelectedValue(UiText)
   Void CodeBlock(UiText, UiText, CodeOpts)
 class CuiSharp.CodeUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 struct CuiSharp.Color
@@ -507,8 +601,10 @@ struct CuiSharp.Command
   field String Title
 class CuiSharp.CommandPaletteBlockUiExtensions
   static Int32 CommandPalette(Ui, ref Boolean, ReadOnlySpan<Command>)
+  static String CommandPaletteQuery(Ui)
 class CuiSharp.CommandPaletteBlockUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Int32 CommandPalette(ref Boolean, ReadOnlySpan<Command>)
+  String CommandPaletteQuery()
 class CuiSharp.CommandPaletteBlockUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 enum CuiSharp.CommentEvents
   Like
@@ -662,6 +758,7 @@ struct CuiSharp.CropperOpts
 class CuiSharp.CuiApp
   Boolean Frame()
   Boolean Screenshot(Byte[], Int32, Int32)
+  Boolean SetBackdrop(Backdrop)
   Boolean TryGetPlacement(out WindowPlacement)
   Void Dispose()
   Void Minimize()
@@ -669,10 +766,12 @@ class CuiSharp.CuiApp
   Void RequestClose()
   Void SetAccent(Accent)
   Void SetFollowSystemTheme(Boolean)
+  Void SetOpacity(Byte)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
   Void SetTheme(Theme)
   Void ToggleMaximize()
+  property Backdrop Backdrop { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
   property CuiWindow Window { get; }
@@ -693,6 +792,7 @@ class CuiSharp.CuiAppOptions
   ctor()
   property Accent Accent { get; set; }
   property Action<CuiWindow> WindowCreated { get; set; }
+  property Backdrop Backdrop { get; set; }
   property Boolean Continuous { get; set; }
   property Boolean CustomTitleBar { get; set; }
   property Boolean FixedSize { get; set; }
@@ -700,6 +800,7 @@ class CuiSharp.CuiAppOptions
   property Boolean Hidden { get; set; }
   property Boolean LiveAttach { get; set; }
   property Boolean NoVsync { get; set; }
+  property Byte Opacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property Int32 Height { get; set; }
   property Int32 MinHeight { get; set; }
@@ -809,15 +910,18 @@ class CuiSharp.CuiVoice
   field Single Silent
   static Int32 Resample(ReadOnlySpan<Single>, Span<Single>)
 class CuiSharp.CuiWindow
+  Boolean SetBackdrop(Backdrop)
   Boolean TryGetPlacement(out WindowPlacement)
   FilePickResult PickFile(FileDialogOpts)
   Void Minimize()
   Void RequestClose()
   Void SetFollowSystemTheme(Boolean)
+  Void SetOpacity(Byte)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
   Void SetTitle(String)
   Void ToggleMaximize()
+  property Backdrop Backdrop { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
   property IFileDialogProvider FileDialog { get; set; }
@@ -897,6 +1001,7 @@ class CuiSharp.DataDisplayUiExtensions
   static Void Table(Ui, UiText, ReadOnlySpan<TableColumn>, ref TableSort, DrawFn, TableOpts)
   static Void TableCell(Ui)
   static Void TableCellText(Ui, UiText)
+  static Void TableRevealRow(Ui, Int32)
   static Void Tree(Ui, UiText, ref Boolean, DrawFn, TreeOpts)
 class CuiSharp.DataDisplayUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Boolean Cropper(UiText, UInt64, Int32, Int32, ref RectF, CropperOpts)
@@ -917,6 +1022,7 @@ class CuiSharp.DataDisplayUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Void Table(UiText, ReadOnlySpan<TableColumn>, ref TableSort, DrawFn, TableOpts)
   Void TableCell()
   Void TableCellText(UiText)
+  Void TableRevealRow(Int32)
   Void Tree(UiText, ref Boolean, DrawFn, TreeOpts)
 class CuiSharp.DataDisplayUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 class CuiSharp.DataGridUiExtensions
@@ -1552,6 +1658,8 @@ struct CuiSharp.GraphResult
   field Int32 Hovered
 struct CuiSharp.GridColumn
   ctor(String, Single, TextAlign, Boolean, Boolean, Int32)
+  ctor(String, Single, TextAlign, Boolean, Boolean, Int32, Boolean)
+  field Boolean DescendingFirst
   field Boolean Fixed
   field Boolean Sortable
   field Int32 Priority
@@ -2059,6 +2167,7 @@ class CuiSharp.InstrumentsDotMatrixChartEventTrackReadoutDotMatrixDisplayUiExten
 class CuiSharp.InstrumentsDotMatrixChartEventTrackReadoutDotMatrixDisplayUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 class CuiSharp.Interop.Native
   static Accent GetAccent(IntPtr)
+  static Backdrop AppBackdrop(IntPtr)
   static Byte AccordionBegin(IntPtr, IntPtr, IntPtr)
   static Byte Alert(IntPtr, IntPtr, in NativeAlertOpts)
   static Byte AppFileDialog(IntPtr, in NativeFileDialogOpts, IntPtr, UIntPtr)
@@ -2067,8 +2176,20 @@ class CuiSharp.Interop.Native
   static Byte AppOpenUrl(IntPtr)
   static Byte AppPlacement(IntPtr, ref NativeWindowPlacement)
   static Byte AppScreenshot(IntPtr, IntPtr, Int32, Int32)
+  static Byte AppSetBackdrop(IntPtr, Backdrop)
   static Byte AspectPicker(IntPtr, IntPtr, ref Int32, in NativeAspectPickerOpts)
   static Byte Banner(IntPtr, IntPtr, IntPtr, in NativeBannerOpts)
+  static Byte BoardActivated(IntPtr, ref Int32, ref Single, ref Single)
+  static Byte BoardBegin(IntPtr, IntPtr, ref NativeNodeView, in NativeBoardOpts)
+  static Byte BoardItemBegin(IntPtr, Int32, ref NativeRect, in NativeBoardItemOpts)
+  static Byte BoardItemDeleted(IntPtr, ref Int32)
+  static Byte BoardLabelChanged(IntPtr, ref Int32)
+  static Byte BoardLink(IntPtr, Int32, Int32, Int32, in NativeBoardLinkOpts)
+  static Byte BoardLinkCreated(IntPtr, ref Int32, ref Int32)
+  static Byte BoardLinkDropped(IntPtr, ref Int32, ref Single, ref Single)
+  static Byte BoardLinkRemoved(IntPtr, ref Int32)
+  static Byte BoardMenuBegin(IntPtr, IntPtr, ref NativeBoardTarget)
+  static Byte BoardSelected(IntPtr, Int32)
   static Byte Button(IntPtr, IntPtr, in NativeButtonOpts)
   static Byte Calendar(IntPtr, IntPtr, ref NativeDate)
   static Byte CardBegin(IntPtr, in NativeCardOpts)
@@ -2235,6 +2356,7 @@ class CuiSharp.Interop.Native
   static Int32 ActivityRings(IntPtr, IntPtr, IntPtr, Int32, in NativeRingsOpts)
   static Int32 AgentPlan(IntPtr, IntPtr, IntPtr, Int32, in NativeAgentPlanOpts)
   static Int32 AppRun(in NativeAppDesc, IntPtr, IntPtr)
+  static Int32 AppRunWithBackdrop(in NativeAppDesc, Backdrop, Byte, IntPtr, IntPtr)
   static Int32 AvatarUpload(IntPtr, IntPtr, IntPtr, ref UIntPtr, Single)
   static Int32 BarList(IntPtr, IntPtr, IntPtr, Int32, in NativeBarListOpts)
   static Int32 Breadcrumb(IntPtr, IntPtr, Int32)
@@ -2301,8 +2423,10 @@ class CuiSharp.Interop.Native
   static IntPtr AccentName(Accent)
   static IntPtr AppBackend(IntPtr)
   static IntPtr AppCreate(in NativeAppDesc)
+  static IntPtr AppCreateWithBackdrop(in NativeAppDesc, Backdrop, Byte)
   static IntPtr AppNativeWindow(IntPtr)
   static IntPtr AppUi(IntPtr)
+  static IntPtr CommandPaletteQuery(IntPtr)
   static IntPtr Create(in NativeCtxDesc)
   static IntPtr CronDescribe(IntPtr, IntPtr)
   static IntPtr DroppedFile(IntPtr, Int32)
@@ -2316,6 +2440,8 @@ class CuiSharp.Interop.Native
   static IntPtr GpuCreate(IntPtr, Byte)
   static IntPtr HttpMethodName(Int32)
   static IntPtr HttpReason(Int32)
+  static IntPtr JsonViewSelectedPath(IntPtr, IntPtr)
+  static IntPtr JsonViewSelectedValue(IntPtr, IntPtr)
   static IntPtr KeyName(Key)
   static IntPtr LogGet(in NativeLogBuffer, Int32, IntPtr)
   static IntPtr QueryOpName(QueryType, Int32)
@@ -2406,6 +2532,7 @@ class CuiSharp.Interop.Native
   static Void AppMinimize(IntPtr)
   static Void AppQuit(IntPtr)
   static Void AppRestore(IntPtr)
+  static Void AppSetOpacity(IntPtr, Byte)
   static Void AppSetPosition(IntPtr, Int32, Int32)
   static Void AppSetSize(IntPtr, Int32, Int32)
   static Void AppSetTitle(IntPtr, IntPtr)
@@ -2414,6 +2541,9 @@ class CuiSharp.Interop.Native
   static Void Badge(IntPtr, IntPtr, in NativeBadgeOpts)
   static Void BarChart(IntPtr, IntPtr, IntPtr, Int32, in NativeChartOpts)
   static Void BeginFrame(IntPtr, Single)
+  static Void BoardEnd(IntPtr)
+  static Void BoardItemEnd(IntPtr)
+  static Void BoardMenuEnd(IntPtr)
   static Void BoxEnd(IntPtr)
   static Void ButtonGroupBegin(IntPtr)
   static Void ButtonGroupEnd(IntPtr)
@@ -2469,6 +2599,7 @@ class CuiSharp.Interop.Native
   static Void ExpandableCardEnd(IntPtr)
   static Void FlameSort(IntPtr, Int32)
   static Void FlyoutMark(IntPtr)
+  static Void FocusId(IntPtr, UInt32)
   static Void FontAddFallback(IntPtr, Font, Font)
   static Void FontSetRole(IntPtr, Font, Font)
   static Void Gap(IntPtr, Single)
@@ -2602,6 +2733,7 @@ class CuiSharp.Interop.Native
   static Void TableCell(IntPtr)
   static Void TableCellText(IntPtr, IntPtr)
   static Void TableEnd(IntPtr)
+  static Void TableRevealRow(IntPtr, Int32)
   static Void TerminalClear(ref NativeTerminalBuffer)
   static Void TerminalInit(ref NativeTerminalBuffer, IntPtr, UIntPtr, IntPtr, Int32)
   static Void TerminalWrite(ref NativeTerminalBuffer, IntPtr, Int32)
@@ -2609,6 +2741,8 @@ class CuiSharp.Interop.Native
   static Void TextReveal(IntPtr, IntPtr, IntPtr, in NativeTextFxOpts)
   static Void Ticker(IntPtr, IntPtr, IntPtr, Int32, in NativeTickerOpts)
   static Void TimelineItem(IntPtr, IntPtr, in NativeTimelineOpts)
+  static Void TitleBarBegin(IntPtr, IntPtr, in NativeTitleBarOpts)
+  static Void TitleBarEnd(IntPtr)
   static Void ToastDismiss(IntPtr, Int32)
   static Void TocAnchor(IntPtr, IntPtr)
   static Void ToolCall(IntPtr, IntPtr, IntPtr, in NativeToolCallOpts)
@@ -2744,6 +2878,47 @@ struct CuiSharp.Interop.NativeBlameOpts
 struct CuiSharp.Interop.NativeBlameResult
   field Int32 Clicked
   field Int32 Hovered
+struct CuiSharp.Interop.NativeBoardItemOpts
+  field Byte FixedSize
+  field Byte Locked
+  field Int32 Sentinel
+  field NativeColor Border
+  field NativeColor Fill
+  field Single BorderWidth
+  field Single MinHeight
+  field Single MinWidth
+  field Single Pad
+  field Single Radius
+  field Tone Tone
+struct CuiSharp.Interop.NativeBoardLinkOpts
+  field BoardCap EndCap
+  field BoardCap StartCap
+  field BoardDash Dash
+  field BoardPath Path
+  field Int32 Sentinel
+  field IntPtr Label
+  field IntPtr LabelEdit
+  field NativeColor Color
+  field Single Width
+  field Tone Tone
+  field UIntPtr LabelCap
+struct CuiSharp.Interop.NativeBoardOpts
+  field Byte DragSelects
+  field Byte Minimap
+  field Byte NoConnect
+  field Byte NoGrid
+  field Byte ReadOnly
+  field Int32 Sentinel
+  field NativeSize Height
+  field NativeSize Width
+  field Single MaxZoom
+  field Single MinZoom
+  field Single Snap
+struct CuiSharp.Interop.NativeBoardTarget
+  field Int32 Item
+  field Int32 Link
+  field Single X
+  field Single Y
 struct CuiSharp.Interop.NativeBox
   field Align Align
   field Byte Clip
@@ -3559,6 +3734,7 @@ struct CuiSharp.Interop.NativeGraphResult
   field Int32 Clicked
   field Int32 Hovered
 struct CuiSharp.Interop.NativeGridColumn
+  field Byte DescendingFirst
   field Byte Fixed
   field Byte Sortable
   field Int32 Priority
@@ -3679,6 +3855,7 @@ struct CuiSharp.Interop.NativeInspectorOpts
   field Single LabelWidth
 struct CuiSharp.Interop.NativeJsonOpts
   field Int32 ExpandDepth
+  field Int32 MaxNodes
   field Int32 Sentinel
   field Single MaxHeight
 struct CuiSharp.Interop.NativeKanbanColumnOpts
@@ -3852,6 +4029,7 @@ struct CuiSharp.Interop.NativeMetricOpts
   field IntPtr DeltaLabel
   field IntPtr Icon
   field IntPtr Spark
+  field NativeColor Color
   field NativeSize Width
   field Single Delta
 struct CuiSharp.Interop.NativeModel
@@ -4468,6 +4646,7 @@ struct CuiSharp.Interop.NativeTabBarOpts
   field Int32 Sentinel
   field NativeSize Width
 struct CuiSharp.Interop.NativeTableColumn
+  field Byte DescendingFirst
   field Byte Sortable
   field IntPtr Title
   field NativeSize Width
@@ -4715,6 +4894,12 @@ struct CuiSharp.Interop.NativeTimelineView
   field Single End
   field Single Scroll
   field Single Start
+struct CuiSharp.Interop.NativeTitleBarOpts
+  field Byte NoBorder
+  field Byte NoWindowButtons
+  field Int32 Sentinel
+  field IntPtr Icon
+  field IntPtr Title
 struct CuiSharp.Interop.NativeToastOpts
   field Byte ShowTimer
   field Int32 Sentinel
@@ -4996,6 +5181,7 @@ enum CuiSharp.JobStatus
   Skipped
 struct CuiSharp.JsonOpts
   field Int32 ExpandDepth
+  field Int32 MaxNodes
   field Single MaxHeight
 enum CuiSharp.Justify
   Around
@@ -5015,7 +5201,9 @@ struct CuiSharp.KanbanMove
   field Int32 ToIndex
 enum CuiSharp.Key
   A
+  Apostrophe
   B
+  Backslash
   Backspace
   C
   Comma
@@ -5052,6 +5240,7 @@ enum CuiSharp.Key
   F8
   F9
   G
+  Grave
   H
   Home
   I
@@ -5059,6 +5248,7 @@ enum CuiSharp.Key
   K
   L
   Left
+  LeftBracket
   M
   Minus
   N
@@ -5071,7 +5261,9 @@ enum CuiSharp.Key
   Q
   R
   Right
+  RightBracket
   S
+  Semicolon
   Slash
   Space
   T
@@ -5364,6 +5556,7 @@ struct CuiSharp.MeterPart
   field String Name
 struct CuiSharp.MetricOpts
   field Boolean LowerIsBetter
+  field Color Color
   field Single Delta
   field Single[] Spark
   field Size Width
@@ -6449,6 +6642,8 @@ struct CuiSharp.TabBarOpts
   field Size Width
 struct CuiSharp.TableColumn
   ctor(String, Size, TextAlign, Boolean)
+  ctor(String, Size, TextAlign, Boolean, Boolean)
+  field Boolean DescendingFirst
   field Boolean Sortable
   field Size Width
   field String Title
@@ -6728,6 +6923,10 @@ enum CuiSharp.TitleBarHit
   Caption
   Maximize
   None
+struct CuiSharp.TitleBarOpts
+  field Boolean NoBorder
+  field Boolean NoWindowButtons
+  field String Icon
 struct CuiSharp.ToastOpts
   field Boolean ShowTimer
   field Single Duration
@@ -7038,6 +7237,8 @@ struct CuiSharp.Ui
   Void DrawRectGradient(RectF, Color, Color, Single)
   Void DrawShadow(RectF, Color, Single, Single, Single, Single, Single)
   Void DrawText(UiText, Single, Single, Color, Single, Font)
+  Void Focus(UInt32)
+  Void Focus(UiText)
   Void Icon(UiText, Single, Color)
   Void LineChart(UiText, ReadOnlySpan<Single>, ChartOpts, Color)
   Void LineChart(UiText, Series[], ChartOpts)
@@ -7052,6 +7253,7 @@ struct CuiSharp.Ui
   Void SetLocalization(Localization)
   Void SetReducedMotion(Boolean)
   Void TitleBar(UiText, DrawFn, DrawFn)
+  Void TitleBar(in TitleBarOpts, UiText, DrawFn, DrawFn)
   Void ToggleTheme()
   Void UpdateImage(UInt64, Int32, Int32, Int32, Int32, ReadOnlySpan<Byte>, Int32)
   Void WheelRegion(UInt32, RectF)

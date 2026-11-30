@@ -36,9 +36,9 @@ retained-pointer storage.
 | `src/CuiSharp/Ui/Records.g.cs` | Data records used as array items (`Choice`, `Command`, `TableColumn`, `TableSort`): friendly constructor, `ToNative()`, and `FromNative()` where write-back is meaningful. |
 | `src/CuiSharp.Tests/OptionMappings.g.cs` | One consolidated test covering every generated option's populated fields, sentinel and null/false defaults. A swapped field is a single generator bug, so it is one test, not one per option. |
 
-Current state: **195** option structs, **113** data records, **305** generated wrappers, **201**
-deliberate hand-written ones, **24** excluded, **4** variadic skipped separately, **0** pending —
-574 non-variadic C functions, every one with a status. `pwsh skills/cui-sync/scripts/sync-status.ps1` prints these
+Current state: **199** option structs, **114** data records, **320** generated wrappers, **207**
+deliberate hand-written ones, **26** excluded, **4** variadic skipped separately, **0** pending —
+600 non-variadic C functions, every one with a status. `pwsh skills/cui-sync/scripts/sync-status.ps1` prints these
 numbers from `coverage.txt` and fails when the prose here or in `README.md` disagrees. Pointer-heavy options are withheld rather than exposed with guessed
 ownership. Charts, texture handles, text-buffer inputs and reorder are hand-written on purpose, and
 `coverage.txt` names the member and the file for every one of them.
@@ -72,7 +72,7 @@ and missing reasons fail generation.
 | `recordNames` | `name`, `why` | Native structs used as `const T *` array items, e.g. `cui_choice` to `Choice`. |
 | `outParams` | `why` | Parameters the header documents as filled in; the wrapper takes `out` instead of `ref`. |
 | `injectedFields` | `type`, `param`, `why` | Wrapper-owned native value such as TableSort; `param` names the `ref` parameter. |
-| `optionalInjectedParams` | `why` | Pointer to an injected record a caller may legitimately not have (an unsorted table has no sort state). The wrapper also emits an overload that passes a null pointer. |
+| `optionalInjectedParams` | `why` | Optional record, scalar or text-buffer pointer (for example, a board link with a static label). The overload without it passes null and, for a text buffer, zero capacity. |
 | `excludedModules` | `why` | Sections that never become `Ui` members: frame lifecycle, platform input, app, renderer, draw data, identity, theme, fonts, drawing primitives. |
 | `arrayLengths` | `length`, `cast`, `emit`, `why` | A `const T *` parameter whose length is an expression (`rows * cols`) or a differently-named parameter (`size`). `emit: false` means native derives it and the wrapper only checks it. |
 | `arrayParams` | `why` | A pointer parameter that is an array although its name is singular, e.g. `const cui_swipe_action *left` (`name@function`). |
@@ -87,7 +87,7 @@ and missing reasons fail generation.
 | `axisLabels` | `user`, `why` | Pairs a `cui_axis_label_fn` option with its `void *` field. Emits an optional managed label delegate; the wrapper rents its lifetime through paint. |
 | `hiddenOptionFields` | `why` | An option field that never crosses the boundary: a callback (`cui_file_list_fn`, the tree table's label) or its `void *`. Left zero, so native uses its own default. |
 | `optionFieldCounts` | `count`, `why` | An option array whose count field is not `x`/`x_count`, e.g. `meter` ↔ `meter_channels`. |
-| `optionTextFields` | `capacity`, `why` | An option `char *` buffer the widget reads and writes: a `ref string` beside the options, backed by the pooled text buffers. |
+| `optionTextFields` | `capacity`, optional `capacityField`, optional `idParameter`, `why` | Pooled editable `char *` exposed as `ref string`. `capacity` is the initial size; `capacityField` overrides `<field>_cap`, and `idParameter` names the text or integer key when it is not `id`. |
 | `constantArgs` | `value`, `why` | A parameter the wrapper fills itself, e.g. a length of `-1` for a string it already NUL-terminated, so the caller never sees it. |
 | `manualWidgets` | `why` | Reviewed manual partials, distinct from unresolved PENDING functions. |
 

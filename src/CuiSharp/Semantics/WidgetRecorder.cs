@@ -200,6 +200,18 @@ public static class WidgetRecorder
     }
 
     /// <summary>
+    /// A button applies its own disabled option only inside the native call, so record that
+    /// option separately from the surrounding disabled scope.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Note(nint ui, string kind, UiText text, bool selfDisabled)
+    {
+        FrameRecorder? frame = _current;
+        if (frame is null) return;
+        frame.Note(ui, kind, text, selfDisabled);
+    }
+
+    /// <summary>
     /// Called by the wrapper of a widget CUI builds only when it is given items (a toggle group).
     /// <paramref name="itemCount"/> is what native's "no items, no widget" return turns on, and it
     /// is the only evidence that this call built anything: the last id proves nothing, because
@@ -589,6 +601,9 @@ internal sealed class FrameRecorder
     internal void Note(nint ui, string kind, UiText text, SemanticState state) =>
         Note(ui, kind, text, UnknownItemCount, state);
 
+    internal void Note(nint ui, string kind, UiText text, bool selfDisabled) =>
+        Note(ui, kind, text, UnknownItemCount, selfDisabled: selfDisabled);
+
     internal void NoteTrigger(nint ui, string kind, UiText text, bool enabled, bool bodyBuilt)
     {
         nint pointer = text.GetPointer(out int length);
@@ -607,7 +622,8 @@ internal sealed class FrameRecorder
             _layer, CurrentAutomation, state: state));
     }
 
-    internal void Note(nint ui, string kind, UiText text, int itemCount, SemanticState state = SemanticState.None)
+    internal void Note(nint ui, string kind, UiText text, int itemCount, SemanticState state = SemanticState.None,
+        bool selfDisabled = false)
     {
         nint pointer = text.GetPointer(out int length);
         if (length == 0) return;
@@ -618,7 +634,7 @@ internal sealed class FrameRecorder
         bool own = GeometryProvenance.HasOwnLastId(kind)
             && (!GeometryProvenance.PublishesIdOnlyWhenBuilt(kind) || itemCount > 0);
         Add(ui, kind, pointer, length, null, container: false,
-            own, GeometryProvenance.IsFloating(kind), state);
+            own, GeometryProvenance.IsFloating(kind), state, selfDisabled: selfDisabled);
     }
 
     internal void NoteValue(nint ui, string kind, UiText text, string value, SemanticState state)
@@ -717,7 +733,7 @@ internal sealed class FrameRecorder
     private void Add(
         nint ui, string kind, nint pointer, int length, string? text, bool container, bool ownRect,
         bool detached, SemanticState state = SemanticState.None, string? textValue = null,
-        double? numberValue = null, bool? boolValue = null)
+        double? numberValue = null, bool? boolValue = null, bool selfDisabled = false)
     {
         // A widget native creates under the hash of its own text and leaves last_id alone (a
         // menu item) is recorded under that derived id, which CUI computes here and now - the
@@ -726,7 +742,7 @@ internal sealed class FrameRecorder
         _pending.Add(new Pending(
             kind, pointer, length, text, derived ? Native.MakeId(ui, pointer) : Native.LastId(ui),
             _depth, container, ownRect || derived, detached, _layer, CurrentAutomation,
-            textValue, numberValue, boolValue, state | Enabled(ui)));
+            textValue, numberValue, boolValue, selfDisabled ? state & ~SemanticState.Enabled : state | Enabled(ui)));
     }
 }
 

@@ -68,6 +68,26 @@ SDK 11 installs the same rows differ by a few KB (the gallery 6 656 B, CHART
 1 536 B), which is why ceilings leave room and the snapshot is re-measured per
 release rather than copied forward.
 
+The `8c8ff45` preview pin, measured the same way on this machine:
+
+| Shape | Shipped | Budget |
+|---|---|---|
+| `.NET` floor (no CuiSharp) | 870 912 B | 900 000 B |
+| `MIN` | 1 191 936 B | 1 200 000 B |
+| `TABLE` | 1 200 640 B | 1 210 000 B |
+| `CHART` | 1 249 280 B | 1 250 000 B |
+| `FORM` | 1 229 312 B | 1 240 000 B |
+| `RICH` | 1 257 472 B | 1 265 000 B |
+| gallery, 32 pages | 3 377 152 B | 3.30 MiB |
+| `dotnet new cui-app`, published | 2 331 648 B | — |
+| `dotnet new cui-mini`, published | 1 396 736 B | — |
+
+Every shape grew against the `6864776` set: `MIN` by 6 144 B, `CHART` by 6 656 B, the gallery by
+4 608 B. The preview adds the board, backdrop, focus and title-bar surface in one pin, so these
+increments are the pin's cost as a whole and not any one feature's. No ceiling moved for it, which
+leaves `CHART` 720 B of headroom — the tightest row, and the first thing to re-measure before
+anything else lands in the core.
+
 The cross-revision gallery growth includes native and managed changes together, not the cost of
 any one feature or the size profile's effectiveness. The gallery drawn today measures 3 372 544 B:
 the only change since 0.5.0 is its Draw installing the system font fallbacks, and the same commit

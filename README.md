@@ -28,7 +28,7 @@ For a quick experiment, generate a file-based C# app (no project or solution):
 ```sh
 dotnet new cui-mini -n demo1
 dotnet run demo1.cs                        # a JIT build of one file: a second or two
-dotnet publish demo1.cs -c Release -o .    # one native binary beside it, no .NET to install
+dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # one native binary, no .NET to install
 ```
 
 `-n demo1` creates `demo1.cs` and a demo icon `demo1.ico` in the current directory, without a new
@@ -374,9 +374,10 @@ What changed, per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-Pre-1.0: the API may still change. All 574 non-variadic CUI functions in CUI `6864776`, nine commits
-past the v1.5.0 tag, are accounted for: 195 option structs, 113 records, 305 generated wrappers, 201
-deliberate hand-written wrappers, 24 excluded, 4 variadic skipped separately, 0 pending. See
+Pre-1.0: the API may still change. All 600 non-variadic CUI functions in CUI `8c8ff45` — the
+`feature/window-backdrop` branch of a CUI fork, 68 commits past the v1.5.0 tag — are accounted for:
+199 option structs, 114 records, 320 generated wrappers, 207 deliberate hand-written wrappers, 26
+excluded, 4 variadic skipped separately, 0 pending. See
 [bindings/coverage.txt](bindings/coverage.txt) for the status of each function. The gallery's 32 pages walk the components section
 by section, light and dark; what is still missing is the page shape that needs a device — a capture
 pipeline, an audio stream.

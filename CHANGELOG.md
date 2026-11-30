@@ -4,6 +4,68 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.1] — unreleased
+
+This preview pins CUI to `8c8ff45` from the fork's `feature/window-backdrop` branch. The submodule
+is unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original
+CUI repository and verify against its official `v1.6.0` release.
+
+### Added
+
+- **Window backdrops.** `CuiAppOptions.Backdrop` asks for the material behind the window at creation —
+  `Translucent`, `Blur`, `BlurAlways`, `Window` (Mica), `Sidebar` (Mica Alt) or `Popover` (Acrylic) —
+  and `CuiAppOptions.Opacity` sets how much desktop shows through a translucent one (255 is opaque,
+  the default). `CuiApp.SetBackdrop` switches at runtime, `CuiApp.Backdrop` reports what was applied
+  after any platform fallback, and `CuiApp.SetOpacity` adjusts the current one. The same methods are
+  available on `CuiWindow` for hosted apps. Windows maps the roles
+  and every other backend leaves the window opaque. A translucent or always-blurred window has no
+  system caption: pair it with `CustomTitleBar` and `ui.TitleBar`.
+- **Boards.** `ui.Board(id, ref NodeView view, BoardOpts)` draws boxes placed freely on a canvas that
+  pans, zooms and minimises, joined by curved, straight or elbow lines with optional labels, dashes and
+  caps: `ui.BoardItem(itemId, ref RectF rect, BoardItemOpts)` builds an item's content, `ui.BoardLink`
+  a line (pass `ref string` for an editable label), and `ui.BoardMenu(id, ref BoardTarget)` the context menu. Dragging, resizing, deleting,
+  selecting, handles that pull a new line, and double-click activation are reported by the widget
+  (`BoardItemDeleted`, `BoardLinkRemoved`, `BoardLabelChanged`, `BoardLinkCreated`,
+  `BoardLinkDropped`, `BoardActivated`, `BoardSelected`). You own the item ids, rectangles and links,
+  as with the node editor, and the board writes the rectangles back in place.
+- **`ui.Focus(id)`** gives the keyboard focus to any focusable control when it is next built (0 clears
+  it), for a shortcut such as Ctrl+F that reaches a search field. `ui.RequestComponentFocus` stays the
+  call for a canvas built with `CanvasOpts.ComponentInput`: CUI grants component input from that path
+  only, and the two are pinned by `CanvasRuntimeTests`.
+- **Table and data-grid columns sort high to low first** when `DescendingFirst` is set, as counts,
+  sizes and dates are read. The existing constructors keep working and mean `DescendingFirst = false`.
+- **`ui.TableRevealRow(row)`** keeps a row of a scrolling table in view with the least movement, as
+  `ui.ScrollReveal` does for a list.
+- **JSON viewer selection:** a click selects a value, and `ui.JsonViewSelectedPath` /
+  `ui.JsonViewSelectedValue` answer its path and text; `JsonOpts.MaxNodes` raises the size at which a
+  document is reported as too large.
+- **`ui.CommandPaletteQuery()`** returns the text typed in the palette's search field, and the field
+  holds 1023 bytes instead of 127.
+- **`ui.Metric` takes a `Color`** for its value, so a count that needs attention can show it.
+
+### Changed
+
+- **`ui.TitleBar` is CUI's own title bar.** It used to be composed from a row, a text and three
+  `IconButton`s, with a Windows window-procedure hook deciding which points were the caption and the
+  maximize button. `cui_title_bar` landed upstream, so the bar now draws the caption and CUI's window
+  buttons itself — minimize, restore and close, and on Windows 11 the maximize button opens the snap
+  layouts — and CUI's own backend answers `WM_NCHITTEST` from the frame it painted. The managed hook
+  and `Hosting/WindowTitleBar` are gone. The call shape is unchanged (`ui.TitleBar(title, leading,
+  trailing)`), and `TitleBarOpts` adds an icon and `NoWindowButtons` for a bar a sidebar shares.
+  CUI places its title before either callback; `leading` and `trailing` now place app controls on
+  either side of the flexible gap. `ui.Disabled` alone no longer disables the caption.
+- **CUI pin:** 600 non-variadic functions (was 574), 320 generated wrappers, 207 hand-written, 26
+  excluded, 0 pending; 199 option structs and 114 records.
+
+### Fixed
+
+- `cui-mini --CuiSharpVersion` now writes the requested package version instead of always restoring
+  the latest stable version. Disabled and loading buttons now report as unavailable in the semantic tree.
+- The file-based template no longer sets `DebugType=none`, which had stopped `dotnet watch` from
+  hot reloading it. Pass `-p:DebugType=none` on the publish command for a binary with no symbols.
+- `CuiApp.Screenshot` checks the current frame's physical size and the array length before letting
+  CUI render into it, including on the first frame and after a resize.
+
 ## [0.5.1] — 2026-11-26
 
 ### Added

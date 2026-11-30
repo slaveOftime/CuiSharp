@@ -44,6 +44,13 @@ Value types for the widgets that take an array of items.
 - `Clicked`: int
 - `Hovered`: int
 
+## `BoardTarget`
+
+- `Item`: int
+- `Link`: int
+- `X`: float
+- `Y`: float
+
 ## `CalendarEvent`
 
 - `Title`: string?
@@ -321,6 +328,7 @@ Value types for the widgets that take an array of items.
 - `Sortable`: bool
 - `Fixed`: bool
 - `Priority`: int
+- `DescendingFirst`: bool
 
 ## `HexRange`
 
@@ -634,6 +642,7 @@ Value types for the widgets that take an array of items.
 - `Width`: Size
 - `Align`: TextAlign
 - `Sortable`: bool
+- `DescendingFirst`: bool
 
 ## `TableSort`
 

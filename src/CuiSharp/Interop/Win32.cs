@@ -82,9 +82,6 @@ internal static unsafe partial class Win32
     [LibraryImport("user32.dll")]
     internal static partial uint GetDpiForWindow(nint hwnd);
 
-    [LibraryImport("user32.dll")]
-    internal static partial nint GetCapture();
-
     /// <summary>HMODULE GetModuleHandleW(LPCWSTR).</summary>
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial nint GetModuleHandle(string? name);

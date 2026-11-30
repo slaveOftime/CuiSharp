@@ -76,7 +76,7 @@ $version = ([regex]::Match((Get-Content $props -Raw), '<Version>([^<]+)</Version
 $template = Join-Path $root 'src/CuiSharp.Templates/CuiSharp.App/.template.config/template.json'
 $templateVersion = ([regex]::Match((Get-Content $template -Raw), '"defaultValue":\s*"([0-9][^"]*)"')).Groups[1].Value
 $changelog = Join-Path $root 'CHANGELOG.md'
-$logged = ([regex]::Match((Get-Content $changelog -Raw), '(?m)^## \[?([0-9][0-9.]*)')).Groups[1].Value
+$logged = ([regex]::Match((Get-Content $changelog -Raw), '(?m)^## \[([0-9][^\]\r\n]*)\]')).Groups[1].Value
 $app = Get-Content (Join-Path $root 'samples/CuiSharp.Gallery/GalleryApp.cs') -Raw
 $badgeVersion = ([regex]::Match($app, 'ReleaseVersion = "([^"]+)"')).Groups[1].Value
 $catalog = Get-Content (Join-Path $root 'skills/cui-dotnet/api/catalog.json') -Raw | ConvertFrom-Json -AsHashtable

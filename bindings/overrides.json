@@ -70,12 +70,17 @@
     "CUI_FORMAT_CHANGED": "FormatEvents",
     "CUI_CANVAS_ZOOMED": "CanvasEvents",
     "CUI_VOICE_SESSION_MUTE": "VoiceSessionEvents",
-    "CUI_TREE_DROP_BEFORE": "TreeDrop"
+    "CUI_TREE_DROP_BEFORE": "TreeDrop",
+    "CUI_BACKDROP_NONE": "Backdrop"
   },
   "typeAliases": {
     "cui_font": {
       "name": "Font",
       "why": "The header defines cui_font as int separately from the CUI_FONT_* roles; use the promoted Font enum for both built-in roles and loaded font IDs."
+    },
+    "cui_window_backdrop": {
+      "name": "Backdrop",
+      "why": "CUI defines this int typedef separately from its backdrop constants; use the promoted enum to keep the managed roles and native values in sync."
     }
   },
   "optionNames": {
@@ -148,6 +153,9 @@
     },
     "cui_gradient_slider_ex.colorout": {
       "why": "Most sliders do not need the color under the thumb: the overload without `ref Color colorOut` passes NULL."
+    },
+    "cui_board_link_ex.labelEdit": {
+      "why": "Without an edit buffer CUI draws the static BoardLinkOpts.Label; the overload drops both the buffer and its capacity."
     }
   },
   "parameterDefaults": {
@@ -297,6 +305,18 @@
     "cui_trace_span_rect.span": {
       "storage": "value",
       "why": "The span is input only: convert to the friendly TraceSpan for the call; an in value has nothing to copy back."
+    },
+    "cui_board_begin_ex.view": {
+      "storage": "value",
+      "why": "The board pans and zooms in the node editor's view: an in/out record, converted for the call and written back."
+    },
+    "cui_board_item_begin_ex.rect": {
+      "storage": "value",
+      "why": "This cui_rect is in/out: the board moves and resizes the item in place, so the wrapper converts it for the call and writes the new rectangle back."
+    },
+    "cui_board_menu_begin.target": {
+      "storage": "value",
+      "why": "The board fills the target only when the menu opens; the wrapper converts the caller's record for the call and copies it back."
     }
   },
   "capacityParams": {
@@ -494,7 +514,7 @@
       "why": "`ui.Canvas(id, width, height, paint, opts)` (Ui.Draw.cs): focusable and keyboard-input canvases."
     },
     "cui_request_component_focus": {
-      "why": "`ui.RequestComponentFocus` (Ui.Draw.cs)."
+      "why": "`ui.RequestComponentFocus` (Ui.Draw.cs): grants component input to a canvas built with CanvasOpts.ComponentInput."
     },
     "cui_component_has_input": {
       "why": "`ui.ComponentHasInput` (Ui.Draw.cs)."
@@ -679,9 +699,6 @@
     "cui_get_draw_data": {
       "why": "`CuiSurface.Render` consumes it (CuiSurface.cs)."
     },
-    "cui_app_create": {
-      "why": "`CuiApp.Create` / `CuiApp.Run` (CuiApp.cs)."
-    },
     "cui_app_destroy": {
       "why": "`CuiApp.Dispose` (CuiApp.cs)."
     },
@@ -690,9 +707,6 @@
     },
     "cui_app_ui": {
       "why": "`CuiApp.Ui` wraps the context (CuiApp.cs)."
-    },
-    "cui_app_run": {
-      "why": "`CuiApp.Run` installs the frame callback so a modal resize keeps drawing (CuiApp.cs)."
     },
     "cui_app_quit": {
       "why": "`CuiApp.Quit` and `CuiApp.RequestClose` (CuiApp.cs)."
@@ -966,9 +980,44 @@
     },
     "cui_set_platform": {
       "why": "CuiSurface.SetPlatform (CuiSurface.cs) installs native host callbacks on a windowless context."
+    },
+    "cui_title_bar_begin": {
+      "why": "Ui.TitleBar (Ui/Ui.TitleBar.cs) opens CUI's own title bar and closes it in a finally, so a child that throws cannot leave the segment open; the title is a UiText, written into the frame arena."
+    },
+    "cui_title_bar_end": {
+      "why": "Closed by Ui.TitleBar (Ui/Ui.TitleBar.cs) in a finally."
+    },
+    "cui_app_create_with_backdrop": {
+      "why": "CuiApp.Create (CuiApp.cs) applies startup backdrop and opacity before showing a window for the explicit frame loop."
+    },
+    "cui_app_run_with_backdrop": {
+      "why": "CuiApp.Run (CuiApp.cs) applies startup backdrop and opacity before the native loop starts invoking the managed draw callback."
+    },
+    "cui_app_set_backdrop": {
+      "why": "CuiWindow.SetBackdrop (CuiWindow.cs) requests a new role on the window thread and reports whether it was applied."
+    },
+    "cui_app_backdrop": {
+      "why": "CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback."
+    },
+    "cui_app_set_opacity": {
+      "why": "CuiWindow.SetOpacity (CuiWindow.cs) changes the background opacity for the current or next translucent backdrop."
+    },
+    "cui_focus_id": {
+      "why": "Ui.Focus (Ui/Ui.Draw.cs) requests keyboard focus by id, or clears it immediately for id 0."
     }
   },
   "outParams": {
+    "cui_board_item_deleted.item_id": { "why": "Reports the deleted item's id, only when an event was read." },
+    "cui_board_link_removed.link_id": { "why": "Reports the removed link's id, only when an event was read." },
+    "cui_board_label_changed.link_id": { "why": "Reports the link whose label edit was kept." },
+    "cui_board_link_created.from_item": { "why": "Reports the source item of a proposed link." },
+    "cui_board_link_created.to_item": { "why": "Reports the target item of a proposed link." },
+    "cui_board_link_dropped.from_item": { "why": "Reports the source item of the link dropped on empty canvas." },
+    "cui_board_link_dropped.x": { "why": "Reports the horizontal canvas coordinate of the drop." },
+    "cui_board_link_dropped.y": { "why": "Reports the vertical canvas coordinate of the drop." },
+    "cui_board_activated.item_id": { "why": "Reports the activated item, or -1 for empty canvas." },
+    "cui_board_activated.x": { "why": "Reports the horizontal canvas coordinate of the activation." },
+    "cui_board_activated.y": { "why": "Reports the vertical canvas coordinate of the activation." },
     "cui_virtual_list_begin.first": {
       "why": "The header documents that the visible range is filled in, so an out parameter is the honest shape."
     },
@@ -1489,6 +1538,10 @@
     "cui_trace_link": {
       "name": "TraceLink",
       "why": "One dependency between two spans: the indices, the tone, the width and the dash. Copied into the frame arena by the wrapper."
+    },
+    "cui_board_target": {
+      "name": "BoardTarget",
+      "why": "What a board's context menu was opened on: the item and the line (each -1 when not one) and the canvas point."
     }
   },
   "extraOptionFields": {
@@ -1512,8 +1565,14 @@
     "cui_timeline_editor_ex": {
       "why": "A timeline track holds three nested arrays (keys, clips, selections), so the record would need array-of-record support one level deeper than the generator has. Available through the raw layer."
     },
+    "cui_app_create": {
+      "why": "The managed manual frame loop uses cui_app_create_with_backdrop so it can keep the requested opacity even when starting opaque; CUI's shorter entry point hard-codes zero opacity."
+    },
+    "cui_app_run": {
+      "why": "The managed callback loop uses cui_app_run_with_backdrop because it must set startup backdrop and opacity before the first frame."
+    },
     "cui_title_bar_hit_test": {
-      "why": "Raw `Native.TitleBarHitTest` requires native title-bar state that the pinned CUI does not yet populate. `ui.TitleBar` composes ordinary widgets; its layout IDs are tracked by CuiSharp's Windows hook, so the native query returns None even over its caption and maximize button. Defer a higher-level wrapper until the upstream `cui_title_bar` widget can supply that state (PLAN.md)."
+      "why": "CUI's own Win32 backend calls it from WM_NCHITTEST for a window that draws `ui.TitleBar`, which is how the caption and maximize targets reach Windows; a host with a platform layer of its own calls `Native.TitleBarHitTest` directly. No managed host answers hit testing today, so nothing wraps it."
     }
   },
   "arrayLengths": {
@@ -1555,6 +1614,15 @@
     },
     "cui_cron_describe": {
       "why": "Returns a sentence in CUI frame memory, or NULL when the expression is invalid: the wrapper copies it."
+    },
+    "cui_command_palette_query": {
+      "why": "Returns the text typed in the palette's search field in CUI frame memory: the wrapper copies it, empty when the palette is closed."
+    },
+    "cui_json_view_selected_path": {
+      "why": "Returns the selected value's path in CUI frame memory, or NULL when nothing is selected: the wrapper copies it."
+    },
+    "cui_json_view_selected_value": {
+      "why": "Returns the selected value's text in CUI frame memory, or NULL when nothing is selected: the wrapper copies it."
     }
   },
   "returnTypes": {
@@ -1939,6 +2007,9 @@
     }
   },
   "hiddenOptionFields": {
+    "cui_title_bar_opts.title": {
+      "why": "Ui.TitleBar accepts the title as UiText; a second title in the options could disagree."
+    },
     "cui_file_browser_opts.list": {
       "why": "A `cui_file_list_fn` callback for a custom directory source. Left null, native uses its own `cui_fs_list`, which is what an app wants."
     },
@@ -2008,6 +2079,12 @@
     "cui_emoji_picker_opts.recent": {
       "capacity": 512,
       "why": "The picker keeps the app's recent list, newest first: the wrapper rents a pooled buffer, passes it, and reads the edited list back."
+    },
+    "cui_board_link_opts.label_edit": {
+      "capacity": 256,
+      "why": "The board edits this label in place. Rent one buffer per link id in the board's scope and pass the actual rented capacity; 256 bytes is the initial size, not a limit.",
+      "capacityField": "label_cap",
+      "idParameter": "link_id"
     }
   },
   "constantArgs": {

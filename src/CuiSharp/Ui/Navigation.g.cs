@@ -13,7 +13,7 @@ public static unsafe class NavigationUiExtensions
 {
     extension(Ui ui)
     {
-        /// <summary>cui_tabs_ex</summary>
+        /// <summary>Scroll a newly selected tab into view once the strip and the tab have been laid out.</summary>
         public bool Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
         {
             if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));

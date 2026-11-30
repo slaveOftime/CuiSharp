@@ -220,7 +220,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_mouse_clicked")]
     public static partial byte MouseClicked(nint ui, MouseButton b);
 
-    /// <summary>True when a text field has keyboard focus (so the app should not treat typing as shortcuts).</summary>
+    /// <summary>True when a text field has keyboard focus (so the app should not treat typing as shortcuts). Safe to call at any point in a frame, including before the focused text field is built.</summary>
     [LibraryImport("cui", EntryPoint = "cui_wants_keyboard")]
     public static partial byte WantsKeyboard(nint ui);
 
@@ -536,7 +536,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_color_picker")]
     public static partial byte ColorPicker(nint ui, nint id, ref NativeColor value);
 
-    /// <summary>cui_tabs_ex</summary>
+    /// <summary>Scroll a newly selected tab into view once the strip and the tab have been laid out.</summary>
     [LibraryImport("cui", EntryPoint = "cui_tabs_ex")]
     public static partial byte Tabs(nint ui, nint id, nint items, int count, ref int index, in NativeTabsOpts opts);
 
@@ -748,6 +748,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_table_row")]
     public static partial byte TableRow(nint ui, byte selected);
 
+    /// <summary>Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_table_reveal_row")]
+    public static partial void TableRevealRow(nint ui, int row);
+
     /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
     [LibraryImport("cui", EntryPoint = "cui_table_cell")]
     public static partial void TableCell(nint ui);
@@ -815,6 +819,10 @@ public static unsafe partial class Native
     /// <summary>Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;</summary>
     [LibraryImport("cui", EntryPoint = "cui_command_palette")]
     public static partial int CommandPalette(nint ui, nint open, nint commands, int count);
+
+    /// <summary>The text typed into the palette&apos;s search field, or &quot;&quot; while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette&apos;s own and changes with its next call.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_command_palette_query")]
+    public static partial nint CommandPaletteQuery(nint ui);
 
     /// <summary>cui_radio_cards_ex</summary>
     [LibraryImport("cui", EntryPoint = "cui_radio_cards_ex")]
@@ -1027,6 +1035,14 @@ public static unsafe partial class Native
     /// <summary>cui_json_view_ex</summary>
     [LibraryImport("cui", EntryPoint = "cui_json_view_ex")]
     public static partial byte JsonView(nint ui, nint id, nint json, in NativeJsonOpts opts);
+
+    /// <summary>The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, [&quot;...&quot;] for a key that isn&apos;t a plain name, and &quot;&quot; for the root: &quot;items[2].name&quot;. Its value is a string&apos;s text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer&apos;s own and change with its next call.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_json_view_selected_path")]
+    public static partial nint JsonViewSelectedPath(nint ui, nint id);
+
+    /// <summary>The selected node&apos;s value as text, or NULL when nothing is selected; see the header.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_json_view_selected_value")]
+    public static partial nint JsonViewSelectedValue(nint ui, nint id);
 
     /// <summary>cui_markdown_ex</summary>
     [LibraryImport("cui", EntryPoint = "cui_markdown_ex")]
@@ -1296,7 +1312,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_model_picker_ex")]
     public static partial byte ModelPicker(nint ui, nint id, nint models, int count, ref int selected, in NativeModelPickerOpts opts);
 
-    /// <summary>cui_chat_composer_ex</summary>
+    /// <summary>Draw the chat composer, its field as tall as the wrapped draft up to max_lines.</summary>
     [LibraryImport("cui", EntryPoint = "cui_chat_composer_ex")]
     public static partial int ChatComposer(nint ui, nint id, nint buf, nuint cap, in NativeComposerOpts opts);
 
@@ -1556,6 +1572,62 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_node_deleted")]
     public static partial byte NodeDeleted(nint ui, ref int nodeId);
 
+    /// <summary>cui_board_begin_ex</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_begin_ex")]
+    public static partial byte BoardBegin(nint ui, nint id, ref NativeNodeView view, in NativeBoardOpts opts);
+
+    /// <summary>cui_board_end</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_end")]
+    public static partial void BoardEnd(nint ui);
+
+    /// <summary>cui_board_item_begin_ex</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_item_begin_ex")]
+    public static partial byte BoardItemBegin(nint ui, int itemId, ref NativeRect rect, in NativeBoardItemOpts opts);
+
+    /// <summary>cui_board_item_end</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_item_end")]
+    public static partial void BoardItemEnd(nint ui);
+
+    /// <summary>Inside a board: the item is selected.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_selected")]
+    public static partial byte BoardSelected(nint ui, int itemId);
+
+    /// <summary>cui_board_link_ex</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_link_ex")]
+    public static partial byte BoardLink(nint ui, int linkId, int fromItem, int toItem, in NativeBoardLinkOpts opts);
+
+    /// <summary>What the user deleted, one id per call; call them right after cui_board_begin. Delete is weighed against the frame it was pressed in (its items, their locks and its lines) and reported in the next one. Deleting an item also removes its lines.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_item_deleted")]
+    public static partial byte BoardItemDeleted(nint ui, ref int itemId);
+
+    /// <summary>cui_board_link_removed</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_link_removed")]
+    public static partial byte BoardLinkRemoved(nint ui, ref int linkId);
+
+    /// <summary>A line whose `label_edit` was changed and kept, one per call, reported in the frame after; call it right after cui_board_begin, like the events below.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_label_changed")]
+    public static partial byte BoardLabelChanged(nint ui, ref int linkId);
+
+    /// <summary>A line pulled from an item&apos;s handle and dropped on another item: add it if you want it. The board does not report a second line between the same two items.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_link_created")]
+    public static partial byte BoardLinkCreated(nint ui, ref int fromItem, ref int toItem);
+
+    /// <summary>A line pulled from an item&apos;s handle and dropped on the empty canvas at (*x, *y), canvas points: the place for a new item joined to it.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_link_dropped")]
+    public static partial byte BoardLinkDropped(nint ui, ref int fromItem, ref float x, ref float y);
+
+    /// <summary>An item double-clicked or given Enter, with (*x, *y) the canvas point clicked (its centre for Enter), reported in the frame after; *item_id -1 for a double click on the empty canvas: the place for a new item.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_activated")]
+    public static partial byte BoardActivated(nint ui, ref int itemId, ref float x, ref float y);
+
+    /// <summary>The context menu of board `id` (after cui_board_end): true while it is open, with what it is for in *target; fill it with cui_menu_item and friends, then call cui_board_menu_end. A board whose caller builds no menu opens none.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_menu_begin")]
+    public static partial byte BoardMenuBegin(nint ui, nint id, ref NativeBoardTarget target);
+
+    /// <summary>cui_board_menu_end</summary>
+    [LibraryImport("cui", EntryPoint = "cui_board_menu_end")]
+    public static partial void BoardMenuEnd(nint ui);
+
     /// <summary>cui_menu_bar_begin</summary>
     [LibraryImport("cui", EntryPoint = "cui_menu_bar_begin")]
     public static partial void MenuBarBegin(nint ui, nint id, in NativeMenuBarOpts opts);
@@ -1639,6 +1711,14 @@ public static unsafe partial class Native
     /// <summary>cui_status_bar_progress_ex</summary>
     [LibraryImport("cui", EntryPoint = "cui_status_bar_progress_ex")]
     public static partial void StatusBarProgress(nint ui, float value, in NativeStatusProgressOpts opts);
+
+    /// <summary>cui_title_bar_begin</summary>
+    [LibraryImport("cui", EntryPoint = "cui_title_bar_begin")]
+    public static partial void TitleBarBegin(nint ui, nint id, in NativeTitleBarOpts opts);
+
+    /// <summary>cui_title_bar_end</summary>
+    [LibraryImport("cui", EntryPoint = "cui_title_bar_end")]
+    public static partial void TitleBarEnd(nint ui);
 
     /// <summary>cui_doc_tabs_ex</summary>
     [LibraryImport("cui", EntryPoint = "cui_doc_tabs_ex")]
@@ -2100,6 +2180,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_focused_id")]
     public static partial uint FocusedId(nint ui);
 
+    /// <summary>Request keyboard focus for any focusable control by id (takes effect when that control is next built; pass 0 to clear focus).</summary>
+    [LibraryImport("cui", EntryPoint = "cui_focus_id")]
+    public static partial void FocusId(nint ui, uint id);
+
     /// <summary>cui_window_focused</summary>
     [LibraryImport("cui", EntryPoint = "cui_window_focused")]
     public static partial byte WindowFocused(nint ui);
@@ -2148,6 +2232,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_create")]
     public static partial nint AppCreate(in NativeAppDesc desc);
 
+    /// <summary>As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_create_with_backdrop")]
+    public static partial nint AppCreateWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte opacity);
+
     /// <summary>cui_app_destroy</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_destroy")]
     public static partial void AppDestroy(nint app);
@@ -2164,6 +2252,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_run")]
     public static partial int AppRun(in NativeAppDesc desc, nint frame, nint user);
 
+    /// <summary>As cui_app_run, with the startup options of cui_app_create_with_backdrop.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_run_with_backdrop")]
+    public static partial int AppRunWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte opacity, nint frame, nint user);
+
     /// <summary>The functions below take NULL for &quot;the app that is running&quot;, which is how a cui_app_run callback reaches its window: cui_app_quit(NULL). Ends the loop after the current frame: cui_app_frame returns false, cui_app_run returns.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_quit")]
     public static partial void AppQuit(nint app);
@@ -2171,6 +2263,18 @@ public static unsafe partial class Native
     /// <summary>cui_app_set_title</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_title")]
     public static partial void AppSetTitle(nint app, nint title);
+
+    /// <summary>Call the backdrop functions on the window thread. The setter returns 1 if the requested role is in use or 0 if it fell back or there is no app. An unknown value returns 0 without changing the backdrop.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_backdrop")]
+    public static partial byte AppSetBackdrop(nint app, Backdrop backdrop);
+
+    /// <summary>The role in use, after any platform fallback; CUI_BACKDROP_NONE without an app.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_backdrop")]
+    public static partial Backdrop AppBackdrop(nint app);
+
+    /// <summary>Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. cui_app_create and cui_app_run default it to 0.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_opacity")]
+    public static partial void AppSetOpacity(nint app, byte opacity);
 
     /// <summary>The window&apos;s size in logical points (the same units as cui_app_desc.width).</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_size")]
@@ -2288,7 +2392,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_gl_is_software")]
     public static partial byte GlIsSoftware(nint r);
 
-    /// <summary>window: an HWND, on Linux a cui_x11_window *, on macOS an NSWindow * (its content view gets a CAMetalLayer). NULL when the device or window cannot be set up. CUI_GPU set to part of an adapter&apos;s name (e.g. &quot;nvidia&quot;) picks the GPU.</summary>
+    /// <summary>window: an HWND, on Linux a cui_x11_window * (X11 or Wayland), on macOS an NSWindow * (its content view gets a CAMetalLayer). NULL when the device or window cannot be set up. CUI_GPU set to part of an adapter&apos;s name (e.g. &quot;nvidia&quot;) picks the GPU.</summary>
     [LibraryImport("cui", EntryPoint = "cui_gpu_create")]
     public static partial nint GpuCreate(nint window, byte vsync);
 

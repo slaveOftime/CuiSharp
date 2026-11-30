@@ -839,6 +839,7 @@ public unsafe class GeneratedOptionMappingTests
             Icon = "é",
             Width = Size.Px(24),
             LowerIsBetter = true,
+            Color = new Color(12, 34, 56, 78),
         };
         var native = value.ToNative();
         Assert.Equal(value.Delta, native.Delta);
@@ -849,6 +850,10 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
         Assert.Equal(24f, native.Width.Value);
         Assert.Equal((byte)1, native.LowerIsBetter);
+        Assert.Equal((byte)12, native.Color.R);
+        Assert.Equal((byte)34, native.Color.G);
+        Assert.Equal((byte)56, native.Color.B);
+        Assert.Equal((byte)78, native.Color.A);
         var zero = default(MetricOpts).ToNative();
         Assert.Equal((nint)0, zero.DeltaLabel);
         Assert.Equal((nint)0, zero.Spark);
@@ -1479,10 +1484,12 @@ public unsafe class GeneratedOptionMappingTests
         {
             ExpandDepth = (int)1,
             MaxHeight = 2.5f,
+            MaxNodes = (int)1,
         };
         var native = value.ToNative();
         Assert.Equal(value.ExpandDepth, native.ExpandDepth);
         Assert.Equal(value.MaxHeight, native.MaxHeight);
+        Assert.Equal(value.MaxNodes, native.MaxNodes);
         var zero = default(JsonOpts).ToNative();
         }
 
@@ -3240,6 +3247,110 @@ public unsafe class GeneratedOptionMappingTests
         var zero = default(PinOpts).ToNative();
         }
 
+        // cui_board_opts
+        {
+        var value = new BoardOpts
+        {
+            Width = Size.Px(24),
+            Height = Size.Px(24),
+            MinZoom = 2.5f,
+            MaxZoom = 2.5f,
+            Snap = 2.5f,
+            NoGrid = true,
+            Minimap = true,
+            DragSelects = true,
+            ReadOnly = true,
+            NoConnect = true,
+        };
+        var native = value.ToNative();
+        Assert.Equal(SizeKind.Fixed, native.Width.Kind);
+        Assert.Equal(24f, native.Width.Value);
+        Assert.Equal(SizeKind.Fixed, native.Height.Kind);
+        Assert.Equal(24f, native.Height.Value);
+        Assert.Equal(value.MinZoom, native.MinZoom);
+        Assert.Equal(value.MaxZoom, native.MaxZoom);
+        Assert.Equal(value.Snap, native.Snap);
+        Assert.Equal((byte)1, native.NoGrid);
+        Assert.Equal((byte)1, native.Minimap);
+        Assert.Equal((byte)1, native.DragSelects);
+        Assert.Equal((byte)1, native.ReadOnly);
+        Assert.Equal((byte)1, native.NoConnect);
+        var zero = default(BoardOpts).ToNative();
+        Assert.Equal((byte)0, zero.NoGrid);
+        Assert.Equal((byte)0, zero.Minimap);
+        Assert.Equal((byte)0, zero.DragSelects);
+        Assert.Equal((byte)0, zero.ReadOnly);
+        Assert.Equal((byte)0, zero.NoConnect);
+        }
+
+        // cui_board_item_opts
+        {
+        var value = new BoardItemOpts
+        {
+            Fill = new Color(12, 34, 56, 78),
+            Tone = (Tone)1,
+            Border = new Color(12, 34, 56, 78),
+            BorderWidth = 2.5f,
+            Radius = 2.5f,
+            Pad = 2.5f,
+            MinWidth = 2.5f,
+            MinHeight = 2.5f,
+            FixedSize = true,
+            Locked = true,
+        };
+        var native = value.ToNative();
+        Assert.Equal((byte)12, native.Fill.R);
+        Assert.Equal((byte)34, native.Fill.G);
+        Assert.Equal((byte)56, native.Fill.B);
+        Assert.Equal((byte)78, native.Fill.A);
+        Assert.Equal(value.Tone, native.Tone);
+        Assert.Equal((byte)12, native.Border.R);
+        Assert.Equal((byte)34, native.Border.G);
+        Assert.Equal((byte)56, native.Border.B);
+        Assert.Equal((byte)78, native.Border.A);
+        Assert.Equal(value.BorderWidth, native.BorderWidth);
+        Assert.Equal(value.Radius, native.Radius);
+        Assert.Equal(value.Pad, native.Pad);
+        Assert.Equal(value.MinWidth, native.MinWidth);
+        Assert.Equal(value.MinHeight, native.MinHeight);
+        Assert.Equal((byte)1, native.FixedSize);
+        Assert.Equal((byte)1, native.Locked);
+        var zero = default(BoardItemOpts).ToNative();
+        Assert.Equal((byte)0, zero.FixedSize);
+        Assert.Equal((byte)0, zero.Locked);
+        }
+
+        // cui_board_link_opts
+        {
+        var value = new BoardLinkOpts
+        {
+            Path = (BoardPath)1,
+            Dash = (BoardDash)1,
+            StartCap = (BoardCap)1,
+            EndCap = (BoardCap)1,
+            Label = "é",
+            Width = 2.5f,
+            Color = new Color(12, 34, 56, 78),
+            Tone = (Tone)1,
+        };
+        var native = value.ToNative((nint)123, (nuint)123);
+        Assert.Equal(value.Path, native.Path);
+        Assert.Equal(value.Dash, native.Dash);
+        Assert.Equal(value.StartCap, native.StartCap);
+        Assert.Equal(value.EndCap, native.EndCap);
+        Assert.Equal("é", Marshal.PtrToStringUTF8(native.Label));
+        Assert.Equal((nint)123, native.LabelEdit);
+        Assert.Equal((nuint)123, native.LabelCap);
+        Assert.Equal(value.Width, native.Width);
+        Assert.Equal((byte)12, native.Color.R);
+        Assert.Equal((byte)34, native.Color.G);
+        Assert.Equal((byte)56, native.Color.B);
+        Assert.Equal((byte)78, native.Color.A);
+        Assert.Equal(value.Tone, native.Tone);
+        var zero = default(BoardLinkOpts).ToNative((nint)123, (nuint)123);
+        Assert.Equal((nint)0, zero.Label);
+        }
+
         // cui_menu_bar_opts
         {
         var value = new MenuBarOpts
@@ -3369,6 +3480,25 @@ public unsafe class GeneratedOptionMappingTests
         var zero = default(StatusProgressOpts).ToNative();
         Assert.Equal((nint)0, zero.Label);
         Assert.Equal((byte)0, zero.Indeterminate);
+        }
+
+        // cui_title_bar_opts
+        {
+        var value = new TitleBarOpts
+        {
+            Icon = "é",
+            NoBorder = true,
+            NoWindowButtons = true,
+        };
+        var native = value.ToNative();
+        Assert.Equal("é", Marshal.PtrToStringUTF8(native.Icon));
+        Assert.Equal((byte)1, native.NoBorder);
+        Assert.Equal((byte)1, native.NoWindowButtons);
+        var zero = default(TitleBarOpts).ToNative();
+        Assert.Equal((nint)0, zero.Icon);
+        Assert.Equal((nint)0, zero.Title);
+        Assert.Equal((byte)0, zero.NoBorder);
+        Assert.Equal((byte)0, zero.NoWindowButtons);
         }
 
         // cui_doc_tabs_opts
