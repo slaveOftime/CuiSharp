@@ -17,7 +17,14 @@ internal sealed partial class GalleryApp
         bool narrow = ui.ViewportSize().X < 760f;
         if (!narrow) _drawer = false;
 
-        using (ui.Column(new Box { Width = Size.Fill, Height = Size.Fill }))
+        // Windows replaces a backdrop with a neutral colour while the window is inactive, and
+        // that colour is its own policy: the app paints its background instead.
+        using (ui.Column(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Fill,
+            Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background,
+        }))
         {
             using (ui.Disabled(_drawer || _dialogOpen || _confirmOpen || _sheetOpen || _paletteOpen))
             {

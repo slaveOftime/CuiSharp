@@ -159,6 +159,13 @@ those same members on the `CuiWindow` supplied by `WindowCreated`. A `Translucen
 `BlurAlways` window has no system caption, border or shadow: set `CustomTitleBar` and draw
 `ui.TitleBar`, as above.
 
+A material is drawn behind the window, so it shows only where the app leaves the background clear.
+Windows replaces `Window`, `Sidebar`, `Popover` and `Blur` with a neutral colour while the window is
+inactive — its own policy, not a CUI setting — so a window that keeps its own colour there paints
+it: `Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background`. `BlurAlways` keeps blurring
+instead, with a tint that follows the light or dark theme. On a material, `CustomTitleBar` draws
+only the app's bar: CUI keeps the frame's sizing metrics and drops the system caption.
+
 ## Cheat sheet
 
 | I want to… | Call |

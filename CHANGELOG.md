@@ -4,6 +4,28 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.2] — unreleased
+
+This preview pins CUI to `367cbf7` from the fork's `feature/window-backdrop` branch. The submodule is
+unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original CUI
+repository and verify against its official `v1.6.0` release.
+
+### Fixed
+
+- **A custom title bar over a backdrop draws once.** With `CustomTitleBar` and a `Window`, `Sidebar`,
+  `Popover` or `Blur` backdrop, Windows painted the system caption a second time over the app's own
+  bar. The frame keeps the sizing metrics it had and drops that caption.
+- **A `Translucent` or `BlurAlways` window fills its bounds.** The layered window no longer clears wide
+  frame bands: its content reaches the edges, with rounded corners and a one-pixel outline while the
+  window is not maximized, and every edge still resizes. Changing backdrop or maximizing keeps the
+  content rectangle.
+- **A window without a system caption maximizes to the work area**, instead of covering the taskbar.
+
+### Changed
+
+- **The gallery opens with a `Window` backdrop.** It paints its own background while the window is
+  inactive, because Windows replaces the material with a neutral colour of its own there.
+
 ## [0.6.0-preview.1] — 2026-11-30
 
 This preview pins CUI to `8c8ff45` from the fork's `feature/window-backdrop` branch. The submodule
