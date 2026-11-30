@@ -61,12 +61,15 @@ public unsafe ref partial struct Ui
 
         var live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
         live?.EnterCallback();
+        bool wasPainting = frame.InCanvasPainter;
+        frame.InCanvasPainter = true;
         try
         {
             frame.Painters[slot](new Ui(ui, frame), new RectF(rect.X, rect.Y, rect.W, rect.H));
         }
         finally
         {
+            frame.InCanvasPainter = wasPainting;
             live?.ExitCallback();
         }
     }

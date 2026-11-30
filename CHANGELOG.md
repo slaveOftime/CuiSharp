@@ -12,6 +12,11 @@ CUI repository and verify against its official `v1.6.0` release.
 
 ### Added
 
+- **`ui.OverrideStyle()` borrows design tokens for a block.** Use `using (var style = ui.OverrideStyle())`
+  to override a radius, control height or palette colour and restore it on exit, even if the body
+  throws. Scopes nest, only the innermost can write, and storage is reused after warm-up. Tokens
+  read during paint, such as focus-ring colours and shadows, keep their original values. Use
+  `ui.Style` outside the scope for an app-wide change. CUI002 reports a dropped scope.
 - **Window backdrops.** `CuiAppOptions.Backdrop` asks for the material behind the window at creation —
   `Translucent`, `Blur`, `BlurAlways`, `Window` (Mica), `Sidebar` (Mica Alt) or `Popover` (Acrylic) —
   and `CuiAppOptions.Opacity` sets how much desktop shows through a translucent one (255 is opaque,

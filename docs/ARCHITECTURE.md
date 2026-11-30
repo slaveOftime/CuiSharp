@@ -11,7 +11,7 @@ Settled. Reopening one is a design change, not a refactor.
 
 | # | Decision |
 |---|---|
-| D1 | `Ui` and every scope are `ref struct`. They cannot be stored, captured by a lambda, boxed, or held across `await`. |
+| D1 | `Ui` and every scope are `ref struct`. They cannot be stored in heap objects, captured by a lambda, boxed, or held across `await`. |
 | D2 | **The native library is pristine upstream.** `native/CUI/` is a pinned submodule and is never edited; `native/patches/` is empty on purpose. Anything native belongs upstream — the earlier local patches (window chrome, translucent background) were withdrawn because a local copy of upstream behaviour drifts on every sync. |
 | D3 | Four packages: `CuiSharp` (core + analyzers + `Hosting` + `Semantics`), `CuiSharp.Testing`, `CuiSharp.Tools` (`dotnet cui`), `CuiSharp.Templates`. Hosting, testing and tools all live above a core that knows nothing about them. |
 | D4 | `net10.0` and `net11.0`, `LangVersion=latest`. No legacy targets, no reflection shims. |
@@ -237,6 +237,17 @@ It is a view, not a bag of settings: a container's padding and gap stay in its `
 still owns the defaults, the light/dark palettes and the animation. Only the tokens upstream reads on
 every frame are writable; the two that `cui__theme_build` copies into other tokens are not exposed,
 because a write to those would not be visible until the next rebuild.
+
+`ui.OverrideStyle()` borrows the live tokens while building widgets. The frame keeps one snapshot
+per open scope in a reusable stack. `StyleScope` is a `readonly ref struct`: a property setter can
+write through it without changing the `using` variable. Each opening has a distinct identity so
+copies of an old handle cannot touch a later override at the same depth. Only the innermost scope
+can write, and draw exit restores any unclosed overrides before layout or paint.
+
+Tokens resolved at paint time (for example, focus rings and elevation shadows) see the restored
+theme. A theme or accent switch can copy live tokens into CUI's transition state, and reduced
+motion changes a flag outside the snapshot. Those operations are refused while an override is
+open.
 
 `CuiSurface` runs the same draw code with no window, driving frames by hand: that is what the
 tests, the benchmarks, the snapshots and `dotnet cui` use.

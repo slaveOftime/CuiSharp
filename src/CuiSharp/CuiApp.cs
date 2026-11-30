@@ -303,6 +303,7 @@ public sealed unsafe class CuiApp : IDisposable
 
     /// <summary>Renders the current UI into an RGBA buffer sized in physical pixels.</summary>
     /// <returns>False if no frame is available or the buffer is too small.</returns>
+    /// <exception cref="InvalidOperationException">A style override is still open.</exception>
     public bool Screenshot(byte[] rgba, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(rgba);
@@ -325,6 +326,9 @@ public sealed unsafe class CuiApp : IDisposable
             var draw = (NativeDrawData*)Native.GetDrawData(_ctx);
             if (draw == null || draw->WidthPx <= 0 || draw->HeightPx <= 0) return false;
         }
+
+        if (_frame.HasStyleOverride)
+            throw new InvalidOperationException("close the OverrideStyle scope before capturing a screenshot");
 
         using var paint = _frame.EnterPaint();
         _frame.ComposedTitleBar?.FinishFrame(_ctx);

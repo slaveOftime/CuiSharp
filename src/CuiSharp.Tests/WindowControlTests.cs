@@ -461,6 +461,81 @@ public partial class WindowControlTests
     }
 
     [Fact]
+    public void TheNativeCallbackLoopCanScopeWidgetStyleWithoutChangingLaterFrames()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        int frames = 0;
+        float original = 0, scopedHeight = 0, plainHeight = 0, nextStyle = 0;
+        Exception? failure = null;
+        int code = CuiApp.Run(new CuiAppOptions
+        {
+            Width = 320,
+            Height = 240,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+        }, ui =>
+        {
+            if (frames++ == 0)
+            {
+                try
+                {
+                    original = ui.Style.ControlMd;
+                    using (var style = ui.OverrideStyle())
+                    {
+                        style.ControlMd = 20;
+                        ui.Button("scoped");
+                    }
+                    ui.Button("plain");
+                    return;
+                }
+                catch (InvalidOperationException error) { failure = error; }
+            }
+
+            scopedHeight = ui.RectOf("scoped").H;
+            plainHeight = ui.RectOf("plain").H;
+            nextStyle = ui.Style.ControlMd;
+            Native.AppQuit(0);
+        });
+
+        Assert.Null(failure);
+        Assert.Equal(0, code);
+        Assert.Equal(20f, scopedHeight, 1);
+        Assert.Equal(original, plainHeight, 1);
+        Assert.Equal(original, nextStyle);
+    }
+
+    [Fact]
+    public void AWindowScreenshotRefusesToPaintUntilTheStyleOverrideCloses()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 320,
+            Height = 240,
+            Hidden = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+        Assert.True(app.Frame());
+        var ui = app.Ui;
+        var viewport = ui.ViewportSize();
+        int width = (int)(viewport.X * ui.DpiScale + 0.5f);
+        int height = (int)(viewport.Y * ui.DpiScale + 0.5f);
+        var pixels = new byte[width * height * 4];
+        using (var style = ui.OverrideStyle())
+        {
+            style.ControlMd = 20;
+            ui.Button("scoped");
+            Assert.Throws<InvalidOperationException>(() => app.Screenshot(pixels, width, height));
+        }
+
+        Assert.True(app.Screenshot(pixels, width, height));
+    }
+
+    [Fact]
     public void DisposingTheAppReleasesItsWindow()
     {
         if (!OperatingSystem.IsWindows()) return;

@@ -452,6 +452,7 @@ Hand-written, because the wrapper needs state a C call cannot carry; they are pa
 - `ui.MoveNext(...)` — hand-written in `Ui/Ui.IdScopes.cs`
 - `ui.MultiSelect(...)` — hand-written in `Ui/Ui.BoolGroups.cs`
 - `ui.OtpInput(...)` — hand-written in `Ui/Ui.Overlays.cs`
+- `ui.OverrideStyle(...)` — hand-written in `Ui/Ui.Frame.cs`
 - `ui.PaletteStrip(...)` — hand-written in `Ui/Ui.CreativeControls.cs`
 - `ui.PopClip(...)` — hand-written in `Ui/Ui.Draw.cs`
 - `ui.PushClip(...)` — hand-written in `Ui/Ui.Draw.cs`

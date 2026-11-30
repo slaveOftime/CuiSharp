@@ -608,6 +608,7 @@ million-sample feed holds 144 fps with 0 B of managed allocation per frame.
 | The window freezes when a file button is pressed | an OS file dialog ran inside `Draw` | call `window.PickFile` from a click and let that frame pause, or use `ui.FilePicker` inside the frame |
 | Frame rate sags | allocation per frame: LINQ, `new`, string concat | interpolate into a widget; hoist arrays with `static readonly` (CUI007) |
 | Background work changes UI state from the wrong thread | a worker or `async void` handler edits frame-owned state | return data through `Mutation` or `Progressive` (CUI006) |
+| A style override also affects the next widget | a `using var` declaration lasts until the end of the enclosing block | wrap only the intended widgets in `using (var style = ui.OverrideStyle()) { … }` |
 | A tour never advances, or Done leaves the card on screen | the widget's return was assigned to the `ref` it also writes | `ui.Tour(…, ref step)` writes the step; its `TourAction` result is what the user pressed |
 
 **`ui.FilePicker` is the picker that belongs in `Draw`.** It is CUI's own dialog, drawn like every
@@ -705,6 +706,40 @@ t[Token.Accent] = Color.Oklch(0.62f, 0.19f, 145);   // a brand colour, still a t
 A theme or accent switch keeps the radii, the motion multiplier and the font scale, so an app that
 retunes those once at startup keeps them through a dark-mode command. Every other member is a read
 of what CUI is drawing with this frame, which is the honest way to react to it.
+
+### Overriding one widget
+
+A widget is styled by the tokens in use while it is built, so one widget is restyled by borrowing the
+tokens for the block that draws it:
+
+```csharp
+using (var style = ui.OverrideStyle())
+{
+    style.RadiusControl = 4;
+    style.ControlMd = 30;
+    style[Token.Danger] = Color.Rgb(0xB42318);
+
+    ui.Button("Delete", new ButtonOpts { Variant = ButtonVariant.Danger });
+}
+
+ui.Button("Cancel");    // the app's own tokens again
+```
+
+The scope starts from the tokens in use, not from CUI's defaults, so one assignment is the whole
+override, and closing it puts them back — on the same frame, and even when the body threw. Scopes
+nest: an inner block starts from the outer block's tokens and closing it restores those.
+
+- **Only the innermost scope can write.** Writes through `ui.Style` inside a scope are also
+  reverted when it closes. For an app-wide change, write `ui.Style` outside all overrides.
+- **Open the scope while building widgets, not during paint.** It is stack-only, and the frame
+  reuses snapshot storage after warming up to the needed nesting depth. CUI002 catches a dropped
+  scope result.
+- **Prefer the widget's own option when it has one** — `ButtonOpts.Variant`, `TextOpts.Color`,
+  `Box.Bg`. The scope is for the tokens an option does not reach.
+- **Some tokens are read during paint**, including focus-ring colours and elevation shadows.
+  Those use the restored theme, so this scope cannot customize them per widget.
+- **Change theme, accent and reduced motion outside the override.** These operations affect
+  native state beyond the tokens and throw while a scope is open.
 
 **Spacing is not a token.** Padding and gap belong to the container that has them, so one rhythm is
 a preset struct the app declares once and passes around:

@@ -95,6 +95,12 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   passed, then one full suite failed. That shape is a process-wide first use that lands in whichever
   draw reaches it first, not a page's own cost, and the candidates are still open (a formatter
   cache, the UTF-8 arena growing a chunk beside its managed capacity array, a recorded label). Both
-  tests now settle before they measure, which still fails a page that allocates per frame. Find the
-  source with an allocation trace on a reproduction rather than by raising the tolerance.
+  tests now settle before they measure, which still fails a page that allocates per frame. The same
+  shape has since shown up in `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` (5 712 B in
+  one full-suite run of four, clean in isolation and in the runs that followed), which rules out that
+  test's own draw as the source just as it rules out these pages. One shared thing both touch is the
+  thread-static `FrameCallbacks` slot table: a frame whose keys are gone allocates a `List<string>` to
+  collect them, and the keys another test class rented on the same thread expire during this one, so a
+  frame that measures itself pays for a neighbour's cleanup. Confirm that by tracing the table's count
+  per frame, then give the sweep a pooled list rather than raising any tolerance.
 - **macOS signing and notarization** for a distributed `.app`.

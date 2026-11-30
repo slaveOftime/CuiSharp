@@ -283,6 +283,42 @@ public class AnalyzerTests
     }
 
     [Fact]
+    public async Task ADiscardedBorrowedStyleIsReported()
+    {
+        // A dropped StyleScope leaves the block's tokens in place for everything after it, which is
+        // the same leak a dropped container is, so it is the same rule.
+        string[] found = await AnalyzeAsync(Prologue + """
+            public static class Page
+            {
+                public static void Draw(Ui ui)
+                {
+                    ui.OverrideStyle();
+                }
+            }
+            """, requireValidCompilation: true);
+
+        Assert.Equal("CUI002", Assert.Single(found).Split(':')[0]);
+        Assert.Contains("OverrideStyle", found[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ABorrowedStyleInAUsingIsNotReported()
+    {
+        string[] found = await AnalyzeAsync(Prologue + """
+            public static class Page
+            {
+                public static void Draw(Ui ui)
+                {
+                    using var style = ui.OverrideStyle();
+                    style.ControlMd = 20;
+                }
+            }
+            """, requireValidCompilation: true);
+
+        Assert.DoesNotContain(found, d => d.StartsWith("CUI002", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ADiscardedScopeInAnExpressionBodyIsReported()
     {
         string[] found = await AnalyzeAsync(Prologue + """

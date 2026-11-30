@@ -6624,6 +6624,29 @@ struct CuiSharp.StepSliderOpts
   field String ToolTooltip
   field String Value
   field String[] Labels
+struct CuiSharp.StyleScope
+  Shadow GetShadow(Elevation, Int32)
+  Single GetHeading(Int32)
+  Void Dispose()
+  Void SetHeading(Int32, Single)
+  Void SetShadow(Elevation, Int32, Shadow)
+  property Color Item { get; set; }
+  property Color ToneInfo { get; set; }
+  property Color ToneRose { get; set; }
+  property Color ToneTeal { get; set; }
+  property Color ToneViolet { get; set; }
+  property Single ControlLg { get; set; }
+  property Single ControlMd { get; set; }
+  property Single ControlSm { get; set; }
+  property Single FontScale { get; set; }
+  property Single Motion { get; set; }
+  property Single RadiusControl { get; set; }
+  property Single RadiusPanel { get; set; }
+  property Single RadiusSurface { get; set; }
+  property Single TextBody { get; set; }
+  property Single TextLg { get; set; }
+  property Single TextSm { get; set; }
+  property Single TextXs { get; set; }
 enum CuiSharp.SwFormat
   Bgra
   Rgba
@@ -7218,6 +7241,7 @@ struct CuiSharp.Ui
   Span<T> State(UiText, Action)
   String DroppedFile(Int32)
   String GetClipboard()
+  StyleScope OverrideStyle()
   TextMetrics MeasureText(UiText, Single, Font)
   UInt32 MakeId(UiText)
   UInt64 CreateImage(Int32, Int32, ReadOnlySpan<Byte>)
