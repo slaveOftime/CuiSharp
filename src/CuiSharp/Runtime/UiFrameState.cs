@@ -25,12 +25,22 @@ internal sealed class UiFrameState
     // dispatcher and its queues out of a plain window's AOT image.
     internal IFrameWork? Work;
     internal nint WakeWindow;
-    internal WindowTitleBar? TitleBar;
+    internal bool HasCustomTitleBar;
+    internal CuiWindow? CaptionWindow;
+    internal bool CaptionFixedSize;
+    internal IComposedTitleBar? ComposedTitleBar;
     internal bool WantsFrames;
+
+    // One entry per open OverrideStyle scope, innermost last: the theme as it was when that scope
+    // opened, so closing it puts back exactly what the block drew over. Empty for an app that
+    // never borrows the style, which is why a plain window never allocates the list.
+    private List<StyleSave>? _styles;
+    private ulong _nextStyleId;
     internal List<Exception>? Faults;
     internal bool IsLive => WantsFrames || Work is { NextFrameSeconds: >= 0f };
 
     internal readonly List<PaintFn> Painters = new();
+    internal bool InCanvasPainter;
     internal FrameCallbacks.WidgetSlots? Callbacks;
 
     // cui_reorder_begin keeps the order array until reorder_end, past the
@@ -127,6 +137,8 @@ internal sealed class UiFrameState
     /// </summary>
     internal void Release()
     {
+        // The native context is gone: invalidate handles without writing back through them.
+        _styles = null;
         if (_drawingThis) ExitDraw();
         CloseWork();
         Localization?.Detach(this);
@@ -135,6 +147,8 @@ internal sealed class UiFrameState
         _localizationClear = false;
         FrameReady = false;
         LastFrameReady = false;
+        CaptionWindow = null;
+        ComposedTitleBar = null;
         SystemFontFallbacks?.ReleaseAfterContextDestroyed();
         SystemFontFallbacks = null;
         Callbacks?.Release();
@@ -145,7 +159,6 @@ internal sealed class UiFrameState
     internal void Reset()
     {
         FrameReady = false;
-        if (TitleBar is { } titleBar) titleBar.CaptionId = titleBar.MaximizeId = 0;
         Painters.Clear();
         Callbacks?.Reset();
         ReorderOrder = null;
@@ -179,6 +192,9 @@ internal sealed class UiFrameState
 
     private void ExitDraw()
     {
+        // Even a caller that forgot to dispose a scope must not style paint or the next frame.
+        if (_styles is { Count: > 0 }) RestoreStyles();
+
         // Explicit surfaces may finish out of order. Unlink only this one so ending the
         // first cannot replace the active second, or resurrect a frame that already ended.
         if (_drawing == this) _drawing = _drawBelow;
@@ -194,6 +210,60 @@ internal sealed class UiFrameState
 
         _drawBelow = null;
         _drawingThis = false;
+    }
+
+    internal bool HasStyleOverride => _styles is { Count: > 0 };
+
+    internal unsafe StyleScope PushStyle(nint context)
+    {
+        // Painting tracks painter lookup for the whole native Run loop, not just paint.
+        if (_drawing != this || InCanvasPainter)
+            throw new InvalidOperationException(
+                "OverrideStyle requires the widget-building frame: call it inside Draw, not before the frame or in a paint callback");
+
+        var theme = (NativeTheme*)Native.ThemeGet(context);
+        var saves = _styles ??= [];
+        int index = saves.Count;
+        // An identity per opening, not just a depth: a copy of a closed scope must never
+        // read, write or close the next override that reuses its stack slot.
+        ulong id = ++_nextStyleId;
+        saves.Add(new StyleSave(theme, *theme, id));
+        return new StyleScope(this, index, id);
+    }
+
+    internal unsafe NativeTheme* StyleTheme(int index, ulong id, bool writable)
+    {
+        var saves = CollectionsMarshal.AsSpan(_styles);
+        if ((uint)index >= (uint)saves.Length || saves[index].Id != id)
+            throw new InvalidOperationException("this style scope has closed");
+        if (writable && index != saves.Length - 1)
+            throw new InvalidOperationException("only the innermost OverrideStyle scope can be written");
+        return saves[index].Theme;
+    }
+
+    internal unsafe void PopStyle(int index, ulong id)
+    {
+        var saves = CollectionsMarshal.AsSpan(_styles);
+        if ((uint)index >= (uint)saves.Length || saves[index].Id != id) return;
+        if (index != saves.Length - 1)
+            throw new InvalidOperationException("OverrideStyle scopes close in the reverse order they opened");
+
+        saves[index].Restore();
+        _styles!.RemoveAt(index);
+    }
+
+    private void RestoreStyles()
+    {
+        // All scopes in this stack target one context. The oldest snapshot is its original theme.
+        CollectionsMarshal.AsSpan(_styles)[0].Restore();
+        _styles!.Clear();
+    }
+
+    private readonly unsafe struct StyleSave(NativeTheme* theme, NativeTheme saved, ulong id)
+    {
+        internal readonly NativeTheme* Theme = theme;
+        internal readonly ulong Id = id;
+        internal void Restore() => *Theme = saved;
     }
 
     internal readonly struct DrawScope(UiFrameState frame, nint context, bool window) : IDisposable

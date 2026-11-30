@@ -29,11 +29,11 @@ internal static class Diagnostics
     internal static readonly DiagnosticDescriptor ScopeNotDisposed = new(
         id: "CUI002",
         title: "Scope results belong in a using statement",
-        messageFormat: "'{0}' returns a scope; put it in a 'using' statement or declaration, so CUI's stack is popped even when the body throws",
+        messageFormat: "'{0}' returns a scope; put it in a 'using' statement or declaration, so it is closed even when the body throws",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Containers open a native scope that has to be closed exactly once.");
+        description: "A container opens a native scope and a style override borrows the frame's tokens: both have to be closed exactly once, in the reverse order they opened.");
 
     /// <summary>An OpenScope whose Open flag is never checked.</summary>
     internal static readonly DiagnosticDescriptor OpenScopeNotChecked = new(
@@ -99,6 +99,7 @@ internal sealed class KnownTypes
         LayoutScope = compilation.GetTypeByMetadataName("CuiSharp.LayoutScope");
         OpenScope = compilation.GetTypeByMetadataName("CuiSharp.OpenScope");
         GridScope = compilation.GetTypeByMetadataName("CuiSharp.GridScope");
+        StyleScope = compilation.GetTypeByMetadataName("CuiSharp.StyleScope");
         IdScope = compilation.GetTypeByMetadataName("CuiSharp.IdScope");
         AutomationScope = compilation.GetTypeByMetadataName("CuiSharp.AutomationScope");
         UiText = compilation.GetTypeByMetadataName("CuiSharp.UiText");
@@ -110,6 +111,7 @@ internal sealed class KnownTypes
     internal INamedTypeSymbol? LayoutScope { get; }
     internal INamedTypeSymbol? OpenScope { get; }
     internal INamedTypeSymbol? GridScope { get; }
+    internal INamedTypeSymbol? StyleScope { get; }
     internal INamedTypeSymbol? IdScope { get; }
     internal INamedTypeSymbol? AutomationScope { get; }
     internal INamedTypeSymbol? UiText { get; }
@@ -118,6 +120,7 @@ internal sealed class KnownTypes
     /// <summary>True when the type is one the caller has to dispose: a scope the frame stack owns.</summary>
     internal bool IsScope(ITypeSymbol? type) => type is not null && (
         SymbolEquals(type, LayoutScope) || SymbolEquals(type, OpenScope) || SymbolEquals(type, GridScope) ||
+        SymbolEquals(type, StyleScope) ||
         SymbolEquals(type, IdScope) || SymbolEquals(type, AutomationScope) ||
         (KeyedScopeDefinition is not null && type is INamedTypeSymbol { IsGenericType: true } named &&
          SymbolEquals(named.ConstructedFrom, KeyedScopeDefinition)));

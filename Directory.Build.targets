@@ -54,17 +54,9 @@
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))">
     <DirectPInvoke Include="cui" />
     <NativeLibrary Include="$(_CuiSharpNativeRoot)cui.lib" />
-    <LinkerArg Include="user32.lib" />
-    <LinkerArg Include="gdi32.lib" />
-    <LinkerArg Include="opengl32.lib" />
-    <LinkerArg Include="shell32.lib" />
-    <LinkerArg Include="imm32.lib" />
-    <LinkerArg Include="dwmapi.lib" />
-    <LinkerArg Include="comdlg32.lib" />
-    <LinkerArg Include="ole32.lib" />
-    <LinkerArg Include="/OPT:REF" />
-    <LinkerArg Include="/OPT:ICF" />
   </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Win32.targets"
+          Condition="'$(UseLocalCuiSharp)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))" />
 
   <!-- The X11 backend on Linux: CUI dlopens GL, so only Xlib and the C runtime are linked. -->
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux'))">

@@ -486,7 +486,7 @@ sealed record TextFieldOverride(string Capacity, string Why, string? ChangedWhen
 /// picker's recent list. It becomes a `ref string` parameter beside the options, backed
 /// by the same pooled buffer the input widgets use.
 /// </summary>
-sealed record OptionTextField(int Capacity, string Why);
+sealed record OptionTextField(int Capacity, string Why, string? CapacityField = null, string? IdParameter = null);
 
 /// <summary>The option field that holds an array's length when its name does not say so.</summary>
 sealed record CountFieldOverride(string Count, string Why);
@@ -1554,7 +1554,7 @@ sealed record WidgetPlan(FunctionModel Native, string Name, string Return, Widge
 }
 
 /// <summary>One injected native record: the parameter, and the lines that own it.</summary>
-sealed record InjectedParam(string Param, string Prepare, string Argument, string WriteBack);
+sealed record InjectedParam(string Param, string Prepare, string Argument, string WriteBack, string? Capacity = null);
 
 sealed record RecordPlan(StructModel Native, string Name, OptionField[] Fields, bool CanReadBack)
 {
@@ -1610,7 +1610,7 @@ sealed class Idiomatic
         "Test explorer", "Stack trace", "HTTP request bar", "Uptime bars", "Time histogram",
         "Coverage", "Blame", "Feature flags", "API explorer",
         "Instruments: dot-matrix chart, event track, readout, dot-matrix display",
-        "Voice", "Creative controls",
+        "Voice", "Creative controls", "Board",
     ];
 
     public Idiomatic(Api api, Overrides overrides)
@@ -1752,6 +1752,7 @@ sealed class Idiomatic
             bool UsesOption(string fieldKey) => target.Params.Any(p => p.Type.Element is { } element
                 && Trim(element.Spelling) == fieldKey[..fieldKey.IndexOf('.')]);
             if (!_overrides.InjectedFields.Any(e => UsesOption(e.Key) && ComponentParamName(e.Key, e.Value) == param)
+                && !_overrides.OptionTextFields.Keys.Any(k => UsesOption(k) && OptionTextParam(k) == param)
                 && !IsOptionPointerParam(target, param))
                 throw new InvalidOperationException($"Optional injected parameter needs a matching injected field: {key}");
         }
@@ -1973,19 +1974,43 @@ sealed class Idiomatic
             if (!_api.Functions.Any(f => f.Params.Any(p => f.CName + "." + p.CName == key)))
                 throw new InvalidOperationException($"Unknown parameter: {key}");
         }
+        var textCapacities = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (key, value) in _overrides.OptionTextFields)
         {
             RequireReason(key, value.Why);
             RequireField(key);
             if (value.Capacity <= 0) throw new InvalidOperationException($"Option text field {key} needs a positive capacity");
+            int dot = key.IndexOf('.');
+            var fields = _api.Structs.Single(s => s.CName == key[..dot]).Fields;
+            var text = fields.Single(f => f.CName == key[(dot + 1)..]);
+            if (text.Type.Kind != "Pointer" || text.Type.Element is not { Kind: "Char_S" or "Char_U", IsConst: false })
+                throw new InvalidOperationException($"Option text field {key} needs a mutable char pointer");
+            string capacity = TextCapacityName(text.CName, value);
+            if (!fields.Any(f => f.CName == capacity && f.CsType == "nuint")
+                || !textCapacities.Add(key[..(dot + 1)] + capacity))
+                throw new InvalidOperationException($"Option text field {key} needs a distinct size_t capacity field: {capacity}");
         }
     }
 
-    /// <summary>
-    /// Whether an `optionPointers` field emits a wrapper parameter spelled `param`. The key names
-    /// an option field (`struct.field`), the optional-injection key names a function's parameter,
-    /// so the two are matched on the name the field becomes.
-    /// </summary>
+    private string OptionTextParam(string key) => Names.Escape(Names.Camel(
+        _overrides.OptionFieldNames.TryGetValue(key, out var rename) ? rename.Name : key[(key.IndexOf('.') + 1)..]));
+
+    private static string TextCapacityName(string textField, OptionTextField value) =>
+        value.CapacityField ?? textField + "_cap";
+
+    // The capacity field need not follow the buffer or have its name (label_edit / label_cap).
+    private string? OptionTextForCapacity(string structName, string fieldName)
+    {
+        foreach (var (key, value) in _overrides.OptionTextFields)
+        {
+            if (!key.StartsWith(structName + ".", StringComparison.Ordinal)) continue;
+            string textField = key[(structName.Length + 1)..];
+            if (TextCapacityName(textField, value) == fieldName) return textField;
+        }
+        return null;
+    }
+
+    /// <summary>Matches an optional injected parameter to the scalar pointer option that supplies it.</summary>
     private bool IsOptionPointerParam(FunctionModel function, string param) =>
         _overrides.OptionPointers.Keys.Any(key =>
         {
@@ -2069,8 +2094,7 @@ sealed class Idiomatic
                 fields.Add(new(f, fieldName, pointer.Type, Names.Escape(Names.Camel(f.CName)), true, pointer.Type));
                 continue;
             }
-            if (_overrides.OptionTextFields.Any(e => e.Key.StartsWith(str.CName + ".", StringComparison.Ordinal)
-                && e.Key[(str.CName.Length + 1)..] + "_cap" == f.CName))
+            if (OptionTextForCapacity(str.CName, f.CName) is not null)
             {
                 // The capacity of that rented buffer: the wrapper passes the size it
                 // actually allocated, so the widget cannot overrun it.
@@ -2623,22 +2647,27 @@ sealed class Idiomatic
                     || _overrides.OptionTextFields.ContainsKey(option.Native.CName + "." + f.Native.CName)))
                 {
                     string optionFieldKey = option.Native.CName + "." + field.Native.CName;
-                    if (_overrides.OptionTextFields.Keys.Any(k => k + "_cap" == optionFieldKey))
-                        continue;   // the capacity of a rented buffer: already passed with it
+                    if (OptionTextForCapacity(option.Native.CName, field.Native.CName) is { } textField)
+                    {
+                        nativeArgs.Add($"(nuint){OptionTextSlot(option.Native.CName + "." + textField)}.Capacity");
+                        continue;
+                    }
                     if (_overrides.OptionTextFields.TryGetValue(optionFieldKey, out var optionText))
                     {
-                        // The widget reads and writes this text: one pooled buffer per id,
-                        // decoded only when it changed, exactly like an input's text field.
-                        string textParam = Names.Escape(Names.Camel(field.Name));
-                        string slot = $"__{textParam}Slot";
-                        string key = function.Params.Any(q => q.CName == "id")
-                            ? $"Utf8.Get({function.Params.Single(q => q.CName == "id").CsName})"
-                            : $"Utf8.Get(\"{function.CName}\")";
-                        prepare.Add($"var {slot} = ui.RentText(Native.MakeId(ui.Handle, {key}) ^ 0x{TextKeySalt(optionFieldKey):x8}u, ref {textParam}, {optionText.Capacity});");
+                        // Use a separate pooled buffer for each widget so editing one cannot overwrite another.
+                        string textParam = OptionTextParam(optionFieldKey);
+                        string slot = OptionTextSlot(optionFieldKey);
+                        var id = function.Params.SingleOrDefault(p => p.CName == (optionText.IdParameter ?? "id"));
+                        if (id is null && optionText.IdParameter is not null)
+                            throw new NotSupportedException($"{optionFieldKey}: unknown id parameter {optionText.IdParameter}");
+                        string key = id is not null && IsString(id.Type) ? id.CsName : $"\"{function.CName}\"";
+                        string suffix = id is null || IsString(id.Type) ? "" : id.Type.Kind == "Int"
+                            ? $" ^ unchecked((uint){id.CsName})"
+                            : throw new NotSupportedException($"{optionFieldKey}: expected a text or int id, got {id.CsType}");
+                        prepare.Add($"var {slot} = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get({key})) ^ 0x{TextKeySalt(optionFieldKey):x8}u{suffix}, ref {textParam}, {optionText.Capacity});");
                         nativeArgs.Add($"(nint){slot}.Buffer");
-                        nativeArgs.Add($"(nuint){slot}.Capacity");
                         readBack.Add($"if (Ui.TextChanged({slot})) {textParam} = Ui.DecodeText({slot});");
-                        injectedParams.Add(new(textParam, prepare[^1], nativeArgs[^1], readBack[^1]));
+                        injectedParams.Add(new(textParam, prepare[^1], nativeArgs[^1], readBack[^1], $"(nuint){slot}.Capacity"));
                         parameters.Add(new(textParam, "string", "ref ", null));
                         continue;
                     }
@@ -3070,6 +3099,8 @@ sealed class Idiomatic
     /// so the second one overwrites the first and CUI searches the text in itself. FNV-1a over the
     /// override key, so the salt is fixed at generation time and costs one xor at run time.
     /// </summary>
+    private string OptionTextSlot(string key) => $"__{OptionTextParam(key).TrimStart('@')}Slot";
+
     private static uint TextKeySalt(string overrideKey)
     {
         uint hash = 2166136261;
@@ -3121,6 +3152,11 @@ sealed class Idiomatic
         WidgetParam? numberValue = Pick(p =>
             p.Mode == "ref " && p.Type is "float" or "double" or "int" && IsValueName(p.Name));
 
+        // Both variants call cui__button_impl. The option's disabled scope is gone by the
+        // time it returns, and a loading button also reports no click independently of that scope.
+        if (widget.Native.CName is "cui_button_ex" or "cui_icon_button_ex")
+            return $"WidgetRecorder.Note(ui.Handle, \"{widget.Name}\", {target}, o.Disabled || o.Loading);";
+
         string state = boolValue is { } boolean ? StateFor(boolean.Name, boolean: true) : "";
         string stateArgument = state.Length == 0
             ? ""
@@ -3143,9 +3179,7 @@ sealed class Idiomatic
             return $"WidgetRecorder.NoteValue(ui.Handle, \"{widget.Name}\", {target}, {flag.Name}{stateArgument});";
         }
 
-        return state.Length == 0
-            ? $"WidgetRecorder.Note(ui.Handle, \"{widget.Name}\", {target});"
-            : $"WidgetRecorder.Note(ui.Handle, \"{widget.Name}\", {target}, SemanticState.{state});";
+        return $"WidgetRecorder.Note(ui.Handle, \"{widget.Name}\", {target}{stateArgument});";
     }
 
     /// <summary>
@@ -3267,13 +3301,20 @@ sealed class Idiomatic
                     .Where(i => _overrides.OptionalInjectedParams.ContainsKey(w.Native.CName + "." + i.Param)).ToArray();
                 if (optional.Length > 0)
                 {
-                    Summary(sb, $"Same as the overload with {string.Join(", ", optional.Select(i => "ref " + i.Param))}, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.", "        ");
+                    string refs = string.Join(", ", optional.Select(i => "ref " + i.Param));
+                    Summary(sb, optional.Any(i => i.Capacity is not null)
+                        ? $"Same as the overload with {refs}, but without supplying the editable text buffer."
+                        : $"Same as the overload with {refs}, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.", "        ");
                     var reduced = w.Params.Where(p => optional.All(i => i.Param != p.Name));
                     // The options line carries the address of the injected record, so it
                     // has to be rewritten to a null pointer, not just kept as-is.
                     var reducedPrepare = w.Prepare
                         .Where(line => optional.All(i => i.Prepare != line))
-                        .Select(line => optional.Aggregate(line, (text, i) => text.Replace(i.Argument, "0", StringComparison.Ordinal)));
+                        .Select(line => optional.Aggregate(line, (text, i) =>
+                        {
+                            text = text.Replace(i.Argument, "0", StringComparison.Ordinal);
+                            return i.Capacity is { } capacity ? text.Replace(capacity, "0", StringComparison.Ordinal) : text;
+                        }));
                     var reducedArguments = w.Arguments.Select(a => optional.Any(i => i.Argument == a) ? "0" : a);
                     var reducedWriteBack = w.WriteBack.Where(line => optional.All(i => i.WriteBack != line));
                     sb.AppendLine($"        public {w.Return} {w.Name}({Signature(reduced)})\n        {{");
@@ -3447,6 +3488,7 @@ sealed class Idiomatic
         sb.AppendLine("- `ui.RequestRedraw()`, `ui.NeedsRedraw` — rarely needed directly: the host does this from `WantsFrames` and pending work.");
         sb.AppendLine("- `ui.RequestWakeup(float seconds)` — one more frame this many seconds from now: a timer, a toast timeout, a poll interval.");
         sb.AppendLine("- `ui.MarkReady()` — marks the current frame ready for `WaitReady` / `dotnet cui --wait ready`.");
+        sb.AppendLine("- `ui.HasCustomTitleBar` — whether `CuiAppOptions.CustomTitleBar` is active on this window. Use `ui.TitleBar(title)` for the standard bar or `using (ui.TitleBar(id, title, opts))` for inline app controls.");
         sb.AppendLine("- `ui.LastId` -> `uint` — the id of the widget just drawn; what `TourStep.Target` and the other point-at-this APIs take.");
         sb.AppendLine("- `ui.Terminal(UiText id, Terminal terminal, TerminalOpts o = default)` -> `TerminalResult` — the `Terminal` class owns the scrollback (`Write`, `WriteLine`, `Clear`, `LineCount`).");
         sb.AppendLine("- `ui.LogView(UiText id, LogBuffer log, LogViewOpts o = default)` — `LogBuffer` owns the ring (`Append`, `AppendLine`, `Text`, `Clear`), the view adds level filters, search, follow and copy.");
@@ -3741,6 +3783,12 @@ static class BindgenChecks
         wrongWidget = Clone(overrides);
         wrongWidget.OptionalInjectedParams["cui_button_ex.sort"] = new("Synthetic negative test.");
         Check("optional record state belongs to this widget", Rejects(() => new Idiomatic(api, wrongWidget)));
+
+        const string linkLabel = "cui_board_link_opts.label_edit";
+        var wrongCapacity = Clone(overrides);
+        wrongCapacity.OptionTextFields[linkLabel] = wrongCapacity.OptionTextFields[linkLabel] with { CapacityField = "width" };
+        Check("editable option text capacity must be size_t", Rejects(() => new Idiomatic(api, wrongCapacity)));
+        Check("optional editable text drops both pointer and capacity", modules["Board"].Contains("o.ToNative(0, 0)", StringComparison.Ordinal));
 
         Console.WriteLine($"bindgen self-test: {checks} passed (no files written)");
     }

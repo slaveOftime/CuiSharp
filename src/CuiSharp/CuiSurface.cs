@@ -244,6 +244,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
     {
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
 
+        _drawScope.Dispose();
+        _drawScope = default;
         _frame.Reset();
         Utf8.BeginFrame();
 
@@ -257,7 +259,6 @@ public sealed unsafe partial class CuiSurface : IDisposable
         Native.BeginFrame(_ctx, deltaSeconds);
 
         // Apply the owner's completions before timing or running application draw code.
-        _drawScope.Dispose();
         _drawScope = _frame.EnterDraw(_ctx, window: false);
         _frameAllocated = FrameStats.Begin();
     }

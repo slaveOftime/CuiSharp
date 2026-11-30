@@ -21,3 +21,11 @@ public int CommandPalette(ref bool open, ReadOnlySpan<Command> commands)
 ```
 
 Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;
+
+## `CommandPaletteQuery`
+
+```csharp
+public string? CommandPaletteQuery()
+```
+
+The text typed into the palette's search field, or "" while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette's own and changes with its next call.

@@ -926,6 +926,8 @@ public partial struct MetricOpts
     public Size Width;
     /// <summary>build times, errors, latency: a fall is good news, shown in green</summary>
     public bool LowerIsBetter;
+    /// <summary>the value&apos;s color, e.g. CUI_COLOR_DANGER while a count needs attention; unset: the text color</summary>
+    public Color Color;
 
     internal readonly NativeMetricOpts ToNative() => new()
     {
@@ -937,6 +939,7 @@ public partial struct MetricOpts
         Icon = Utf8.Get(Icon),
         Width = UiMarshal.ToNative(Width),
         LowerIsBetter = (byte)(LowerIsBetter ? 1 : 0),
+        Color = UiMarshal.ToNative(Color),
     };
 }
 
@@ -1626,12 +1629,15 @@ public partial struct JsonOpts
     public int ExpandDepth;
     /// <summary>points; taller content scrolls. 0 shows everything</summary>
     public float MaxHeight;
+    /// <summary>the most values a document may hold before it shows as too large, default 4096</summary>
+    public int MaxNodes;
 
     internal readonly NativeJsonOpts ToNative() => new()
     {
         Sentinel = 0,
         ExpandDepth = ExpandDepth,
         MaxHeight = MaxHeight,
+        MaxNodes = MaxNodes,
     };
 }
 
@@ -3540,6 +3546,122 @@ public partial struct PinOpts
     };
 }
 
+/// <summary>cui_board_opts. All fields are optional; zero selects the native default.</summary>
+public partial struct BoardOpts
+{
+    /// <summary>default: fill the width, 480 tall</summary>
+    public Size Width;
+    /// <summary>default: fill the width, 480 tall</summary>
+    public Size Height;
+    /// <summary>default 0.1 .. 4</summary>
+    public float MinZoom;
+    /// <summary>default 0.1 .. 4</summary>
+    public float MaxZoom;
+    /// <summary>moved and resized items land on this grid step, in canvas points, when dropped; 0 off</summary>
+    public float Snap;
+    /// <summary>_Bool no_grid</summary>
+    public bool NoGrid;
+    /// <summary>an overview in the bottom right corner; click or drag it to move there</summary>
+    public bool Minimap;
+    /// <summary>dragging the empty canvas draws a marquee and Shift and drag pans</summary>
+    public bool DragSelects;
+    /// <summary>pan, zoom and select only: nothing moves, resizes, is deleted or joined</summary>
+    public bool ReadOnly;
+    /// <summary>no handles on the items: lines are not made from the board</summary>
+    public bool NoConnect;
+
+    internal readonly NativeBoardOpts ToNative() => new()
+    {
+        Sentinel = 0,
+        Width = UiMarshal.ToNative(Width),
+        Height = UiMarshal.ToNative(Height),
+        MinZoom = MinZoom,
+        MaxZoom = MaxZoom,
+        Snap = Snap,
+        NoGrid = (byte)(NoGrid ? 1 : 0),
+        Minimap = (byte)(Minimap ? 1 : 0),
+        DragSelects = (byte)(DragSelects ? 1 : 0),
+        ReadOnly = (byte)(ReadOnly ? 1 : 0),
+        NoConnect = (byte)(NoConnect ? 1 : 0),
+    };
+}
+
+/// <summary>An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it. All fields are optional; zero selects the native default.</summary>
+public partial struct BoardItemOpts
+{
+    /// <summary>background; unset: `tone`. Content keeps the theme&apos;s text colors, so pick a light fill in a light theme</summary>
+    public Color Fill;
+    /// <summary>background as a light tint of a tone of the theme when `fill` is unset; NEUTRAL: the surface</summary>
+    public Tone Tone;
+    /// <summary>unset: from the fill&apos;s tone</summary>
+    public Color Border;
+    /// <summary>default 1; negative for none</summary>
+    public float BorderWidth;
+    /// <summary>corner radius, default the theme&apos;s control radius; negative: a pill</summary>
+    public float Radius;
+    /// <summary>space around the content, default 12</summary>
+    public float Pad;
+    /// <summary>resizing stops here, default 64 x 32</summary>
+    public float MinWidth;
+    /// <summary>resizing stops here, default 64 x 32</summary>
+    public float MinHeight;
+    /// <summary>the edges do not resize it</summary>
+    public bool FixedSize;
+    /// <summary>cannot be moved, resized or deleted; it can still be selected</summary>
+    public bool Locked;
+
+    internal readonly NativeBoardItemOpts ToNative() => new()
+    {
+        Sentinel = 0,
+        Fill = UiMarshal.ToNative(Fill),
+        Tone = Tone,
+        Border = UiMarshal.ToNative(Border),
+        BorderWidth = BorderWidth,
+        Radius = Radius,
+        Pad = Pad,
+        MinWidth = MinWidth,
+        MinHeight = MinHeight,
+        FixedSize = (byte)(FixedSize ? 1 : 0),
+        Locked = (byte)(Locked ? 1 : 0),
+    };
+}
+
+/// <summary>A line between two items, drawn under them. Returns true while it is selected. All fields are optional; zero selects the native default.</summary>
+public partial struct BoardLinkOpts
+{
+    /// <summary>cui_board_path path</summary>
+    public BoardPath Path;
+    /// <summary>cui_board_dash dash</summary>
+    public BoardDash Dash;
+    /// <summary>at the `from` item; default none</summary>
+    public BoardCap StartCap;
+    /// <summary>at the `to` item; default none</summary>
+    public BoardCap EndCap;
+    /// <summary>text in a pill halfway along the line; `NULL` for none</summary>
+    public string? Label;
+    /// <summary>points at 100%, default 1.5</summary>
+    public float Width;
+    /// <summary>unset: `tone`</summary>
+    public Color Color;
+    /// <summary>NEUTRAL: the strong border color</summary>
+    public Tone Tone;
+
+    internal readonly NativeBoardLinkOpts ToNative(nint labelEdit, nuint labelCap) => new()
+    {
+        Sentinel = 0,
+        Path = Path,
+        Dash = Dash,
+        StartCap = StartCap,
+        EndCap = EndCap,
+        Label = Utf8.Get(Label),
+        LabelEdit = labelEdit,
+        LabelCap = labelCap,
+        Width = Width,
+        Color = UiMarshal.ToNative(Color),
+        Tone = Tone,
+    };
+}
+
 /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise). All fields are optional; zero selects the native default.</summary>
 public partial struct MenuBarOpts
 {
@@ -3681,6 +3803,26 @@ public partial struct StatusProgressOpts
         Label = Utf8.Get(Label),
         Indeterminate = (byte)(Indeterminate ? 1 : 0),
         Width = Width,
+    };
+}
+
+/// <summary>Title bar: the top row of a window that draws its own title bar (cui_app_desc.custom_title_bar), with an optional icon and title, then the app&apos;s controls, and the window buttons (minimize, maximize or restore, close) at the end. Its empty space and its title move the window, and a double click there maximizes or restores it, as on the system&apos;s title bar. The bar is 40 points high: give the controls in it CUI_SIZE_SM. Like the other bars it has no fill of its own and a hairline under it. The title and the window buttons dim while the window is in the background. Where the system draws the title bar (macOS, X11, Wayland, SDL2, GLFW, an app without custom_title_bar) it is the same bar without window buttons, so one layout serves both. All fields are optional; zero selects the native default.</summary>
+public partial struct TitleBarOpts
+{
+    /// <summary>before the title, in the accent color</summary>
+    public string? Icon;
+    /// <summary>no hairline under the bar</summary>
+    public bool NoBorder;
+    /// <summary>a segment over a sidebar: the window buttons are in another one</summary>
+    public bool NoWindowButtons;
+
+    internal readonly NativeTitleBarOpts ToNative() => new()
+    {
+        Sentinel = 0,
+        Icon = Utf8.Get(Icon),
+        Title = default,
+        NoBorder = (byte)(NoBorder ? 1 : 0),
+        NoWindowButtons = (byte)(NoWindowButtons ? 1 : 0),
     };
 }
 

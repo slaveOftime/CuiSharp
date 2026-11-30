@@ -988,6 +988,8 @@ public unsafe struct NativeMetricOpts
     public NativeSize Width;
     /// <summary>build times, errors, latency: a fall is good news, shown in green (offset 48)</summary>
     public byte LowerIsBetter;
+    /// <summary>the value&apos;s color, e.g. CUI_COLOR_DANGER while a count needs attention; unset: the text color (offset 49)</summary>
+    public NativeColor Color;
 }
 
 /// <summary>Tree view node. (24 bytes)</summary>
@@ -1034,6 +1036,8 @@ public unsafe struct NativeTableColumn
     public TextAlign Align;
     /// <summary>_Bool (offset 20)</summary>
     public byte Sortable;
+    /// <summary>the first click sorts high to low, as counts, sizes and dates are read (offset 21)</summary>
+    public byte DescendingFirst;
 }
 
 /// <summary>cui_table_sort (8 bytes)</summary>
@@ -1484,7 +1488,7 @@ public unsafe struct NativeSwipeAction
     public Tone Tone;
 }
 
-/// <summary>A virtualized table for large data: sticky header, resizable and sortable columns, checkbox selection (click, Ctrl+click, Shift+click, Ctrl+A), keyboard navigation and editable cells. Build only the rows in [first, last): (24 bytes)</summary>
+/// <summary>A virtualized table for large data: sticky header, resizable and sortable columns, checkbox selection (click, Ctrl+click, Shift+click, Ctrl+A), keyboard navigation and editable cells. Build only the rows in [first, last): (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeGridColumn
 {
@@ -1500,6 +1504,8 @@ public unsafe struct NativeGridColumn
     public byte Fixed;
     /// <summary>0 always shown; when the grid is too narrow, columns with a priority hide, the highest number first, until the rest fit (offset 20)</summary>
     public int Priority;
+    /// <summary>the first click sorts high to low, as counts, sizes and dates are read (offset 24)</summary>
+    public byte DescendingFirst;
 }
 
 /// <summary>cui_grid_opts (72 bytes)</summary>
@@ -1756,7 +1762,7 @@ public unsafe struct NativeCodeOpts
     public byte NoHeader;
 }
 
-/// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error). (12 bytes)</summary>
+/// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error). (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeJsonOpts
 {
@@ -1766,6 +1772,8 @@ public unsafe struct NativeJsonOpts
     public int ExpandDepth;
     /// <summary>points; taller content scrolls. 0 shows everything (offset 8)</summary>
     public float MaxHeight;
+    /// <summary>the most values a document may hold before it shows as too large, default 4096 (offset 12)</summary>
+    public int MaxNodes;
 }
 
 /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy: (32 bytes)</summary>
@@ -3654,6 +3662,104 @@ public unsafe struct NativePinOpts
     public int Type;
 }
 
+/// <summary>cui_board_opts (40 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeBoardOpts
+{
+    /// <summary>int (offset 0)</summary>
+    public int Sentinel;
+    /// <summary>default: fill the width, 480 tall (offset 4)</summary>
+    public NativeSize Width;
+    /// <summary>default: fill the width, 480 tall (offset 12)</summary>
+    public NativeSize Height;
+    /// <summary>default 0.1 .. 4 (offset 20)</summary>
+    public float MinZoom;
+    /// <summary>default 0.1 .. 4 (offset 24)</summary>
+    public float MaxZoom;
+    /// <summary>moved and resized items land on this grid step, in canvas points, when dropped; 0 off (offset 28)</summary>
+    public float Snap;
+    /// <summary>_Bool (offset 32)</summary>
+    public byte NoGrid;
+    /// <summary>an overview in the bottom right corner; click or drag it to move there (offset 33)</summary>
+    public byte Minimap;
+    /// <summary>dragging the empty canvas draws a marquee and Shift and drag pans (offset 34)</summary>
+    public byte DragSelects;
+    /// <summary>pan, zoom and select only: nothing moves, resizes, is deleted or joined (offset 35)</summary>
+    public byte ReadOnly;
+    /// <summary>no handles on the items: lines are not made from the board (offset 36)</summary>
+    public byte NoConnect;
+}
+
+/// <summary>An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it. (40 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeBoardItemOpts
+{
+    /// <summary>int (offset 0)</summary>
+    public int Sentinel;
+    /// <summary>background; unset: `tone`. Content keeps the theme&apos;s text colors, so pick a light fill in a light theme (offset 4)</summary>
+    public NativeColor Fill;
+    /// <summary>background as a light tint of a tone of the theme when `fill` is unset; NEUTRAL: the surface (offset 8)</summary>
+    public Tone Tone;
+    /// <summary>unset: from the fill&apos;s tone (offset 12)</summary>
+    public NativeColor Border;
+    /// <summary>default 1; negative for none (offset 16)</summary>
+    public float BorderWidth;
+    /// <summary>corner radius, default the theme&apos;s control radius; negative: a pill (offset 20)</summary>
+    public float Radius;
+    /// <summary>space around the content, default 12 (offset 24)</summary>
+    public float Pad;
+    /// <summary>resizing stops here, default 64 x 32 (offset 28)</summary>
+    public float MinWidth;
+    /// <summary>resizing stops here, default 64 x 32 (offset 32)</summary>
+    public float MinHeight;
+    /// <summary>the edges do not resize it (offset 36)</summary>
+    public byte FixedSize;
+    /// <summary>cannot be moved, resized or deleted; it can still be selected (offset 37)</summary>
+    public byte Locked;
+}
+
+/// <summary>A line between two items, drawn under them. Returns true while it is selected. (64 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeBoardLinkOpts
+{
+    /// <summary>int (offset 0)</summary>
+    public int Sentinel;
+    /// <summary>cui_board_path (offset 4)</summary>
+    public BoardPath Path;
+    /// <summary>cui_board_dash (offset 8)</summary>
+    public BoardDash Dash;
+    /// <summary>at the `from` item; default none (offset 12)</summary>
+    public BoardCap StartCap;
+    /// <summary>at the `to` item; default none (offset 16)</summary>
+    public BoardCap EndCap;
+    /// <summary>text in a pill halfway along the line; `NULL` for none (offset 24)</summary>
+    public nint Label;
+    /// <summary>an editable label instead: a click edits it in place, Enter or a click elsewhere keeps it, Esc puts it back; empty, it shows only while the line is selected (offset 32)</summary>
+    public nint LabelEdit;
+    /// <summary>size of `label_edit` in bytes (offset 40)</summary>
+    public nuint LabelCap;
+    /// <summary>points at 100%, default 1.5 (offset 48)</summary>
+    public float Width;
+    /// <summary>unset: `tone` (offset 52)</summary>
+    public NativeColor Color;
+    /// <summary>NEUTRAL: the strong border color (offset 56)</summary>
+    public Tone Tone;
+}
+
+/// <summary>What a board&apos;s context menu was opened on: an item or a line (-1 when not one), and the canvas point. A right click opens it (selecting what it was on), as does Shift+F10 for the selected item or line. (16 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeBoardTarget
+{
+    /// <summary>the item, or -1 (offset 0)</summary>
+    public int Item;
+    /// <summary>the line, or -1; both -1 on the empty canvas (offset 4)</summary>
+    public int Link;
+    /// <summary>canvas points (offset 8)</summary>
+    public float X;
+    /// <summary>canvas points (offset 12)</summary>
+    public float Y;
+}
+
 /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise). (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeMenuBarOpts
@@ -3760,6 +3866,22 @@ public unsafe struct NativeStatusProgressOpts
     public byte Indeterminate;
     /// <summary>float (offset 20)</summary>
     public float Width;
+}
+
+/// <summary>Title bar: the top row of a window that draws its own title bar (cui_app_desc.custom_title_bar), with an optional icon and title, then the app&apos;s controls, and the window buttons (minimize, maximize or restore, close) at the end. Its empty space and its title move the window, and a double click there maximizes or restores it, as on the system&apos;s title bar. The bar is 40 points high: give the controls in it CUI_SIZE_SM. Like the other bars it has no fill of its own and a hairline under it. The title and the window buttons dim while the window is in the background. Where the system draws the title bar (macOS, X11, Wayland, SDL2, GLFW, an app without custom_title_bar) it is the same bar without window buttons, so one layout serves both. (32 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeTitleBarOpts
+{
+    /// <summary>int (offset 0)</summary>
+    public int Sentinel;
+    /// <summary>before the title, in the accent color (offset 8)</summary>
+    public nint Icon;
+    /// <summary>the app&apos;s or the document&apos;s name (offset 16)</summary>
+    public nint Title;
+    /// <summary>no hairline under the bar (offset 24)</summary>
+    public byte NoBorder;
+    /// <summary>a segment over a sidebar: the window buttons are in another one (offset 25)</summary>
+    public byte NoWindowButtons;
 }
 
 /// <summary>Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: &quot;main.c##src&quot;. The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window. (32 bytes)</summary>
@@ -4980,7 +5102,7 @@ public unsafe struct NativeWaterfallResult
     public int Hovered;
 }
 
-/// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel zooms around the pointer, Shift+wheel or a drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. (16 bytes)</summary>
+/// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeTraceTrack
 {

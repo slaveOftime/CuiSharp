@@ -115,7 +115,7 @@ public static unsafe class AiInterfacesUiExtensions
             return __result != 0;
         }
 
-        /// <summary>cui_chat_composer_ex</summary>
+        /// <summary>Draw the chat composer, its field as tall as the wrapped draft up to max_lines.</summary>
         public ComposerEvents ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
         {
             var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcd43af79u, ref buf, (int)cap);

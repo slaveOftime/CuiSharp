@@ -106,6 +106,51 @@ public class CanvasRuntimeTests
     }
 
     [Fact]
+    public void TheGeneralFocusRequestReachesAnOrdinaryControl()
+    {
+        using var surface = CuiSurface.Create(320, 200);
+        surface.Focus(true);
+        string text = "";
+        bool focused = false;
+
+        void Draw(Ui ui, bool request)
+        {
+            ui.Button("Before");
+            focused = ui.Input("search", ref text, new InputOpts { Label = "Search" }).Focused;
+            if (request) ui.Focus("search");   // ui.Focus, not RequestComponentFocus: a field, not a canvas
+        }
+
+        // Nothing asked: the frame after builds the field without focus.
+        surface.BeginFrame();
+        Draw(surface.Ui, request: false);
+        surface.EndFrame();
+        surface.BeginFrame();
+        Draw(surface.Ui, request: false);
+        surface.EndFrame();
+        Assert.False(focused);
+
+        // The request takes effect when the frame ends, so the next frame's field has it.
+        surface.BeginFrame();
+        Draw(surface.Ui, request: true);
+        surface.EndFrame();
+        surface.BeginFrame();
+        Draw(surface.Ui, request: false);
+        surface.EndFrame();
+        Assert.True(focused);
+        Assert.NotEqual(0u, surface.Ui.FocusedId);
+
+        // Handing it 0 clears the request, and the field loses it again.
+        surface.BeginFrame();
+        Draw(surface.Ui, request: true);
+        surface.Ui.Focus(0u);
+        surface.EndFrame();
+        surface.BeginFrame();
+        Draw(surface.Ui, request: false);
+        surface.EndFrame();
+        Assert.False(focused);
+    }
+
+    [Fact]
     public void AComponentInputCanvasTakesFocusAndLosesEligibilityWhenUnfocused()
     {
         using var surface = CuiSurface.Create(320, 200);

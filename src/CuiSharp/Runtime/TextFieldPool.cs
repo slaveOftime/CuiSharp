@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -95,24 +96,27 @@ internal sealed unsafe class TextFieldPool
     /// </summary>
     internal static bool Changed(Slot slot)
     {
-        string? encoded = slot.Encoded ?? string.Empty;
-        for (var i = 0; i < encoded.Length; i++)
+        ReadOnlySpan<char> text = slot.Encoded.AsSpan();
+        var bytes = new ReadOnlySpan<byte>(slot.Buffer, slot.Capacity);
+        while (!text.IsEmpty)
         {
-            byte b = slot.Buffer[i];
-            if (b == 0) return true;
-            if (b < 0x80)
+            if (bytes.IsEmpty || bytes[0] == 0) return true;
+            if (bytes[0] < 0x80)
             {
-                if (b != encoded[i]) return true;
+                if (bytes[0] != text[0]) return true;
+                bytes = bytes[1..];
+                text = text[1..];
                 continue;
             }
 
-            // A multi-byte character: decode just this one and compare.
-            int need = b >= 0xF0 ? 4 : b >= 0xE0 ? 3 : 2;
-            string one = Encoding.UTF8.GetString(slot.Buffer, need);
-            if (i + one.Length > encoded.Length || string.CompareOrdinal(encoded, i, one, 0, one.Length) != 0) return true;
-            i += one.Length - 1;
+            // A scalar may take different numbers of bytes and UTF-16 code units.
+            if (Rune.DecodeFromUtf8(bytes, out var actual, out int consumedBytes) != OperationStatus.Done
+                || Rune.DecodeFromUtf16(text, out var expected, out int consumedChars) != OperationStatus.Done
+                || actual != expected) return true;
+            bytes = bytes[consumedBytes..];
+            text = text[consumedChars..];
         }
-        return slot.Buffer[encoded.Length] != 0;
+        return bytes.IsEmpty || bytes[0] != 0;
     }
 
     /// <summary>Marks the buffer as written by the caller, so it is not re-encoded.</summary>

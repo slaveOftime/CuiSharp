@@ -28,7 +28,7 @@ For a quick experiment, generate a file-based C# app (no project or solution):
 ```sh
 dotnet new cui-mini -n demo1
 dotnet run demo1.cs                        # a JIT build of one file: a second or two
-dotnet publish demo1.cs -c Release -o .    # one native binary beside it, no .NET to install
+dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # one native binary, no .NET to install
 ```
 
 `-n demo1` creates `demo1.cs` and a demo icon `demo1.ico` in the current directory, without a new
@@ -69,7 +69,7 @@ or holding them across an `await`. Nothing can outlive the frame, so nothing can
 
 | | |
 |---|---|
-| **One executable** | NativeAOT links CUI in statically: no runtime, no `cui.dll`, no VC++ redistributable. The gallery, all thirty-two pages, is 3.2 MB — its own face lists installed. |
+| **One executable** | NativeAOT links CUI in statically: no runtime, no `cui.dll`, no VC++ redistributable. The gallery, all thirty-three pages, is 3.2 MB — its own face lists installed. |
 | **No UI framework** | CUI creates the window, owns the message loop and the GL context. `CuiApp.Run` is the entire host. |
 | **Sub-millisecond frames** | 0.85 ms mean for the live gallery, software rasterizer, 1240×820 (`--fps 900`). |
 | **0 B per frame** | Labels, options and interpolated text come from a per-frame arena. A live chart with a million samples allocates nothing. |
@@ -312,7 +312,7 @@ src/CuiSharp.CodeFixes/  IDE quick fixes, packed beside the analyzers
 src/CuiSharp.Testing/    TestApp: drive a component without a window
 src/CuiSharp.Tools/      dotnet cui: the guide and the API offline, plus build, run headless, relay one command
 src/CuiSharp.Templates/  dotnet new cui-app / cui-mini
-samples/CuiSharp.Gallery/           thirty-two pages, one file per page
+samples/CuiSharp.Gallery/           thirty-three pages, one file per page
 samples/CuiSharp.Gallery.Browser/   the same gallery on a software canvas in WebAssembly
 native/                              the CUI submodule and the two build scripts
 tools/                               bindgen.cs, regen.ps1, verify-template.ps1,
@@ -374,10 +374,11 @@ What changed, per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-Pre-1.0: the API may still change. All 574 non-variadic CUI functions in CUI `6864776`, nine commits
-past the v1.5.0 tag, are accounted for: 195 option structs, 113 records, 305 generated wrappers, 201
-deliberate hand-written wrappers, 24 excluded, 4 variadic skipped separately, 0 pending. See
-[bindings/coverage.txt](bindings/coverage.txt) for the status of each function. The gallery's 32 pages walk the components section
+Pre-1.0: the API may still change. All 600 non-variadic CUI functions in CUI `8c8ff45` — the
+`feature/window-backdrop` branch of a CUI fork, 68 commits past the v1.5.0 tag — are accounted for:
+199 option structs, 114 records, 320 generated wrappers, 207 deliberate hand-written wrappers, 26
+excluded, 4 variadic skipped separately, 0 pending. See
+[bindings/coverage.txt](bindings/coverage.txt) for the status of each function. The gallery's 33 pages walk the components section
 by section, light and dark; what is still missing is the page shape that needs a device — a capture
 pipeline, an audio stream.
 

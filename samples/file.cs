@@ -76,7 +76,6 @@
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
-#:property DebugType=none
 #:property AllowUnsafeBlocks=true
 
 using System.Buffers;
@@ -235,6 +234,7 @@ internal sealed class FileApp : IDisposable
             Height = 960,
             Theme = Theme.Dark,
             Accent = Accent.Violet,
+            CustomTitleBar = true,
             LiveAttach = true,
             Renderer = Renderer.Software,
             CustomTitleBar = OperatingSystem.IsWindows(),
@@ -308,7 +308,6 @@ internal sealed class FileApp : IDisposable
 
         using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill }))
         {
-            DrawHeader(ui);
             DrawBody(ui);
             DrawFooter(ui);
         }

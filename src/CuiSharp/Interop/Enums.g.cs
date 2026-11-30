@@ -163,7 +163,13 @@ public enum Key
     F10 = 65,
     F11 = 66,
     F12 = 67,
-    Count = 68,
+    LeftBracket = 68,
+    RightBracket = 69,
+    Semicolon = 70,
+    Apostrophe = 71,
+    Backslash = 72,
+    Grave = 73,
+    Count = 74,
 }
 
 /// <summary>cui_mod</summary>
@@ -484,6 +490,35 @@ public enum GanttState
     Planned = 3,
 }
 
+/// <summary>Board: boxes placed freely on a canvas that pans and zooms, joined by lines, for mind maps, concept maps and whiteboards. You own the items (an id and a rectangle in canvas points each) and the links; the board moves and resizes the rectangles you pass and reports what the user did. Read what it reports right after cui_board_begin, so an item you remove is not built in that frame:</summary>
+public enum BoardPath
+{
+    /// <summary>leaves and enters the sides facing each other, in a soft curve</summary>
+    Curve = 0,
+    /// <summary>from centre to centre, cut at the edges</summary>
+    Straight = 1,
+    /// <summary>between the sides facing each other in right angles, with rounded corners</summary>
+    Elbow = 2,
+}
+
+/// <summary>cui_board_dash</summary>
+public enum BoardDash
+{
+    Solid = 0,
+    Dashed = 1,
+    Dotted = 2,
+}
+
+/// <summary>cui_board_cap</summary>
+public enum BoardCap
+{
+    None = 0,
+    /// <summary>a filled arrowhead touching the item</summary>
+    Arrow = 1,
+    /// <summary>a dot on the item&apos;s edge</summary>
+    Dot = 2,
+}
+
 /// <summary>Toolbar: a row of compact icon buttons, toggles, separators and small text buttons. Icon only buttons show their tooltip as their name. Items that do not fit collapse, from the end, into a &quot;more&quot; menu; an item chosen there returns true on the next frame. Tab moves through the items.</summary>
 public enum ToolbarStyle
 {
@@ -786,4 +821,23 @@ public enum CanvasEvents
     Fit = 2,
     /// <summary>a toggle flipped</summary>
     Toggled = 4,
+}
+
+/// <summary>CUI_BACKDROP_NONE</summary>
+public enum Backdrop
+{
+    /// <summary>an opaque window, the default</summary>
+    None = 0,
+    /// <summary>the desktop shows through the background; opacity controls it</summary>
+    Translucent = 1,
+    /// <summary>a blur behind the window, following window focus</summary>
+    Blur = 2,
+    /// <summary>a blur that stays when the window is not focused</summary>
+    BlurAlways = 3,
+    /// <summary>the window material: Mica, or window vibrancy</summary>
+    Window = 4,
+    /// <summary>the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy</summary>
+    Sidebar = 5,
+    /// <summary>the transient variant: desktop Acrylic, or popover vibrancy</summary>
+    Popover = 6,
 }

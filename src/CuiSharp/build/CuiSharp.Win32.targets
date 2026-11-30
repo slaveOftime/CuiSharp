@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Shared by the NuGet package and repo apps that link CUI's Win32 static archive.
+       msimg32 supplies AlphaBlend for translucent and blurred backdrops. -->
+  <ItemGroup>
+    <LinkerArg Include="user32.lib" />
+    <LinkerArg Include="gdi32.lib" />
+    <LinkerArg Include="msimg32.lib" />
+    <LinkerArg Include="opengl32.lib" />
+    <LinkerArg Include="shell32.lib" />
+    <LinkerArg Include="imm32.lib" />
+    <LinkerArg Include="dwmapi.lib" />
+    <LinkerArg Include="comdlg32.lib" />
+    <LinkerArg Include="ole32.lib" />
+    <LinkerArg Include="/OPT:REF" />
+    <LinkerArg Include="/OPT:ICF" />
+  </ItemGroup>
+
+</Project>

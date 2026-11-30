@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CuiSharp.Hosting;
@@ -76,5 +77,8 @@ public class TemplateVersionTests
     }
 
     private static string ThisPackageVersion() =>
-        typeof(CuiApplication).Assembly.GetName().Version!.ToString(3);
+        // AssemblyVersion drops prerelease labels; InformationalVersion keeps the package label
+        // and may append source revision metadata, which the template need not pin.
+        typeof(CuiApplication).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+            .InformationalVersion.Split('+', 2)[0];
 }

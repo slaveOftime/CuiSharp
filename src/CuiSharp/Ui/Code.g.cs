@@ -30,5 +30,21 @@ public static unsafe class CodeUiExtensions
             return __result != 0;
         }
 
+        /// <summary>The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, [&quot;...&quot;] for a key that isn&apos;t a plain name, and &quot;&quot; for the root: &quot;items[2].name&quot;. Its value is a string&apos;s text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer&apos;s own and change with its next call.</summary>
+        public string? JsonViewSelectedPath(UiText id)
+        {
+            var __result = Native.JsonViewSelectedPath(ui.Handle, Utf8.Get(id));
+            WidgetRecorder.Note(ui.Handle, "JsonViewSelectedPath", id);
+            return Marshal.PtrToStringUTF8(__result);
+        }
+
+        /// <summary>The selected node&apos;s value as text, or NULL when nothing is selected; see the header.</summary>
+        public string? JsonViewSelectedValue(UiText id)
+        {
+            var __result = Native.JsonViewSelectedValue(ui.Handle, Utf8.Get(id));
+            WidgetRecorder.Note(ui.Handle, "JsonViewSelectedValue", id);
+            return Marshal.PtrToStringUTF8(__result);
+        }
+
     }
 }

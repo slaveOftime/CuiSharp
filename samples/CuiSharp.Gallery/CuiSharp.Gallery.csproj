@@ -74,17 +74,9 @@
   <ItemGroup Condition="'$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))">
     <DirectPInvoke Include="cui" />
     <NativeLibrary Include="../../native/cui.lib" />
-    <LinkerArg Include="user32.lib" />
-    <LinkerArg Include="gdi32.lib" />
-    <LinkerArg Include="opengl32.lib" />
-    <LinkerArg Include="shell32.lib" />
-    <LinkerArg Include="imm32.lib" />
-    <LinkerArg Include="dwmapi.lib" />
-    <LinkerArg Include="comdlg32.lib" />
-    <LinkerArg Include="ole32.lib" />
-    <LinkerArg Include="/OPT:REF" />
-    <LinkerArg Include="/OPT:ICF" />
   </ItemGroup>
+  <Import Project="../../src/CuiSharp/build/CuiSharp.Win32.targets"
+          Condition="'$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))" />
 
   <!-- The X11 backend on Linux; NativeAOT there links with clang. -->
   <ItemGroup Condition="'$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux'))">

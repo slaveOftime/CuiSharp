@@ -46,6 +46,11 @@ public readonly struct Shadow
 /// CUI's own struct, which is why they apply from the next frame on and need no draw call after them.
 /// </para>
 /// <para>
+/// It is a view, not a stack: what it writes stays written until something writes it again. To borrow
+/// the tokens for one block and have them put back, use <see cref="Ui.OverrideStyle"/>, which hands out
+/// these members through a <see cref="StyleScope"/>.
+/// </para>
+/// <para>
 /// A theme or accent switch (<see cref="Ui.Theme"/>, <see cref="Ui.Accent"/>,
 /// <see cref="Ui.ToggleTheme"/>) rebuilds and animates the palette. The radii, the motion multiplier
 /// and the font scale are explicitly kept across it; the control heights and the text and heading
