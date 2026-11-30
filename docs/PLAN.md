@@ -92,9 +92,8 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   tests now settle before they measure, which still fails a page that allocates per frame. The same
   shape has since shown up in `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` (5 712 B in
   one full-suite run of four, clean in isolation and in the runs that followed), which rules out that
-  test's own draw as the source just as it rules out these pages. One shared thing both touch is the
-  thread-static `FrameCallbacks` slot table: a frame whose keys are gone allocates a `List<string>` to
-  collect them, and the keys another test class rented on the same thread expire during this one, so a
-  frame that measures itself pays for a neighbour's cleanup. Confirm that by tracing the table's count
-  per frame, then give the sweep a pooled list rather than raising any tolerance.
+  test's own draw as the source just as it rules out these pages. A focused regression test reproduced
+  88 B when two keys expired in the thread-static `FrameCallbacks` table; the sweep now allocates 0 B.
+  This removes one candidate for tests that measure the whole frame, but the sweep ran before the
+  app-draw timing sample, and it was not confirmed as the cause of the reported spikes.
 - **macOS signing and notarization** for a distributed `.app`.

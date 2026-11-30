@@ -107,21 +107,14 @@ internal static unsafe class FrameCallbacks
     internal static void BeginFrame()
     {
         _frame++;
-        if (Slots.Count == 0) return;
+        if (_slots is not { Count: > 0 } slots) return;
 
-        List<string>? dead = null;
-        foreach (var (key, slot) in Slots)
+        // Dictionary.Remove does not invalidate an active enumerator on .NET Core 3.0+.
+        foreach (var (key, slot) in slots)
         {
             if (slot.Frame == long.MaxValue || slot.Frame >= _frame - 1) continue;
-            (dead ??= []).Add(key);
-        }
-
-        if (dead is null) return;
-        foreach (string key in dead)
-        {
-            Slot slot = Slots[key];
             if (slot.Handle.IsAllocated) slot.Handle.Free();
-            Slots.Remove(key);
+            slots.Remove(key);
         }
     }
 

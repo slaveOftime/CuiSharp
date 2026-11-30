@@ -70,6 +70,8 @@ CUI repository and verify against its official `v1.6.0` release.
   hot reloading it. Pass `-p:DebugType=none` on the publish command for a binary with no symbols.
 - `CuiApp.Screenshot` checks the current frame's physical size and the array length before letting
   CUI render into it, including on the first frame and after a resize.
+- The frame-callback sweep frees expired keys without building a temporary list, so a frame that
+  retires them no longer allocates; a regression test pins 0 B for that path.
 
 ## [0.5.1] — 2026-11-26
 
