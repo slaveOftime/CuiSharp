@@ -22,9 +22,8 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   the tree table's callbacks now reuse frame slots and the gallery caches their delegates. Profile
   the non-tree demo before attributing the remaining bytes.
 
-- **A gallery page for boards, and a backdrop demo.** Board tests drive zoom and link edits, but no
-  gallery page draws one yet. Refresh the affected gallery snapshots after the preview chrome settles. The board needs app-owned items, rectangles and links plus a context menu to be worth a page;
-  do the same for a `Backdrop.Window` window, which belongs in a snapshot only once a machine with
+- **A backdrop demo.** The boards page shows `ui.Board` with app-owned tiles, rectangles, links and its
+  context menu; a `Backdrop.Window` window belongs in the gallery only once a machine with
   composition reports the same pixels twice.
 
 ## 2. Where upstream has to move first
@@ -96,4 +95,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   88 B when two keys expired in the thread-static `FrameCallbacks` table; the sweep now allocates 0 B.
   This removes one candidate for tests that measure the whole frame, but the sweep ran before the
   app-draw timing sample, and it was not confirmed as the cause of the reported spikes.
+- **Board tiles in the semantic tree.** A `BoardItem`'s children are recorded, but their rectangles
+  come back empty on a surface, so neither a test nor `dotnet cui click` can aim at a tile by what it
+  drew; the widget has to publish the rectangles it laid out.
 - **macOS signing and notarization** for a distributed `.app`.

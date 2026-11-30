@@ -159,6 +159,7 @@ internal sealed partial class GalleryApp
             case 29: PageCreativeControls(ui); break;
             case 30: PageCollaboration(ui); break;
             case 31: PageVoice(ui); break;
+            case 32: PageBoards(ui); break;
             default: PageFiles(ui); break;
         }
     }

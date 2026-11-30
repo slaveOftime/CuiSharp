@@ -88,6 +88,11 @@ increments are the pin's cost as a whole and not any one feature's. No ceiling m
 leaves `CHART` 720 B of headroom — the tightest row, and the first thing to re-measure before
 anything else lands in the core.
 
+The boards gallery page, measured with the same script: the gallery publishes at **3 446 784 B** with
+thirty-three pages, 69 632 B more than the thirty-two-page row above, and the other shapes re-measured
+within a few KB of their rows (`MIN` 1 191 912 B, `TABLE` 1 199 104 B, `CHART` 1 247 232 B, `FORM`
+1 227 264 B, `RICH` 1 255 424 B). No ceiling moved; `CHART` still has the least headroom.
+
 The cross-revision gallery growth includes native and managed changes together, not the cost of
 any one feature or the size profile's effectiveness. The gallery drawn today measures 3 372 544 B:
 the only change since 0.5.0 is its Draw installing the system font fallbacks, and the same commit

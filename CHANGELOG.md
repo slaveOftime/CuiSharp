@@ -47,6 +47,10 @@ CUI repository and verify against its official `v1.6.0` release.
 - **`ui.CommandPaletteQuery()`** returns the text typed in the palette's search field, and the field
   holds 1023 bytes instead of 127.
 - **`ui.Metric` takes a `Color`** for its value, so a count that needs attention can show it.
+- **A Boards page in the gallery.** Tiles, rectangles and links the app owns: the board moves and
+  resizes them, joins them from handles, keeps the labels a user edits, and reports deletions,
+  double clicks and created lines back; a read-only board shows the same canvas with the editing
+  switched off.
 
 ### Changed
 
