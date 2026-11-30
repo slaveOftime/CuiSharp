@@ -4,6 +4,35 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.3] — 2026-11-30
+
+This preview pins CUI to `9c1e9ab`, one commit past the `0.6.0-preview.2` pin on the fork's
+`feature/window-backdrop` branch. The submodule is unmodified.
+
+### Fixed
+
+- **A backdrop switch starts from the frame the app last drew.** Changing `Backdrop` moves the
+  window's content rectangle, and DWM recomposed that change from the client pixels it already
+  had, which flashed or showed stale frame bands for a frame. The last frame is presented before
+  the change, so the recomposition starts from it.
+
+### Changed
+
+- **`dotnet new cui-mini` shows the window chrome this preview ships.** The generated app asks for
+  `CustomTitleBar` and `Backdrop.Blur`: the heading sits in a drag region with a close button at its
+  right edge, and the background is transparent while the window has focus — it paints the theme
+  background when it does not, because Windows replaces the material with a neutral colour there.
+- **The file preview sample reads more than text.** `samples/file.cs` adds a paged hex view, a
+  strings view, git blame and history, a side-by-side compare, and an inspect page for folders,
+  binaries and links, all reached from the file it opened; it also pins the `0.6.0-preview.*` line
+  so a file-based app can follow the preview.
+- **The other samples use the framework's window calls.** `hotkey.cs` centers and shows its launcher
+  through `CuiWindow`, with `CustomTitleBar` and a fixed size so the resize edges stay off the
+  search field; `stock.cs` shows a spinner only while a feed is syncing, so one that gave up does
+  not look busy forever; `music.cs` draws in blue on every page.
+- **Package metadata names the repository's own account.** The NuGet author, project URL, license
+  holder and template author read `slaveoftime` rather than the fork's account.
+
 ## [0.6.0-preview.2] — 2026-11-30
 
 This preview pins CUI to `c245807` from the fork's `feature/window-backdrop` branch. The submodule is

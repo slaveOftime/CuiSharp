@@ -253,7 +253,7 @@ internal sealed class FileApp : IDisposable
             CustomTitleBar = true,
             LiveAttach = true,
             Renderer = Renderer.Software,
-            Backdrop = Backdrop.Blur,
+            Backdrop = Backdrop.Window,
         };
         Options.WindowCreated += OnWindowCreated;
     }
