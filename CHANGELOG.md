@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.1] — unreleased
+## [0.6.0-preview.1] — 2026-11-30
 
 This preview pins CUI to `8c8ff45` from the fork's `feature/window-backdrop` branch. The submodule
 is unmodified. Before releasing stable `0.6.0`, we will switch the submodule back to the original

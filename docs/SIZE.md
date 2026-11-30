@@ -55,11 +55,11 @@ way:
 Those are historical profile measurements, not a same-library comparison with 0.5.0.
 The current shipped snapshot is:
 
-| App | 0.5.1, shipped |
+| App | 0.6.0-preview.1, shipped |
 |---|---|
-| minimal app | 1 187 328 B |
-| gallery, 32 pages | 3 379 200 B |
-| `dotnet new cui-app`, published | 2 324 992 B |
+| minimal app | 1 190 912 B |
+| gallery, 33 pages | 3 446 784 B |
+| `dotnet new cui-app`, published | 2 331 648 B |
 | `dotnet new cui-mini`, published | 1 394 176 B |
 
 Rows are one machine's coherent set, this one. The narrative above carries the

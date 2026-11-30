@@ -38,7 +38,7 @@ on every pull request, every shape in the on-demand job.
 | Gallery frame, real-time chart harness, 1280x720, software raster | **0.95 ms** mean (p50 0.78, p95 1.23, p99 1.70) | budget 1.00 ms, `--fps 900` |
 | Build only (a GPU would rasterize) | 0.07 ms | same run |
 | Managed allocation per frame | **0 B** | `FrameLifecycleTests`, `NewComponentTests` |
-| Gallery AOT executable, win-x64 | **3 377 152 B** | budget 3.30 MiB |
+| Gallery AOT executable, win-x64 | **3 446 784 B** | budget 3.30 MiB |
 | A million virtual list rows | ~12 µs | `--scale` |
 | A million chart points, undecimated | 45.9 ms | why decimation exists |
 | A million chart points, decimated to 800 | 0.018 ms | same |
@@ -56,10 +56,12 @@ costs. XML summaries are not linked code. The `6864776` pin moved the gallery to
 the same bytes — so that increment is CUI's native title-bar code in the core, which every app
 links, not anything CuiSharp adds to a frame.
 
-At the `8c8ff45` preview pin the gallery measures 3 377 152 B, 4 608 B more than the `6864776` row
-above, with the same 0 IL2xxx/IL3xxx warnings. That increment covers the board, backdrop, focus and
-title-bar surface together; it is not an isolated cost of any one of them, and the preview adds no
-frame-path work — the same harness measures 0.95 ms with 0 B/frame.
+At the `8c8ff45` preview pin the thirty-two-page gallery measured 3 377 152 B, 4 608 B more than
+the `6864776` row above, with the same 0 IL2xxx/IL3xxx warnings; that increment covers the board,
+backdrop, focus and title-bar surface together. The Boards page joins the gallery before the
+preview ships, and the thirty-three-page executable publishes at 3 446 784 B — 69 632 B for the
+page, 14 279 B under the ceiling. The preview adds no frame-path work: the same harness measures
+0.95 ms with 0 B/frame.
 
 The frame ceiling moved from 0.90 to 1.00 ms in the earlier post-1.4.0 sync. Alternating runs of
 an isolated `main` worktree (5fbab51, CUI 1.4.0) measured 0.82, 0.84 and 0.82 ms; that sync measured
