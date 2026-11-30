@@ -44,6 +44,8 @@ var options = new CuiAppOptions
     Width = 480,
     Height = 320,
     FollowSystemTheme = true,
+    CustomTitleBar = true,
+    Backdrop = Backdrop.Blur,
     // Lets `dotnet cui … -a` drive this window while you look at it. File-based apps run in
     // Release too; published apps still omit the listener unless CuiSharpLive=true.
     LiveAttach = true,
@@ -59,36 +61,44 @@ using var increment = new Mutation(
 
 return CuiApp.Run(options, ui =>
 {
-    using (ui.Column(new() { Pad = 24, Gap = 12 }))
+    using (ui.Column(new() { Gap = 12, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
     {
-        ui.Heading("MiniApp", 1);
-
-        if (ui.Button("Toggle theme"))
+        using (ui.Row(new() { Align = Align.Start }))
         {
-            ui.ToggleTheme();
+            using (ui.TitleBarDragRegion(new() { Width = Size.Fill, Pad = 24 }))
+            {
+                ui.Heading("MiniApp", 1);
+            }
+            ui.TitleBarButton(WindowButton.Close);
         }
-
-        using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
+        using (ui.Column(new() { Gap = 12, Pad = 24 }))
         {
-            if (ui.Button("Increment", new()
+            if (ui.Button("Toggle theme"))
             {
-                Icon = Icons.Plus,
-                Variant = ButtonVariant.Primary,
-                Loading = increment.IsRunning,
-                Disabled = increment.IsRunning
-            }))
-            {
-                increment.Run();
+                ui.ToggleTheme();
             }
-            if (increment.IsRunning && ui.Button("Cancel", new()
+            using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
             {
-                Icon = Icons.X,
-                Variant = ButtonVariant.Ghost
-            }))
-            {
-                increment.Cancel();
+                if (ui.Button("Increment", new()
+                {
+                    Icon = Icons.Plus,
+                    Variant = ButtonVariant.Primary,
+                    Loading = increment.IsRunning,
+                    Disabled = increment.IsRunning
+                }))
+                {
+                    increment.Run();
+                }
+                if (increment.IsRunning && ui.Button("Cancel", new()
+                {
+                    Icon = Icons.X,
+                    Variant = ButtonVariant.Ghost
+                }))
+                {
+                    increment.Cancel();
+                }
+                ui.Text($"Clicked {clicks} times");
             }
-            ui.Text($"Clicked {clicks} times");
         }
     }
 });
