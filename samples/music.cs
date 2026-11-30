@@ -1,4 +1,4 @@
-#:package CuiSharp@*
+#:package CuiSharp@0.6.0-preview.2
 #:package JAJ.Packages.MiniAudioEx@4.0.1
 #:package TagLibSharp@2.3.0
 #:package StbImageSharp@2.30.16
@@ -48,8 +48,8 @@ using StbImageSharp;
 //            dotnet cui api MenuOpts                    one exact declaration
 //            dotnet cui session --script steps.txt      many clicks against one app instance
 //
-// Below: the window, its panels, the player, the scan, the spectrum behind the
-// effects, and the state they share.
+// Below: the window, its hover-only Windows chrome, its panels, the player, the scan,
+// the spectrum behind the effects, and the state they share.
 // ---------------------------------------------------------------------------
 
 var preferences = Store.LoadPreferences();
@@ -70,20 +70,17 @@ return exitCode;
 internal sealed class MusicApp : IDisposable
 {
     private const float SideBySideWidth = 860f;
-    private const float MiniWidth = 680f;
-    private const float MiniHeight = 280f;
-    private const float MiniListHeight = 440f;
 
     // Below this the side-by-side card drops its tag line so the visualizer
     // keeps its room instead of being squeezed out of the layout.
     private const float TightHeight = 440f;
-    private const float CompactPlayerShare = 0.28f;
-    private const float CompactPlayerMin = 172f;
-    private const float CompactPlayerMax = 216f;
-    private const float LibraryMinimum = 180f;
 
     private const float VolumeStep = 0.05f;
     private const double SeekStep = 5;
+
+    // The chrome floats over the content as a second stack layer, so it has no
+    // height of its own and the panels keep the whole viewport.
+    private const float ChromeHeight = 40f;
 
     private readonly Library _library;
     private readonly Player _player;
@@ -92,6 +89,9 @@ internal sealed class MusicApp : IDisposable
     private readonly NowPlayingPanel _nowPlaying;
     private readonly LibraryPanel _libraryPanel;
     private readonly FolderPicker _picker = new();
+
+    private CuiWindow? _window;
+    private bool _draggingWindow = false;
 
     private Track? _savedTrack;
     private int _libraryCount = -1;
@@ -114,17 +114,23 @@ internal sealed class MusicApp : IDisposable
         Options = new CuiAppOptions
         {
             Title = "Music",
-            Width = 400,
+            Width = 350,
             Height = 600,
 
             // Below this the strip has nothing left to give; the stack takes over
             // above it, so the window can still shrink to a small player.
-            MinWidth = 380,
-            MinHeight = 200,
+            MinWidth = 300,
+            MinHeight = 160,
 
             Theme = Theme.Dark,
             Accent = Accent.Violet,
             Renderer = Renderer.Software,
+
+            // Only Windows replaces the system caption; the overlay in Draw is the
+            // only way to move the window there. Other platforms keep their caption.
+            CustomTitleBar = OperatingSystem.IsWindows(),
+            Backdrop = Backdrop.BlurAlways,
+            WindowCreated = x => _window = x
         };
 
         _player.Restore(library.Find(preferences.TrackPath), preferences.Position);
@@ -140,6 +146,11 @@ internal sealed class MusicApp : IDisposable
         // name can be in another one or carry an emoji. Cached after the first call.
         ui.UseSystemFontFallbacks();
 
+        var theme = ui.Style;
+        theme.RadiusControl = 8;
+        theme.RadiusPanel = 8;
+        theme.RadiusSurface = 8;
+
         _player.Pump();
         _player.SetQueue(_library.Queue);
         Resolve();
@@ -152,12 +163,43 @@ internal sealed class MusicApp : IDisposable
 
         var (width, height) = ui.ViewportSize();
 
-        // A narrow window still has room for the library when it is tall enough
-        // to give the player a card and keep a list under it.
-        if (height < MiniHeight || (width < MiniWidth && height < MiniListHeight))
-            DrawMini(ui, width, height);
-        else if (width < SideBySideWidth) DrawStacked(ui, width, height);
-        else DrawSideBySide(ui, width, height);
+        // A stack lays its children on top of each other and takes the size of
+        // the largest one. The panels fill the viewport; the chrome below is a
+        // second layer pinned to its top edge, so it costs no layout space.
+        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Radius = 8, Border = 1, }))
+        {
+            // A narrow window still has room for the library when it is tall enough
+            // to give the player a card and keep a list under it.
+            if (width < SideBySideWidth)
+            {
+                using (ui.Column(new Box { Pad = 0, Width = Size.Fill, Height = Size.Fill }))
+                {
+                    _nowPlaying.DrawWide(ui);
+                    _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - 24f, compact: true);
+                }
+            }
+            else DrawSideBySide(ui, width, height);
+
+            if (OperatingSystem.IsWindows())
+            {
+                var hovered = IsWindowHovered();
+
+                using (ui.Row(new Box
+                {
+                    Id = "window-chrome",
+                    Width = Size.Fill,
+                    Height = Size.Px(ChromeHeight),
+                    Align = Align.Start,
+                }))
+                {
+                    using (ui.TitleBarDragRegion(new Box { Id = "window-drag", Width = Size.Fill, Height = Size.Fill })) { }
+                    if (hovered)
+                    {
+                        ui.TitleBarButton(WindowButton.Close);
+                    }
+                }
+            }
+        }
 
         _picker.Draw(ui, _library);
         Persist();
@@ -169,44 +211,41 @@ internal sealed class MusicApp : IDisposable
         // Forty frames a second while the visualizer moves or a track is still
         // being decoded, ten while a scan ticks the badge, one while it rests.
         ui.RequestWakeup(
+            _draggingWindow ? 1f / 60f :
             trackChanged ? 0f :
             _player.IsPlaying || _nowPlaying.IsReading ? 1f / 40f :
             _library.IsScanning ? 1f / 10f : 1f);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private bool IsWindowHovered()
+    {
+        if (_window is not { } window) return false;
+
+        var hwnd = window.NativeWindow;
+        return hwnd != 0
+            && MusicWin32.GetCursorPos(out var point) != 0
+            && MusicWin32.WindowFromPoint(point) == hwnd;
     }
 
     private void DrawSideBySide(Ui ui, float width, float height)
     {
         var playerWidth = Math.Clamp(width * 0.38f, 340f, 520f);
 
-        using (ui.Column(new Box { Pad = 16, Gap = 10, Width = Size.Fill, Height = Size.Fill }))
+        using (ui.Column(new Box { Gap = 10, Width = Size.Fill, Height = Size.Fill }))
         {
             using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
             {
-                _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - playerWidth - 44f, compact: false);
-                _nowPlaying.DrawTall(ui, playerWidth, Size.Fill, tight: height < TightHeight);
+                using (ui.Column(new() { Gap = 8 }))
+                {
+                    _nowPlaying.DrawTall(ui, playerWidth, Size.Fill, tight: height < TightHeight);
+                    Footer(ui);
+                }
+                _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - playerWidth - 44f, compact: true);
             }
 
-            Footer(ui);
         }
     }
-
-    private void DrawStacked(Ui ui, float width, float height)
-    {
-        // The player takes its share of the height, but never the library's last rows.
-        var content = height - 34f;
-        var playerHeight = MathF.Min(
-            Math.Clamp(content * CompactPlayerShare, CompactPlayerMin, CompactPlayerMax),
-            MathF.Max(CompactPlayerMin, content - LibraryMinimum));
-
-        using (ui.Column(new Box { Pad = 12, Gap = 10, Width = Size.Fill, Height = Size.Fill }))
-        {
-            _nowPlaying.DrawWide(ui, playerHeight);
-            _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - 24f, compact: true);
-        }
-    }
-
-    private void DrawMini(Ui ui, float width, float height) =>
-        _nowPlaying.DrawMini(ui, width, height);
 
     private void Footer(Ui ui)
     {
@@ -222,7 +261,7 @@ internal sealed class MusicApp : IDisposable
             _summaryText = Summary(tracks, folders, seconds);
         }
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 10 }))
+        using (ui.Row(new Box { Align = Align.Center, Gap = 8, PadLeft = 8, PadRight = 4, PadBottom = 4 }))
         {
             ui.Muted(_summaryText);
             ui.Spacer();
@@ -247,8 +286,6 @@ internal sealed class MusicApp : IDisposable
     private void Shortcuts(Ui ui)
     {
         if (ui.WantsKeyboard) return;
-
-        if (ui.Shortcut((Mods)0, Key.Space)) _player.Toggle();
 
         if (ui.Shortcut((Mods)0, Key.Left)) _player.Seek(_player.Position - SeekStep);
         if (ui.Shortcut((Mods)0, Key.Right)) _player.Seek(_player.Position + SeekStep);
@@ -418,12 +455,11 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     {
         Show(ui);
 
-        using (ui.Card(new Card
+        using (ui.Column(new()
         {
             Width = Size.Px(width),
             Height = height,
-            Pad = 14,
-            Gap = 10,
+            Gap = 8,
             Dir = Dir.Column,
         }))
         {
@@ -431,35 +467,35 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             // leaves a dead band below the transport.
             DrawVisualizer(ui, Size.Fill, Size.Fill);
 
-            Title(ui, size: 18);
+            using (ui.Column(new() { PadX = 8, Gap = 4 }))
+            {
+                Title(ui, size: 18);
 
-            // A short window gives up the tag line before it gives up the visualizer.
-            if (!tight) Meta(ui);
+                // A short window gives up the tag line before it gives up the visualizer.
+                if (!tight) Meta(ui);
+                Progress(ui, Size.Fill, 26f);
+            }
 
-            Progress(ui, Size.Fill, 26f);
             Transport(ui, mini: false);
+
         }
     }
 
     /// <summary>A card wider than it is tall: the cover sits beside the text, not above it.</summary>
-    public void DrawWide(Ui ui, float height)
+    public void DrawWide(Ui ui)
     {
         Show(ui);
 
-        var art = Math.Clamp(height - 62f, 96f, 168f);
-
-        using (ui.Card(new Card
+        using (ui.Column(new Box
         {
             Width = Size.Fill,
-            Height = Size.Px(height),
-            Pad = 12,
-            Gap = 10,
-            Dir = Dir.Column,
+            Height = Size.Fit,
+            Gap = 2,
         }))
         {
-            using (ui.Row(new Box { Width = Size.Fill, Height = Size.Fill, Gap = 14, Align = Align.Stretch }))
+            using (ui.Row(new Box { Width = Size.Fill, Height = Size.Fit, Gap = 14, Align = Align.Stretch }))
             {
-                DrawVisualizer(ui, Size.Px(art), Size.Px(art));
+                DrawVisualizer(ui, Size.Px(120), Size.Px(120));
 
                 // The tags sit at the top and the seek bar at the bottom of the
                 // cover, so the column reads as one block instead of floating.
@@ -469,13 +505,14 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
                     Height = Size.Fill,
                     MinWidth = 0,
                     Gap = 4,
-                    Justify = Justify.Between,
+                    PadRight = 8,
+                    Justify = Justify.Center,
                 }))
                 {
                     using (ui.Column(new Box { Gap = 2 }))
                     {
                         Title(ui, size: 16);
-                        if (height >= 178f) Meta(ui);
+                        Meta(ui);
                     }
 
                     Progress(ui, Size.Fill, 22f);
@@ -483,88 +520,6 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             }
 
             Transport(ui, mini: false);
-        }
-    }
-
-    public void DrawMini(Ui ui, float width, float height)
-    {
-        Show(ui);
-
-        var pad = width < 520f ? 12f : 16f;
-        var panelWidth = MathF.Min(width - 18f, 520f);
-        var gap = height > 360f ? 8f : 5f;
-
-        using (ui.Box(new Box
-        {
-            Dir = Dir.Stack,
-            Width = Size.Px(width),
-            Height = Size.Px(height),
-            Align = Align.Center,
-            Justify = Justify.Center,
-            Bg = Color.Background,
-        }))
-        {
-            Background(ui, width, height);
-
-            using (ui.Box(new Box
-            {
-                Width = Size.Px(panelWidth),
-                Pad = pad,
-                Gap = gap,
-                Dir = Dir.Column,
-
-                // Glass: the blurred cover reads through a cool tint, with a hairline
-                // that catches the light and a shadow to lift it off the artwork.
-                // The tint thickens with the music, so the card breathes with it.
-                Bg = Color.Oklch(0.26f, 0.02f, _visualizer.Hue).WithAlpha(0.36f + _visualizer.Level * 0.10f),
-                Border = 1,
-                BorderColor = new Color(255, 255, 255, 44),
-                Radius = 18,
-                Elevation = Elevation.Raised,
-            }))
-            {
-                ui.Text(player.Current?.Title ?? "Nothing playing", new TextOpts
-                {
-                    Font = Font.Medium,
-                    Size = 16,
-                    NoWrap = true,
-                    Width = Size.Fill,
-                    Align = TextAlign.Center,
-                });
-
-                ui.Text(Subtitle(), new TextOpts
-                {
-                    Size = 11,
-                    NoWrap = true,
-                    Width = Size.Fill,
-                    Align = TextAlign.Center,
-                    Color = player.Error is null ? Color.TextSecondary : Color.Danger,
-                });
-
-                if (height >= 260f) Meta(ui, center: true);
-
-                Progress(ui, Size.Fill, 18f);
-
-                Transport(ui, mini: true);
-            }
-        }
-    }
-
-    /// <summary>The effect at full size, dimmed under the glass panel.</summary>
-    private void Background(Ui ui, float width, float height)
-    {
-        using (ui.Box(new Box
-        {
-            Dir = Dir.Stack,
-            Width = Size.Fill,
-            Height = Size.Fill,
-            Opacity = 0.60f,
-        }))
-        {
-            if (_visualizer.Mode == Visualizer.GridIndex)
-                _visualizer.DrawHeat(ui, "viz-bg-heat", width, height);
-            else
-                _visualizer.Draw(ui, "viz-bg", Size.Fill, Size.Fill, background: true);
         }
     }
 
@@ -689,7 +644,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             return;
         }
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 4, Width = Size.Fill }))
+        using (ui.Row(new Box { Align = Align.Center, PadRight = 4, Gap = 4, Width = Size.Fill }))
         {
             Buttons(ui);
             ui.Spacer();
@@ -717,7 +672,6 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             Tooltip = tooltip,
             Shortcut = "R",
             Size = ControlSize.Sm,
-            Selected = mode != PlaybackMode.Off,
         }))
         {
             player.CycleMode();
@@ -732,16 +686,18 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
         }))
             player.Previous();
 
-        if (ui.IconButton(player.IsPlaying ? Icons.Pause : Icons.Play, new ButtonOpts
+        // A focused transport button reports its own Space activation; otherwise
+        // the global shortcut is handled here, so either path toggles only once.
+        var space = ui.Shortcut((Mods)0, Key.Space);
+        var clicked = ui.IconButton(player.IsPlaying ? Icons.Pause : Icons.Play, new ButtonOpts
         {
             Tooltip = player.IsPlaying ? "Pause" : "Play",
             Shortcut = "Space",
             Size = ControlSize.Sm,
-            Variant = ButtonVariant.Primary,
-        }))
-        {
-            player.Toggle();
-        }
+            Variant = ButtonVariant.Secondary,
+        });
+
+        if (clicked || (space && !ui.WantsKeyboard)) player.Toggle();
 
         if (ui.IconButton(Icons.SkipForward, new ButtonOpts
         {
@@ -826,7 +782,8 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
     {
         var inlineFolder = library.Folders.Count == 1;
 
-        using (ui.Card(new Card { Width = width, Height = height, Pad = 12, Gap = 8, Dir = Dir.Column }))
+        using (ui.Box(new() { PadTop = 8, PadX = 8, Height = Size.Fill, Width = Size.Fill }))
+        using (ui.Column(new() { Elevation = Elevation.Floating, RadiusTl = 8, RadiusTr = 8, Border = 1, Width = width, Height = height, Pad = 8, Gap = 8, Dir = Dir.Column }))
         {
             Header(ui, compact, panelWidth, inlineFolder);
             if (!inlineFolder) Chips(ui);
@@ -842,11 +799,11 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
         var reserved = inlineFolder ? 220f : 140f;
         var searchWidth = Math.Clamp(panelWidth - reserved, SearchMin, compact ? SearchCompactMax : SearchMax);
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 6 }))
+        using (ui.Row(new Box { Align = Align.Center, Gap = 8 }))
         {
             ui.Icon(Icons.Music, 14, Color.Accent);
 
-            ui.Badge(Badge(panelWidth >= 480f), new BadgeOpts { Tone = Tone.Neutral, Size = ControlSize.Sm });
+            ui.Secondary(Badge(panelWidth >= 480f));
 
             if (inlineFolder)
                 FolderPill(ui, library.Folders[0]);
@@ -3335,7 +3292,7 @@ internal sealed class Visualizer
             width,
             height);
 
-        ui.DrawImage(Art, box, default, 10f);
+        ui.DrawImage(Art, box, default);
         ui.DrawRectGradient(
             box,
             Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.18f),
@@ -3678,4 +3635,24 @@ internal static class Palette
 
         return hash % 360;
     }
+}
+
+// The managed pointer is zero before the first input event, so it cannot distinguish
+// a parked pointer from one at the client origin. The OS hit test can, and also covers
+// the custom caption's resize border.
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+internal static class MusicWin32
+{
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    internal static extern int GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    internal static extern nint WindowFromPoint(Point point);
 }
