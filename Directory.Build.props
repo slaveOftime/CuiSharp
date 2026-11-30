@@ -21,11 +21,11 @@
   <!-- Package metadata, inherited by every packable project. -->
   <PropertyGroup>
     <Version>0.5.1</Version>
-    <Authors>yappologistic</Authors>
-    <Copyright>Copyright (c) 2026 yappologistic</Copyright>
+    <Authors>slaveoftime</Authors>
+    <Copyright>Copyright (c) 2026 slaveoftime</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/yappologistic/CuiSharp</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/yappologistic/CuiSharp</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/slaveoftime/CuiSharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/slaveoftime/CuiSharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

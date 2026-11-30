@@ -1,6 +1,6 @@
 {
   "$schema": "http://json.schemastore.org/template",
-  "author": "yappologistic",
+  "author": "slaveoftime",
   "classifications": [ "CuiSharp", "Desktop", "UI" ],
   "identity": "CuiSharp.App",
   "name": "CuiSharp desktop app",

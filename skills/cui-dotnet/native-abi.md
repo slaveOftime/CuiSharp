@@ -44,7 +44,7 @@ Every `CuiSharp` package contains `runtimes/native-provenance.txt`, generated at
 CuiSharp 0.1.0 native artifacts
 win-x64 cui.dll 24EDF8DB…348C
 win-x64 cui.lib FEB51ECF…1C03
-repository https://github.com/yappologistic/CuiSharp @ b27a909…
+repository https://github.com/slaveoftime/CuiSharp @ b27a909…
 cui-rev=<CUI submodule revision>
 os=Linux-x86_64
 built-on=Debian GNU/Linux 11 (bullseye)
