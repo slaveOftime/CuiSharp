@@ -1,4 +1,4 @@
-#:package CuiSharp@*
+#:package CuiSharp@0.6.0-preview.*
 
 // The properties below are what make `dotnet publish stock.cs -c Release -o .`
 // leave one small native executable beside this file, with no .NET on the target.
@@ -81,6 +81,8 @@ internal sealed class Dashboard(MarketService service)
         Theme = Theme.Dark,
         Accent = Accent.Blue,
         Renderer = Renderer.Software,
+        CustomTitleBar = true,
+        Backdrop = Backdrop.Window,
     };
 
     public void OnWindowCreated(CuiWindow window) => _window = window;
@@ -125,18 +127,27 @@ internal sealed class Dashboard(MarketService service)
         var listWidth = Math.Clamp(width * 0.31f, 310f, 430f);
         var chartHeight = Math.Max(260f, height - 352f);
 
-        using (ui.Column(new Box { Pad = 14, Gap = 12, Height = Size.Fill }))
+        using (ui.Box(WindowChrome.Frame()))
         {
-            HeaderView.Draw(ui, service, _state, wide: true);
-            SummaryView.Draw(ui, view, _state, wide: true);
-
-            using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
+            using (ui.Column(new Box { Width = Size.Fill, Gap = 12, Height = Size.Fill }))
             {
-                _chart.Draw(ui, view, _state, wide: true, chartHeight, service.IsBusy);
-                RankingPanel.Draw(ui, view, _state, Size.Fill, Size.Px(listWidth));
+                HeaderView.Draw(ui, service, _state, wide: true);
+
+                using (ui.Column(new Box { Pad = 14, PadTop = 0, Gap = 12, Height = Size.Fill }))
+                {
+                    SummaryView.Draw(ui, view, _state, wide: true);
+
+                    using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
+                    {
+                        _chart.Draw(ui, view, _state, wide: true, chartHeight, service.IsBusy);
+                        RankingPanel.Draw(ui, view, _state, Size.Fill, Size.Px(listWidth));
+                    }
+
+                    FooterView.Draw(ui, service, _state, view, wide: true);
+                }
             }
 
-            FooterView.Draw(ui, service, _state, view, wide: true);
+            WindowChrome.Close(ui);
         }
     }
 
@@ -144,14 +155,24 @@ internal sealed class Dashboard(MarketService service)
     {
         var chartHeight = Math.Clamp(height * 0.40f, 240f, 400f);
 
-        using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Pad = 14, Gap = 12 }))
-        using (ui.Column(new Box { Gap = 12 }))
+        // The heading stays put: a drag region that scrolls out of the window is not a caption.
+        using (ui.Box(WindowChrome.Frame()))
         {
-            HeaderView.Draw(ui, service, _state, wide: false);
-            SummaryView.Draw(ui, view, _state, wide: false);
-            _chart.Draw(ui, view, _state, wide: false, chartHeight, service.IsBusy);
-            RankingPanel.Draw(ui, view, _state, Size.Px(440), Size.Fill);
-            FooterView.Draw(ui, service, _state, view, wide: false);
+            using (ui.Column(new Box { Width = Size.Fill, Height = Size.Fill }))
+            {
+                HeaderView.Draw(ui, service, _state, wide: false);
+
+                using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Pad = 14, Gap = 12 }))
+                using (ui.Column(new Box { Gap = 12 }))
+                {
+                    SummaryView.Draw(ui, view, _state, wide: false);
+                    _chart.Draw(ui, view, _state, wide: false, chartHeight, service.IsBusy);
+                    RankingPanel.Draw(ui, view, _state, Size.Px(440), Size.Fill);
+                    FooterView.Draw(ui, service, _state, view, wide: false);
+                }
+            }
+
+            WindowChrome.Close(ui);
         }
     }
 }
@@ -199,31 +220,92 @@ internal sealed class DashboardState(int sourceIndex)
 // 2. Views: MiniView (default compact window) and the full Dashboard panels.
 // ---------------------------------------------------------------------------
 
+/// <summary>
+/// The chrome the layouts share: the strip that moves the window with its close button in the
+/// corner, and the feed's status and refresh controls.
+/// </summary>
+internal static class WindowChrome
+{
+    private const string LiveLabel = "Live · 30s";
+
+    /// <summary>A row whose static content drags the window. Interactive controls belong beside it.</summary>
+    public static LayoutScope Drag(Ui ui, int gap = 8) =>
+        ui.TitleBarDragRegion(new Box
+        {
+            Dir = Dir.Row,
+            Width = Size.Fill,
+            Align = Align.Center,
+            Gap = gap,
+        });
+
+    /// <summary>The window's close button, drawn where the caption ends.</summary>
+    public static void Close(Ui ui) => ui.TitleBarButton(WindowButton.Close);
+
+    /// <summary>
+    /// The box a layout stacks its content in, so the close button can sit in the window's top right
+    /// corner without a row of its own. Draw the content first and <see cref="Close"/> last.
+    /// </summary>
+    public static Box Frame() => new()
+    {
+        Dir = Dir.Stack,
+        Width = Size.Fill,
+        Height = Size.Fill,
+        Align = Align.End,
+        Justify = Justify.Start,
+    };
+
+    /// <summary>The feed's state, as a dot and the word the header has room for.</summary>
+    public static void Status(Ui ui, bool busy, string busyLabel) =>
+        ui.Badge(busy ? busyLabel : LiveLabel, new BadgeOpts
+        {
+            Tone = busy ? Tone.Info : Tone.Success,
+            Dot = !busy,
+            Size = ControlSize.Sm,
+        });
+
+    /// <summary>Refresh as an icon when the header is tight, as a labelled button when it is not.</summary>
+    public static void Refresh(Ui ui, MarketService service, bool busy, bool compact)
+    {
+        if (ui.IconButton(Icons.RefreshCw, new ButtonOpts
+        {
+            Size = ControlSize.Sm,
+            Variant = ButtonVariant.Ghost,
+            Loading = busy,
+            Tooltip = "Refresh now",
+        }))
+        {
+            service.RequestRefresh();
+        }
+    }
+}
+
 internal static class MiniView
 {
     public const int DefaultRows = 7;
 
     public static void Draw(Ui ui, MarketService service, MarketView view, DashboardState state)
     {
-        using (ui.Column(new Box { Pad = 12, Gap = 8, Height = Size.Fill }))
+        using (ui.Column(new() { Pad = 0, Gap = 8, Height = Size.Fill }))
         {
             DrawHeader(ui, service, state);
-
-            switch (view)
+            using (ui.Column(new() { Pad = 8, Gap = 8, Height = Size.Fill }))
             {
-                case MarketLoading:
-                    ui.LoadingCenter("Loading global markets...", Size.Fill);
-                    DrawFooter(ui, service, state, "");
-                    break;
+                switch (view)
+                {
+                    case MarketLoading:
+                        ui.LoadingCenter("Loading global markets...", Size.Fill);
+                        DrawFooter(ui, service, state, "");
+                        break;
 
-                case MarketError(var message, _):
-                    ui.ErrorCenter("Market feed unavailable", message, Size.Fill);
-                    DrawFooter(ui, service, state, "");
-                    break;
+                    case MarketError(var message, _):
+                        ui.ErrorCenter("Market feed unavailable", message, Size.Fill);
+                        DrawFooter(ui, service, state, "");
+                        break;
 
-                case MarketSnapshot snapshot:
-                    DrawContent(ui, service, snapshot, state);
-                    break;
+                    case MarketSnapshot snapshot:
+                        DrawContent(ui, service, snapshot, state);
+                        break;
+                }
             }
         }
     }
@@ -232,40 +314,28 @@ internal static class MiniView
     {
         var busy = service.IsBusy;
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 8 }))
+        using (ui.Row(new Box { Align = Align.Center, Gap = 8, PadLeft = 8 }))
         {
-            ui.Text("GLOBAL MARKETS", new TextOpts
+            using (WindowChrome.Drag(ui))
             {
-                Font = Font.Medium,
-                Size = 10,
-                Color = Color.Accent,
-                NoWrap = true,
-            });
+                ui.Text("GLOBAL MARKETS", new TextOpts
+                {
+                    Font = Font.Medium,
+                    Size = 10,
+                    Color = Color.Accent,
+                    NoWrap = true,
+                });
 
-            ui.Badge(busy ? "Syncing" : "Live · 30s", new BadgeOpts
-            {
-                Tone = busy ? Tone.Info : Tone.Success,
-                Dot = !busy,
-                Size = ControlSize.Sm,
-            });
-
-            ui.Spacer();
-
-            if (ui.Button("Refresh", new ButtonOpts
-            {
-                Icon = Icons.RefreshCw,
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Secondary,
-                Loading = busy,
-            }))
-            {
-                service.RequestRefresh();
+                WindowChrome.Status(ui, busy, "Syncing");
             }
+
+            WindowChrome.Refresh(ui, service, busy, compact: true);
+            WindowChrome.Close(ui);
         }
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 8 }))
+        using (ui.Row(new Box { Align = Align.Center, Gap = 8, PadX = 8 }))
         {
-            ui.Heading("Market cap leaders", 2);
+            ui.Heading("Market cap leaders", 3);
             ui.Spacer();
 
             using (ui.Box(new Box { Width = Size.Px(104) }))
@@ -490,25 +560,37 @@ internal static class HeaderView
 {
     private static readonly string ScopeBadge = $"{Catalog.Count} companies · {Catalog.ExchangeCount} exchanges";
 
+    /// <summary>
+    /// The heading row. What it shows changes with the width; where the window is dragged from does
+    /// not, and the right inset keeps it clear of the close button stacked over the corner.
+    /// </summary>
     public static void Draw(Ui ui, MarketService service, DashboardState state, bool wide)
     {
         if (wide)
         {
-            using (ui.Row(new Box { Align = Align.Center, Gap = 12, Wrap = true }))
+            using (ui.Row(new Box { Align = Align.End, Gap = 12, PadTop = 10, PadLeft = 14, PadRight = 14 }))
             {
-                DrawTitle(ui);
-                ui.Spacer();
-                DrawControls(ui, service, state);
-            }
-        }
-        else
-        {
-            using (ui.Column(new Box { Gap = 10 }))
-            {
-                DrawTitle(ui);
-                using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
+                using (WindowChrome.Drag(ui, gap: 12))
+                {
+                    DrawTitle(ui);
+                    ui.Spacer();
+                }
+                using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
+                {
                     DrawControls(ui, service, state);
+                }
             }
+
+            return;
+        }
+
+        using (ui.Column(new Box { Gap = 10, PadTop = 10, PadLeft = 14, PadRight = 44 }))
+        {
+            using (WindowChrome.Drag(ui))
+                DrawTitle(ui);
+
+            using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
+                DrawControls(ui, service, state);
         }
     }
 
@@ -540,23 +622,8 @@ internal static class HeaderView
     {
         var busy = service.IsBusy;
 
-        ui.Badge(busy ? "Updating" : "Live · 30s", new BadgeOpts
-        {
-            Tone = busy ? Tone.Info : Tone.Success,
-            Dot = !busy,
-            Size = ControlSize.Sm,
-        });
-
-        if (ui.Button("Refresh", new ButtonOpts
-        {
-            Icon = Icons.RefreshCw,
-            Size = ControlSize.Sm,
-            Variant = ButtonVariant.Secondary,
-            Loading = busy,
-        }))
-        {
-            service.RequestRefresh();
-        }
+        WindowChrome.Status(ui, busy, "Updating");
+        WindowChrome.Refresh(ui, service, busy, compact: false);
 
         ui.Text("Top", new TextOpts { Size = 12, Color = Color.TextSecondary });
         ui.Number("topn", ref state.TopN, 5, Catalog.Count, new NumberOpts

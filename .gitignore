@@ -44,3 +44,4 @@ Thumbs.db
 
 samples/*.exe
 samples/*.dll
+samples/*.pdb
