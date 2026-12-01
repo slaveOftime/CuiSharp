@@ -63665,7 +63665,7 @@
         "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Call the backdrop functions on the window thread. The setter returns true if the requested role is in use or false if it fell back or there is no app. An unknown value returns false without changing the backdrop."
+      "Doc": "Call the backdrop functions on the window thread. Returns true if the requested role is already in use or is applied immediately. On Win32 with DirectComposition, always-on blur requested before a visible present may return false while pending. Check cui_app_backdrop after presenting; a new valid request replaces a pending one. An unknown value returns false without changing the backdrop."
     },
     {
       "CName": "cui_app_backdrop",
@@ -63752,7 +63752,7 @@
         "Kind": "UChar"
       },
       "Module": "cui_app",
-      "Doc": ""
+      "Doc": "The stored translucent opacity, or 0 without an app or on the browser shim."
     },
     {
       "CName": "cui_app_set_size",
@@ -64277,7 +64277,7 @@
         "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Renders the entire current UI into an RGBA buffer (any backend). The buffer can be empty or reused. Returns false when it is too small."
+      "Doc": "Renders the entire current UI into an RGBA buffer (any backend). The buffer can be empty or reused. Returns false when it is too small or when a window frame change invalidated the current UI viewport."
     },
     {
       "CName": "cui_sw_create",

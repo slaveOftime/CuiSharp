@@ -2272,7 +2272,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_custom_title_bar")]
     public static partial byte AppCustomTitleBar(nint app);
 
-    /// <summary>Call the backdrop functions on the window thread. The setter returns true if the requested role is in use or false if it fell back or there is no app. An unknown value returns false without changing the backdrop.</summary>
+    /// <summary>Call the backdrop functions on the window thread. Returns true if the requested role is already in use or is applied immediately. On Win32 with DirectComposition, always-on blur requested before a visible present may return false while pending. Check cui_app_backdrop after presenting; a new valid request replaces a pending one. An unknown value returns false without changing the backdrop.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_backdrop")]
     public static partial byte AppSetBackdrop(nint app, Backdrop backdrop);
 
@@ -2284,7 +2284,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_set_opacity")]
     public static partial void AppSetOpacity(nint app, byte opacity);
 
-    /// <summary>cui_app_opacity</summary>
+    /// <summary>The stored translucent opacity, or 0 without an app or on the browser shim.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_opacity")]
     public static partial byte AppOpacity(nint app);
 
@@ -2344,7 +2344,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_open_url")]
     public static partial byte AppOpenUrl(nint url);
 
-    /// <summary>Renders the entire current UI into an RGBA buffer (any backend). The buffer can be empty or reused. Returns false when it is too small.</summary>
+    /// <summary>Renders the entire current UI into an RGBA buffer (any backend). The buffer can be empty or reused. Returns false when it is too small or when a window frame change invalidated the current UI viewport.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_screenshot")]
     public static partial byte AppScreenshot(nint app, nint rgba, int width, int height);
 
