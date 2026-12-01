@@ -46,6 +46,13 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 
 ## 3. Tracked gaps, not planned
 
+- **A per-frame allocation on windows-arm64 that x64 and linux-arm64 do not make.**
+  `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` measures ~571 B per frame drawing a
+  `DotChart` and an `EventTrack` with a cached label callback on the windows-11-arm runner —
+  deterministically, across four runs, inside the isolation collection and out — while x64 Windows,
+  linux-x64 and linux-arm64 measure 0 B. The test pins bounded-and-stable there until the source is
+  found; this machine has no ARM64 hardware, so the trail starts at the hosted runner (a dump or a
+  dotnet-counters run would say which type is allocated).
 - **One access violation in `cui_end_frame`, seen once.** A full-suite run crashed the test host with
   `0xC0000005` in `Native.EndFrame` while `NewComponentTests.TerminalKeepsItsScrollbackAndCostsNothingPerFrame`
   drew on a `CuiSurface`: the test passes alone, and two later full runs passed. It arrived with the
