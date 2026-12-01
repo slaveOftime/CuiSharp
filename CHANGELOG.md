@@ -4,6 +4,19 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.5] — unreleased
+
+This preview pins CUI to `d60ae47`, one commit past the `0.6.0-preview.4` pin on the fork's
+`feature/window-backdrop` branch. The submodule is unmodified.
+
+### Changed
+
+- **A software-rendered window with a system material keeps the native frame, shadow and caption.**
+  On Windows 11 22H2+ the software frame is presented through DirectComposition, so Translucent and
+  BlurAlways no longer turn the window into a layered one without a system title bar or border, and
+  always-on blur is backed by a host backdrop brush. Windows created without a material keep the
+  plain path and switch through it at runtime.
+
 ## [0.6.0-preview.4] — 2026-12-01
 
 This preview pins CUI to `1bc284b`, two commits past the `0.6.0-preview.3` pin on the fork's

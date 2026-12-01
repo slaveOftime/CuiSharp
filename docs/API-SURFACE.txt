@@ -2177,6 +2177,7 @@ class CuiSharp.Interop.Native
   static Byte AppPlacement(IntPtr, ref NativeWindowPlacement)
   static Byte AppScreenshot(IntPtr, IntPtr, Int32, Int32)
   static Byte AppSetBackdrop(IntPtr, Backdrop)
+  static Byte AppSetCustomTitleBar(IntPtr, Byte)
   static Byte AspectPicker(IntPtr, IntPtr, ref Int32, in NativeAspectPickerOpts)
   static Byte Banner(IntPtr, IntPtr, IntPtr, in NativeBannerOpts)
   static Byte BoardActivated(IntPtr, ref Int32, ref Single, ref Single)

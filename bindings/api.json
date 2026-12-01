@@ -63297,7 +63297,7 @@
         }
       },
       "Module": "cui_app",
-      "Doc": "As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque."
+      "Doc": "As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque."
     },
     {
       "CName": "cui_app_destroy",
@@ -63570,6 +63570,41 @@
       },
       "Module": "cui_app",
       "Doc": ""
+    },
+    {
+      "CName": "cui_app_set_custom_title_bar",
+      "CsName": "AppSetCustomTitleBar",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "custom",
+          "CsName": "custom",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "uint8_t",
+            "Kind": "UChar"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "uint8_t",
+        "Kind": "UChar"
+      },
+      "Module": "cui_app",
+      "Doc": "Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only."
     },
     {
       "CName": "cui_app_set_backdrop",

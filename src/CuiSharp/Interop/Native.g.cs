@@ -2232,7 +2232,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_create")]
     public static partial nint AppCreate(in NativeAppDesc desc);
 
-    /// <summary>As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque.</summary>
+    /// <summary>As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_create_with_backdrop")]
     public static partial nint AppCreateWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte opacity);
 
@@ -2263,6 +2263,10 @@ public static unsafe partial class Native
     /// <summary>cui_app_set_title</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_title")]
     public static partial void AppSetTitle(nint app, nint title);
+
+    /// <summary>Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_custom_title_bar")]
+    public static partial byte AppSetCustomTitleBar(nint app, byte custom);
 
     /// <summary>Call the backdrop functions on the window thread. The setter returns 1 if the requested role is in use or 0 if it fell back or there is no app. An unknown value returns 0 without changing the backdrop.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_backdrop")]

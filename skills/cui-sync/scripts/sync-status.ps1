@@ -131,18 +131,11 @@ if (-not $functions -or $total -ne [int]$functions) {
 
 # --- the numbers the docs quote ----------------------------------------------------------------
 
-# The prose repeats the same list in two places. Rather than trust a human to keep it, read the
-# numbers out of the sentence and compare them with coverage.txt: a stale sync is then a failed
-# command, not a claim someone notices a release later.
+# The prose repeats the same list in bindings/README.md. Rather than trust a human to keep it, read
+# the numbers out of the sentence and compare them with coverage.txt: a stale sync is then a failed
+# command, not a claim someone notices a release later. README.md no longer quotes counts — the
+# reworked README leaves coverage accounting to ARCHITECTURE.md, bindings/README.md and coverage.txt.
 $checks = @(
-    @{ File = 'README.md'; Pattern = '(\d+)(?: non-variadic)? CUI (?:[\d.]+ )?functions'; Value = $functions; What = 'C functions' },
-    @{ File = 'README.md'; Pattern = '(\d+) option'; Value = $options; What = 'options' },
-    @{ File = 'README.md'; Pattern = '(\d+) records'; Value = $records; What = 'records' },
-    @{ File = 'README.md'; Pattern = '(\d+) generated wrappers'; Value = $wrappers; What = 'generated wrappers' },
-    @{ File = 'README.md'; Pattern = '(\d+)\s+deliberate\s+hand-written'; Value = $manual; What = 'manual wrappers' },
-    @{ File = 'README.md'; Pattern = '(\d+)\s+excluded'; Value = $excluded; What = 'excluded' },
-    @{ File = 'README.md'; Pattern = '(\d+)\s+variadic skipped'; Value = $skipped; What = 'variadic skipped' },
-    @{ File = 'README.md'; Pattern = '(\d+) pending'; Value = $pending; What = 'pending' },
     @{ File = 'bindings/README.md'; Pattern = '(\d+)\*\* option structs'; Value = $options; What = 'options' },
     @{ File = 'bindings/README.md'; Pattern = '(\d+)\*\* data records'; Value = $records; What = 'records' },
     @{ File = 'bindings/README.md'; Pattern = '(\d+)\*\* generated wrappers'; Value = $wrappers; What = 'generated wrappers' },

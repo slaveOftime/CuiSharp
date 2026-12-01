@@ -206,7 +206,13 @@ public sealed unsafe class CuiApp : IDisposable
         nint handle;
         try
         {
-            handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
+            // Defaults keep cui_app_create: CUI reserves its DirectComposition presenter for windows
+            // that asked for a material, and a plain window that switches later keeps the layered
+            // path it has always used. A non-default opacity is a translucency request, so it still
+            // needs the backdrop call: plain cui_app_create has no way to carry it.
+            handle = options.Backdrop == Backdrop.None && options.Opacity == 255
+                ? Native.AppCreate(in desc)
+                : Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
         }
         catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
@@ -454,8 +460,10 @@ public sealed unsafe class CuiApp : IDisposable
             {
                 try
                 {
-                    int code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
-                        (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
+                    int code = options.Backdrop == Backdrop.None && options.Opacity == 255
+                        ? Native.AppRun(in desc, (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle)
+                        : Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
+                            (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
                     if (code != 0)
                     {
                         throw new InvalidOperationException(
