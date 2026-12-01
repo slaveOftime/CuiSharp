@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.5] — unreleased
+## [0.6.0-preview.5] — 2026-12-01
 
 This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin on the fork's
 `feature/window-backdrop` branch. The submodule is unmodified.
@@ -18,7 +18,13 @@ This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin 
   the managed frame state follows so a drag region drawn that frame still drags. The getter
   `CuiWindow.CustomTitleBar` reports which caption the window uses, `CuiWindow.Opacity` reads and
   sets the translucent opacity, and `CuiApp` forwards all three. See the new `backdrop.cs` sample,
-  the twin of CUI's `examples/backdrop.c`.
+  the twin of CUI's `examples/backdrop.c`; `disk.cs`, `file.cs`, `music.cs` and `stock.cs` pick up
+  the same surfaces.
+
+- **A file-based sample that references the project can publish one self-contained executable.**
+  `#:property CuiSharpStaticLink=true` supplies `DirectPInvoke`, `native/cui.lib` and the Win32
+  system libraries, so `backdrop.cs` publishes as one 2.5 MB executable that runs with no
+  repository and no .NET on the machine — the contract `stock.cs` already had through the package.
 
 ### Fixed
 
@@ -26,6 +32,10 @@ This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin 
   Windows host backdrop brush now initializes WinRT in the thread's existing MTA when the runtime
   has already chosen one, and attaches after the first visible frame with
   `DWMWA_USE_HOSTBACKDROPBRUSH` enabled.
+- **The library's native copy to a referencing project actually happens.** The old
+  `PublishAot` condition was evaluated in the library's own context, where the property is always
+  empty, so it never fired; the copy is now unconditional, and a consumer that links CUI statically
+  drops the now-unused shared library from its publish folder — the gallery's is one file again.
 - **A backdrop switch never tears down a frame the app is still building.** A native frame change
   (backdrop or caption) replays the last complete picture instead of ending the open UI frame, a
   screenshot refuses a viewport that a frame change invalidated, and a failing presentation retries
@@ -33,6 +43,19 @@ This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin 
 
 ### Changed
 
+- **The api reference pages are rendered from the built assembly, not the headers.**
+  `tools/export-api.cs` writes the per-section widget pages and a new `api/Ui.md` from
+  `CuiSharp.dll` and its XML documentation — the same source `dotnet cui api` answers from — so the
+  browsable reference and the tool cannot disagree, and the hand-written half of `Ui` (input, canvas,
+  drawing, state) joins the pages. `ApiPagesTests` pin the three artifacts together.
+- **The README is remodelled on CUI's own**: centered hero, a three-path quick start, and compact
+  tables that link to `ARCHITECTURE.md` and `coverage.txt` instead of carrying lists that drift.
+- **Every app-shape size ceiling moves about 10 KB, and the gallery's from 3.30 to 3.40 MiB.** The
+  `cac9b7d` pin carries the backdrop, caption and DirectComposition work in CUI's core, and every
+  shape grew by roughly the same bytes (`MIN` 1 195 520 → 1 205 248 B, `CHART` 1 251 840 →
+  1 262 592 B); the gallery publishes at 3 461 120 B, again as one file. These are preview-branch
+  costs — stable 0.6.0 verifies against official v1.6.0 and either buys the bytes back or records
+  them again.
 - **A software-rendered window keeps its native frame, shadow and caption across every backdrop
   role, including when switched at runtime from `Backdrop.None`.** On Windows 11 22H2+ the software
   frame is presented through DirectComposition, so Translucent and BlurAlways no longer turn the

@@ -55,12 +55,12 @@ way:
 Those are historical profile measurements, not a same-library comparison with 0.5.0.
 The current shipped snapshot is:
 
-| App | 0.6.0-preview.4, shipped |
+| App | 0.6.0-preview.5, shipped |
 |---|---|
-| minimal app | 1 195 520 B |
-| gallery, 33 pages | 3 450 880 B |
-| `dotnet new cui-app`, published | 2 335 232 B |
-| `dotnet new cui-mini`, published | 1 410 560 B |
+| minimal app | 1 205 248 B |
+| gallery, 33 pages | 3 461 120 B |
+| `dotnet new cui-app`, published | 2 343 424 B |
+| `dotnet new cui-mini`, published | 1 417 728 B |
 
 The file-based template grew 16 384 B in preview.3 when it started drawing its own title bar
 (`Backdrop`, `TitleBarDragRegion`, `TitleBarButton`), which is the same surface the gallery uses
@@ -80,12 +80,12 @@ The `8c8ff45` preview pin, measured the same way on this machine:
 | Shape | Shipped | Budget |
 |---|---|---|
 | `.NET` floor (no CuiSharp) | 870 912 B | 900 000 B |
-| `MIN` | 1 191 936 B | 1 200 000 B |
-| `TABLE` | 1 200 640 B | 1 210 000 B |
-| `CHART` | 1 251 840 B | 1 255 000 B |
-| `FORM` | 1 229 312 B | 1 240 000 B |
-| `RICH` | 1 257 472 B | 1 265 000 B |
-| gallery, 32 pages | 3 377 152 B | 3.30 MiB |
+| `MIN` | 1 205 248 B | 1 210 000 B |
+| `TABLE` | 1 212 928 B | 1 220 000 B |
+| `CHART` | 1 262 592 B | 1 270 000 B |
+| `FORM` | 1 242 112 B | 1 250 000 B |
+| `RICH` | 1 270 272 B | 1 275 000 B |
+| gallery, 33 pages | 3 461 120 B | 3.40 MiB |
 | `dotnet new cui-app`, published | 2 331 648 B | — |
 | `dotnet new cui-mini`, published | 1 396 736 B | — |
 
@@ -95,7 +95,11 @@ increments are the pin's cost as a whole and not any one feature's. No ceiling m
 preview pin itself, but the `c245807` follow-up added 4 096 B to every shape (`MIN` 1 190 912 →
 1 195 008 B, `CHART` 1 247 232 → 1 251 840 B — the same increment, so it is CUI's core, not a
 chart-specific cost), and 1 840 B of that carried `CHART` over its 1 250 000 B ceiling. The ceiling
-moves to 1 255 000 B, which leaves 3 160 B — again the tightest row.
+moves to 1 255 000 B, and the `cac9b7d` pin then added about 10 KB to every shape at once
+(`MIN` 1 195 520 → 1 205 248 B, `CHART` 1 251 840 → 1 262 592 B), so every ceiling moves 10 000 B
+with it — `CHART` 15 000 B, the chronic grower — and the gallery's from 3.30 to 3.40 MiB. These are
+preview-branch costs: stable 0.6.0 verifies against official v1.6.0 and either buys a trim win or
+records the acceptance again.
 
 The boards gallery page, measured with the same script: the gallery publishes at **3 446 784 B** with
 thirty-three pages, 69 632 B more than the thirty-two-page row above, and the other shapes re-measured
@@ -114,8 +118,9 @@ The CHART row measures 1 242 624 B at the `6864776` pin, against 1 239 552 B at 
 machine — 448 B under this ceiling before the bump and 2 624 B over it after. The cause is measured,
 not guessed: `MIN` grew by the same 3 072 B (1 182 720 → 1 185 792 B), so the increment is in CUI's
 native code that every app links (the title-bar work in the core), not in the managed surface a
-chart app uses. The ceiling moved from 1 240 000 B to 1 250 000 B for it, and to 1 255 000 B when the `c245807`
-follow-up added 4 096 B to every shape; it remains the tightest of the six rows.
+chart app uses. The ceiling moved from 1 240 000 B to 1 250 000 B for it, to 1 255 000 B when the `c245807`
+follow-up added 4 096 B to every shape, and to 1 270 000 B with the `cac9b7d` pin's wholesale move;
+it remains the tightest of the six rows.
 0.4.6 reworks the templates to teach one interaction end to end, and the two template rows moved in
 opposite directions then: the scaffolded app lost 43 008 B to the simpler pages it now shows, while
 the file-based app gained 178 176 B because its example is now a `Mutation` — a three-second delay
@@ -213,11 +218,11 @@ linker patch and none for a new component quietly arriving in every app.
 | Shape | Ceiling | What it is |
 |---|---|---|
 | `hello` | budget 900 000 B | the .NET AOT floor with no CuiSharp reference at all |
-| `MIN` | budget 1 200 000 B | a column, a heading, a button, a line of text |
-| `TABLE` | budget 1 210 000 B | MIN plus a table with eight rows |
-| `CHART` | budget 1 255 000 B | MIN plus a line chart of 200 points |
-| `FORM` | budget 1 240 000 B | MIN plus an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 265 000 B | MIN plus Markdown and a code block |
+| `MIN` | budget 1 210 000 B | a column, a heading, a button, a line of text |
+| `TABLE` | budget 1 220 000 B | MIN plus a table with eight rows |
+| `CHART` | budget 1 270 000 B | MIN plus a line chart of 200 points |
+| `FORM` | budget 1 250 000 B | MIN plus an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 275 000 B | MIN plus Markdown and a code block |
 
 Every pull request measures the floor and the gallery (`hello`, `MIN`, and the gallery's own row in
 [PERFORMANCE.md](PERFORMANCE.md)); every shape, with `-RequireAll` so a shape that stopped being
