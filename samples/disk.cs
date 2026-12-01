@@ -1,4 +1,4 @@
-#:package CuiSharp@*
+#:package CuiSharp@0.6.0-preview.*
 
 // The properties below are what make `dotnet publish disk.cs -c Release -o .`
 // leave one small native executable beside this file, with no .NET on the target.
@@ -72,6 +72,8 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         Theme = Theme.Dark,
         Accent = Accent.Blue,
         Renderer = Renderer.Software,
+        Backdrop = Backdrop.Window,
+        CustomTitleBar = true,
     };
 
     /// <summary>Keeps the window, so Esc can close it the way the title bar's button does.</summary>
@@ -90,6 +92,9 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         // Folder and file names come from whatever the disk holds: any script, and emoji; the
         // bundled faces are Latin, and a missing glyph draws nothing. Cached after the first call.
         ui.UseSystemFontFallbacks();
+
+        var theme = ui.Style;
+        theme[Token.Surface] = new Color(18, 18, 18, 50);
 
         // Esc closes the window, except while the folder dialog is open: there it cancels
         // the dialog, which the dialog reads for itself later in this frame.
@@ -117,7 +122,7 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         var listWidth = Math.Clamp(width * 0.28f, 320, 420);
         var mapHeight = Math.Max(280, height - 380);
 
-        using (ui.Column(new Box { Pad = 12, Gap = 12, Height = Size.Fill }))
+        using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8, Height = Size.Fill }))
         {
             HeaderView.Draw(ui, browser, _picker, result, wide: true);
             PathView.Draw(ui, browser);
@@ -137,14 +142,16 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
     {
         var mapHeight = Math.Clamp(height * 0.40f, 240, 420);
 
-        using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Pad = 12, Gap = 12 }))
-        using (ui.Column(new Box { Gap = 12 }))
+        using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8 }))
         {
             HeaderView.Draw(ui, browser, _picker, result, wide: false);
-            PathView.Draw(ui, browser);
-            SummaryView.Draw(ui, result, wide: false);
-            _map.Draw(ui, result, browser, wide: false, mapHeight);
-            RankingPanel.Draw(ui, result, browser, Size.Px(440), Size.Fill);
+            using (ui.Scroll(new ScrollOpts { Height = Size.Fill, FadeEdges = true }))
+            {
+                PathView.Draw(ui, browser);
+                SummaryView.Draw(ui, result, wide: false);
+                _map.Draw(ui, result, browser, wide: false, mapHeight);
+                RankingPanel.Draw(ui, result, browser, Size.Px(440), Size.Fill);
+            }
             FooterView.Draw(ui, result, wide: false);
         }
     }
@@ -207,21 +214,31 @@ internal static class HeaderView
     {
         if (wide)
         {
-            using (ui.Row(new Box { Align = Align.Center, Gap = 12, Wrap = true }))
+            using (ui.Row(new Box { Align = Align.Start, Gap = 12, Wrap = true }))
             {
-                DrawTitle(ui, browser, result);
-                ui.Spacer();
+                using (ui.TitleBarDragRegion(new() { Width = Size.Fill }))
+                {
+                    DrawTitle(ui, browser, result);
+                }
                 DrawControls(ui, browser, picker, result);
+                ui.TitleBarButton(WindowButton.Close);
             }
         }
         else
         {
-            using (ui.Column(new Box { Gap = 10 }))
+            using (ui.Row(new() { Align = Align.Start }))
             {
-                DrawTitle(ui, browser, result);
+                using (ui.Column(new Box { Gap = 10, Width = Size.Fill }))
+                {
+                    using (ui.TitleBarDragRegion(new() { Width = Size.Fill }))
+                    {
+                        DrawTitle(ui, browser, result);
+                    }
 
-                using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
-                    DrawControls(ui, browser, picker, result);
+                    using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
+                        DrawControls(ui, browser, picker, result);
+                }
+                ui.TitleBarButton(WindowButton.Close);
             }
         }
     }

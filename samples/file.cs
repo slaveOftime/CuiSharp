@@ -1,4 +1,4 @@
-#:package CuiSharp@0.6.0-preview.*
+#:package CuiSharp@0.6.0-preview.4
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and

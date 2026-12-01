@@ -1,4 +1,4 @@
-#:package CuiSharp@0.6.0-preview.2
+#:package CuiSharp@0.6.0-preview.4
 #:package JAJ.Packages.MiniAudioEx@4.0.1
 #:package TagLibSharp@2.3.0
 #:package StbImageSharp@2.30.16
@@ -129,7 +129,7 @@ internal sealed class MusicApp : IDisposable
             // Only Windows replaces the system caption; the overlay in Draw is the
             // only way to move the window there. Other platforms keep their caption.
             CustomTitleBar = OperatingSystem.IsWindows(),
-            Backdrop = Backdrop.BlurAlways,
+            Backdrop = Backdrop.Popover,
             WindowCreated = x => _window = x
         };
 
@@ -166,7 +166,7 @@ internal sealed class MusicApp : IDisposable
         // A stack lays its children on top of each other and takes the size of
         // the largest one. The panels fill the viewport; the chrome below is a
         // second layer pinned to its top edge, so it costs no layout space.
-        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Radius = 8, Border = 1, }))
+        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
         {
             // A narrow window still has room for the library when it is tall enough
             // to give the player a card and keep a list under it.
