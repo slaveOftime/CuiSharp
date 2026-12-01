@@ -6,7 +6,7 @@ different things.
 
 ## [0.6.0-preview.5] — unreleased
 
-This preview pins CUI to `46b6bc2`, three commits past the `0.6.0-preview.4` pin on the fork's
+This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin on the fork's
 `feature/window-backdrop` branch. The submodule is unmodified.
 
 ### Added
@@ -26,6 +26,10 @@ This preview pins CUI to `46b6bc2`, three commits past the `0.6.0-preview.4` pin
   Windows host backdrop brush now initializes WinRT in the thread's existing MTA when the runtime
   has already chosen one, and attaches after the first visible frame with
   `DWMWA_USE_HOSTBACKDROPBRUSH` enabled.
+- **A backdrop switch never tears down a frame the app is still building.** A native frame change
+  (backdrop or caption) replays the last complete picture instead of ending the open UI frame, a
+  screenshot refuses a viewport that a frame change invalidated, and a failing presentation retries
+  once instead of spinning.
 
 ### Changed
 

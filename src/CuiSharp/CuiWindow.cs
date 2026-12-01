@@ -125,7 +125,12 @@ public sealed class CuiWindow
         if (_app != 0) Native.AppFollowSystemTheme(_app, (byte)(follow ? 1 : 0));
     }
 
-    /// <summary>Switches the backdrop on the window thread. Returns true if the requested role is in use.</summary>
+    /// <summary>
+    /// Switches the backdrop on the window thread. Returns true when the requested role is in use
+    /// or applied immediately. On Windows with DirectComposition, always-on blur requested before
+    /// the window has visibly presented returns false while the request is pending: check
+    /// <see cref="Backdrop"/> after presenting. A new valid request replaces a pending one.
+    /// </summary>
     /// <remarks>Read <see cref="Backdrop"/> to see the applied role after a fallback.</remarks>
     public bool SetBackdrop(Backdrop backdrop) => _app != 0 && Native.AppSetBackdrop(_app, backdrop) != 0;
 
