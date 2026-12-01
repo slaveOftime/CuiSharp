@@ -4,6 +4,22 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.4] — 2026-12-01
+
+This preview pins CUI to `1bc284b`, two commits past the `0.6.0-preview.3` pin on the fork's
+`feature/window-backdrop` branch. The submodule is unmodified.
+
+### Fixed
+
+- **A software-rendered window over a backdrop no longer flashes as the pointer moves.** Each frame
+  cleared the window and then blended the new one in, so Windows could show the cleared surface in
+  between. The frame is now copied in one operation.
+- **A custom title bar over a system backdrop no longer shows a white strip along the top when the
+  window gains focus.** Windows repainted the frame during activation, and the app's next frame only
+  arrived afterwards, so the strip stayed until the app happened to draw again. The last complete
+  frame is restored during activation, and a focus change presents again even when the app's pixels
+  did not change.
+
 ## [0.6.0-preview.3] — 2026-11-30
 
 This preview pins CUI to `9c1e9ab`, one commit past the `0.6.0-preview.2` pin on the fork's
