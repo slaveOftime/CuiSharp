@@ -15,7 +15,7 @@ from the `v0.5.1` tag with the stable package.
 | [`download.cs`](download.cs) | A magnet + HTTP download manager: newest-first queue, peers, speed and a details pane. |
 | [`file.cs`](file.cs) | A file preview: markdown with inline images, CSV grids, images to zoom, and git-tracked text edited with the HEAD diff beside it. |
 | [`hotkey.cs`](hotkey.cs) | A Windows hotkey manager: bind a global key to an app, optionally capturing the foreground selection first. |
-| [`backdrop.cs`](backdrop.cs) | The window backdrops: every material, blur, translucency, and a runtime title-bar switch. References the repository's CuiSharp project directly, so it always runs the native build in `native/`. |
+| [`backdrop.cs`](backdrop.cs) | The window backdrops: every material, blur, translucency, and a runtime title-bar switch. References the repository's CuiSharp project directly, so it always runs the native build in `native/`, and publishes to one self-contained executable. |
 
 All six packaged samples call `ui.UseSystemFontFallbacks()` every frame: the bundled faces are Latin, and a
 folder name, a download name, a music tag or a file path can be written in any script — or carry an

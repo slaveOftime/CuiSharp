@@ -36,6 +36,13 @@
     The release packs all RIDs at once, so each platform's artifacts are downloaded into
     their own directory and named here. They cannot share the flat directory: Linux and
     macOS both build a `libcui.a`, and one would overwrite the other.
+
+    CopyToOutputDirectory hands the shared library to a ProjectReference consumer: a package
+    ships it under runtimes/<rid>/native, which NuGet copies for the consumer, but items on a
+    referenced project only reach the referencing output when they carry the copy metadata.
+    A consumer that publishes NativeAOT and wants one executable links cui statically instead
+    (DirectPInvoke plus this directory's cui.lib); the package's build targets do that for a
+    package consumer, and the template's Directory.Build.targets does it in this repository.
   -->
   <PropertyGroup>
     <CuiNativeDir>$(MSBuildThisFileDirectory)..\..\native\</CuiNativeDir>
@@ -61,20 +68,20 @@
 
   <ItemGroup Condition="'$(_CuiNativeWin)' != '' And Exists('$(_CuiNativeWin)cui.lib')">
     <None Include="$(_CuiNativeWin)cui.dll" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false"
-          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
+          CopyToOutputDirectory="PreserveNewest" />
     <!-- The static archive lets a consumer's NativeAOT build link CUI in. -->
     <None Include="$(_CuiNativeWin)cui.lib" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui.a')">
     <None Include="$(_CuiNativeLinux)libcui.so" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false"
-          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(_CuiNativeLinux)libcui.a" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeOsx)' != '' And Exists('$(_CuiNativeOsx)libcui.a')">
     <None Include="$(_CuiNativeOsx)libcui.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false"
-          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(_CuiNativeOsx)libcui.a" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false" />
   </ItemGroup>
 

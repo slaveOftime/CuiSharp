@@ -1,4 +1,13 @@
 #:project ../src/CuiSharp/CuiSharp.csproj
+#:property PublishAot=true
+#:property OptimizationPreference=Size
+#:property InvariantGlobalization=true
+#:property StripSymbols=true
+#:property OutputType=WinExe
+#:property CuiSharpStaticLink=true
+#:property DebugType=none
+#:property DebugSymbols=false
+#:property AllowedReferenceRelatedFileExtensions=.none
 
 // Window backdrops, the CuiSharp twin of CUI's examples/backdrop.c: the platform's window, sidebar
 // and popover materials, a blur that follows focus, one that stays when unfocused, and a
@@ -10,6 +19,14 @@
 // it always runs against the native build in native/: run it from the repository root with
 //
 //     dotnet run samples/backdrop.cs
+//
+// and publish it with
+//
+//     dotnet publish -c Release -o . samples/backdrop.cs
+//
+// which leaves one self-contained executable: CuiSharpStaticLink links native/cui.lib into it, the
+// way the package's build targets link stock.cs. Without that property a project-reference publish
+// loads cui.dll from beside the executable instead, so both files travel together.
 //
 // Press D to switch themes or T to switch title bars on Windows. Set CUI_CUSTOM_TITLE_BAR=1 to
 // start with the app-drawn title bar. Alt+F4 also closes the window when a fallback has no caption.

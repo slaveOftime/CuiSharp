@@ -77,4 +77,54 @@
     <LinkerArg Include="-framework OpenGL" />
   </ItemGroup>
 
+  <!--
+    A file-based app (dotnet run app.cs) cannot declare DirectPInvoke or NativeLibrary items in
+    its own project, so a sample that publishes NativeAOT with a ProjectReference opts in here:
+    `#:property CuiSharpStaticLink=true`. The archive and the Win32 system libraries below are
+    what the package's build targets supply a package consumer; this is the same for a project
+    one, anchored at this file so the path holds from the app's temporary project directory.
+  -->
+  <ItemGroup Condition="'$(CuiSharpStaticLink)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows')) And Exists('$(MSBuildThisFileDirectory)native\cui.lib')">
+    <DirectPInvoke Include="cui" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)native\cui.lib" />
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Win32.targets"
+          Condition="'$(CuiSharpStaticLink)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))" />
+
+  <ItemGroup Condition="'$(CuiSharpStaticLink)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux')) And Exists('$(MSBuildThisFileDirectory)native\libcui.a')">
+    <DirectPInvoke Include="cui" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)native\libcui.a" />
+    <LinkerArg Include="-lX11" />
+    <LinkerArg Include="-ldl" />
+    <LinkerArg Include="-lpthread" />
+    <LinkerArg Include="-lm" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(CuiSharpStaticLink)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MSBuildThisFileDirectory)native\libcui.a')">
+    <DirectPInvoke Include="cui" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)native\libcui.a" />
+    <LinkerArg Include="-framework Cocoa" />
+    <LinkerArg Include="-framework QuartzCore" />
+    <LinkerArg Include="-framework OpenGL" />
+  </ItemGroup>
+
+  <!--
+    In-repo and opt-in consumers publish NativeAOT with CUI linked statically (DirectPInvoke plus
+    the native archive: the gallery and template declare it, a file-based sample opts in above).
+    The shared library that CuiSharp.csproj hands a ProjectReference consumer for dynamic loading
+    then sits in their publish folder unused, so an AOT publish that linked CUI statically drops
+    it: the publish folder holds exactly what runs. A file-based app without the opt-in keeps the
+    pair, which is what it loads.
+  -->
+  <Target Name="DropLinkedCuiSharedLibrary" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(PublishAot)' == 'true' And
+                     @(DirectPInvoke->AnyHaveMetadataValue('Identity', 'cui')) == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'cui.dll' Or
+                                        '%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'libcui.so' Or
+                                        '%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'libcui.dylib'" />
+    </ItemGroup>
+  </Target>
+
 </Project>
