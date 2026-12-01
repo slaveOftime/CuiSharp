@@ -55,12 +55,19 @@ way:
 Those are historical profile measurements, not a same-library comparison with 0.5.0.
 The current shipped snapshot is:
 
-| App | 0.6.0-preview.2, shipped |
+| App | 0.6.0-preview.4, shipped |
 |---|---|
-| minimal app | 1 195 008 B |
+| minimal app | 1 195 520 B |
 | gallery, 33 pages | 3 450 880 B |
-| `dotnet new cui-app`, published | 2 334 720 B |
-| `dotnet new cui-mini`, published | 1 394 176 B |
+| `dotnet new cui-app`, published | 2 335 232 B |
+| `dotnet new cui-mini`, published | 1 410 560 B |
+
+The file-based template grew 16 384 B in preview.3 when it started drawing its own title bar
+(`Backdrop`, `TitleBarDragRegion`, `TitleBarButton`), which is the same surface the gallery uses
+and the reason its row moves while `MIN` moves 512 B. Its pin is `#:package CuiSharp@*`, so a
+scaffold of a *preview* template restores the latest stable and will not compile until it is
+generated with `--CuiSharpVersion`; that is the documented meaning of `@*`, and the row above is
+measured with the pin.
 
 Rows are one machine's coherent set, this one. The narrative above carries the
 `6864776` numbers from the machine that measured the bump itself; between two
