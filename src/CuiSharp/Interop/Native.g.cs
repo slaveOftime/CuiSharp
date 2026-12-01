@@ -2264,9 +2264,13 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_set_title")]
     public static partial void AppSetTitle(nint app, nint title);
 
-    /// <summary>Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only.</summary>
+    /// <summary>Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. If the client size changes during a frame, that frame is not presented. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_custom_title_bar")]
     public static partial byte AppSetCustomTitleBar(nint app, byte custom);
+
+    /// <summary>Returns 1 if the app draws its own title bar, or 0 otherwise.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_custom_title_bar")]
+    public static partial byte AppCustomTitleBar(nint app);
 
     /// <summary>Call the backdrop functions on the window thread. The setter returns 1 if the requested role is in use or 0 if it fell back or there is no app. An unknown value returns 0 without changing the backdrop.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_backdrop")]

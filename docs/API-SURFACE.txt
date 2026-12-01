@@ -2170,6 +2170,7 @@ class CuiSharp.Interop.Native
   static Backdrop AppBackdrop(IntPtr)
   static Byte AccordionBegin(IntPtr, IntPtr, IntPtr)
   static Byte Alert(IntPtr, IntPtr, in NativeAlertOpts)
+  static Byte AppCustomTitleBar(IntPtr)
   static Byte AppFileDialog(IntPtr, in NativeFileDialogOpts, IntPtr, UIntPtr)
   static Byte AppFrame(IntPtr)
   static Byte AppIsSoftware(IntPtr)

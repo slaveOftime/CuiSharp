@@ -63604,7 +63604,33 @@
         "Kind": "UChar"
       },
       "Module": "cui_app",
-      "Doc": "Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only."
+      "Doc": "Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. If the client size changes during a frame, that frame is not presented. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only."
+    },
+    {
+      "CName": "cui_app_custom_title_bar",
+      "CsName": "AppCustomTitleBar",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "uint8_t",
+        "Kind": "UChar"
+      },
+      "Module": "cui_app",
+      "Doc": "Returns 1 if the app draws its own title bar, or 0 otherwise."
     },
     {
       "CName": "cui_app_set_backdrop",

@@ -6,8 +6,16 @@ different things.
 
 ## [0.6.0-preview.5] — unreleased
 
-This preview pins CUI to `d60ae47`, one commit past the `0.6.0-preview.4` pin on the fork's
+This preview pins CUI to `7084b3f`, two commits past the `0.6.0-preview.4` pin on the fork's
 `feature/window-backdrop` branch. The submodule is unmodified.
+
+### Fixed
+
+- **BlurAlways starts blurred.** The Windows host backdrop brush was staged while the window was
+  still hidden, and a brush on a hidden window never reaches the window manager, so a window that
+  asked for always-on blur at startup stayed plain until it switched modes. The brush now attaches
+  after the first visible frame, and the window opts into host backdrop brushes when the brush
+  target is created.
 
 ### Changed
 

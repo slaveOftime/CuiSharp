@@ -122,7 +122,7 @@ GENERATED cui_hex_result -> HexResult (+ write-back)
 
 WIDGETS
 One status per non-variadic C function; RAW-SKIP lists unsupported declarations separately.
-Generated wrappers: 320; raw functions covered including scope ends: 367/601
+Generated wrappers: 320; raw functions covered including scope ends: 367/602
 MANUAL cui_create: `CuiSurface.Create` owns context creation (CuiSurface.cs).
 MANUAL cui_destroy: `CuiSurface.Dispose` (CuiSurface.cs).
 MANUAL cui_set_renderer: `CuiSurface.Create` installs the software renderer; CuiApp lets CUI pick (CuiSurface.cs).
@@ -687,6 +687,7 @@ MANUAL cui_app_run_with_backdrop: CuiApp.Run (CuiApp.cs) applies startup backdro
 MANUAL cui_app_quit: `CuiApp.Quit` and `CuiApp.RequestClose` (CuiApp.cs).
 MANUAL cui_app_set_title: `CuiAppOptions.Title`; `CuiApplicationBuilder.Window` updates it (CuiApp.cs).
 EXCLUDED cui_app_set_custom_title_bar: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
+EXCLUDED cui_app_custom_title_bar: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
 MANUAL cui_app_set_backdrop: CuiWindow.SetBackdrop (CuiWindow.cs) requests a new role on the window thread and reports whether it was applied.
 MANUAL cui_app_backdrop: CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback.
 MANUAL cui_app_set_opacity: CuiWindow.SetOpacity (CuiWindow.cs) changes the background opacity for the current or next translucent backdrop.
