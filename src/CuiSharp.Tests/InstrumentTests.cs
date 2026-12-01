@@ -5,6 +5,10 @@ namespace CuiSharp.Tests;
 /// wrong pointer, count or option field fails here rather than in an app, and what the component
 /// reports back is checked against what was passed in.
 /// </summary>
+// The warm-up allocation assertion reads the thread's allocation counter, and a parallel test's
+// GC noise can straddle the measured frames — the same failure that moved GalleryPageTests into
+// this collection.
+[Collection("ProcessWindowState")]
 public class InstrumentTests
 {
     private const int Width = 900;

@@ -3,6 +3,11 @@ using CuiSharp.Testing;
 
 namespace CuiSharp.Tests;
 
+// Allocation assertions read the thread's allocation counter, and a parallel test's GC
+// noise can straddle the measured frames — the Voice page on macOS and the Boards page on
+// Ubuntu each failed once that way, and CachedAxisLabelsAllocateNothingAfterWarmup on
+// windows-11-arm made it three.
+[Collection("ProcessWindowState")]
 public class GalleryPageTests
 {
     [Fact]
