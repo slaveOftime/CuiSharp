@@ -70,7 +70,18 @@ native/CUI/include/cui/*.h
      Icons.g.cs                     embedded glyphs
      Tests/Abi.g.cs                 sizeof and every field offset, asserted
      Tests/OptionMappings.g.cs      one test that every option maps every field
-     skills/cui-dotnet/{llms.txt,api/*.md}, bindings/coverage.txt
+     skills/cui-dotnet/{llms.txt,api/Options.md,api/Records.md}, bindings/coverage.txt
+     bindings/docs-plan.json           which header section each wrapper's page belongs to
+
+The built assembly is documented once more, from one source, so the rendered reference and the
+`dotnet cui api` answers cannot disagree:
+
+```
+CuiSharp.dll + CuiSharp.xml (every /// summary, generated and hand-written alike)
+  -> tools/export-api.cs
+  -> skills/cui-dotnet/api/catalog.json              what `dotnet cui api` answers from
+  -> skills/cui-dotnet/api/<Section>.md + api/Ui.md  the rendered pages, grouped by the plan
+```
 ```
 
 The convention table the generator's default rules implement:

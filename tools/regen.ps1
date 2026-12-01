@@ -82,6 +82,7 @@ try {
 
     $generated = @(
         'bindings/api.json'
+        'bindings/docs-plan.json'   # the page grouping export-api renders the widget pages from
         'bindings/coverage.txt'
         'src/CuiSharp/Interop/Native.g.cs'
         'src/CuiSharp/Interop/Structs.g.cs'
@@ -154,7 +155,7 @@ try {
     if ($NoDiff) {
         Write-Host 'export-api: --check'
         & dotnet run (Join-Path $root 'tools/export-api.cs') -- --check
-        if ($LASTEXITCODE -ne 0) { throw 'api catalog is stale: regenerate with `dotnet run tools/export-api.cs`' }
+        if ($LASTEXITCODE -ne 0) { throw 'api catalog or doc pages are stale: regenerate with `dotnet run tools/export-api.cs`' }
     } else {
         Write-Host 'export-api: write the catalog'
         & dotnet run (Join-Path $root 'tools/export-api.cs')

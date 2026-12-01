@@ -102,7 +102,8 @@ before adding it to `recordNames`, `optionNames` or `typeAliases`.
 
 ## Documentation is part of the wrapper
 
-The generator carries CUI's own sentences out to IntelliSense and to `skills/cui-dotnet/api/*.md`, in
+The generator carries CUI's own sentences out to IntelliSense and to the generated reference pages
+(`skills/cui-dotnet/api/`), in
 this order: the comment above the declaration, the one beside it, the comment above the definition in
 the C source, the paragraph above the options struct, and — when the widget is the only function that
 reads it — the paragraph above the item record or enum that upstream's block actually attached to.

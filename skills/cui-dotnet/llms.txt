@@ -390,6 +390,7 @@
 
 - [Options](api/Options.md): every option struct and its fields.
 - [Records](api/Records.md): item types for the widgets that take arrays.
+- [Ui members](api/Ui.md): the hand-written half of `Ui` — input, canvas, drawing, state — each with its doc comment.
 - [Hosting](hosting.md): components, mutation, dependency injection.
 - [Rendering](rendering.md): which renderer draws, the draw-data contract, and a renderer of your own.
 

@@ -20,8 +20,10 @@ registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
 ## Hard rules
 
 - **Never hand-edit generated files**: `src/CuiSharp/Interop/*.g.cs`, `src/CuiSharp/Ui/*.g.cs`,
-  `src/CuiSharp/Icons.g.cs`, `src/CuiSharp.Tests/*.g.cs`, `skills/cui-dotnet/{llms.txt,api/*.md}`,
-  `bindings/{api.json,coverage.txt}`. Change `tools/bindgen.cs` or `bindings/overrides.json`, then
+  `src/CuiSharp/Icons.g.cs`, `src/CuiSharp.Tests/*.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`
+  and `skills/cui-dotnet/{llms.txt,api/Options.md,api/Records.md}` — bindgen's outputs — plus
+  `skills/cui-dotnet/api/{catalog.json,<Section>.md,Ui.md}` — export-api's, rendered from the built
+  assembly and its XML documentation. Change `tools/bindgen.cs` or `bindings/overrides.json`, then
   `pwsh tools/regen.ps1`.
 - **A version bump has three hand-edited copies.** `Directory.Build.props` is the source; edit the
   template's `defaultValue` and the gallery's `ReleaseVersion` beside it. `pwsh tools/regen.ps1`

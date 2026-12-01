@@ -1,13 +1,15 @@
 #:property PublishAot=false
 // CuiSharp managed-API exporter.
 //
-// Reads the BUILT CuiSharp assembly and its XML documentation and emits the one catalog a
-// consumer needs: `skills/cui-dotnet/api/catalog.json`. This is the only place reflection is
-// allowed to run (the other is the test that keeps it honest); `dotnet cui` ships the JSON as
-// embedded data and reflects over nothing at run time.
+// Reads the BUILT CuiSharp assembly and its XML documentation and emits two things a consumer
+// reads: `skills/cui-dotnet/api/catalog.json`, and the per-section widget pages
+// (`skills/cui-dotnet/api/*.md` except Options/Records, which bindgen writes) guided by the page
+// grouping bindgen planned in `bindings/docs-plan.json`. This is the only place reflection is
+// allowed to run (the other is the test that keeps it honest); `dotnet cui` ships the JSON and
+// the pages as embedded data and reflects over nothing at run time.
 //
-//   dotnet run tools/export-api.cs                 # write the catalog
-//   dotnet run tools/export-api.cs --check         # fail if the checked-in catalog is stale
+//   dotnet run tools/export-api.cs                 # write the catalog and the pages
+//   dotnet run tools/export-api.cs --check         # fail if the checked-in output is stale
 //   dotnet run tools/export-api.cs --self-test     # contract checks against the live build,
 //                                                  # writes nothing into the repository
 //
@@ -26,6 +28,7 @@ using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 bool check = args.Contains("--check");
 bool selfTest = args.Contains("--self-test");
@@ -53,17 +56,27 @@ var modopts = NullableModopts.Load(assemblyPath);
 var catalog = Catalog.Build(assembly, docs, inits, modopts);
 string json = Catalog.Render(catalog, assembly);
 
+// The pages quote the same member summaries the catalog carries, so they are rendered here and
+// not by bindgen: one source — the built assembly and its XML documentation — for everything
+// `dotnet cui api` and `dotnet cui docs` answer from.
+string planPath = OptionValue(args, "--plan") ?? Path.Combine(root, "bindings", "docs-plan.json");
+string apiDir = Path.Combine(root, "skills", "cui-dotnet", "api");
+DocsPages pages = DocsPages.Load(planPath, catalog);
+
 int failures = 0;
 if (selfTest)
 {
-    failures = SelfTest.Run(json, assembly, docs, assetsPath);
+    failures = SelfTest.Run(json, assembly, docs, assetsPath, pages);
 }
 else if (check)
 {
     string current = File.Exists(outPath) ? File.ReadAllText(outPath).Replace("\r\n", "\n") : "";
-    if (current != json)
+    bool catalogStale = current != json;
+    List<string> pageProblems = pages.Check(apiDir);
+    if (catalogStale || pageProblems.Count > 0)
     {
-        Console.Error.WriteLine($"catalog is stale or missing: {outPath}");
+        if (catalogStale) Console.Error.WriteLine($"catalog is stale or missing: {outPath}");
+        foreach (string problem in pageProblems) Console.Error.WriteLine(problem);
         Console.Error.WriteLine("regenerate with: dotnet run tools/export-api.cs");
         return 1;
     }
@@ -74,7 +87,9 @@ else
 {
     Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
     File.WriteAllText(outPath, json);
+    int written = pages.Write(apiDir);
     Console.WriteLine($"export-api: {catalog.Types.Count} types, {catalog.Types.Sum(t => t.Members.Count)} members, {docs.Summaries} summaries -> {Path.GetRelativePath(root, outPath)}");
+    Console.WriteLine($"export-api: {written} doc pages -> {Path.GetRelativePath(root, apiDir)}");
 }
 
 return failures;
@@ -1393,9 +1408,11 @@ internal static class SelfTest
     /// Contract checks against the live build. Writes nothing into the repository: this runs
     /// before the checked-in catalog exists and must pass while its shape is still moving.
     /// </summary>
-    public static int Run(string json, Assembly assembly, Documentation docs, string assetsPath)
+    public static int Run(string json, Assembly assembly, Documentation docs, string assetsPath, DocsPages pages)
     {
-        int failures = RunChecks(json, assembly, docs, assetsPath, Console.Out) + RunFixtures(Console.Out);
+        int failures = RunChecks(json, assembly, docs, assetsPath, Console.Out)
+            + RunFixtures(Console.Out)
+            + RunPageChecks(pages, Console.Out);
 
         // The negative side: a catalog that lost its content must come back as named failed
         // checks, not as an exception out of a GetProperty on a field that is not there.
@@ -1412,6 +1429,38 @@ internal static class SelfTest
         { "schema": 1, "generator": "fixture", "assembly": "fixture", "version": "0",
           "types": [ { "name": "CuiSharp.Ui", "displayName": "Ui", "kind": "ref struct", "members": [] } ] }
         """;
+
+    /// <summary>
+    /// The pages are a rendering of the catalog, so the same contract checks apply: they render
+    /// from the live build without an exception, twice the same, and the hand-written remainder
+    /// of `Ui` gets its own page.
+    /// </summary>
+    private static int RunPageChecks(DocsPages pages, TextWriter output)
+    {
+        int failures = 0;
+        void Check(bool ok, string what)
+        {
+            output.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}");
+            if (!ok) failures++;
+        }
+
+        List<(string Path, string Text)> first, second;
+        try
+        {
+            first = [.. pages.Render()];
+            second = [.. pages.Render()];
+        }
+        catch (Exception e)
+        {
+            Check(false, "the doc pages render from the live build: " + e.Message);
+            return 1;
+        }
+
+        Check(first.Count > 0, "the docs plan renders at least one page");
+        Check(first.SequenceEqual(second), "the doc pages are deterministic");
+        Check(first.Any(p => p.Path == DocsPages.UiPage), "the hand-written half of Ui has a page");
+        return failures;
+    }
 
     /// <summary>
     /// A synthetic extension host proving the classification is per member, not per class:
@@ -1795,4 +1844,294 @@ internal static class SelfTest
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(property, out JsonElement v) && v.ValueKind == JsonValueKind.String
             ? v.GetString()!
             : "";
+}
+
+/// <summary>
+/// The per-section widget pages and the hand-written `Ui` page. The page grouping comes from
+/// tools/bindgen.cs (`bindings/docs-plan.json`): bindgen knows which header section a widget
+/// belongs to, but only the built assembly knows what the wrappers actually look like now —
+/// including the hand-written members no C header describes. Rendering the pages here, from the
+/// same catalog <c>dotnet cui api</c> answers from, is what keeps the reference and the tool
+/// from disagreeing: both quote the same XML summary for the same member.
+/// </summary>
+/// <summary>
+/// The per-section widget pages and the hand-written `Ui` page. The page grouping comes from
+/// tools/bindgen.cs (`bindings/docs-plan.json`): bindgen knows which header section a wrapper
+/// belongs to, but only the built assembly knows what the wrappers actually look like now —
+/// including the hand-written members no C header describes. Rendering the pages here, from the
+/// same catalog <c>dotnet cui api</c> answers from, is what keeps the reference and the tool
+/// from disagreeing: both quote the same XML summary for the same member.
+/// </summary>
+internal sealed class DocsPages
+{
+    /// <summary>
+    /// The third line of every page this class writes. bindgen's stale-page sweep and the parity
+    /// test match on it, so a page that lost its provenance is a hand edit, not an output.
+    /// </summary>
+    public const string Marker = "Generated by `tools/export-api.cs` from the built CuiSharp assembly. Do not edit.";
+
+    private const string UiType = "CuiSharp.Ui";
+
+    /// <summary>The page the hand-written remainder of `Ui` lands on; llms.txt links it by name.</summary>
+    public const string UiPage = "api/Ui.md";
+
+    private readonly List<PlanPage> plan;
+    private readonly Catalog catalog;
+
+    private DocsPages(List<PlanPage> plan, Catalog catalog)
+    {
+        this.plan = plan;
+        this.catalog = catalog;
+    }
+
+    public static DocsPages Load(string planPath, Catalog catalog)
+    {
+        if (!File.Exists(planPath))
+            throw new InvalidOperationException($"the docs plan is missing: {planPath} (run tools/bindgen.cs first)");
+
+        PlanFile? file = JsonSerializer.Deserialize<PlanFile>(File.ReadAllText(planPath));
+        if (file?.Pages is null || file.Pages.Count == 0)
+            throw new InvalidOperationException($"the docs plan names no pages: {planPath} (rerun tools/bindgen.cs)");
+
+        var seenFiles = new HashSet<string>(StringComparer.Ordinal);
+        foreach (PlanPage page in file.Pages)
+            if (!seenFiles.Add(page.File))
+                throw new InvalidOperationException($"the docs plan has two pages named {page.File}; the section names in the CUI headers collide");
+
+        return new DocsPages(file.Pages, catalog);
+    }
+
+    /// <summary>`AppendLine` writes the platform's line ending; the repository is LF everywhere.</summary>
+    private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd() + "\n";
+
+    /// Every page this class owns, in plan order with the `Ui` page last. The matching is per
+    /// planned wrapper, not per name: two planned wrappers may share a name (`Spinner` does), and
+    /// each page must show only the overload it planned. An overload the plan does not name (a
+    /// body or scope-result form the generator adds beside the primary wrapper) joins the first
+    /// section that claimed its name, so a widget's forms never scatter across pages.
+    /// </summary>
+    public IReadOnlyList<(string Path, string Text)> Render()
+    {
+        CatalogType ui = catalog.Types.FirstOrDefault(t => t.Name == UiType)
+            ?? throw new InvalidOperationException("the catalog has no CuiSharp.Ui type; the assembly changed shape");
+
+        var pool = ui.Members
+            .Where(m => m.Kind is "extension" or "method")
+            .ToLookup(m => m.Name, StringComparer.Ordinal);
+        var claimed = new HashSet<CatalogMember>();
+
+        // First pass: every planned wrapper claims the member whose signature it planned.
+        var sections = new List<(PlanPage Page, List<SectionBuilder> Sections)>();
+        var sectionByName = new Dictionary<string, SectionBuilder>(StringComparer.Ordinal);
+        foreach (PlanPage page in plan)
+        {
+            // One section per name, whatever planned here: a widget's overloads read best under
+            // one heading, and a section is what `dotnet cui docs` points a reader at.
+            var byName = new Dictionary<string, SectionBuilder>(StringComparer.Ordinal);
+            var builders = new List<SectionBuilder>();
+            foreach (PlanWidget widget in page.Widgets)
+            {
+                string key = MatchKey(widget.Signature);
+                var exact = pool[widget.Name]
+                    .Where(m => !claimed.Contains(m) && MatchKey(m.Signature) == key)
+                    .ToList();
+                if (exact.Count == 0)
+                    throw new InvalidOperationException(
+                        $"the docs plan names `{widget.Name}({widget.Signature})` on page {page.File}, "
+                        + "but the built assembly has no such member on Ui; rerun tools/bindgen.cs and rebuild");
+                claimed.UnionWith(exact);
+                if (!byName.TryGetValue(widget.Name, out SectionBuilder? section))
+                {
+                    section = new SectionBuilder(widget.Name);
+                    byName[widget.Name] = section;
+                    builders.Add(section);
+                }
+                section.Members.AddRange(exact);
+                sectionByName.TryAdd(widget.Name, section);
+            }
+
+            sections.Add((page, builders));
+        }
+
+        // Second pass: the overloads the plan does not name join the first section that claimed
+        // their name — and anything never planned at all is the hand-written remainder of `Ui`.
+        foreach (CatalogMember member in pool.SelectMany(g => g))
+        {
+            if (claimed.Contains(member)) continue;
+            if (sectionByName.TryGetValue(member.Name, out SectionBuilder? section))
+            {
+                section.Members.Add(member);
+                claimed.Add(member);
+            }
+        }
+
+        var pages = new List<(string Path, string Text)>();
+        foreach ((PlanPage page, List<SectionBuilder> builders) in sections)
+        {
+            var sb = new StringBuilder();
+            sb.Append("# ").AppendLine(page.Title);
+            sb.AppendLine();
+            sb.AppendLine(Marker);
+            sb.AppendLine();
+            sb.AppendLine("Call these inside a frame, on a `Ui` value:");
+            sb.AppendLine();
+            sb.AppendLine("```csharp");
+            sb.AppendLine("protected override void Draw(Ui ui)");
+            sb.AppendLine("{");
+            sb.AppendLine($"    using (ui.{page.Example}(/* options */))");
+            sb.AppendLine("    {");
+            sb.AppendLine("        // ...");
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+            sb.AppendLine("```");
+            sb.AppendLine();
+            foreach (SectionBuilder section in builders)
+            {
+                section.Members.Sort((a, b) => string.CompareOrdinal(a.Signature, b.Signature));
+                Append(sb, section.Name, section.Members);
+            }
+
+            pages.Add(("api/" + page.File + ".md", Normalize(sb.ToString())));
+        }
+
+        // Everything on `Ui` the planned pages do not name: the hand-written half of the API —
+        // the wrappers a C function cannot carry, the convenience members, the properties. They
+        // were referenceable only through `dotnet cui api` before; here they join the reference.
+        var rest = ui.Members
+            .Where(m => m.Kind is "extension" or "method" or "property" && !claimed.Contains(m))
+            .GroupBy(m => m.Name, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => (Name: g.Key, Members: g.ToList()))
+            .ToList();
+        var uiPage = new StringBuilder();
+        uiPage.AppendLine("# Ui");
+        uiPage.AppendLine();
+        uiPage.AppendLine(Marker);
+        uiPage.AppendLine();
+        uiPage.AppendLine(
+            "The members of `Ui` the generated sections do not cover: the hand-written wrappers a C "
+            + "function cannot carry, the convenience members and the properties. Call these inside a "
+            + "frame, on a `Ui` value, exactly like the generated widgets; the rules in the guide apply "
+            + "to every one of them.");
+        uiPage.AppendLine();
+        foreach ((string name, List<CatalogMember> members) in rest) Append(uiPage, name, members);
+        pages.Add((UiPage, Normalize(uiPage.ToString())));
+        return pages;
+    }
+
+    /// <summary>
+    /// A signature without its default values, the key a planned wrapper matches its built member
+    /// by. The two generators render defaults differently (`130` from the C header, `130f` from
+    /// the compiled constant), and the page shows the compiled form — so only the parameter
+    /// structure, not the spelling of a default, may decide whether plan and assembly agree.
+    /// </summary>
+    private static string MatchKey(string signature)
+    {
+        var key = new StringBuilder(signature.Length);
+        int depth = 0;
+        for (int i = 0; i < signature.Length; i++)
+        {
+            char c = signature[i];
+            if (c is '(' or '<' or '[') depth++;
+            else if (c is ')' or '>' or ']') depth--;
+            if (c == '=' && depth == 1)
+            {
+                // Skip the default to the parameter separator that closes it.
+                while (i + 1 < signature.Length && signature[i + 1] != ',') i++;
+                continue;
+            }
+            key.Append(c);
+        }
+
+        return key.ToString();
+    }
+
+    private static void Append(StringBuilder sb, string name, IReadOnlyList<CatalogMember> members)
+    {
+        sb.Append("## `").Append(name).AppendLine("`");
+        sb.AppendLine();
+        foreach (CatalogMember member in members)
+        {
+            sb.AppendLine("```csharp");
+            // Method signatures render without an access modifier; fields and properties carry
+            // one. One rule for both: the page shows the declaration as a person writes it.
+            sb.AppendLine(member.Signature.StartsWith("public ", StringComparison.Ordinal)
+                ? member.Signature
+                : "public " + member.Signature);
+            sb.AppendLine("```");
+            sb.AppendLine();
+            if (member.Summary.Length > 0)
+            {
+                sb.AppendLine(member.Summary);
+                sb.AppendLine();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Writes every rendered page and retires the pages this class once wrote but no longer
+    /// renders. Only pages carrying this class's marker are removed: a hand-written page or one
+    /// bindgen still owns is never touched.
+    /// </summary>
+    public int Write(string apiDir)
+    {
+        List<(string Path, string Text)> pages = [.. Render()];
+        Directory.CreateDirectory(apiDir);
+        foreach ((string path, string text) in pages)
+            File.WriteAllText(Path.Combine(apiDir, Path.GetFileName(path)), text);
+
+        var owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string file in Directory.EnumerateFiles(apiDir, "*.md"))
+        {
+            if (owned.Contains(Path.GetFileName(file))
+                || !File.ReadLines(file).Take(4).Contains(Marker, StringComparer.Ordinal)) continue;
+            File.Delete(file);
+            Console.WriteLine($"removed obsolete generated page: {Path.GetFileName(file)}");
+        }
+
+        return pages.Count;
+    }
+
+    /// <summary>What a `--check` run would change: missing pages, stale pages, retired pages.</summary>
+    public List<string> Check(string apiDir)
+    {
+        var problems = new List<string>();
+        List<(string Path, string Text)> pages = [.. Render()];
+        foreach ((string path, string text) in pages)
+        {
+            string file = Path.Combine(apiDir, Path.GetFileName(path));
+            string disk = File.Exists(file) ? File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd() + "\n" : "";
+            if (disk.Length == 0) problems.Add($"missing generated page: {path}");
+            else if (disk != text) problems.Add($"stale generated page: {path}");
+        }
+
+        var owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string file in Directory.EnumerateFiles(apiDir, "*.md"))
+            if (!owned.Contains(Path.GetFileName(file))
+                && File.ReadLines(file).Take(4).Contains(Marker, StringComparer.Ordinal))
+                problems.Add($"stale generated page no longer rendered: {Path.GetFileName(file)}");
+
+        return problems;
+    }
+
+    private sealed record PlanFile(
+        [property: JsonPropertyName("generator")] string Generator,
+        [property: JsonPropertyName("pages")] List<PlanPage> Pages);
+
+    private sealed record PlanPage(
+        [property: JsonPropertyName("file")] string File,
+        [property: JsonPropertyName("title")] string Title,
+        [property: JsonPropertyName("example")] string Example,
+        [property: JsonPropertyName("widgets")] List<PlanWidget> Widgets);
+
+    private sealed record PlanWidget(
+        [property: JsonPropertyName("name")] string Name,
+        [property: JsonPropertyName("signature")] string Signature);
+
+    /// <summary>One heading and the members under it, built up while the plan is matched.</summary>
+    private sealed class SectionBuilder(string name)
+    {
+        public string Name => name;
+        public List<CatalogMember> Members { get; } = [];
+    }
 }

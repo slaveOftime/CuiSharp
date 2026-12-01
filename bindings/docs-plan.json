@@ -1,0 +1,1848 @@
+{
+  "generator": "tools/bindgen.cs",
+  "pages": [
+    {
+      "file": "AiInterfaces",
+      "title": "AI interfaces",
+      "example": "Reasoning",
+      "widgets": [
+        {
+          "name": "AgentPlan",
+          "signature": "int AgentPlan(UiText id, ReadOnlySpan\u003CPlanStep\u003E steps, AgentPlanOpts o = default)"
+        },
+        {
+          "name": "AgentStatus",
+          "signature": "void AgentStatus(UiText text, AgentStatusOpts o = default)"
+        },
+        {
+          "name": "ChatComposer",
+          "signature": "ComposerEvents ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)"
+        },
+        {
+          "name": "Citation",
+          "signature": "bool Citation(int number, in Source source)"
+        },
+        {
+          "name": "ContextMeter",
+          "signature": "void ContextMeter(UiText id, float used, float limit, ContextOpts o = default)"
+        },
+        {
+          "name": "ModelPicker",
+          "signature": "bool ModelPicker(UiText id, ReadOnlySpan\u003CModel\u003E models, ref int selected, ModelPickerOpts o = default)"
+        },
+        {
+          "name": "PromptSuggestions",
+          "signature": "int PromptSuggestions(UiText id, ReadOnlySpan\u003CPromptSuggestion\u003E items, PromptSuggestionsOpts o = default)"
+        },
+        {
+          "name": "Reasoning",
+          "signature": "OpenScope Reasoning(UiText id, ReasoningOpts o = default)"
+        },
+        {
+          "name": "Reasoning",
+          "signature": "void Reasoning(UiText id, DrawFn body, ReasoningOpts o = default)"
+        },
+        {
+          "name": "ResponseActions",
+          "signature": "ResponseEvents ResponseActions(UiText id, ref int vote, ResponseActionsOpts o = default)"
+        },
+        {
+          "name": "SourceList",
+          "signature": "int SourceList(UiText id, ReadOnlySpan\u003CSource\u003E sources)"
+        },
+        {
+          "name": "ToolCall",
+          "signature": "void ToolCall(UiText id, UiText name, ToolCallOpts o = default)"
+        },
+        {
+          "name": "VoiceOrb",
+          "signature": "bool VoiceOrb(UiText id, VoiceState state, float level, VoiceOrbOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "ApiExplorer",
+      "title": "API explorer",
+      "example": "ApiExplorer",
+      "widgets": [
+        {
+          "name": "ApiExplorer",
+          "signature": "ApiExplorerResult ApiExplorer(UiText id, ReadOnlySpan\u003CApiEndpoint\u003E endpoints, ref int selected, ApiExplorerOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "AppChrome",
+      "title": "App chrome: menu bar, toolbar, status bar, document tabs",
+      "example": "MenuBar",
+      "widgets": [
+        {
+          "name": "DocTabs",
+          "signature": "DocTabsResult DocTabs(UiText id, ReadOnlySpan\u003CDocTab\u003E tabs, ref int selected, DocTabsOpts o = default)"
+        },
+        {
+          "name": "FlyoutMark",
+          "signature": "void FlyoutMark()"
+        },
+        {
+          "name": "MenuBar",
+          "signature": "LayoutScope MenuBar(UiText id, MenuBarOpts o = default)"
+        },
+        {
+          "name": "MenuBarMenu",
+          "signature": "OpenScope MenuBarMenu(UiText label, MenuBarMenuOpts o = default)"
+        },
+        {
+          "name": "MenuBarMenu",
+          "signature": "void MenuBarMenu(UiText label, DrawFn body, MenuBarMenuOpts o = default)"
+        },
+        {
+          "name": "StatusBar",
+          "signature": "LayoutScope StatusBar(UiText id, StatusBarOpts o = default)"
+        },
+        {
+          "name": "StatusBarItem",
+          "signature": "bool StatusBarItem(UiText label, StatusItemOpts o = default)"
+        },
+        {
+          "name": "StatusBarProgress",
+          "signature": "void StatusBarProgress(float value, StatusProgressOpts o = default)"
+        },
+        {
+          "name": "StatusBarSpacer",
+          "signature": "void StatusBarSpacer()"
+        },
+        {
+          "name": "StatusBarText",
+          "signature": "void StatusBarText(UiText text, StatusItemOpts o = default)"
+        },
+        {
+          "name": "Toolbar",
+          "signature": "LayoutScope Toolbar(UiText id, ToolbarOpts o = default)"
+        },
+        {
+          "name": "ToolbarButton",
+          "signature": "bool ToolbarButton(UiText icon, ref bool toggle, ToolOpts o = default)"
+        },
+        {
+          "name": "ToolbarCycle",
+          "signature": "bool ToolbarCycle(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index, ref bool toggle, ToolOpts o = default)"
+        },
+        {
+          "name": "ToolbarGroup",
+          "signature": "LayoutScope ToolbarGroup()"
+        },
+        {
+          "name": "ToolbarPrimary",
+          "signature": "bool ToolbarPrimary(UiText icon, ref bool toggle, ToolOpts o = default)"
+        },
+        {
+          "name": "ToolbarRadio",
+          "signature": "bool ToolbarRadio(UiText id, ReadOnlySpan\u003Cstring\u003E icons, ref int index, ToolbarRadioOpts o = default)"
+        },
+        {
+          "name": "ToolbarSeparator",
+          "signature": "void ToolbarSeparator()"
+        },
+        {
+          "name": "ToolbarSpacer",
+          "signature": "void ToolbarSpacer()"
+        }
+      ]
+    },
+    {
+      "file": "Blame",
+      "title": "Blame",
+      "example": "Blame",
+      "widgets": [
+        {
+          "name": "Blame",
+          "signature": "BlameResult Blame(UiText id, ReadOnlySpan\u003Cstring\u003E lines, ReadOnlySpan\u003Cint\u003E lineCommit, ReadOnlySpan\u003CBlameCommit\u003E commits, BlameOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Board",
+      "title": "Board",
+      "example": "Board",
+      "widgets": [
+        {
+          "name": "Board",
+          "signature": "OpenScope Board(UiText id, ref NodeView view, BoardOpts o = default)"
+        },
+        {
+          "name": "Board",
+          "signature": "void Board(UiText id, ref NodeView view, DrawFn body, BoardOpts o = default)"
+        },
+        {
+          "name": "BoardActivated",
+          "signature": "bool BoardActivated(out int itemId, out float x, out float y)"
+        },
+        {
+          "name": "BoardItem",
+          "signature": "OpenScope BoardItem(int itemId, ref RectF rect, BoardItemOpts o = default)"
+        },
+        {
+          "name": "BoardItem",
+          "signature": "void BoardItem(int itemId, ref RectF rect, DrawFn body, BoardItemOpts o = default)"
+        },
+        {
+          "name": "BoardItemDeleted",
+          "signature": "bool BoardItemDeleted(out int itemId)"
+        },
+        {
+          "name": "BoardLabelChanged",
+          "signature": "bool BoardLabelChanged(out int linkId)"
+        },
+        {
+          "name": "BoardLink",
+          "signature": "bool BoardLink(int linkId, int fromItem, int toItem, ref string labelEdit, BoardLinkOpts o = default)"
+        },
+        {
+          "name": "BoardLink",
+          "signature": "bool BoardLink(int linkId, int fromItem, int toItem, BoardLinkOpts o = default)"
+        },
+        {
+          "name": "BoardLinkCreated",
+          "signature": "bool BoardLinkCreated(out int fromItem, out int toItem)"
+        },
+        {
+          "name": "BoardLinkDropped",
+          "signature": "bool BoardLinkDropped(out int fromItem, out float x, out float y)"
+        },
+        {
+          "name": "BoardLinkRemoved",
+          "signature": "bool BoardLinkRemoved(out int linkId)"
+        },
+        {
+          "name": "BoardMenu",
+          "signature": "OpenScope BoardMenu(UiText id, ref BoardTarget target)"
+        },
+        {
+          "name": "BoardMenu",
+          "signature": "void BoardMenu(UiText id, ref BoardTarget target, DrawFn body)"
+        },
+        {
+          "name": "BoardSelected",
+          "signature": "bool BoardSelected(int itemId)"
+        }
+      ]
+    },
+    {
+      "file": "Buttons",
+      "title": "Buttons",
+      "example": "Button",
+      "widgets": [
+        {
+          "name": "Button",
+          "signature": "bool Button(UiText label, ButtonOpts o = default)"
+        },
+        {
+          "name": "IconButton",
+          "signature": "bool IconButton(UiText icon, ButtonOpts o = default)"
+        },
+        {
+          "name": "Segmented",
+          "signature": "bool Segmented(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index, SegmentedOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Capture",
+      "title": "Capture",
+      "example": "SignaturePad",
+      "widgets": [
+        {
+          "name": "AvatarUpload",
+          "signature": "int AvatarUpload(UiText id, UiText name, ref ulong image, float size)"
+        },
+        {
+          "name": "Dropzone",
+          "signature": "int Dropzone(UiText id, DropzoneOpts o = default)"
+        },
+        {
+          "name": "SignatureClear",
+          "signature": "void SignatureClear(UiText id)"
+        },
+        {
+          "name": "SignaturePad",
+          "signature": "bool SignaturePad(UiText id, SignatureOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Code",
+      "title": "Code",
+      "example": "CodeBlock",
+      "widgets": [
+        {
+          "name": "CodeBlock",
+          "signature": "void CodeBlock(UiText id, UiText code, CodeOpts o = default)"
+        },
+        {
+          "name": "JsonView",
+          "signature": "bool JsonView(UiText id, UiText json, JsonOpts o = default)"
+        },
+        {
+          "name": "JsonViewSelectedPath",
+          "signature": "string? JsonViewSelectedPath(UiText id)"
+        },
+        {
+          "name": "JsonViewSelectedValue",
+          "signature": "string? JsonViewSelectedValue(UiText id)"
+        }
+      ]
+    },
+    {
+      "file": "CodeEditor",
+      "title": "Code editor",
+      "example": "CodeEditor",
+      "widgets": [
+        {
+          "name": "CodeEditor",
+          "signature": "CodeEditorResult CodeEditor(UiText id, ref string buf, int cap, CodeEditorOpts o = default)"
+        },
+        {
+          "name": "CodeEditorFind",
+          "signature": "void CodeEditorFind(UiText id, UiText query)"
+        },
+        {
+          "name": "CodeEditorGoto",
+          "signature": "void CodeEditorGoto(UiText id, int line, int column)"
+        },
+        {
+          "name": "CodeEditorSelect",
+          "signature": "void CodeEditorSelect(UiText id, int anchor, int cursor)"
+        }
+      ]
+    },
+    {
+      "file": "CommandPaletteBlock",
+      "title": "Command palette (block)",
+      "example": "CommandPalette",
+      "widgets": [
+        {
+          "name": "CommandPalette",
+          "signature": "int CommandPalette(ref bool open, ReadOnlySpan\u003CCommand\u003E commands)"
+        },
+        {
+          "name": "CommandPaletteQuery",
+          "signature": "string? CommandPaletteQuery()"
+        }
+      ]
+    },
+    {
+      "file": "CommitGraph",
+      "title": "Commit graph",
+      "example": "CommitGraph",
+      "widgets": [
+        {
+          "name": "CommitGraph",
+          "signature": "CommitGraphResult CommitGraph(UiText id, ReadOnlySpan\u003CCommit\u003E commits, ref int selected, CommitGraphOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Conversation",
+      "title": "Conversation",
+      "example": "ChatMessage",
+      "widgets": [
+        {
+          "name": "ChatDivider",
+          "signature": "void ChatDivider(UiText label)"
+        },
+        {
+          "name": "ChatMessage",
+          "signature": "void ChatMessage(UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)"
+        },
+        {
+          "name": "ChatMessage",
+          "signature": "void ChatMessage(UiText text, ChatOpts o = default)"
+        },
+        {
+          "name": "Comment",
+          "signature": "CommentEvents Comment(UiText id, UiText author, UiText text, ref int likes, ref bool liked, CommentOpts o = default)"
+        },
+        {
+          "name": "Presence",
+          "signature": "void Presence(UiText id, ReadOnlySpan\u003CPresenceUser\u003E users, int maxVisible, float size)"
+        },
+        {
+          "name": "TypingIndicator",
+          "signature": "void TypingIndicator(UiText name)"
+        }
+      ]
+    },
+    {
+      "file": "Coverage",
+      "title": "Coverage",
+      "example": "Coverage",
+      "widgets": [
+        {
+          "name": "Coverage",
+          "signature": "CoverageResult Coverage(UiText id, ReadOnlySpan\u003CCoverageFile\u003E files, CoverageOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "CreativeControls",
+      "title": "Creative controls",
+      "example": "StatusTag",
+      "widgets": [
+        {
+          "name": "AspectPicker",
+          "signature": "bool AspectPicker(UiText label, ref int index, AspectPickerOpts o = default)"
+        },
+        {
+          "name": "GradientSlider",
+          "signature": "WellEvents GradientSlider(UiText label, ref float value, float min, float max, ref Color colorout, GradientSliderOpts o = default)"
+        },
+        {
+          "name": "GradientSlider",
+          "signature": "WellEvents GradientSlider(UiText label, ref float value, float min, float max, GradientSliderOpts o = default)"
+        },
+        {
+          "name": "OptionAction",
+          "signature": "WellEvents OptionAction(UiText label, ReadOnlySpan\u003Cstring\u003E items, ref int index, UiText icon, OptionActionOpts o = default)"
+        },
+        {
+          "name": "RatioSlider",
+          "signature": "bool RatioSlider(UiText first, UiText second, ref float ratio, RatioSliderOpts o = default)"
+        },
+        {
+          "name": "SeedField",
+          "signature": "WellEvents SeedField(UiText label, ref uint seed, ref bool locked, SeedFieldOpts o = default)"
+        },
+        {
+          "name": "StatusTag",
+          "signature": "bool StatusTag(UiText label, TagStatus status, StatusTagOpts o = default)"
+        },
+        {
+          "name": "StepSlider",
+          "signature": "WellEvents StepSlider(UiText label, ref int value, int min, int max, StepSliderOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "CurveAndGradientEditors",
+      "title": "Curve and gradient editors",
+      "example": "CurveEditor",
+      "widgets": [
+        {
+          "name": "CurveEditor",
+          "signature": "CurveResult CurveEditor(UiText id, Span\u003CCurveKey\u003E keys, ref int count, ref int selected, CurveOpts o = default)"
+        },
+        {
+          "name": "GradientEditor",
+          "signature": "GradientResult GradientEditor(UiText id, Span\u003CGradientStop\u003E stops, ref int count, ref int selected, GradientOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "DataDisplay",
+      "title": "Data display",
+      "example": "Accordion",
+      "widgets": [
+        {
+          "name": "Accordion",
+          "signature": "OpenScope Accordion(UiText title, ref bool open)"
+        },
+        {
+          "name": "Accordion",
+          "signature": "void Accordion(UiText title, ref bool open, DrawFn body)"
+        },
+        {
+          "name": "Cropper",
+          "signature": "bool Cropper(UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)"
+        },
+        {
+          "name": "Gauge",
+          "signature": "void Gauge(UiText label, float value, float size = 130)"
+        },
+        {
+          "name": "Image",
+          "signature": "void Image(ulong tex, ImageOpts o = default)"
+        },
+        {
+          "name": "ImageViewer",
+          "signature": "bool ImageViewer(UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)"
+        },
+        {
+          "name": "ListItem",
+          "signature": "bool ListItem(UiText title, ListItemOpts o = default)"
+        },
+        {
+          "name": "PatternMeter",
+          "signature": "int PatternMeter(UiText id, ReadOnlySpan\u003CMeterPart\u003E parts, PatternMeterOpts o = default)"
+        },
+        {
+          "name": "Sparkline",
+          "signature": "void Sparkline(ReadOnlySpan\u003Cfloat\u003E values, Size width, float height, Color color)"
+        },
+        {
+          "name": "Table",
+          "signature": "OpenScope Table(UiText id, ReadOnlySpan\u003CTableColumn\u003E columns, ref TableSort sort, TableOpts o = default)"
+        },
+        {
+          "name": "Table",
+          "signature": "OpenScope Table(UiText id, ReadOnlySpan\u003CTableColumn\u003E columns, TableOpts o = default)"
+        },
+        {
+          "name": "Table",
+          "signature": "void Table(UiText id, ReadOnlySpan\u003CTableColumn\u003E columns, ref TableSort sort, DrawFn body, TableOpts o = default)"
+        },
+        {
+          "name": "TableCell",
+          "signature": "void TableCell()"
+        },
+        {
+          "name": "TableCellText",
+          "signature": "void TableCellText(UiText text)"
+        },
+        {
+          "name": "TableRevealRow",
+          "signature": "void TableRevealRow(int row)"
+        },
+        {
+          "name": "TableRow",
+          "signature": "bool TableRow(bool selected)"
+        },
+        {
+          "name": "Tree",
+          "signature": "OpenScope Tree(UiText label, ref bool open, TreeOpts o = default)"
+        },
+        {
+          "name": "Tree",
+          "signature": "void Tree(UiText label, ref bool open, DrawFn body, TreeOpts o = default)"
+        },
+        {
+          "name": "TreeClicked",
+          "signature": "bool TreeClicked()"
+        },
+        {
+          "name": "VirtualList",
+          "signature": "LayoutScope VirtualList(UiText id, int count, float rowHeight, Size height, out int first, out int last)"
+        }
+      ]
+    },
+    {
+      "file": "DataGrid",
+      "title": "Data grid",
+      "example": "DataGridRow",
+      "widgets": [
+        {
+          "name": "DataGridCell",
+          "signature": "void DataGridCell()"
+        },
+        {
+          "name": "DataGridCellEdit",
+          "signature": "bool DataGridCellEdit(ref string buf, int cap)"
+        },
+        {
+          "name": "DataGridCellText",
+          "signature": "void DataGridCellText(UiText text)"
+        },
+        {
+          "name": "DataGridEdit",
+          "signature": "bool DataGridEdit(ref string buf, int cap)"
+        },
+        {
+          "name": "DataGridRow",
+          "signature": "bool DataGridRow(int row)"
+        },
+        {
+          "name": "TreeCell",
+          "signature": "bool TreeCell(UiText label, int depth, bool hasChildren, ref bool open, UiText icon)"
+        }
+      ]
+    },
+    {
+      "file": "DependencyGraph",
+      "title": "Dependency graph",
+      "example": "GraphView",
+      "widgets": [
+        {
+          "name": "GraphView",
+          "signature": "GraphResult GraphView(UiText id, ReadOnlySpan\u003CGraphNode\u003E nodes, ReadOnlySpan\u003CGraphEdge\u003E edges, ref int selected, GraphOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "DialogsSheetsToastsAlerts",
+      "title": "Dialogs, sheets, toasts, alerts",
+      "example": "Dialog",
+      "widgets": [
+        {
+          "name": "Alert",
+          "signature": "bool Alert(UiText title, AlertOpts o = default)"
+        },
+        {
+          "name": "Dialog",
+          "signature": "OpenScope Dialog(UiText title, ref bool open, DialogOpts o = default)"
+        },
+        {
+          "name": "Dialog",
+          "signature": "void Dialog(UiText title, ref bool open, DrawFn body, DialogOpts o = default)"
+        },
+        {
+          "name": "DialogFooter",
+          "signature": "LayoutScope DialogFooter()"
+        },
+        {
+          "name": "Sheet",
+          "signature": "OpenScope Sheet(UiText title, ref bool open, SheetOpts o = default)"
+        },
+        {
+          "name": "Sheet",
+          "signature": "void Sheet(UiText title, ref bool open, DrawFn body, SheetOpts o = default)"
+        },
+        {
+          "name": "Toast",
+          "signature": "int Toast(UiText title, ToastOpts o = default)"
+        },
+        {
+          "name": "ToastActionClicked",
+          "signature": "bool ToastActionClicked(int handle)"
+        },
+        {
+          "name": "ToastDismiss",
+          "signature": "void ToastDismiss(int handle)"
+        }
+      ]
+    },
+    {
+      "file": "DiffViewer",
+      "title": "Diff viewer",
+      "example": "DiffView",
+      "widgets": [
+        {
+          "name": "DiffView",
+          "signature": "DiffResult DiffView(UiText id, UiText oldText, UiText newText, ref int current, DiffOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Disclosure",
+      "title": "Disclosure",
+      "example": "HoverCard",
+      "widgets": [
+        {
+          "name": "ConfirmPopover",
+          "signature": "bool ConfirmPopover(UiText id, ConfirmPopoverOpts o = default)"
+        },
+        {
+          "name": "ExpandableCard",
+          "signature": "OpenScope ExpandableCard(UiText title, ref bool open, ExpandableCardOpts o = default)"
+        },
+        {
+          "name": "ExpandableCard",
+          "signature": "void ExpandableCard(UiText title, ref bool open, DrawFn body, ExpandableCardOpts o = default)"
+        },
+        {
+          "name": "ExpandableText",
+          "signature": "bool ExpandableText(UiText id, UiText text, ExpandableTextOpts o = default)"
+        },
+        {
+          "name": "HoverCard",
+          "signature": "OpenScope HoverCard(UiText id, HoverCardOpts o = default)"
+        },
+        {
+          "name": "HoverCard",
+          "signature": "void HoverCard(UiText id, DrawFn body, HoverCardOpts o = default)"
+        },
+        {
+          "name": "Toc",
+          "signature": "int Toc(UiText scrollId, ReadOnlySpan\u003CTocItem\u003E items)"
+        },
+        {
+          "name": "TocAnchor",
+          "signature": "void TocAnchor(UiText anchor)"
+        }
+      ]
+    },
+    {
+      "file": "Docking",
+      "title": "Docking",
+      "example": "Dockspace",
+      "widgets": [
+        {
+          "name": "DockLoad",
+          "signature": "bool DockLoad(UiText id, UiText text)"
+        },
+        {
+          "name": "DockPanel",
+          "signature": "OpenScope DockPanel(UiText title, ref bool open, DockPanelOpts o = default)"
+        },
+        {
+          "name": "DockPanel",
+          "signature": "void DockPanel(UiText title, ref bool open, DrawFn body, DockPanelOpts o = default)"
+        },
+        {
+          "name": "DockSave",
+          "signature": "ulong DockSave(UiText id, ref string buf, int cap)"
+        },
+        {
+          "name": "Dockspace",
+          "signature": "LayoutScope Dockspace(UiText id, DockspaceOpts o = default)"
+        },
+        {
+          "name": "Inspector",
+          "signature": "OpenScope Inspector(UiText id, InspectorOpts o = default)"
+        },
+        {
+          "name": "Inspector",
+          "signature": "void Inspector(UiText id, DrawFn body, InspectorOpts o = default)"
+        },
+        {
+          "name": "InspectorGroup",
+          "signature": "bool InspectorGroup(UiText title, ref bool open)"
+        },
+        {
+          "name": "PropBool",
+          "signature": "bool PropBool(UiText label, ref bool value, PropOpts o = default)"
+        },
+        {
+          "name": "PropColor",
+          "signature": "bool PropColor(UiText label, ref Color value, PropOpts o = default)"
+        },
+        {
+          "name": "PropEnum",
+          "signature": "bool PropEnum(UiText label, ReadOnlySpan\u003Cstring\u003E items, ref int index, PropOpts o = default)"
+        },
+        {
+          "name": "PropFloat",
+          "signature": "bool PropFloat(UiText label, ref float value, PropOpts o = default)"
+        },
+        {
+          "name": "PropInt",
+          "signature": "bool PropInt(UiText label, ref int value, PropOpts o = default)"
+        },
+        {
+          "name": "PropText",
+          "signature": "bool PropText(UiText label, ref string buf, int cap, PropOpts o = default)"
+        },
+        {
+          "name": "PropVec",
+          "signature": "bool PropVec(UiText label, ref float value, int components, PropOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Emoji",
+      "title": "Emoji",
+      "example": "EmojiFontLoadFile",
+      "widgets": [
+        {
+          "name": "DrawEmoji",
+          "signature": "void DrawEmoji(UiText utf8, RectF r)"
+        },
+        {
+          "name": "Emoji",
+          "signature": "void Emoji(UiText utf8, float size)"
+        },
+        {
+          "name": "EmojiFontLoadFile",
+          "signature": "bool EmojiFontLoadFile(UiText path)"
+        },
+        {
+          "name": "EmojiFontLoadMemory",
+          "signature": "bool EmojiFontLoadMemory(ReadOnlySpan\u003Cbyte\u003E data, bool copy)"
+        },
+        {
+          "name": "EmojiFontLoadSystem",
+          "signature": "bool EmojiFontLoadSystem()"
+        },
+        {
+          "name": "EmojiPicker",
+          "signature": "string? EmojiPicker(UiText id, ref string recent, ref int tone, EmojiPickerOpts o = default)"
+        },
+        {
+          "name": "EmojiSupported",
+          "signature": "bool EmojiSupported(UiText utf8)"
+        }
+      ]
+    },
+    {
+      "file": "FeatureFlags",
+      "title": "Feature flags",
+      "example": "FeatureFlags",
+      "widgets": [
+        {
+          "name": "FeatureFlags",
+          "signature": "FeatureFlagsResult FeatureFlags(UiText id, Span\u003CFeatureFlag\u003E flags, ReadOnlySpan\u003Cstring\u003E envs, FeatureFlagsOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "FeedbackAndDisplay",
+      "title": "Feedback and display",
+      "example": "Progress",
+      "widgets": [
+        {
+          "name": "Avatar",
+          "signature": "void Avatar(UiText name, AvatarOpts o = default)"
+        },
+        {
+          "name": "AvatarGroup",
+          "signature": "void AvatarGroup(ReadOnlySpan\u003Cstring\u003E names, int maxVisible = 4, float size = 32)"
+        },
+        {
+          "name": "Badge",
+          "signature": "void Badge(UiText text, BadgeOpts o = default)"
+        },
+        {
+          "name": "EmptyState",
+          "signature": "bool EmptyState(UiText title, EmptyOpts o = default)"
+        },
+        {
+          "name": "Meter",
+          "signature": "void Meter(UiText label, float used, float total, UiText unit = default)"
+        },
+        {
+          "name": "Metric",
+          "signature": "void Metric(UiText label, UiText value, MetricOpts o = default)"
+        },
+        {
+          "name": "Progress",
+          "signature": "void Progress(float value, ProgressOpts o = default)"
+        },
+        {
+          "name": "Skeleton",
+          "signature": "void Skeleton(Size width, float height)"
+        },
+        {
+          "name": "SkeletonGroup",
+          "signature": "LayoutScope SkeletonGroup(SkeletonGroupOpts o = default)"
+        },
+        {
+          "name": "Spinner",
+          "signature": "void Spinner(float size, SpinnerOpts o = default)"
+        },
+        {
+          "name": "Spinner",
+          "signature": "void Spinner(float size = 16)"
+        }
+      ]
+    },
+    {
+      "file": "FlameGraph",
+      "title": "Flame graph",
+      "example": "FlameGraph",
+      "widgets": [
+        {
+          "name": "FlameGraph",
+          "signature": "FlameResult FlameGraph(UiText id, ReadOnlySpan\u003CFlameSpan\u003E spans, ref FlameView view, ref int selected, FlameOpts o = default)"
+        },
+        {
+          "name": "FlameSpanRect",
+          "signature": "RectF FlameSpanRect(uint flame, in FlameSpan span)"
+        }
+      ]
+    },
+    {
+      "file": "HttpRequestBar",
+      "title": "HTTP request bar",
+      "example": "RequestBar",
+      "widgets": [
+        {
+          "name": "RequestBar",
+          "signature": "RequestBarResult RequestBar(UiText id, ref HttpVerb method, ref string url, int cap = 2048, RequestBarOpts o = default)"
+        },
+        {
+          "name": "ResponseStatus",
+          "signature": "void ResponseStatus(int status, double seconds, double bytes)"
+        }
+      ]
+    },
+    {
+      "file": "HexViewer",
+      "title": "Hex viewer",
+      "example": "HexViewGoto",
+      "widgets": [
+        {
+          "name": "HexViewGoto",
+          "signature": "void HexViewGoto(UiText id, ulong offset)"
+        }
+      ]
+    },
+    {
+      "file": "Instruments",
+      "title": "Instruments: dot-matrix chart, event track, readout, dot-matrix display",
+      "example": "EventTrack",
+      "widgets": [
+        {
+          "name": "DotDisplay",
+          "signature": "void DotDisplay(UiText text, DotDisplayOpts o = default)"
+        },
+        {
+          "name": "EventTrack",
+          "signature": "EventTrackResult EventTrack(UiText id, Span\u003Cdouble\u003E times, ref int count, double min, double max, ref int selected, EventTrackOpts o = default)"
+        },
+        {
+          "name": "FormatBar",
+          "signature": "FormatEvents FormatBar(UiText id, ref TextFormat format, FormatBarOpts o = default)"
+        },
+        {
+          "name": "LiveCursors",
+          "signature": "void LiveCursors(UiText id, ReadOnlySpan\u003CLiveUser\u003E users, ref NodeView nodeview, LiveCursorsOpts o = default)"
+        },
+        {
+          "name": "PresencePill",
+          "signature": "void PresencePill(UiText id, ReadOnlySpan\u003CLiveUser\u003E users, PresencePillOpts o = default)"
+        },
+        {
+          "name": "Readout",
+          "signature": "void Readout(UiText label, UiText value, ReadoutOpts o = default)"
+        },
+        {
+          "name": "ResultCard",
+          "signature": "bool ResultCard(UiText id, ulong image, UiText title, ResultCardOpts o = default)"
+        },
+        {
+          "name": "SelectionRing",
+          "signature": "void SelectionRing(Color color, SelectionRingOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "KeyValueEditor",
+      "title": "Key-value editor",
+      "example": "KvEditor",
+      "widgets": [
+        {
+          "name": "KvEditor",
+          "signature": "bool KvEditor(UiText id, Span\u003CKeyValue\u003E pairs, ref int count, KvEditorOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Keymap",
+      "title": "Keymap",
+      "example": "Keymap",
+      "widgets": [
+        {
+          "name": "Keymap",
+          "signature": "KeymapResult Keymap(UiText id, ReadOnlySpan\u003CKeymapBinding\u003E bindings, ref Mods mods, KeymapOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Layout",
+      "title": "Layout",
+      "example": "Box",
+      "widgets": [
+        {
+          "name": "Box",
+          "signature": "LayoutScope Box(Box o = default)"
+        },
+        {
+          "name": "Card",
+          "signature": "LayoutScope Card(Card o = default)"
+        },
+        {
+          "name": "Card",
+          "signature": "LayoutScope Card(Card o, out bool clicked)"
+        },
+        {
+          "name": "Column",
+          "signature": "LayoutScope Column(Box o = default)"
+        },
+        {
+          "name": "Gap",
+          "signature": "void Gap(float size)"
+        },
+        {
+          "name": "Row",
+          "signature": "LayoutScope Row(Box o = default)"
+        },
+        {
+          "name": "Scroll",
+          "signature": "LayoutScope Scroll(ScrollOpts o = default)"
+        },
+        {
+          "name": "ScrollReveal",
+          "signature": "void ScrollReveal(UiText scrollId, uint row)"
+        },
+        {
+          "name": "ScrollTo",
+          "signature": "void ScrollTo(UiText scrollId, float y)"
+        },
+        {
+          "name": "Separator",
+          "signature": "void Separator()"
+        },
+        {
+          "name": "Spacer",
+          "signature": "void Spacer()"
+        },
+        {
+          "name": "Split",
+          "signature": "LayoutScope Split(UiText id, ref float ratio, SplitOpts o = default)"
+        },
+        {
+          "name": "SplitNext",
+          "signature": "void SplitNext()"
+        }
+      ]
+    },
+    {
+      "file": "MarkdownView",
+      "title": "Markdown view",
+      "example": "Markdown",
+      "widgets": [
+        {
+          "name": "Markdown",
+          "signature": "MarkdownResult Markdown(UiText id, UiText text, MarkdownOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Media",
+      "title": "Media",
+      "example": "Carousel",
+      "widgets": [
+        {
+          "name": "CardStack",
+          "signature": "int CardStack(UiText id, int count, DrawFn body, CardStackOpts o = default)"
+        },
+        {
+          "name": "CardStackItem",
+          "signature": "LayoutScope CardStackItem(int depth)"
+        },
+        {
+          "name": "Carousel",
+          "signature": "OpenScope Carousel(UiText id, int count, ref int index, CarouselOpts o = default)"
+        },
+        {
+          "name": "Carousel",
+          "signature": "void Carousel(UiText id, int count, ref int index, DrawFn body, CarouselOpts o = default)"
+        },
+        {
+          "name": "CarouselSlide",
+          "signature": "LayoutScope CarouselSlide()"
+        },
+        {
+          "name": "Counter",
+          "signature": "void Counter(UiText id, double value, CounterOpts o = default)"
+        },
+        {
+          "name": "ImageCompare",
+          "signature": "bool ImageCompare(UiText id, ulong before, ulong after, ref float pos, CompareOpts o = default)"
+        },
+        {
+          "name": "Ticker",
+          "signature": "void Ticker(UiText id, ReadOnlySpan\u003CTickerItem\u003E items, TickerOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MenusAndPopovers",
+      "title": "Menus and popovers",
+      "example": "Popover",
+      "widgets": [
+        {
+          "name": "ContextMenu",
+          "signature": "OpenScope ContextMenu(UiText id)"
+        },
+        {
+          "name": "ContextMenu",
+          "signature": "void ContextMenu(UiText id, DrawFn body)"
+        },
+        {
+          "name": "Menu",
+          "signature": "OpenScope Menu(UiText label, MenuOpts o = default)"
+        },
+        {
+          "name": "Menu",
+          "signature": "void Menu(UiText label, DrawFn body, MenuOpts o = default)"
+        },
+        {
+          "name": "MenuItem",
+          "signature": "bool MenuItem(UiText label, MenuItemOpts o = default)"
+        },
+        {
+          "name": "MenuLabel",
+          "signature": "void MenuLabel(UiText text)"
+        },
+        {
+          "name": "MenuSeparator",
+          "signature": "void MenuSeparator()"
+        },
+        {
+          "name": "Popover",
+          "signature": "OpenScope Popover(UiText id, PopoverOpts o = default)"
+        },
+        {
+          "name": "Popover",
+          "signature": "void Popover(UiText id, DrawFn body, PopoverOpts o = default)"
+        },
+        {
+          "name": "PopoverClose",
+          "signature": "void PopoverClose(UiText id)"
+        },
+        {
+          "name": "PopoverIsOpen",
+          "signature": "bool PopoverIsOpen(UiText id)"
+        },
+        {
+          "name": "PopoverOpen",
+          "signature": "void PopoverOpen(UiText id)"
+        },
+        {
+          "name": "PopoverToggle",
+          "signature": "void PopoverToggle(UiText id)"
+        },
+        {
+          "name": "Tooltip",
+          "signature": "void Tooltip(UiText text)"
+        },
+        {
+          "name": "Tour",
+          "signature": "TourAction Tour(UiText id, ReadOnlySpan\u003CTourStep\u003E steps, ref int step, TourOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MoreActions",
+      "title": "More actions",
+      "example": "SplitButton",
+      "widgets": [
+        {
+          "name": "ConfirmButton",
+          "signature": "bool ConfirmButton(UiText label, ConfirmOpts o = default)"
+        },
+        {
+          "name": "Reactions",
+          "signature": "int Reactions(UiText id, Span\u003CReaction\u003E items)"
+        },
+        {
+          "name": "SpeedDial",
+          "signature": "int SpeedDial(UiText id, ReadOnlySpan\u003CSpeedAction\u003E actions, SpeedDialOpts o = default)"
+        },
+        {
+          "name": "SplitButton",
+          "signature": "int SplitButton(UiText label, ReadOnlySpan\u003Cstring\u003E items, SplitButtonOpts o = default)"
+        },
+        {
+          "name": "StatusButton",
+          "signature": "bool StatusButton(UiText label, Status status, StatusButtonOpts o = default)"
+        },
+        {
+          "name": "StatusSpinner",
+          "signature": "bool StatusSpinner(UiText id, Status status, StatusSpinnerOpts o = default)"
+        },
+        {
+          "name": "SwipeItem",
+          "signature": "int SwipeItem(UiText id, ReadOnlySpan\u003CSwipeAction\u003E left, ReadOnlySpan\u003CSwipeAction\u003E right, DrawFn body)"
+        },
+        {
+          "name": "ThemeSwitcher",
+          "signature": "bool ThemeSwitcher(ref int mode, bool withSystem)"
+        },
+        {
+          "name": "ThemeToggle",
+          "signature": "bool ThemeToggle()"
+        },
+        {
+          "name": "UserMenu",
+          "signature": "OpenScope UserMenu(UiText name, UserMenuOpts o = default)"
+        },
+        {
+          "name": "UserMenu",
+          "signature": "void UserMenu(UiText name, DrawFn body, UserMenuOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MoreCharts",
+      "title": "More charts",
+      "example": "Heatmap",
+      "widgets": [
+        {
+          "name": "ActivityRings",
+          "signature": "int ActivityRings(UiText id, ReadOnlySpan\u003CVizItem\u003E rings, RingsOpts o = default)"
+        },
+        {
+          "name": "BarList",
+          "signature": "int BarList(UiText id, ReadOnlySpan\u003CVizItem\u003E items, BarListOpts o = default)"
+        },
+        {
+          "name": "CalendarHeatmap",
+          "signature": "int CalendarHeatmap(UiText id, Date start, ReadOnlySpan\u003Cfloat\u003E values, CalendarHeatmapOpts o = default)"
+        },
+        {
+          "name": "Candlestick",
+          "signature": "int Candlestick(UiText id, ReadOnlySpan\u003CCandle\u003E candles, CandlestickOpts o = default)"
+        },
+        {
+          "name": "Funnel",
+          "signature": "int Funnel(UiText id, ReadOnlySpan\u003CVizItem\u003E stages, FunnelOpts o = default)"
+        },
+        {
+          "name": "Heatmap",
+          "signature": "int Heatmap(UiText id, ReadOnlySpan\u003Cfloat\u003E values, int rows, int cols, HeatmapOpts o = default)"
+        },
+        {
+          "name": "RadarChart",
+          "signature": "int RadarChart(UiText id, ReadOnlySpan\u003CSeries\u003E series, ReadOnlySpan\u003Cstring\u003E axes, RadarOpts o = default)"
+        },
+        {
+          "name": "RadialGauge",
+          "signature": "void RadialGauge(UiText id, float value, float min, float max, RadialGaugeOpts o = default)"
+        },
+        {
+          "name": "Sankey",
+          "signature": "int Sankey(UiText id, ReadOnlySpan\u003Cstring\u003E nodes, ReadOnlySpan\u003CSankeyLink\u003E links, SankeyOpts o = default)"
+        },
+        {
+          "name": "ScatterChart",
+          "signature": "int ScatterChart(UiText id, ReadOnlySpan\u003CScatterSeries\u003E series, ScatterOpts o = default)"
+        },
+        {
+          "name": "SplitBar",
+          "signature": "int SplitBar(UiText id, ReadOnlySpan\u003CVizItem\u003E items, SplitBarOpts o = default)"
+        },
+        {
+          "name": "Treemap",
+          "signature": "int Treemap(UiText id, ReadOnlySpan\u003CVizItem\u003E items, ref int selected, TreemapOpts o = default)"
+        },
+        {
+          "name": "Treemap",
+          "signature": "int Treemap(UiText id, ReadOnlySpan\u003CVizItem\u003E items, TreemapOpts o = default)"
+        },
+        {
+          "name": "Waffle",
+          "signature": "int Waffle(UiText id, ReadOnlySpan\u003CVizItem\u003E items, WaffleOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MoreComponents",
+      "title": "More components",
+      "example": "RadioCards",
+      "widgets": [
+        {
+          "name": "ButtonGroup",
+          "signature": "LayoutScope ButtonGroup()"
+        },
+        {
+          "name": "CopyButton",
+          "signature": "bool CopyButton(UiText id, UiText text)"
+        },
+        {
+          "name": "HoldButton",
+          "signature": "bool HoldButton(UiText label, HoldOpts o = default)"
+        },
+        {
+          "name": "PasswordStrength",
+          "signature": "int PasswordStrength(UiText password)"
+        },
+        {
+          "name": "ProgressRing",
+          "signature": "void ProgressRing(UiText label, float value, float size = 104)"
+        },
+        {
+          "name": "RadioCards",
+          "signature": "bool RadioCards(UiText id, ReadOnlySpan\u003CChoice\u003E choices, ref int index, RadioCardsOpts o = default)"
+        },
+        {
+          "name": "TimelineItem",
+          "signature": "void TimelineItem(UiText title, TimelineOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MoreFeedback",
+      "title": "More feedback",
+      "example": "Banner",
+      "widgets": [
+        {
+          "name": "Banner",
+          "signature": "bool Banner(UiText text, ref bool open, BannerOpts o = default)"
+        },
+        {
+          "name": "Checklist",
+          "signature": "int Checklist(UiText id, ReadOnlySpan\u003CCheckStep\u003E steps, ChecklistOpts o = default)"
+        },
+        {
+          "name": "Countdown",
+          "signature": "void Countdown(UiText id, double secondsLeft, CountdownOpts o = default)"
+        },
+        {
+          "name": "Veil",
+          "signature": "OpenScope Veil(UiText id, ref bool revealed, VeilOpts o = default)"
+        },
+        {
+          "name": "Veil",
+          "signature": "void Veil(UiText id, ref bool revealed, DrawFn body, VeilOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MoreInputs",
+      "title": "More inputs",
+      "example": "InlineEdit",
+      "widgets": [
+        {
+          "name": "InlineEdit",
+          "signature": "int InlineEdit(UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)"
+        },
+        {
+          "name": "MoneyInput",
+          "signature": "bool MoneyInput(UiText id, ref double value, MoneyOpts o = default)"
+        },
+        {
+          "name": "Scrub",
+          "signature": "bool Scrub(UiText label, ref float value, float min, float max, ScrubOpts o = default)"
+        },
+        {
+          "name": "ShortcutLabel",
+          "signature": "string? ShortcutLabel(KeyCombo combo)"
+        },
+        {
+          "name": "ShortcutRecorder",
+          "signature": "bool ShortcutRecorder(UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "MotionAndTextEffects",
+      "title": "Motion and text effects",
+      "example": "ShimmerText",
+      "widgets": [
+        {
+          "name": "ControlTile",
+          "signature": "bool ControlTile(UiText label, ref bool on, TileOpts o = default)"
+        },
+        {
+          "name": "Dock",
+          "signature": "LayoutScope Dock(UiText id, DockOpts o = default)"
+        },
+        {
+          "name": "DockItem",
+          "signature": "bool DockItem(UiText icon, UiText label, DockItemOpts o = default)"
+        },
+        {
+          "name": "DockSeparator",
+          "signature": "void DockSeparator()"
+        },
+        {
+          "name": "GradientText",
+          "signature": "void GradientText(UiText text, GradientTextOpts o = default)"
+        },
+        {
+          "name": "Loader",
+          "signature": "void Loader(LoaderOpts o = default)"
+        },
+        {
+          "name": "NowPlaying",
+          "signature": "PlayerEvents NowPlaying(UiText id, ref NowPlayingState np, NowPlayingOpts o = default)"
+        },
+        {
+          "name": "NumberRoll",
+          "signature": "void NumberRoll(UiText id, UiText text, TextFxOpts o = default)"
+        },
+        {
+          "name": "ShimmerText",
+          "signature": "void ShimmerText(UiText text, TextFxOpts o = default)"
+        },
+        {
+          "name": "Spotlight",
+          "signature": "LayoutScope Spotlight(UiText id, SpotlightOpts o = default)"
+        },
+        {
+          "name": "TabBar",
+          "signature": "bool TabBar(UiText id, ReadOnlySpan\u003CTabBarItem\u003E items, ref int selected, TabBarOpts o = default)"
+        },
+        {
+          "name": "TextReveal",
+          "signature": "void TextReveal(UiText id, UiText text, TextFxOpts o = default)"
+        },
+        {
+          "name": "Typewriter",
+          "signature": "bool Typewriter(UiText id, UiText text, TextFxOpts o = default)"
+        },
+        {
+          "name": "Waveform",
+          "signature": "bool Waveform(UiText id, ReadOnlySpan\u003Cfloat\u003E peaks, ref float progress, WaveformOpts o = default)"
+        },
+        {
+          "name": "WordRotate",
+          "signature": "void WordRotate(UiText id, ReadOnlySpan\u003Cstring\u003E words, float interval, TextFxOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Navigation",
+      "title": "Navigation",
+      "example": "Tabs",
+      "widgets": [
+        {
+          "name": "Breadcrumb",
+          "signature": "int Breadcrumb(ReadOnlySpan\u003Cstring\u003E items)"
+        },
+        {
+          "name": "NavItem",
+          "signature": "bool NavItem(UiText label, NavOpts o = default)"
+        },
+        {
+          "name": "NavSection",
+          "signature": "void NavSection(UiText title)"
+        },
+        {
+          "name": "Pagination",
+          "signature": "bool Pagination(UiText id, ref int page, int pageCount)"
+        },
+        {
+          "name": "Stepper",
+          "signature": "void Stepper(ReadOnlySpan\u003Cstring\u003E steps, int current)"
+        },
+        {
+          "name": "Tabs",
+          "signature": "bool Tabs(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index, TabsOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "NetworkWaterfall",
+      "title": "Network waterfall",
+      "example": "Waterfall",
+      "widgets": [
+        {
+          "name": "Waterfall",
+          "signature": "WaterfallResult Waterfall(UiText id, ReadOnlySpan\u003CNetRequest\u003E requests, ref int selected, WaterfallOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "NodeEditor",
+      "title": "Node editor",
+      "example": "NodeEditor",
+      "widgets": [
+        {
+          "name": "Node",
+          "signature": "OpenScope Node(int nodeId, ref float x, ref float y, UiText title, NodeOpts o = default)"
+        },
+        {
+          "name": "Node",
+          "signature": "void Node(int nodeId, ref float x, ref float y, UiText title, DrawFn body, NodeOpts o = default)"
+        },
+        {
+          "name": "NodeContent",
+          "signature": "LayoutScope NodeContent()"
+        },
+        {
+          "name": "NodeDeleted",
+          "signature": "bool NodeDeleted(ref int nodeId)"
+        },
+        {
+          "name": "NodeEditor",
+          "signature": "OpenScope NodeEditor(UiText id, ref NodeView view, NodeEditorOpts o = default)"
+        },
+        {
+          "name": "NodeEditor",
+          "signature": "void NodeEditor(UiText id, ref NodeView view, DrawFn body, NodeEditorOpts o = default)"
+        },
+        {
+          "name": "NodeInput",
+          "signature": "bool NodeInput(int pinId, UiText label, PinOpts o = default)"
+        },
+        {
+          "name": "NodeLink",
+          "signature": "bool NodeLink(int linkId, int fromPin, int toPin)"
+        },
+        {
+          "name": "NodeLinkCreated",
+          "signature": "bool NodeLinkCreated(ref int fromPin, ref int toPin)"
+        },
+        {
+          "name": "NodeLinkRemoved",
+          "signature": "bool NodeLinkRemoved(ref int linkId)"
+        },
+        {
+          "name": "NodeOutput",
+          "signature": "bool NodeOutput(int pinId, UiText label, PinOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Pickers",
+      "title": "Pickers",
+      "example": "RangeCalendar",
+      "widgets": [
+        {
+          "name": "DateRangePicker",
+          "signature": "bool DateRangePicker(UiText id, ref DateRange range, DateRangeOpts o = default)"
+        },
+        {
+          "name": "Fader",
+          "signature": "bool Fader(UiText id, ref float value, float min, float max, FaderOpts o = default)"
+        },
+        {
+          "name": "HistogramSlider",
+          "signature": "bool HistogramSlider(UiText label, ReadOnlySpan\u003Cfloat\u003E bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)"
+        },
+        {
+          "name": "Knob",
+          "signature": "bool Knob(UiText id, ref float value, float min, float max, KnobOpts o = default)"
+        },
+        {
+          "name": "LevelMeter",
+          "signature": "bool LevelMeter(UiText id, ReadOnlySpan\u003Cfloat\u003E levels, LevelMeterOpts o = default)"
+        },
+        {
+          "name": "RangeCalendar",
+          "signature": "bool RangeCalendar(UiText id, ref DateRange range, int months)"
+        },
+        {
+          "name": "RulerSlider",
+          "signature": "bool RulerSlider(UiText label, ref float value, float min, float max, RulerOpts o = default)"
+        },
+        {
+          "name": "TimeDial",
+          "signature": "bool TimeDial(UiText id, ref int hour, ref int minute, float size)"
+        },
+        {
+          "name": "TimePicker",
+          "signature": "bool TimePicker(UiText id, ref int hour, ref int minute, TimeOpts o = default)"
+        },
+        {
+          "name": "WheelPicker",
+          "signature": "bool WheelPicker(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index, WheelOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Pipeline",
+      "title": "Pipeline",
+      "example": "Pipeline",
+      "widgets": [
+        {
+          "name": "Pipeline",
+          "signature": "PipelineResult Pipeline(UiText id, ReadOnlySpan\u003Cstring\u003E stages, ReadOnlySpan\u003CPipelineJob\u003E jobs, ref int selected, PipelineOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Planning",
+      "title": "Planning",
+      "example": "Kanban",
+      "widgets": [
+        {
+          "name": "Gantt",
+          "signature": "int Gantt(UiText id, Span\u003CGanttTask\u003E tasks, Date origin, int days, GanttOpts o = default)"
+        },
+        {
+          "name": "Kanban",
+          "signature": "bool Kanban(UiText id, out KanbanMove kanbanmove, DrawFn body)"
+        },
+        {
+          "name": "KanbanCard",
+          "signature": "LayoutScope KanbanCard(int cardId)"
+        },
+        {
+          "name": "KanbanCard",
+          "signature": "LayoutScope KanbanCard(int cardId, out bool clicked)"
+        },
+        {
+          "name": "KanbanColumn",
+          "signature": "LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o = default)"
+        },
+        {
+          "name": "KanbanColumn",
+          "signature": "LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o, out bool clicked)"
+        },
+        {
+          "name": "MonthCalendar",
+          "signature": "MonthResult MonthCalendar(UiText id, ref Date month, ReadOnlySpan\u003CMonthEvent\u003E events, ref Date selected, MonthOpts o = default)"
+        },
+        {
+          "name": "WeekCalendar",
+          "signature": "int WeekCalendar(UiText id, Date weekStart, Span\u003CCalendarEvent\u003E events, WeekOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "ProblemsPanel",
+      "title": "Problems panel",
+      "example": "Problems",
+      "widgets": [
+        {
+          "name": "Problems",
+          "signature": "ProblemsResult Problems(UiText id, ReadOnlySpan\u003CProblemItem\u003E diags, ProblemsOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "QueryBuilder",
+      "title": "Query builder",
+      "example": "QueryBuilder",
+      "widgets": [
+        {
+          "name": "QueryBuilder",
+          "signature": "bool QueryBuilder(UiText id, ReadOnlySpan\u003CQueryField\u003E fields, Span\u003CQueryNode\u003E nodes, ref int count, QueryOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "RegularExpressionsAndTheRegexTester",
+      "title": "Regular expressions and the regex tester",
+      "example": "RegexTester",
+      "widgets": [
+        {
+          "name": "RegexTester",
+          "signature": "RegexTesterResult RegexTester(UiText id, ref string pattern, int patternCap, ref string text, int textCap, ref RegexFlags flags, RegexTesterOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "SchedulePicker",
+      "title": "Schedule picker",
+      "example": "SchedulePicker",
+      "widgets": [
+        {
+          "name": "CronDescribe",
+          "signature": "string? CronDescribe(UiText cron)"
+        },
+        {
+          "name": "SchedulePicker",
+          "signature": "ScheduleResult SchedulePicker(UiText id, ref string cron, int cap = 128, ScheduleOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "SelectComboboxDatePicker",
+      "title": "Select, combobox, date picker",
+      "example": "Select",
+      "widgets": [
+        {
+          "name": "Calendar",
+          "signature": "bool Calendar(UiText id, ref Date value)"
+        },
+        {
+          "name": "ColorPicker",
+          "signature": "bool ColorPicker(UiText id, ref Color value)"
+        },
+        {
+          "name": "DatePicker",
+          "signature": "bool DatePicker(UiText id, ref Date value, DateOpts o = default)"
+        },
+        {
+          "name": "Select",
+          "signature": "bool Select(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index, SelectOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "SelectionControls",
+      "title": "Selection controls",
+      "example": "Checkbox",
+      "widgets": [
+        {
+          "name": "Checkbox",
+          "signature": "bool Checkbox(UiText label, ref bool value, CheckOpts o = default)"
+        },
+        {
+          "name": "Chip",
+          "signature": "bool Chip(UiText label, ref bool selected, ChipOpts o = default)"
+        },
+        {
+          "name": "Radio",
+          "signature": "bool Radio(UiText label, ref int value, int option, CheckOpts o = default)"
+        },
+        {
+          "name": "RadioGroup",
+          "signature": "bool RadioGroup(UiText id, ReadOnlySpan\u003Cstring\u003E items, ref int index)"
+        },
+        {
+          "name": "RangeSlider",
+          "signature": "bool RangeSlider(UiText label, ref float lo, ref float hi, float min, float max)"
+        },
+        {
+          "name": "Rating",
+          "signature": "bool Rating(UiText id, ref int value, int max = 5)"
+        },
+        {
+          "name": "Slider",
+          "signature": "bool Slider(UiText label, ref float value, float min, float max, SliderOpts o = default)"
+        },
+        {
+          "name": "Switch",
+          "signature": "bool Switch(UiText label, ref bool value, CheckOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "StackTrace",
+      "title": "Stack trace",
+      "example": "StackTrace",
+      "widgets": [
+        {
+          "name": "StackTrace",
+          "signature": "StackTraceResult StackTrace(UiText id, ReadOnlySpan\u003CStackFrame\u003E frames, StackTraceOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "TestExplorer",
+      "title": "Test explorer",
+      "example": "TestExplorer",
+      "widgets": [
+        {
+          "name": "TestExplorer",
+          "signature": "TestExplorerResult TestExplorer(UiText id, ReadOnlySpan\u003CTestItem\u003E items, TestExplorerOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Text",
+      "title": "Text",
+      "example": "Text",
+      "widgets": [
+        {
+          "name": "Code",
+          "signature": "void Code(UiText text)"
+        },
+        {
+          "name": "Heading",
+          "signature": "void Heading(UiText text, int level = 2)"
+        },
+        {
+          "name": "Kbd",
+          "signature": "void Kbd(UiText keys)"
+        },
+        {
+          "name": "Label",
+          "signature": "void Label(UiText text)"
+        },
+        {
+          "name": "Link",
+          "signature": "bool Link(UiText text)"
+        },
+        {
+          "name": "Muted",
+          "signature": "void Muted(UiText text)"
+        },
+        {
+          "name": "Secondary",
+          "signature": "void Secondary(UiText text)"
+        },
+        {
+          "name": "Text",
+          "signature": "void Text(UiText text, TextOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "TimeHistogram",
+      "title": "Time histogram",
+      "example": "TimeHistogram",
+      "widgets": [
+        {
+          "name": "TimeHistogram",
+          "signature": "TimeHistogramResult TimeHistogram(UiText id, double start, double bucketSeconds, int buckets, ReadOnlySpan\u003CHistogramSeries\u003E series, ref double selStart, ref double selEnd, TimeHistogramOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "TraceViewer",
+      "title": "Trace viewer",
+      "example": "TraceView",
+      "widgets": [
+        {
+          "name": "TraceSpanRect",
+          "signature": "RectF TraceSpanRect(uint trace, in TraceSpan span)"
+        },
+        {
+          "name": "TraceView",
+          "signature": "TraceResult TraceView(UiText id, ReadOnlySpan\u003CTraceTrack\u003E tracks, ReadOnlySpan\u003CTraceSpan\u003E spans, ref TraceViewState view, ref int selected, TraceOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "TreeTableAndPathBar",
+      "title": "Tree table and path bar",
+      "example": "TreeTableRow",
+      "widgets": [
+        {
+          "name": "FileBrowser",
+          "signature": "FileBrowserResult FileBrowser(UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)"
+        },
+        {
+          "name": "FilePicker",
+          "signature": "bool FilePicker(UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)"
+        },
+        {
+          "name": "PathBar",
+          "signature": "PathBarResult PathBar(UiText id, ReadOnlySpan\u003Cstring\u003E segments, PathBarOpts o = default)"
+        },
+        {
+          "name": "PathBarMenu",
+          "signature": "OpenScope PathBarMenu(UiText id, ref int segment)"
+        },
+        {
+          "name": "PathBarMenu",
+          "signature": "void PathBarMenu(UiText id, ref int segment, DrawFn body)"
+        },
+        {
+          "name": "TreeTableDepth",
+          "signature": "int TreeTableDepth()"
+        },
+        {
+          "name": "TreeTableMenu",
+          "signature": "OpenScope TreeTableMenu(UiText id, ref int node)"
+        },
+        {
+          "name": "TreeTableMenu",
+          "signature": "void TreeTableMenu(UiText id, ref int node, DrawFn body)"
+        },
+        {
+          "name": "TreeTableName",
+          "signature": "void TreeTableName(UiText label, UiText icon)"
+        },
+        {
+          "name": "TreeTableRow",
+          "signature": "int TreeTableRow()"
+        }
+      ]
+    },
+    {
+      "file": "UptimeBars",
+      "title": "Uptime bars",
+      "example": "Uptime",
+      "widgets": [
+        {
+          "name": "Uptime",
+          "signature": "UptimeResult Uptime(UiText id, ReadOnlySpan\u003CUptimeService\u003E services, UptimeOpts o = default)"
+        }
+      ]
+    },
+    {
+      "file": "Voice",
+      "title": "Voice",
+      "example": "VoiceWave",
+      "widgets": [
+        {
+          "name": "VoiceNote",
+          "signature": "PlayerEvents VoiceNote(UiText id, ref VoiceNoteState note, VoiceNoteOpts o = default)"
+        },
+        {
+          "name": "VoiceSession",
+          "signature": "VoiceSessionEvents VoiceSession(UiText id, VoiceState state, ReadOnlySpan\u003Cfloat\u003E levels, ref bool muted, VoiceSessionOpts o = default)"
+        },
+        {
+          "name": "VoiceSession",
+          "signature": "VoiceSessionEvents VoiceSession(UiText id, VoiceState state, ReadOnlySpan\u003Cfloat\u003E levels, VoiceSessionOpts o = default)"
+        },
+        {
+          "name": "VoiceWave",
+          "signature": "bool VoiceWave(UiText id, ReadOnlySpan\u003Cfloat\u003E levels, ref float progress, VoiceWaveOpts o = default)"
+        },
+        {
+          "name": "VoiceWave",
+          "signature": "bool VoiceWave(UiText id, ReadOnlySpan\u003Cfloat\u003E levels, VoiceWaveOpts o = default)"
+        }
+      ]
+    }
+  ]
+}
