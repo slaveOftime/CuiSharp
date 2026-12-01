@@ -32304,6 +32304,55 @@
       "Doc": "How the window is shown."
     },
     {
+      "CName": "cui_window_backdrop",
+      "CsName": "Backdrop",
+      "Values": [
+        {
+          "CName": "CUI_BACKDROP_NONE",
+          "CsName": "None",
+          "Value": "0",
+          "Doc": "an opaque window, the default"
+        },
+        {
+          "CName": "CUI_BACKDROP_TRANSLUCENT",
+          "CsName": "Translucent",
+          "Value": "1",
+          "Doc": "the desktop shows through the background; opacity controls it"
+        },
+        {
+          "CName": "CUI_BACKDROP_BLUR",
+          "CsName": "Blur",
+          "Value": "2",
+          "Doc": "a blur behind the window, following window focus"
+        },
+        {
+          "CName": "CUI_BACKDROP_BLUR_ALWAYS",
+          "CsName": "BlurAlways",
+          "Value": "3",
+          "Doc": "a blur that stays when the window is not focused"
+        },
+        {
+          "CName": "CUI_BACKDROP_WINDOW",
+          "CsName": "Window",
+          "Value": "4",
+          "Doc": "the window material: Mica, or window vibrancy"
+        },
+        {
+          "CName": "CUI_BACKDROP_SIDEBAR",
+          "CsName": "Sidebar",
+          "Value": "5",
+          "Doc": "the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy"
+        },
+        {
+          "CName": "CUI_BACKDROP_POPOVER",
+          "CsName": "Popover",
+          "Value": "6",
+          "Doc": "the transient variant: desktop Acrylic, or popover vibrancy"
+        }
+      ],
+      "Doc": "The material behind the window. A backend maps these roles to its native material: a window, sidebar or popover material, a blur behind the window, or a translucent background. A backend that cannot provide one leaves the window opaque. The background is transparent where the material shows; the components stay opaque. On Win32, the software composition path keeps the native frame. On the layered fallback, translucency and always-on blur have no system title bar, border or shadow. Set custom_title_bar and draw cui_title_bar for a title bar there."
+    },
+    {
       "CName": "cui_file_dialog_kind",
       "CsName": "FileDialogKind",
       "Values": [
@@ -32740,55 +32789,6 @@
           "CsName": "Toggled",
           "Value": "4",
           "Doc": "a toggle flipped"
-        }
-      ],
-      "Doc": ""
-    },
-    {
-      "CName": "CUI_BACKDROP_NONE",
-      "CsName": "Backdrop",
-      "Values": [
-        {
-          "CName": "CUI_BACKDROP_NONE",
-          "CsName": "None",
-          "Value": "0",
-          "Doc": "an opaque window, the default"
-        },
-        {
-          "CName": "CUI_BACKDROP_TRANSLUCENT",
-          "CsName": "Translucent",
-          "Value": "1",
-          "Doc": "the desktop shows through the background; opacity controls it"
-        },
-        {
-          "CName": "CUI_BACKDROP_BLUR",
-          "CsName": "Blur",
-          "Value": "2",
-          "Doc": "a blur behind the window, following window focus"
-        },
-        {
-          "CName": "CUI_BACKDROP_BLUR_ALWAYS",
-          "CsName": "BlurAlways",
-          "Value": "3",
-          "Doc": "a blur that stays when the window is not focused"
-        },
-        {
-          "CName": "CUI_BACKDROP_WINDOW",
-          "CsName": "Window",
-          "Value": "4",
-          "Doc": "the window material: Mica, or window vibrancy"
-        },
-        {
-          "CName": "CUI_BACKDROP_SIDEBAR",
-          "CsName": "Sidebar",
-          "Value": "5",
-          "Doc": "the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy"
-        },
-        {
-          "CName": "CUI_BACKDROP_POPOVER",
-          "CsName": "Popover",
-          "Value": "6",
-          "Doc": "the transient variant: desktop Acrylic, or popover vibrancy"
         }
       ],
       "Doc": ""
@@ -63275,7 +63275,7 @@
           "CsType": "Backdrop",
           "Type": {
             "Spelling": "cui_window_backdrop",
-            "Kind": "Int"
+            "Kind": "Enum"
           }
         },
         {
@@ -63459,7 +63459,7 @@
           "CsType": "Backdrop",
           "Type": {
             "Spelling": "cui_window_backdrop",
-            "Kind": "Int"
+            "Kind": "Enum"
           }
         },
         {
@@ -63594,17 +63594,17 @@
           "CsName": "custom",
           "CsType": "byte",
           "Type": {
-            "Spelling": "uint8_t",
-            "Kind": "UChar"
+            "Spelling": "_Bool",
+            "Kind": "Bool"
           }
         }
       ],
       "ReturnType": {
-        "Spelling": "uint8_t",
-        "Kind": "UChar"
+        "Spelling": "_Bool",
+        "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Switches between the native caption (0) and a caption drawn with cui_title_bar (1) on the existing window. Call on the window thread. If the client size changes during a frame, that frame is not presented. Returns 1 on success, 0 if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only."
+      "Doc": "Switches between the native caption (false) and a caption drawn with cui_title_bar (true) on the existing window. Call on the window thread. If the client size changes during a frame, that frame is not presented. Returns true on success, false if unsupported or if the current window cannot draw the requested caption (for example, a layered Win32 window has no native caption). Win32 only."
     },
     {
       "CName": "cui_app_custom_title_bar",
@@ -63626,11 +63626,11 @@
         }
       ],
       "ReturnType": {
-        "Spelling": "uint8_t",
-        "Kind": "UChar"
+        "Spelling": "_Bool",
+        "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Returns 1 if the app draws its own title bar, or 0 otherwise."
+      "Doc": "True if the app draws its own title bar."
     },
     {
       "CName": "cui_app_set_backdrop",
@@ -63656,16 +63656,16 @@
           "CsType": "Backdrop",
           "Type": {
             "Spelling": "cui_window_backdrop",
-            "Kind": "Int"
+            "Kind": "Enum"
           }
         }
       ],
       "ReturnType": {
-        "Spelling": "uint8_t",
-        "Kind": "UChar"
+        "Spelling": "_Bool",
+        "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Call the backdrop functions on the window thread. The setter returns 1 if the requested role is in use or 0 if it fell back or there is no app. An unknown value returns 0 without changing the backdrop."
+      "Doc": "Call the backdrop functions on the window thread. The setter returns true if the requested role is in use or false if it fell back or there is no app. An unknown value returns false without changing the backdrop."
     },
     {
       "CName": "cui_app_backdrop",
@@ -63688,7 +63688,7 @@
       ],
       "ReturnType": {
         "Spelling": "cui_window_backdrop",
-        "Kind": "Int"
+        "Kind": "Enum"
       },
       "Module": "cui_app",
       "Doc": "The role in use, after any platform fallback; CUI_BACKDROP_NONE without an app."
@@ -63727,6 +63727,32 @@
       },
       "Module": "cui_app",
       "Doc": "Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. cui_app_create and cui_app_run default it to 0."
+    },
+    {
+      "CName": "cui_app_opacity",
+      "CsName": "AppOpacity",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "uint8_t",
+        "Kind": "UChar"
+      },
+      "Module": "cui_app",
+      "Doc": ""
     },
     {
       "CName": "cui_app_set_size",

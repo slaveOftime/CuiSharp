@@ -153,20 +153,20 @@ return CuiApp.Run(new CuiAppOptions { Backdrop = Backdrop.Window, CustomTitleBar
 `Backdrop` asks for the material behind the window: `Window` (Mica on Windows), `Sidebar` (Mica Alt),
 `Popover` (Acrylic), `Blur` and `BlurAlways`, or `Translucent` — where `Opacity` (0 transparent, 255
 opaque) decides how much desktop shows. Backends that cannot provide one leave the window opaque, so
-`app.Backdrop` reports what was applied rather than echoing the request, and
-`app.SetBackdrop(...)` / `app.SetOpacity(...)` change it later on the window thread, and
-`app.SetCustomTitleBar(...)` switches between the system caption and the app-drawn bar while the
-window lives (the getter `app.CustomTitleBar` reports which is in use). Hosted apps use
-those same members on the `CuiWindow` supplied by `WindowCreated`. A `Translucent` or
-`BlurAlways` window has no system caption, border or shadow: set `CustomTitleBar` and draw
-`ui.TitleBar`, as above.
+`ui.Window?.Backdrop` (or `app.Backdrop`) reports what was applied rather than echoing the request,
+`SetBackdrop(...)` / `Opacity` change it later on the window thread, and `SetCustomTitleBar(...)`
+switches between the system caption and the app-drawn bar while the window lives (`ui.HasCustomTitleBar`
+and `CustomTitleBar` report which is in use). On Windows 11 22H2+ the software composition path keeps
+the native caption, border and shadow across every role, including `BlurAlways` on .NET's default MTA
+thread; on the legacy layered fallback, `Translucent` and `BlurAlways` have no system caption, so set
+`CustomTitleBar` and draw `ui.TitleBar` there.
 
 A material is drawn behind the window, so it shows only where the app leaves the background clear.
 Windows replaces `Window`, `Sidebar`, `Popover` and `Blur` with a neutral colour while the window is
-inactive — its own policy, not a CUI setting — so a window that keeps its own colour there paints
-it: `Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background`. `BlurAlways` keeps blurring
-instead, with a tint that follows the light or dark theme. On a material, `CustomTitleBar` draws
-only the app's bar: CUI keeps the frame's sizing metrics and drops the system caption.
+inactive — its own policy, not a CUI setting — while `BlurAlways` and `Translucent` keep showing
+through when unfocused: `bool keepClear = ui.Window?.Backdrop is Backdrop.BlurAlways or Backdrop.Translucent; Bg = ui.IsWindowFocused || keepClear ? Color.Transparent : Color.Background`.
+On a material, `CustomTitleBar` draws only the app's bar: CUI keeps the frame's sizing metrics and
+drops the system caption.
 
 ## Cheat sheet
 

@@ -63,10 +63,11 @@ public sealed record CuiAppOptions
 
     /// <summary>
     /// The material behind the window, requested before it is shown. <see cref="CuiWindow.Backdrop"/>
-    /// reports the applied role, which can differ from the request.
-    /// <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/> need a per-pixel layered
-    /// window on Windows, which has no system caption, border or shadow: set
-    /// <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText)"/> for a title bar there.
+    /// reports the applied role, which can differ from the request. On Windows 11 22H2+ the software
+    /// composition path keeps the native border, shadow and caption across every role; on the legacy
+    /// layered fallback, <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/>
+    /// have no system caption, so set <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText)"/>
+    /// for a title bar there.
     /// </summary>
     public Backdrop Backdrop { get; set; } = Backdrop.None;
 
@@ -175,8 +176,21 @@ public sealed unsafe class CuiApp : IDisposable
     /// <inheritdoc cref="CuiWindow.Backdrop"/>
     public Backdrop Backdrop => _window.Backdrop;
 
+    /// <inheritdoc cref="CuiWindow.Opacity"/>
+    public byte Opacity
+    {
+        get => _window.Opacity;
+        set => _window.Opacity = value;
+    }
+
     /// <inheritdoc cref="CuiWindow.SetOpacity"/>
     public void SetOpacity(byte opacity) => _window.SetOpacity(opacity);
+
+    /// <inheritdoc cref="CuiWindow.SetCustomTitleBar"/>
+    public bool SetCustomTitleBar(bool custom) => _window.SetCustomTitleBar(custom);
+
+    /// <inheritdoc cref="CuiWindow.CustomTitleBar"/>
+    public bool CustomTitleBar => _window.CustomTitleBar;
 
     /// <summary>
     /// Resizes this window's content area in logical points (the same units as
@@ -206,13 +220,7 @@ public sealed unsafe class CuiApp : IDisposable
         nint handle;
         try
         {
-            // Defaults keep cui_app_create: CUI reserves its DirectComposition presenter for windows
-            // that asked for a material, and a plain window that switches later keeps the layered
-            // path it has always used. A non-default opacity is a translucency request, so it still
-            // needs the backdrop call: plain cui_app_create has no way to carry it.
-            handle = options.Backdrop == Backdrop.None && options.Opacity == 255
-                ? Native.AppCreate(in desc)
-                : Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
+            handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
         }
         catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
@@ -222,6 +230,7 @@ public sealed unsafe class CuiApp : IDisposable
         if (handle == 0) return null;
 
         var app = new CuiApp(handle, options);
+        app._frame.Window = app.Window;
         app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
         app._frame.CaptionFixedSize = desc.FixedSize != 0;
         if (app._frame.HasCustomTitleBar) app._frame.CaptionWindow = app.Window;
@@ -465,10 +474,8 @@ public sealed unsafe class CuiApp : IDisposable
             {
                 try
                 {
-                    int code = options.Backdrop == Backdrop.None && options.Opacity == 255
-                        ? Native.AppRun(in desc, (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle)
-                        : Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
-                            (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
+                    int code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
+                        (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
                     if (code != 0)
                     {
                         throw new InvalidOperationException(
@@ -540,6 +547,7 @@ public sealed unsafe class CuiApp : IDisposable
             WindowHandle = Native.AppNativeWindow(app);
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
+            Frame.Window = Window;
             if (Frame.HasCustomTitleBar) Frame.CaptionWindow = Window;
             Window.CaptionChanged = custom =>
             {

@@ -759,6 +759,7 @@ class CuiSharp.CuiApp
   Boolean Frame()
   Boolean Screenshot(Byte[], Int32, Int32)
   Boolean SetBackdrop(Backdrop)
+  Boolean SetCustomTitleBar(Boolean)
   Boolean TryGetPlacement(out WindowPlacement)
   Void Dispose()
   Void Minimize()
@@ -772,8 +773,10 @@ class CuiSharp.CuiApp
   Void SetTheme(Theme)
   Void ToggleMaximize()
   property Backdrop Backdrop { get; }
+  property Boolean CustomTitleBar { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
+  property Byte Opacity { get; set; }
   property CuiWindow Window { get; }
   property IntPtr NativeWindow { get; }
   property String Backend { get; }
@@ -926,6 +929,7 @@ class CuiSharp.CuiWindow
   property Boolean CustomTitleBar { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
+  property Byte Opacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property IntPtr NativeWindow { get; }
   property String Backend { get; }
@@ -2176,6 +2180,7 @@ class CuiSharp.Interop.Native
   static Byte AppFileDialog(IntPtr, in NativeFileDialogOpts, IntPtr, UIntPtr)
   static Byte AppFrame(IntPtr)
   static Byte AppIsSoftware(IntPtr)
+  static Byte AppOpacity(IntPtr)
   static Byte AppOpenUrl(IntPtr)
   static Byte AppPlacement(IntPtr, ref NativeWindowPlacement)
   static Byte AppScreenshot(IntPtr, IntPtr, Int32, Int32)
@@ -7297,6 +7302,7 @@ struct CuiSharp.Ui
   property Boolean NeedsRedraw { get; }
   property Boolean WantsKeyboard { get; }
   property Boolean WantsMouse { get; }
+  property CuiWindow Window { get; }
   property Cursor Cursor { get; set; }
   property Double Time { get; }
   property Int32 DroppedFileCount { get; }

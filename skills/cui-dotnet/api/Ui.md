@@ -1041,3 +1041,11 @@ public void WheelRegion(uint id, RectF rect)
 ```
 
 Marks the part of a canvas that takes the wheel, so scrolling over rect stops at the canvas instead of scrolling an enclosing scroll area or the page. Resolve a separate region id with MakeId while building the canvas, then pass that id to the painter and to TryTakeWheel. Deferred paint does not run inside the canvas's build-time ID scope.
+
+## `Window`
+
+```csharp
+public CuiWindow? Window { get; }
+```
+
+The OS window drawing this frame, or null on a headless CuiSurface.

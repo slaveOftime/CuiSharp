@@ -17,13 +17,14 @@ internal sealed partial class GalleryApp
         bool narrow = ui.ViewportSize().X < 760f;
         if (!narrow) _drawer = false;
 
-        // Windows replaces a backdrop with a neutral colour while the window is inactive, and
-        // that colour is its own policy: the app paints its background instead.
+        // Windows replaces a focus-following material with a neutral colour while the window is
+        // inactive; always-on blur and translucency keep showing through when unfocused.
+        bool keepClearWhenInactive = ui.Window?.Backdrop is Backdrop.BlurAlways or Backdrop.Translucent;
         using (ui.Column(new Box
         {
             Width = Size.Fill,
             Height = Size.Fill,
-            Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background,
+            Bg = ui.IsWindowFocused || keepClearWhenInactive ? Color.Transparent : Color.Background,
         }))
         {
             using (ui.Disabled(_drawer || _dialogOpen || _confirmOpen || _sheetOpen || _paletteOpen))

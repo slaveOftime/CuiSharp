@@ -47,6 +47,7 @@ public partial class WindowControlTests
             FixedSize = fixedSize,
         });
         Assert.NotNull(app);
+        Assert.Same(app.Window, app.Ui.Window);
         Assert.Equal(custom, app.Ui.HasCustomTitleBar);
         nint hwnd = app.NativeWindow;
         var origin = new Point();
@@ -54,11 +55,11 @@ public partial class WindowControlTests
         Assert.NotEqual(0, GetWindowRect(hwnd, out var outer));
         if (!custom)
         {
-            Assert.True(origin.Y > outer.Top);
+            Assert.True(origin.Y - outer.Top > origin.X - outer.Left);
             return;
         }
 
-        Assert.Equal(outer.Top, origin.Y);
+        Assert.True(origin.Y - outer.Top < origin.X - outer.Left);
         nint Hit(float x, float y) => HitClient(hwnd, x, y);
 
         uint action = 0;
@@ -332,7 +333,7 @@ public partial class WindowControlTests
 
         // A role the backend cannot provide falls back, and the setter's answer agrees with the
         // report: the window says which backdrop it is using instead of echoing the request.
-        foreach (var role in new[] { Backdrop.Window, Backdrop.Sidebar, Backdrop.Popover, Backdrop.Blur, Backdrop.Translucent })
+        foreach (var role in new[] { Backdrop.Window, Backdrop.Sidebar, Backdrop.Popover, Backdrop.Blur, Backdrop.BlurAlways, Backdrop.Translucent })
         {
             bool applied = app.SetBackdrop(role);
             Assert.Equal(applied, app.Backdrop == role);
@@ -341,6 +342,7 @@ public partial class WindowControlTests
 
         // Opacity never fails, and an unknown role is refused without changing the window.
         app.SetOpacity(200);
+        Assert.Equal(200, app.Opacity);
         var before = app.Backdrop;
         Assert.False(app.SetBackdrop((Backdrop)99));
         Assert.Equal(before, app.Backdrop);
@@ -357,6 +359,7 @@ public partial class WindowControlTests
         old.Dispose();
         using var app = CuiApp.Create(options with { Opacity = 123 });
         Assert.NotNull(app);
+        Assert.Equal(123, app.Window.Opacity);
         Assert.Equal(Backdrop.None, app.Window.Backdrop);
         Assert.True(app.Window.SetBackdrop(Backdrop.Translucent));
 
@@ -364,6 +367,8 @@ public partial class WindowControlTests
         Assert.False(old.SetBackdrop(Backdrop.None));
         Assert.Equal(Backdrop.None, old.Backdrop);
         old.SetOpacity(42);
+        Assert.Equal(255, old.Opacity);
+        Assert.Equal(123, app.Opacity);
         Assert.Equal(Backdrop.Translucent, app.Backdrop);
         Assert.True(app.Frame());
         var (w, h) = app.Ui.ViewportSize();
@@ -710,7 +715,8 @@ public partial class WindowControlTests
 
         // The switch reports what the window now uses, and the frame's cached caption state moves
         // with it, so a drag region drawn this frame answers as a caption.
-        Assert.True(app.Window.SetCustomTitleBar(true));
+        Assert.True(app.SetCustomTitleBar(true));
+        Assert.True(app.CustomTitleBar);
         Assert.True(app.Window.CustomTitleBar);
         Assert.True(app.Ui.HasCustomTitleBar);
         Assert.True(app.Frame());
@@ -718,7 +724,8 @@ public partial class WindowControlTests
         Assert.True(app.Frame());   // CUI has now laid out the preceding frame.
         Assert.Equal(Win32.HtCaption, HitClient(app.NativeWindow, 30, 18));
 
-        Assert.True(app.Window.SetCustomTitleBar(false));
+        Assert.True(app.SetCustomTitleBar(false));
+        Assert.False(app.CustomTitleBar);
         Assert.False(app.Window.CustomTitleBar);
         Assert.False(app.Ui.HasCustomTitleBar);
         Assert.NotEqual(Win32.HtCaption, HitClient(app.NativeWindow, 30, 18));

@@ -20,7 +20,6 @@ return BackdropDemo.Run();
 
 internal sealed class BackdropDemo
 {
-    private CuiWindow? _window;
     private Backdrop _requested;
     private float _opacity = 191;
     private bool _captionUnavailable;
@@ -55,16 +54,14 @@ internal sealed class BackdropDemo
     {
         var demo = new BackdropDemo();
         demo._requested = demo.Options.Backdrop;
-        demo.Options.WindowCreated += window => demo._window = window;
         return CuiApp.Run(demo.Options, demo.Draw);
     }
 
     public void Draw(Ui ui)
     {
-        var window = _window;
-        if (window is null) return;
+        if (ui.Window is not { } window) return;
 
-        bool custom = window.CustomTitleBar;
+        bool custom = ui.HasCustomTitleBar;
         if (custom)
         {
             using (ui.TitleBar("title", "CUI backdrop")) { }
@@ -128,7 +125,7 @@ internal sealed class BackdropDemo
             if (current == Backdrop.Translucent)
             {
                 ui.Slider("Opacity", ref _opacity, 0, 255, new SliderOpts { Format = "%.0f" });
-                window.SetOpacity((byte)_opacity);
+                window.Opacity = (byte)_opacity;
             }
             if (!custom && current is Backdrop.Translucent or Backdrop.BlurAlways)
                 ui.Secondary("Alt+F4 closes the window, including when a fallback has no system title bar.");

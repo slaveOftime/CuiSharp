@@ -25,6 +25,7 @@ internal sealed class UiFrameState
     // dispatcher and its queues out of a plain window's AOT image.
     internal IFrameWork? Work;
     internal nint WakeWindow;
+    internal CuiWindow? Window;
     internal bool HasCustomTitleBar;
     internal CuiWindow? CaptionWindow;
     internal bool CaptionFixedSize;

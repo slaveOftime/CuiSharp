@@ -674,6 +674,25 @@ public enum WindowState
     Minimized = 2,
 }
 
+/// <summary>The material behind the window. A backend maps these roles to its native material: a window, sidebar or popover material, a blur behind the window, or a translucent background. A backend that cannot provide one leaves the window opaque. The background is transparent where the material shows; the components stay opaque. On Win32, the software composition path keeps the native frame. On the layered fallback, translucency and always-on blur have no system title bar, border or shadow. Set custom_title_bar and draw cui_title_bar for a title bar there.</summary>
+public enum Backdrop
+{
+    /// <summary>an opaque window, the default</summary>
+    None = 0,
+    /// <summary>the desktop shows through the background; opacity controls it</summary>
+    Translucent = 1,
+    /// <summary>a blur behind the window, following window focus</summary>
+    Blur = 2,
+    /// <summary>a blur that stays when the window is not focused</summary>
+    BlurAlways = 3,
+    /// <summary>the window material: Mica, or window vibrancy</summary>
+    Window = 4,
+    /// <summary>the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy</summary>
+    Sidebar = 5,
+    /// <summary>the transient variant: desktop Acrylic, or popover vibrancy</summary>
+    Popover = 6,
+}
+
 /// <summary>Native file dialogs. Blocking; returns true and writes the chosen path (UTF-8) to out when the user confirms. On Linux this uses zenity or kdialog when installed. Pass NULL as app to use the current app (handy in cui_app_run callbacks). On Windows the folder chooser also works when the calling thread already uses a multithreaded COM apartment.</summary>
 public enum FileDialogKind
 {
@@ -821,23 +840,4 @@ public enum CanvasEvents
     Fit = 2,
     /// <summary>a toggle flipped</summary>
     Toggled = 4,
-}
-
-/// <summary>CUI_BACKDROP_NONE</summary>
-public enum Backdrop
-{
-    /// <summary>an opaque window, the default</summary>
-    None = 0,
-    /// <summary>the desktop shows through the background; opacity controls it</summary>
-    Translucent = 1,
-    /// <summary>a blur behind the window, following window focus</summary>
-    Blur = 2,
-    /// <summary>a blur that stays when the window is not focused</summary>
-    BlurAlways = 3,
-    /// <summary>the window material: Mica, or window vibrancy</summary>
-    Window = 4,
-    /// <summary>the sidebar or tabbed variant: Mica Alt, or sidebar vibrancy</summary>
-    Sidebar = 5,
-    /// <summary>the transient variant: desktop Acrylic, or popover vibrancy</summary>
-    Popover = 6,
 }

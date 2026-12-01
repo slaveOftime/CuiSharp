@@ -5,6 +5,9 @@ namespace CuiSharp;
 
 public unsafe ref partial struct Ui
 {
+    /// <summary>The OS window drawing this frame, or null on a headless <see cref="CuiSurface"/>.</summary>
+    public CuiWindow? Window => _frame.Window;
+
     /// <summary>True when this app window uses an app-drawn caption. False on headless surfaces.</summary>
     public bool HasCustomTitleBar => _frame.HasCustomTitleBar;
 

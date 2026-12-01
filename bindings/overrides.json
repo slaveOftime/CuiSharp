@@ -7,7 +7,8 @@
     "cui_sw_format": "SwFormat",
     "cui_token": "Token",
     "cui_task_status": "CuiTaskStatus",
-    "cui_http_method": "HttpVerb"
+    "cui_http_method": "HttpVerb",
+    "cui_window_backdrop": "Backdrop"
   },
   "memberRenames": {
     "CUI_RENDERER_OPENGL": "OpenGL"
@@ -70,17 +71,12 @@
     "CUI_FORMAT_CHANGED": "FormatEvents",
     "CUI_CANVAS_ZOOMED": "CanvasEvents",
     "CUI_VOICE_SESSION_MUTE": "VoiceSessionEvents",
-    "CUI_TREE_DROP_BEFORE": "TreeDrop",
-    "CUI_BACKDROP_NONE": "Backdrop"
+    "CUI_TREE_DROP_BEFORE": "TreeDrop"
   },
   "typeAliases": {
     "cui_font": {
       "name": "Font",
       "why": "The header defines cui_font as int separately from the CUI_FONT_* roles; use the promoted Font enum for both built-in roles and loaded font IDs."
-    },
-    "cui_window_backdrop": {
-      "name": "Backdrop",
-      "why": "CUI defines this int typedef separately from its backdrop constants; use the promoted enum to keep the managed roles and native values in sync."
     }
   },
   "optionNames": {
@@ -1000,7 +996,10 @@
       "why": "CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback."
     },
     "cui_app_set_opacity": {
-      "why": "CuiWindow.SetOpacity (CuiWindow.cs) changes the background opacity for the current or next translucent backdrop."
+      "why": "CuiWindow.SetOpacity and CuiWindow.Opacity (CuiWindow.cs) change the background opacity for the current or next translucent backdrop."
+    },
+    "cui_app_opacity": {
+      "why": "CuiWindow.Opacity (CuiWindow.cs) reads back the background opacity for the current or next translucent backdrop."
     },
     "cui_app_set_custom_title_bar": {
       "why": "CuiWindow.SetCustomTitleBar (CuiWindow.cs) switches the caption on the window thread and moves the frame's cached caption state with it."

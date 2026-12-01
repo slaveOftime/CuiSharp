@@ -6,32 +6,34 @@ different things.
 
 ## [0.6.0-preview.5] — unreleased
 
-This preview pins CUI to `7084b3f`, two commits past the `0.6.0-preview.4` pin on the fork's
+This preview pins CUI to `46b6bc2`, three commits past the `0.6.0-preview.4` pin on the fork's
 `feature/window-backdrop` branch. The submodule is unmodified.
 
 ### Added
 
+- **`ui.Window` reaches the window from any frame callback**, without wiring
+  `CuiAppOptions.WindowCreated` into a field first; it is `null` on a headless `CuiSurface`.
 - **`CuiWindow.SetCustomTitleBar(bool)` switches the caption while the window lives**, where the
   platform can: the frame keeps its outer size and state, the window thread applies the change, and
   the managed frame state follows so a drag region drawn that frame still drags. The getter
-  `CuiWindow.CustomTitleBar` reports which caption the window uses. See the new `backdrop.cs`
-  sample, the twin of CUI's `examples/backdrop.c`.
+  `CuiWindow.CustomTitleBar` reports which caption the window uses, `CuiWindow.Opacity` reads and
+  sets the translucent opacity, and `CuiApp` forwards all three. See the new `backdrop.cs` sample,
+  the twin of CUI's `examples/backdrop.c`.
 
 ### Fixed
 
-- **BlurAlways starts blurred.** The Windows host backdrop brush was staged while the window was
-  still hidden, and a brush on a hidden window never reaches the window manager, so a window that
-  asked for always-on blur at startup stayed plain until it switched modes. The brush now attaches
-  after the first visible frame, and the window opts into host backdrop brushes when the brush
-  target is created.
+- **BlurAlways works on .NET's default multithreaded COM apartment, and starts blurred.** The
+  Windows host backdrop brush now initializes WinRT in the thread's existing MTA when the runtime
+  has already chosen one, and attaches after the first visible frame with
+  `DWMWA_USE_HOSTBACKDROPBRUSH` enabled.
 
 ### Changed
 
-- **A software-rendered window with a system material keeps the native frame, shadow and caption.**
-  On Windows 11 22H2+ the software frame is presented through DirectComposition, so Translucent and
-  BlurAlways no longer turn the window into a layered one without a system title bar or border, and
-  always-on blur is backed by a host backdrop brush. Windows created without a material keep the
-  plain path and switch through it at runtime.
+- **A software-rendered window keeps its native frame, shadow and caption across every backdrop
+  role, including when switched at runtime from `Backdrop.None`.** On Windows 11 22H2+ the software
+  frame is presented through DirectComposition, so Translucent and BlurAlways no longer turn the
+  window into a layered one without a system title bar or border, and always-on blur is backed by a
+  host backdrop brush.
 
 ## [0.6.0-preview.4] — 2026-12-01
 
