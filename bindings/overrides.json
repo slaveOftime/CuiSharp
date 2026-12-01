@@ -1002,6 +1002,12 @@
     "cui_app_set_opacity": {
       "why": "CuiWindow.SetOpacity (CuiWindow.cs) changes the background opacity for the current or next translucent backdrop."
     },
+    "cui_app_set_custom_title_bar": {
+      "why": "CuiWindow.SetCustomTitleBar (CuiWindow.cs) switches the caption on the window thread and moves the frame's cached caption state with it."
+    },
+    "cui_app_custom_title_bar": {
+      "why": "CuiWindow.CustomTitleBar (CuiWindow.cs) reads which caption the window uses."
+    },
     "cui_focus_id": {
       "why": "Ui.Focus (Ui/Ui.Draw.cs) requests keyboard focus by id, or clears it immediately for id 0."
     }

@@ -154,7 +154,9 @@ return CuiApp.Run(new CuiAppOptions { Backdrop = Backdrop.Window, CustomTitleBar
 `Popover` (Acrylic), `Blur` and `BlurAlways`, or `Translucent` — where `Opacity` (0 transparent, 255
 opaque) decides how much desktop shows. Backends that cannot provide one leave the window opaque, so
 `app.Backdrop` reports what was applied rather than echoing the request, and
-`app.SetBackdrop(...)` / `app.SetOpacity(...)` change it later on the window thread. Hosted apps use
+`app.SetBackdrop(...)` / `app.SetOpacity(...)` change it later on the window thread, and
+`app.SetCustomTitleBar(...)` switches between the system caption and the app-drawn bar while the
+window lives (the getter `app.CustomTitleBar` reports which is in use). Hosted apps use
 those same members on the `CuiWindow` supplied by `WindowCreated`. A `Translucent` or
 `BlurAlways` window has no system caption, border or shadow: set `CustomTitleBar` and draw
 `ui.TitleBar`, as above.

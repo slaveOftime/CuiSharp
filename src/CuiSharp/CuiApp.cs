@@ -225,6 +225,11 @@ public sealed unsafe class CuiApp : IDisposable
         app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
         app._frame.CaptionFixedSize = desc.FixedSize != 0;
         if (app._frame.HasCustomTitleBar) app._frame.CaptionWindow = app.Window;
+        app.Window.CaptionChanged = custom =>
+        {
+            app._frame.HasCustomTitleBar = custom;
+            app._frame.CaptionWindow = custom ? app.Window : null;
+        };
         app.Window.FileDialog = options.FileDialog;
         LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame);
         WindowIcon.Install(app.NativeWindow);
@@ -536,6 +541,11 @@ public sealed unsafe class CuiApp : IDisposable
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
             if (Frame.HasCustomTitleBar) Frame.CaptionWindow = Window;
+            Window.CaptionChanged = custom =>
+            {
+                Frame.HasCustomTitleBar = custom;
+                Frame.CaptionWindow = custom ? Window : null;
+            };
             LiveResize.Install(WindowHandle, Options.NoVsync, Frame);
             WindowIcon.Install(WindowHandle);
             HotReloadWake.Attach(WindowHandle);

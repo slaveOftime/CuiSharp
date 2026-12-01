@@ -686,8 +686,8 @@ EXCLUDED cui_app_run: The managed callback loop uses cui_app_run_with_backdrop b
 MANUAL cui_app_run_with_backdrop: CuiApp.Run (CuiApp.cs) applies startup backdrop and opacity before the native loop starts invoking the managed draw callback.
 MANUAL cui_app_quit: `CuiApp.Quit` and `CuiApp.RequestClose` (CuiApp.cs).
 MANUAL cui_app_set_title: `CuiAppOptions.Title`; `CuiApplicationBuilder.Window` updates it (CuiApp.cs).
-EXCLUDED cui_app_set_custom_title_bar: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
-EXCLUDED cui_app_custom_title_bar: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
+MANUAL cui_app_set_custom_title_bar: CuiWindow.SetCustomTitleBar (CuiWindow.cs) switches the caption on the window thread and moves the frame's cached caption state with it.
+MANUAL cui_app_custom_title_bar: CuiWindow.CustomTitleBar (CuiWindow.cs) reads which caption the window uses.
 MANUAL cui_app_set_backdrop: CuiWindow.SetBackdrop (CuiWindow.cs) requests a new role on the window thread and reports whether it was applied.
 MANUAL cui_app_backdrop: CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback.
 MANUAL cui_app_set_opacity: CuiWindow.SetOpacity (CuiWindow.cs) changes the background opacity for the current or next translucent backdrop.

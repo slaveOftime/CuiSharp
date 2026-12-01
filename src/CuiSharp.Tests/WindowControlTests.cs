@@ -691,4 +691,36 @@ public partial class WindowControlTests
         Assert.False(app.Frame());
         app.Dispose();
     }
+
+    [Fact]
+    public void SwitchingTheTitleBarAtRuntimeMovesTheCaptionWithIt()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+        Assert.False(app.Window.CustomTitleBar);
+
+        // The switch reports what the window now uses, and the frame's cached caption state moves
+        // with it, so a drag region drawn this frame answers as a caption.
+        Assert.True(app.Window.SetCustomTitleBar(true));
+        Assert.True(app.Window.CustomTitleBar);
+        Assert.True(app.Ui.HasCustomTitleBar);
+        Assert.True(app.Frame());
+        using (app.Ui.TitleBar("main", "Runtime switch")) { }
+        Assert.True(app.Frame());   // CUI has now laid out the preceding frame.
+        Assert.Equal(Win32.HtCaption, HitClient(app.NativeWindow, 30, 18));
+
+        Assert.True(app.Window.SetCustomTitleBar(false));
+        Assert.False(app.Window.CustomTitleBar);
+        Assert.False(app.Ui.HasCustomTitleBar);
+        Assert.NotEqual(Win32.HtCaption, HitClient(app.NativeWindow, 30, 18));
+    }
 }

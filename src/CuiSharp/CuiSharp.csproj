@@ -60,18 +60,21 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_CuiNativeWin)' != '' And Exists('$(_CuiNativeWin)cui.lib')">
-    <None Include="$(_CuiNativeWin)cui.dll" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false" />
+    <None Include="$(_CuiNativeWin)cui.dll" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
     <!-- The static archive lets a consumer's NativeAOT build link CUI in. -->
     <None Include="$(_CuiNativeWin)cui.lib" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui.a')">
-    <None Include="$(_CuiNativeLinux)libcui.so" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
+    <None Include="$(_CuiNativeLinux)libcui.so" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
     <None Include="$(_CuiNativeLinux)libcui.a" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeOsx)' != '' And Exists('$(_CuiNativeOsx)libcui.a')">
-    <None Include="$(_CuiNativeOsx)libcui.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false" />
+    <None Include="$(_CuiNativeOsx)libcui.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" Condition="'$(PublishAot)' != 'true'" />
     <None Include="$(_CuiNativeOsx)libcui.a" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false" />
   </ItemGroup>
 

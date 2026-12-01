@@ -9,6 +9,14 @@ different things.
 This preview pins CUI to `7084b3f`, two commits past the `0.6.0-preview.4` pin on the fork's
 `feature/window-backdrop` branch. The submodule is unmodified.
 
+### Added
+
+- **`CuiWindow.SetCustomTitleBar(bool)` switches the caption while the window lives**, where the
+  platform can: the frame keeps its outer size and state, the window thread applies the change, and
+  the managed frame state follows so a drag region drawn that frame still drags. The getter
+  `CuiWindow.CustomTitleBar` reports which caption the window uses. See the new `backdrop.cs`
+  sample, the twin of CUI's `examples/backdrop.c`.
+
 ### Fixed
 
 - **BlurAlways starts blurred.** The Windows host backdrop brush was staged while the window was

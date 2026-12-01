@@ -911,6 +911,7 @@ class CuiSharp.CuiVoice
   static Int32 Resample(ReadOnlySpan<Single>, Span<Single>)
 class CuiSharp.CuiWindow
   Boolean SetBackdrop(Backdrop)
+  Boolean SetCustomTitleBar(Boolean)
   Boolean TryGetPlacement(out WindowPlacement)
   FilePickResult PickFile(FileDialogOpts)
   Void Minimize()
@@ -922,6 +923,7 @@ class CuiSharp.CuiWindow
   Void SetTitle(String)
   Void ToggleMaximize()
   property Backdrop Backdrop { get; }
+  property Boolean CustomTitleBar { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
   property IFileDialogProvider FileDialog { get; set; }

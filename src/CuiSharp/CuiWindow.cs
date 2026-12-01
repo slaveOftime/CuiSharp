@@ -23,6 +23,9 @@ public sealed class CuiWindow
 {
     private nint _app;
 
+    /// <summary>Run by <see cref="SetCustomTitleBar"/> so the frame's cached caption state follows the window.</summary>
+    internal Action<bool>? CaptionChanged;
+
     internal CuiWindow(nint app) => _app = app;
 
     /// <summary>
@@ -137,6 +140,25 @@ public sealed class CuiWindow
     {
         if (_app != 0) Native.AppSetOpacity(_app, opacity);
     }
+
+    /// <summary>
+    /// Switches between the system caption and the app-drawn title bar on the window thread, on the
+    /// platforms that keep the window while doing it. Returns true when the requested kind of
+    /// caption is in use; a layered window (no system caption to return to) refuses.
+    /// </summary>
+    /// <remarks>
+    /// The app must draw its own title bar for the caption to be draggable; the frame keeps its
+    /// outer size and state either way.
+    /// </remarks>
+    public bool SetCustomTitleBar(bool custom)
+    {
+        if (_app == 0 || Native.AppSetCustomTitleBar(_app, (byte)(custom ? 1 : 0)) == 0) return false;
+        CaptionChanged?.Invoke(custom);
+        return true;
+    }
+
+    /// <summary>The caption in use: true when the app draws the title bar.</summary>
+    public bool CustomTitleBar => _app != 0 && Native.AppCustomTitleBar(_app) != 0;
 
     /// <summary>Minimizes the window, to the taskbar or the dock. Nothing happens where the window
     /// manager does not support it.</summary>
