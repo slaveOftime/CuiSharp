@@ -352,7 +352,7 @@ internal sealed class FileApp : IDisposable
         theme.RadiusSurface = 0;
         theme[Token.Surface] = new Color(18, 18, 18, 50);
 
-        using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
+        using (ui.Column(new Box { PadBottom = 4, Gap = 4, Height = Size.Fill, Bg = ui.WindowBackground }))
         {
             DrawHeader(ui);
             DrawBody(ui);

@@ -27,14 +27,11 @@ internal sealed partial class GalleryApp
             _drawer = false;
         }
 
-        // Windows replaces a focus-following material with a neutral colour while the window is
-        // inactive; always-on blur and translucency keep showing through when unfocused.
-        bool keepClearWhenInactive = ui.Window?.Backdrop is Backdrop.BlurAlways or Backdrop.Translucent;
         using (ui.Column(new Box
         {
             Width = Size.Fill,
             Height = Size.Fill,
-            Bg = ui.IsWindowFocused || keepClearWhenInactive ? Color.Transparent : Color.Background,
+            Bg = ui.WindowBackground,
         }))
         {
             using (ui.Disabled(_drawer || _dialogOpen || _confirmOpen || _sheetOpen || _paletteOpen))

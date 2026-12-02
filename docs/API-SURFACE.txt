@@ -7295,6 +7295,7 @@ struct CuiSharp.Ui
   WellEvents PaletteStrip(UiText, Span<Color>, Span<Boolean>, PaletteStripOpts)
   WellEvents PaletteStrip(UiText, ref UInt32, Span<Color>, Span<Boolean>, PaletteStripOpts)
   property Accent Accent { get; set; }
+  property Backdrop WindowBackdrop { get; }
   property Boolean FileDragActive { get; }
   property Boolean HasCustomTitleBar { get; }
   property Boolean IsDisabled { get; }
@@ -7302,6 +7303,7 @@ struct CuiSharp.Ui
   property Boolean NeedsRedraw { get; }
   property Boolean WantsKeyboard { get; }
   property Boolean WantsMouse { get; }
+  property Color WindowBackground { get; }
   property CuiWindow Window { get; }
   property Cursor Cursor { get; set; }
   property Double Time { get; }

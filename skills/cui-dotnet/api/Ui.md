@@ -1049,3 +1049,19 @@ public CuiWindow? Window { get; }
 ```
 
 The OS window drawing this frame, or null on a headless CuiSurface.
+
+## `WindowBackdrop`
+
+```csharp
+public Backdrop WindowBackdrop { get; }
+```
+
+The backdrop in use on this window, or None on a headless surface.
+
+## `WindowBackground`
+
+```csharp
+public Color WindowBackground { get; }
+```
+
+What a container that covers the whole window paints: Background only while the window is inactive and its material turns neutral, and Transparent otherwise.

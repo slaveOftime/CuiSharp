@@ -1,4 +1,4 @@
-#:package CuiSharp@0.6.0-preview.4
+#:package CuiSharp@0.6.0-preview.*
 #:package JAJ.Packages.MiniAudioEx@4.0.1
 #:package TagLibSharp@2.3.0
 #:package StbImageSharp@2.30.16
@@ -169,7 +169,7 @@ internal sealed class MusicApp : IDisposable
         // A stack lays its children on top of each other and takes the size of
         // the largest one. The panels fill the viewport; the chrome below is a
         // second layer pinned to its top edge, so it costs no layout space.
-        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
+        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Bg = ui.WindowBackground }))
         {
             // A narrow window still has room for the library when it is tall enough
             // to give the player a card and keep a list under it.

@@ -163,8 +163,11 @@ thread; on the legacy layered fallback, `Translucent` and `BlurAlways` have no s
 
 A material is drawn behind the window, so it shows only where the app leaves the background clear.
 Windows replaces `Window`, `Sidebar`, `Popover` and `Blur` with a neutral colour while the window is
-inactive — its own policy, not a CUI setting — while `BlurAlways` and `Translucent` keep showing
-through when unfocused: `bool keepClear = ui.Window?.Backdrop is Backdrop.BlurAlways or Backdrop.Translucent; Bg = ui.IsWindowFocused || keepClear ? Color.Transparent : Color.Background`.
+inactive — its own policy, not a CUI setting. A container that covers the window takes its
+background from `ui.WindowBackground`: the theme's background while one of those materials is
+inactive, and clear otherwise, so `BlurAlways` and `Translucent` keep showing through when the
+window loses focus. `ui.WindowBackdrop` reports the role in use. Write `Bg = ui.WindowBackground`
+rather than testing `ui.IsWindowFocused` and the backdrop yourself.
 On a material, `CustomTitleBar` draws only the app's bar: CUI keeps the frame's sizing metrics and
 drops the system caption.
 
