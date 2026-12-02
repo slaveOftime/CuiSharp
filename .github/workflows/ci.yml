@@ -54,6 +54,37 @@ env:
   CUI_GLIBC_BASELINE: '2.31'
 
 jobs:
+  # Formatting is style-only and touches no native library, so it runs as its own job in
+  # parallel with everything else instead of as a serial step inside the build leg. The
+  # sweep covers the solution plus every file-based sample and tool — `tools/format.ps1`
+  # formats each until it verifies clean — and its wall time is the solution's ~80 s, with
+  # the file-based workspaces hidden inside that window by its internal throttling.
+  format:
+    name: Format
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Build.props', 'src/CuiSharp.Templates/**/*.csproj', 'src/CuiSharp*/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Verify formatting
+        run: pwsh tools/format.ps1 -Verify
+
   # The suite draws real frames through the native library, so it needs CUI built
   # first (many tests fail with DllNotFoundException without it). Every leg builds CUI
   # for its own backend and runs the whole suite: nothing needs a display, the frames go
@@ -145,12 +176,6 @@ jobs:
 
       - name: Test
         run: dotnet test CuiSharp.slnx --configuration Release --no-build
-
-      # The other formatting gate: a build succeeds on formatted-looking code that
-      # `dotnet format` would rewrite.
-      - name: Format
-        if: runner.os == 'Windows'
-        run: dotnet format CuiSharp.slnx --verify-no-changes
 
       # The public surface is the approval file, so a pull request that changes it prints the diff
       # where the reviewer already is. `PublicSurfaceTests` fails when the file is stale; this shows
