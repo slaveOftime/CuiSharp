@@ -50,7 +50,7 @@ dotnet watch run --project MyApp
 
 ```sh
 dotnet new cui-mini -n demo1
-dotnet run demo1.cs                                        # JIT build in a second or two
+dotnet watch run demo1.cs                                        # JIT build in a second or two
 dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # ~1.2 MB native binary
 ```
 
@@ -65,14 +65,16 @@ dotnet add package CuiSharp
 ```csharp
 using CuiSharp;
 
-int clicks = 0;
-return CuiApp.Run(new CuiAppOptions { Title = "Hello", Width = 420, Height = 300 }, ui =>
+var clicks = 0;
+return CuiApp.Run(new() { Title = "Hello", Width = 420, Height = 300 }, ui =>
 {
-    using (ui.Column(new Box { Pad = 32, Gap = 16 }))
+    using (ui.Column(new() { Pad = 32, Gap = 16 }))
     {
         ui.Heading("Hello, CUI", 2);
-        if (ui.Button("Click me", new ButtonOpts { Variant = ButtonVariant.Primary }))
+        if (ui.Button("Click me", new() { Variant = ButtonVariant.Primary }))
+        {
             clicks++;
+        }
         ui.Text($"Clicked {clicks} times");
     }
 });
@@ -113,15 +115,18 @@ Eleven of the 33 gallery pages ([all snapshots](docs/images/gallery), regenerate
 Containers are `using` scopes; interactive widgets mutate your state by `ref` and return `true` when changed or clicked:
 
 ```csharp
-using (ui.Column(new Box { Pad = 16, Gap = 8 }))          // vertical stack
-using (ui.Row(new Box { Gap = 8 }))                       // horizontal row
+using (ui.Column(new() { Pad = 16, Gap = 8 }))          // vertical stack
+using (ui.Row(new() { Gap = 8 }))                       // horizontal row
 using (ui.Card(new() { Id = "editor", Width = Size.Fill }))
 using var dialog = ui.Dialog("confirm", ref open);        // renders body only when open
 {
-    ui.Input("draft", ref draft, new InputOpts { AutoFocus = true });
+    ui.Input("draft", ref draft, new() { AutoFocus = true });
     ui.Select("tone", Tones, ref tone);
     ui.Checkbox("Pinned", ref pinned);
-    if (ui.Button("Save")) Save();
+    if (ui.Button("Save"))
+    {
+        Save();
+    }
 }
 ```
 
@@ -140,7 +145,10 @@ sealed class CounterPage : Component
 
     protected override void Draw(Ui ui)
     {
-        if (ui.Button("Count")) _clicks++;
+        if (ui.Button("Count")) 
+        {
+            _clicks++;
+        }
         ui.Label($"Clicked {_clicks} times");
     }
 }
@@ -161,8 +169,10 @@ internal static class MyControls
             ui.Canvas("spark", Size.Fill, Size.Px(60), (paint, box) =>
             {
                 for (int i = 1; i < values.Length; i++)
+                {
                     paint.DrawLine(box.X + i - 1, box.Y + values[i - 1],
                                    box.X + i, box.Y + values[i], 1.5f, Color.Accent);
+                }
             });
     }
 }

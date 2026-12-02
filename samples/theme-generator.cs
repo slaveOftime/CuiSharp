@@ -742,8 +742,8 @@ internal sealed class ThemeGenerator
 
     /// <summary>
     /// The preview's last card: the same tokens the cards above draw with, as the block of style
-    /// writes that sets them. It reads the one string the code sheet's Style demo tab edits, so the
-    /// two never disagree about what the current look is.
+    /// writes that sets them. It prints the string <see cref="RefreshCodeIfNeeded"/> builds, so the
+    /// card and the code sheet can never disagree about what the current look is.
     /// </summary>
     private void DrawStyleDemoCard(Ui ui)
     {
@@ -756,7 +756,7 @@ internal sealed class ThemeGenerator
                 using (ui.Column(new Box { Gap = 2, Width = Size.Fill }))
                 {
                     ui.Heading("Style demo", 4);
-                    ui.Secondary("The preview as the code that sets it. Edit it in the sheet's Style demo tab and press Apply.");
+                    ui.Secondary("The preview as the code that sets it. Every number on the left is one line here.");
                 }
 
                 if (ui.IconButton(Icons.Copy, new ButtonOpts
@@ -1530,14 +1530,15 @@ internal sealed class ThemeSpec
 
     /// <summary>
     /// The style demo: the preview's current look as a short block of <c>style.…</c> writes, the
-    /// same calls <see cref="BuildAppThemeCode"/>'s ApplyAppTheme makes. Edit a line in the sheet
-    /// and press Apply; <see cref="ReadFromCode"/> takes each line back into the tokens.
+    /// same calls <see cref="BuildAppThemeCode"/>'s ApplyAppTheme makes. Copy it into an app, or
+    /// paste it back through <see cref="ReadFromCode"/>, which takes these lines as readily as the
+    /// generated ones.
     /// </summary>
     public string BuildStyleDemoCode(ThemeStyle style, Theme editing)
     {
         StringBuilder code = new(1024);
         code.AppendLine("// The style writes behind the preview, one token per line.");
-        code.AppendLine("// Edit them in the sheet's Style demo tab and press Apply, or paste them into an app.");
+        code.AppendLine("// Paste this into an app's Apply, or into the code sheet and press Apply.");
         code.AppendLine();
         foreach (string name in DemoNumbers)
         {
