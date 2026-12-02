@@ -16,7 +16,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using CuiSharp;
 using CuiSharp.Hosting;
-
 // ---------------------------------------------------------------------------
 // Theme Generator — edit every CUI design token live, on the window's own
 // backdrop and caption, and copy out the C# that reproduces it.
@@ -124,6 +123,7 @@ internal sealed class ThemeGenerator
     private bool _captionUnavailable;
     private Backdrop _requested = Backdrop.Window;
     private Backdrop _applied = Backdrop.Window;
+    private ThemePreset? _preset;
 
     // Design tokens: the live state and the baseline captured from CUI on the first frame.
     private readonly ThemeSpec _tokens = new();
@@ -452,6 +452,15 @@ internal sealed class ThemeGenerator
     private void DrawWindowSection(Ui ui)
     {
         DrawSectionIntro(ui, "Window", "The frame the theme is drawn in. A material shows through the window, not through the cards.");
+
+        DrawGroupHeader(ui, "Start from");
+        int preset = _preset is { } chosen ? Array.IndexOf(Presets.All, chosen) : -1;
+        if (ui.Select("start-from", Presets.All.Select(p => p.Name).ToArray(), ref preset, new SelectOpts { Label = "A design system", Width = Size.Fill }))
+        {
+            ApplyPreset(ui, Presets.All[preset]);
+        }
+
+        ui.Muted($"{_preset?.Note ?? "Pick one to overwrite the numbers, the shadows and the palette below."} — {_preset?.Origin ?? "the editor stays as it is"}.");
 
         DrawGroupHeader(ui, "Appearance");
         int mode = (int)_theme;
@@ -1260,8 +1269,25 @@ internal sealed class ThemeGenerator
 
     private void ResetTokens()
     {
+        _preset = null;
         _tokens.ResetPalette();
         _tokens.CopyFrom(_baseline);
+        _codeDirty = true;
+    }
+
+    /// <summary>
+    /// Start from a design system: its numbers, shadows and palette go onto the tokens, its accent
+    /// goes on the window, and the start-point picker itself is left showing the system you started
+    /// from, since that is what the tokens now hold. The palette is cleared first, so a row a system
+    /// does not name follows CUI again instead of keeping the previous system's colour.
+    /// </summary>
+    private void ApplyPreset(Ui ui, ThemePreset preset)
+    {
+        _preset = preset;
+        _tokens.ResetPalette();
+        preset.ApplyTo(_tokens);
+        _accent = preset.Accent;
+        ui.Accent = _accent;
         _codeDirty = true;
     }
 
@@ -1518,6 +1544,20 @@ internal sealed class ThemeSpec
             slot[Theme.Light] = null;
             slot[Theme.Dark] = null;
         }
+    }
+
+    /// <summary>The slot a start point row names, or null when no slot carries that token.</summary>
+    public ColourSlot? SlotOf(Token token)
+    {
+        foreach (ColourSlot slot in Slots)
+        {
+            if (slot.Token == token)
+            {
+                return slot;
+            }
+        }
+
+        return null;
     }
 
     // The tokens the style demo shows. The demo is a scratch pad, not the full dump the Design
@@ -1932,6 +1972,15 @@ internal sealed class ShadowLayer
         Spread = shadow.Spread;
         Alpha = shadow.Alpha;
     }
+
+    /// <summary>Take a row straight from a start point: y, blur, spread, alpha, in that order.</summary>
+    public void SetRow(float[] row)
+    {
+        Y = row[0];
+        Blur = row[1];
+        Spread = row[2];
+        Alpha = row[3];
+    }
 }
 
 /// <summary>
@@ -2010,4 +2059,379 @@ internal sealed class ColourSlot(int group, string name, Token token, Tone tone 
     private static string FormatLiteral(Color colour) => colour.A == 255
         ? $"Color.Rgb(0x{colour.R:X2}{colour.G:X2}{colour.B:X2})"
         : $"Color.Rgba(0x{colour.R:X2}{colour.G:X2}{colour.B:X2}{colour.A:X2})";
+}
+
+// ---- 6. Start points ------------------------------------------------------
+
+/// <summary>
+/// A start point: one design system reduced to the tokens this editor holds. Picking one writes its
+/// numbers, its shadows and the colours below over whatever is on screen, and leaves every colour it
+/// does not name to follow CUI's palette and that system's accent. Everything it wrote stays
+/// editable, because a start point is meant to be moved away from.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The values come from what each system ships, read on 2026-12-02: out of the CSS served by
+/// vercel.com, stripe.com, notion.so, raycast.com, supabase.com and github.com for those six, and out
+/// of the published token sources for Carbon and Material. Linear and macOS keep their palettes
+/// inside the app rather than on a stylesheet, so those two are the ones to double-check first.
+/// </para>
+/// <para>
+/// Every system carries both modes, since the app has a Light and a Dark half and a start point
+/// should look right whichever it is picked in. A row colour is always <c>0xRRGGBBAA</c> — eight
+/// digits, even when the alpha is FF — the same packing the code sheet reads.
+/// </para>
+/// </remarks>
+internal sealed class ThemePreset(
+    string name,
+    string origin,
+    string note,
+    Accent accent,
+    float[] numbers,
+    float[][] shadows,
+    PaletteRow[] palette)
+{
+    public string Name { get; } = name;
+    public string Origin { get; } = origin;
+    public string Note { get; } = note;
+    public Accent Accent { get; } = accent;
+
+    /// <summary>
+    /// Write the system over the tokens. The numbers land by position in
+    /// <see cref="ThemeSpec.NumberTokens"/>, which is why their count is checked rather than trusted:
+    /// the order of that table is the one contract this class cannot have the compiler verify.
+    /// </summary>
+    public void ApplyTo(ThemeSpec spec)
+    {
+        if (numbers.Length != ThemeSpec.NumberTokens.Length)
+        {
+            throw new InvalidOperationException($"{Name} writes {numbers.Length} numbers, not {ThemeSpec.NumberTokens.Length}");
+        }
+
+        for (int i = 0; i < numbers.Length; i++)
+        {
+            ThemeSpec.NumberTokens[i].Set(spec, numbers[i]);
+        }
+
+        for (int i = 0; i < shadows.Length; i++)
+        {
+            spec.Shadows[i].SetRow(shadows[i]);
+        }
+
+        foreach (PaletteRow row in palette)
+        {
+            // A preset is compiled with tokens this editor holds, so a miss would be an authoring
+            // error; failing loudly is kinder than silently dropping a colour.
+            ColourSlot slot = spec.SlotOf(row.Token) ?? throw new InvalidOperationException($"{Name} names {row.Token}, which no palette group holds");
+            slot[Theme.Light] = Pack(row.Light);
+            slot[Theme.Dark] = Pack(row.Dark);
+        }
+
+        spec.MarkMetricsDirty();
+    }
+
+    /// <summary>#RRGGBBAA, always: a row that wrote only six digits would make a black alpha
+    /// indistinguishable from a dark blue, so every literal carries its alpha.</summary>
+    private static Color Pack(uint value) =>
+        new((byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value);
+}
+
+/// <summary>One token a start point pins, and the colour it gives it in each mode.</summary>
+internal sealed record PaletteRow(Token Token, uint Light, uint Dark);
+
+internal static class Presets
+{
+    // The numbers are, in order: the control, panel and surface radius, the small, default and large
+    // control height, the motion scale, the extra small, small, body and large text sizes, the four
+    // heading sizes, and the font scale. The six shadow rows are resting, raised and floating, each a
+    // contact layer then a cast layer, written as y, blur, spread, alpha. Colours are 0xRRGGBBAA,
+    // eight digits even when opaque, so a black at low alpha can never be mistaken for a dark blue:
+    // the systems that live on blur keep their surfaces and lines translucent, the paper ones stay
+    // near-opaque, and the hover, active and scrim rows are translucent in every system because
+    // that is what a wash is.
+    public static readonly ThemePreset[] All =
+    [
+        new("Geist", "Vercel", "One hue, 6 pt corners, and a shadow you have to look for.", Accent.Blue,
+            [6, 8, 12, 32, 40, 48, 1, 12, 14, 14, 16, 32, 24, 20, 16, 1],
+            [
+                [0, 1, 0, 0.05f], [1, 3, -1, 0.04f],
+                [0, 2, 0, 0.06f], [3, 8, -2, 0.07f],
+                [2, 4, 0, 0.07f], [8, 24, -6, 0.12f],
+            ],
+            [
+                Row(Token.Background, 0xFFFFFFFF, 0x0A0A0AE6),
+                Row(Token.Surface, 0xFFFFFFFF, 0x141414E6),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x1F1F1FF0),
+                Row(Token.SurfaceMuted, 0xF5F5F5F2, 0x1A1A1AE0),
+                Row(Token.Foreground, 0x171717FF, 0xEDEDEDFF),
+                Row(Token.TextSecondary, 0x4D4D4DFF, 0xA1A1A1FF),
+                Row(Token.TextMuted, 0x8F8F8FFF, 0x7D7D7DFF),
+                Row(Token.Border, 0xEAEAEAFF, 0x383838FF),
+                Row(Token.BorderSubtle, 0xF0F0F0FF, 0x2A2A2ACC),
+                Row(Token.BorderStrong, 0xA1A1A1FF, 0x5E5E5EFF),
+                Row(Token.Accent, 0x0070F3FF, 0x3291FFFF),
+                Row(Token.AccentStrong, 0x0761D1FF, 0x50A7FFFF),
+                Row(Token.AccentSubtle, 0xEAF4FFFF, 0x0C1B2FFF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Scrim, 0x1C1C1E1E, 0x0000001E),
+                Row(Token.Hover, 0x1717170D, 0xEDEDED14),
+                Row(Token.Active, 0x1717171F, 0xEDEDED24),
+            ]),
+
+        new("Linear", "Linear", "Dark first, border-led, and an indigo used only where it means something.", Accent.Violet,
+            [6, 8, 8, 28, 34, 42, 1, 11, 12, 13, 15, 22, 18, 15, 14, 1],
+            [
+                [0, 1, 0, 0.10f], [1, 3, -1, 0.08f],
+                [0, 2, 0, 0.14f], [4, 12, -3, 0.16f],
+                [2, 6, 0, 0.18f], [12, 32, -10, 0.28f],
+            ],
+            [
+                Row(Token.Background, 0xF7F8F9F2, 0x08090AE6),
+                Row(Token.Surface, 0xFFFFFFE8, 0x101113CC),
+                Row(Token.SurfaceRaised, 0xFFFFFFF0, 0x16171AD9),
+                Row(Token.SurfaceMuted, 0xEFEFF1DC, 0x0F1011BF),
+                Row(Token.Foreground, 0x16181DFF, 0xE2E4E7FF),
+                Row(Token.TextSecondary, 0x5B6168FF, 0x9C9DA1FF),
+                Row(Token.TextMuted, 0x8A8F98FF, 0x62666DFF),
+                Row(Token.Border, 0xE2E3E6E6, 0xFFFFFF2E),
+                Row(Token.BorderSubtle, 0xEDEDEFCC, 0xFFFFFF1A),
+                Row(Token.BorderStrong, 0xC4C6CCFF, 0xFFFFFF47),
+                Row(Token.Accent, 0x5E6AD2FF, 0x8FA4FFFF),
+                Row(Token.AccentStrong, 0x4C56C0FF, 0xA3B3FFFF),
+                Row(Token.AccentSubtle, 0xEEF0FDFF, 0x171A2EFF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0x0A0B14FF),
+                Row(Token.Scrim, 0x16181D1E, 0x0000001E),
+                Row(Token.Hover, 0x16181D0D, 0xE2E4E714),
+                Row(Token.Active, 0x16181D1F, 0xE2E4E726),
+            ]),
+
+        new("Stripe", "Stripe", "Navy ink, blurple for the one action, 4 pt corners, long soft shadows.", Accent.Violet,
+            [4, 8, 8, 30, 38, 46, 1, 12, 13, 14, 17, 32, 24, 20, 16, 1],
+            [
+                [0, 1, 0, 0.06f], [1, 3, -1, 0.05f],
+                [0, 2, 0, 0.08f], [6, 16, -4, 0.12f],
+                [3, 8, -2, 0.10f], [12, 32, -10, 0.18f],
+            ],
+            [
+                Row(Token.Background, 0xF6F9FCF2, 0x061B31F0),
+                Row(Token.Surface, 0xFFFFFFFF, 0x0B2540E6),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x123054E8),
+                Row(Token.SurfaceMuted, 0xEFF4F9F0, 0x08213BE0),
+                Row(Token.Foreground, 0x061B31FF, 0xF0F5FAFF),
+                Row(Token.TextSecondary, 0x425466FF, 0xA8BACDFF),
+                Row(Token.TextMuted, 0x8792A2FF, 0x7A93ACFF),
+                Row(Token.Border, 0xE5EDF5E6, 0x1D3A5CFF),
+                Row(Token.BorderSubtle, 0xEFF4F9CC, 0x14304EFF),
+                Row(Token.BorderStrong, 0xAEBECDFF, 0x3E5F82FF),
+                Row(Token.Accent, 0x635BFFFF, 0x8C86FFFF),
+                Row(Token.AccentStrong, 0x533AFDFF, 0xA5A0FFFF),
+                Row(Token.AccentSubtle, 0xF0EEFFFF, 0x191B3AFF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Scrim, 0x061B311E, 0x0000001E),
+                Row(Token.Hover, 0x061B310D, 0xF0F5FA14),
+                Row(Token.Active, 0x061B311F, 0xF0F5FA26),
+            ]),
+
+        new("Notion", "Notion", "Warm paper, sharp 4 pt corners, and a blue kept aside for links.", Accent.Blue,
+            [4, 6, 8, 28, 34, 44, 1, 12, 13, 14, 16, 30, 24, 20, 16, 1],
+            [
+                [0, 1, 0, 0.06f], [1, 2, -1, 0.05f],
+                [0, 2, 0, 0.08f], [4, 12, -3, 0.10f],
+                [2, 6, -1, 0.10f], [14, 40, -12, 0.18f],
+            ],
+            [
+                Row(Token.Background, 0xF7F6F3FF, 0x191918F6),
+                Row(Token.Surface, 0xFFFFFFFF, 0x202020F2),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x2A2A28F4),
+                Row(Token.SurfaceMuted, 0xF1F0EEFF, 0x232322F0),
+                Row(Token.Foreground, 0x37352FFF, 0xEDEDECFF),
+                Row(Token.TextSecondary, 0x615D59FF, 0xA39E98FF),
+                Row(Token.TextMuted, 0x78736FFF, 0x6F6B66FF),
+                Row(Token.Border, 0xDFDCD9FF, 0x333331FF),
+                Row(Token.BorderSubtle, 0xEDEBE8FF, 0xFFFFFF14),
+                Row(Token.BorderStrong, 0xCFCBC6FF, 0x4A4A47FF),
+                Row(Token.Accent, 0x2383E2FF, 0x3EA5E8FF),
+                Row(Token.AccentStrong, 0x1A7AC0FF, 0x6BBBF0FF),
+                Row(Token.AccentSubtle, 0xEAF3FCFF, 0x12283AFF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Scrim, 0x37352F1E, 0x0000001E),
+                Row(Token.Hover, 0x37352F0D, 0xFFFFFF0F),
+                Row(Token.Active, 0x37352F1F, 0xFFFFFF1A),
+            ]),
+
+        new("macOS", "Apple", "System grey, 13 pt body, and depth that comes from shadow, not border.", Accent.Blue,
+            [8, 10, 12, 28, 34, 44, 1, 11, 12, 13, 15, 26, 22, 17, 15, 1],
+            [
+                [0, 1, -1, 0.07f], [2, 6, -2, 0.06f],
+                [0, 2, -1, 0.10f], [6, 18, -4, 0.12f],
+                [4, 10, -2, 0.12f], [18, 48, -14, 0.24f],
+            ],
+            [
+                Row(Token.Background, 0xF5F5F7E6, 0x1C1C1ED9),
+                Row(Token.Surface, 0xFFFFFFB3, 0x262629CC),
+                Row(Token.SurfaceRaised, 0xFFFFFFE6, 0x333336E0),
+                Row(Token.SurfaceMuted, 0xE8E8EDCC, 0x222225C4),
+                Row(Token.Foreground, 0x1D1D1FFF, 0xF5F5F7FF),
+                Row(Token.TextSecondary, 0x6E6E73FF, 0xA1A1A6FF),
+                Row(Token.TextMuted, 0x86868BFF, 0x7C7C81FF),
+                Row(Token.Border, 0x86868B4D, 0xFFFFFF29),
+                Row(Token.BorderSubtle, 0x86868B26, 0xFFFFFF14),
+                Row(Token.BorderStrong, 0x86868B80, 0xFFFFFF52),
+                Row(Token.Accent, 0x0071E3FF, 0x0A84FFFF),
+                Row(Token.AccentStrong, 0x0062C4FF, 0x409CFFFF),
+                Row(Token.AccentSubtle, 0xE5F1FDFF, 0x0F2E52FF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Scrim, 0x1D1D1F1E, 0x0000001E),
+                Row(Token.Hover, 0x1D1D1F0D, 0xF5F5F714),
+                Row(Token.Active, 0x1D1D1F1F, 0xF5F5F726),
+            ]),
+
+        new("Carbon", "IBM", "Square corners, grey on grey, and a blue that never rounds off.", Accent.Blue,
+            [0, 0, 0, 32, 40, 48, 1, 12, 12, 14, 16, 42, 32, 26, 20, 1],
+            [
+                [0, 0, 0, 0], [0, 0, 0, 0],
+                [0, 0, 0, 0], [0, 2, 0, 0.28f],
+                [0, 0, 0, 0], [0, 8, -4, 0.36f],
+            ],
+            [
+                Row(Token.Background, 0xF4F4F4FF, 0x161616F2),
+                Row(Token.Surface, 0xFFFFFFFF, 0x262626EA),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x393939EC),
+                Row(Token.SurfaceMuted, 0xE0E0E0F2, 0x1C1C1CE6),
+                Row(Token.Foreground, 0x161616FF, 0xF4F4F4FF),
+                Row(Token.TextSecondary, 0x525252FF, 0xC6C6C6FF),
+                Row(Token.TextMuted, 0x6F6F6FFF, 0xA8A8A8FF),
+                Row(Token.Border, 0xC6C6C6FF, 0x6F6F6FFF),
+                Row(Token.BorderSubtle, 0xE0E0E0FF, 0x393939FF),
+                Row(Token.BorderStrong, 0x8D8D8DFF, 0xA8A8A8FF),
+                Row(Token.Accent, 0x0F62FEFF, 0x78A9FFFF),
+                Row(Token.AccentStrong, 0x0043CEFF, 0xA5C5FFFF),
+                Row(Token.AccentSubtle, 0xD0E2FFFF, 0x0F2D63FF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0x001D6CFF),
+                Row(Token.Danger, 0xDA1E28FF, 0xFA4D5DFF),
+                Row(Token.Scrim, 0x0000001E, 0x0000001E),
+                Row(Token.Hover, 0x1616160F, 0xF4F4F414),
+                Row(Token.Active, 0x1616161F, 0xF4F4F426),
+            ]),
+
+        new("Material", "Google", "Tonal surfaces, 12–16 pt corners, and buttons that are full pills.", Accent.Violet,
+            [20, 12, 16, 32, 40, 48, 1.4f, 11, 12, 14, 16, 28, 24, 20, 18, 1],
+            [
+                [0, 1, 0, 0.10f], [1, 3, -1, 0.08f],
+                [0, 2, 0, 0.12f], [2, 6, -1, 0.10f],
+                [1, 4, -1, 0.14f], [6, 20, -2, 0.20f],
+            ],
+            [
+                Row(Token.Background, 0xFEF7FFF2, 0x141218E8),
+                Row(Token.Surface, 0xFFFFFFF2, 0x1D1B20E8),
+                Row(Token.SurfaceRaised, 0xF3EDF7F2, 0x2B2930EA),
+                Row(Token.SurfaceMuted, 0xF3EDF7F2, 0x211F26EB),
+                Row(Token.Foreground, 0x1D1B20FF, 0xE6E0E9FF),
+                Row(Token.TextSecondary, 0x49454FFF, 0xCAC4D0FF),
+                Row(Token.TextMuted, 0x79747EFF, 0x938F99FF),
+                Row(Token.Border, 0xCAC4D0FF, 0x49454FFF),
+                Row(Token.BorderSubtle, 0xE7E0ECFF, 0x36343BFF),
+                Row(Token.BorderStrong, 0x98939CFF, 0x625F6DFF),
+                Row(Token.Accent, 0x6750A4FF, 0xD0BCFFFF),
+                Row(Token.AccentStrong, 0x7F67BEFF, 0xEADDFFFF),
+                Row(Token.AccentSubtle, 0xEADDFFFF, 0x2A1A47FF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0x381E72FF),
+                Row(Token.Danger, 0xB3261EFF, 0xF2B8B5FF),
+                Row(Token.Scrim, 0x0000001E, 0x0000001E),
+                Row(Token.Hover, 0x1D1B200F, 0xE6E0E91F),
+                Row(Token.Active, 0x1D1B201F, 0xE6E0E929),
+            ]),
+
+        new("Raycast", "Raycast", "Near-black chrome, a coral command colour, and small dense rows.", Accent.Coral,
+            [6, 10, 12, 28, 34, 42, 1, 11, 12, 13, 15, 24, 20, 17, 15, 1],
+            [
+                [0, 1, 0, 0.20f], [1, 4, -1, 0.16f],
+                [0, 2, 0, 0.26f], [8, 24, -5, 0.30f],
+                [6, 14, -3, 0.34f], [20, 56, -14, 0.44f],
+            ],
+            [
+                Row(Token.Background, 0xF6F6F8E6, 0x07080AE0),
+                Row(Token.Surface, 0xFFFFFFCC, 0x0C0D0FBF),
+                Row(Token.SurfaceRaised, 0xFFFFFFE6, 0x111214D9),
+                Row(Token.SurfaceMuted, 0xEDEFF1D9, 0x0F1012B3),
+                Row(Token.Foreground, 0x111214FF, 0xD9D9D9FF),
+                Row(Token.TextSecondary, 0x45454AFF, 0x9B9DA1FF),
+                Row(Token.TextMuted, 0x8E8E93FF, 0x62646AFF),
+                Row(Token.Border, 0xE1E1E5CC, 0xFFFFFF2E),
+                Row(Token.BorderSubtle, 0xECECEFB3, 0xFFFFFF1A),
+                Row(Token.BorderStrong, 0xC0C0C6FF, 0xFFFFFF52),
+                Row(Token.Accent, 0xFF6363FF, 0xFF6363FF),
+                Row(Token.AccentStrong, 0xE14B4BFF, 0xFF8A8AFF),
+                Row(Token.AccentSubtle, 0xFFEEEEFF, 0x2C1617FF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Info, 0x0A84FFFF, 0x56C2FFFF),
+                Row(Token.Success, 0x008A46FF, 0x59D499FF),
+                Row(Token.Scrim, 0x1112141E, 0x0000001E),
+                Row(Token.Hover, 0x1112140D, 0xD9D9D914),
+                Row(Token.Active, 0x1112141F, 0xD9D9D926),
+            ]),
+
+        new("Supabase", "Supabase", "Green on charcoal, code-editor calm, with a four-colour series.", Accent.Green,
+            [6, 8, 10, 30, 36, 44, 1, 11, 12, 13, 16, 26, 22, 18, 16, 1],
+            [
+                [0, 1, 0, 0.14f], [1, 4, -1, 0.10f],
+                [0, 2, 0, 0.18f], [6, 18, -4, 0.20f],
+                [4, 12, -2, 0.22f], [16, 44, -12, 0.32f],
+            ],
+            [
+                Row(Token.Background, 0xFFFFFFFF, 0x0F1517F0),
+                Row(Token.Surface, 0xF7F8F9F2, 0x161D1FE6),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x1C2527E8),
+                Row(Token.SurfaceMuted, 0xEEF0F2F2, 0x131A1CD9),
+                Row(Token.Foreground, 0x1C1C1CFF, 0xEDEDEDFF),
+                Row(Token.TextSecondary, 0x5F6673FF, 0xA0A0A0FF),
+                Row(Token.TextMuted, 0x747D88FF, 0x6B7378FF),
+                Row(Token.Border, 0xE3E6E8FF, 0x2A3336E6),
+                Row(Token.BorderSubtle, 0xEDEFF1FF, 0x1E2628CC),
+                Row(Token.BorderStrong, 0xB9BFC6FF, 0x414B4FFF),
+                Row(Token.Accent, 0x3ECF8EFF, 0x3ECF8EFF),
+                Row(Token.AccentStrong, 0x009A63FF, 0x7BE0AEFF),
+                Row(Token.AccentSubtle, 0xE3F9EFFF, 0x10231CFF),
+                Row(Token.AccentForeground, 0x00301FFF, 0x00301FFF),
+                Row(Token.Series1, 0x16A97AFF, 0x3ECF8EFF),
+                Row(Token.Series2, 0x8B6FE0FF, 0xBDA4FFFF),
+                Row(Token.Series3, 0xE89A63FF, 0xFFCDA1FF),
+                Row(Token.Series4, 0xD08C00FF, 0xF1A10DFF),
+                Row(Token.Scrim, 0x1C1C1C1E, 0x0000001E),
+                Row(Token.Hover, 0x1C1C1C0D, 0xEDEDED14),
+                Row(Token.Active, 0x1C1C1C1F, 0xEDEDED26),
+            ]),
+
+        new("GitHub", "GitHub", "6 pt corners, subtle grey on white, and the blue of a primary button.", Accent.Blue,
+            [6, 6, 12, 28, 32, 40, 1, 12, 12, 14, 16, 26, 22, 18, 16, 1],
+            [
+                [0, 0, 0, 0], [1, 1, 0, 0.04f],
+                [0, 1, 0, 0.08f], [2, 8, -2, 0.10f],
+                [4, 12, -4, 0.12f], [8, 24, -6, 0.16f],
+            ],
+            [
+                Row(Token.Background, 0xF6F8FAF2, 0x0D1117F2),
+                Row(Token.Surface, 0xFFFFFFFF, 0x161B22EA),
+                Row(Token.SurfaceRaised, 0xFFFFFFFF, 0x21262DEC),
+                Row(Token.SurfaceMuted, 0xEFF2F5F2, 0x010409E6),
+                Row(Token.Foreground, 0x1F2328FF, 0xE6EDF3FF),
+                Row(Token.TextSecondary, 0x59636EFF, 0x8B949EFF),
+                Row(Token.TextMuted, 0x6E7781FF, 0x6E7681FF),
+                Row(Token.Border, 0xD1D9E0FF, 0x30363DFF),
+                Row(Token.BorderSubtle, 0xDDE3E9FF, 0xFFFFFF14),
+                Row(Token.BorderStrong, 0xAFB8C1FF, 0x484F58FF),
+                Row(Token.Accent, 0x0969DAFF, 0x1F6FEBFF),
+                Row(Token.AccentStrong, 0x0550AEFF, 0x388BFDFF),
+                Row(Token.AccentSubtle, 0xDDF4FFFF, 0x121D2BFF),
+                Row(Token.AccentForeground, 0xFFFFFFFF, 0xFFFFFFFF),
+                Row(Token.Success, 0x1F883DFF, 0x3FB950FF),
+                Row(Token.Warning, 0x9A6700FF, 0xD29922FF),
+                Row(Token.Danger, 0xCF222EFF, 0xF85149FF),
+                Row(Token.Scrim, 0x1F23281E, 0x0000001E),
+                Row(Token.Hover, 0x1F23280D, 0xE6EDF314),
+                Row(Token.Active, 0x1F23281F, 0xE6EDF326),
+            ]),
+    ];
+
+    private static PaletteRow Row(Token token, uint light, uint dark) => new(token, light, dark);
 }
