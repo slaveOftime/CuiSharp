@@ -1,3 +1,4 @@
+// #:project ../src/CuiSharp/CuiSharp.csproj
 #:package CuiSharp@0.6.0-preview.*
 
 // The properties below are what make `dotnet publish stock.cs -c Release -o .`
@@ -84,7 +85,7 @@ internal sealed class Dashboard(MarketService service)
         Accent = Accent.Blue,
         Renderer = Renderer.Software,
         CustomTitleBar = true,
-        Backdrop = Backdrop.Window,
+        Backdrop = Backdrop.BlurAlways,
     };
 
     public void OnWindowCreated(CuiWindow window) => _window = window;

@@ -1,3 +1,4 @@
+// #:project ../src/CuiSharp/CuiSharp.csproj
 #:package CuiSharp@0.6.0-preview.*
 
 // ---------------------------------------------------------------------------

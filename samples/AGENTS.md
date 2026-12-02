@@ -7,8 +7,8 @@ folder. This page is how to change one.
 
 One `.cs` file that runs with `dotnet run <file>.cs`. Two shapes exist, and a sample picks one:
 
-- `#:package CuiSharp@<version>` — the six packaged samples, built against the published library.
-- `#:project ../src/CuiSharp/CuiSharp.csproj` — `theme-generator.cs` only, which tracks this checkout.
+- `#:package CuiSharp@<version>`
+- `#:project ../src/CuiSharp/CuiSharp.csproj`
 
 Rules for the file itself:
 

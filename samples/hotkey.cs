@@ -1,4 +1,5 @@
-#:package CuiSharp@*
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@0.6.0-preview.*
 
 // Hotkey — a minimal Windows hotkey manager.
 //

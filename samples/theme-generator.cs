@@ -1,4 +1,5 @@
-#:project ../src/CuiSharp/CuiSharp.csproj
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@0.6.0-preview.*
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true

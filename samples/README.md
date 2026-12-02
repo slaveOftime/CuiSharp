@@ -37,13 +37,7 @@ dotnet run music.cs
 dotnet run download.cs
 dotnet run file.cs
 dotnet run hotkey.cs
-```
-
-`theme-generator.cs` references this repository's CuiSharp project, so it runs from the repository
-root instead:
-
-```sh
-dotnet run samples/theme-generator.cs
+dotnet run theme-generator.cs
 ```
 
 `disk.cs` also takes folders: `dotnet run disk.cs -- <folder> [folder...]`.
@@ -55,26 +49,8 @@ dotnet run samples/theme-generator.cs
 Each publish leaves one native executable beside its source, with no .NET runtime on the target:
 
 ```sh
-dotnet publish disk.cs -c Release -o .
-dotnet publish stock.cs -c Release -o .
-dotnet publish music.cs -c Release -o .
-dotnet publish download.cs -c Release -o .
-dotnet publish file.cs -c Release -o .
-dotnet publish hotkey.cs -c Release -o .
+dotnet publish xxx.cs -c Release -o .
 ```
-
-`theme-generator.cs` publishes from the repository root, because it links this checkout's native
-build:
-
-```sh
-dotnet publish samples/theme-generator.cs -c Release -o samples
-```
-
-The generated binaries are gitignored. All six publish for the current platform. `music.cs` is one
-NativeAOT executable plus the two native libraries it loads: `miniaudioex.dll` and, on Windows,
-`vcruntime140.dll`. Windows Sandbox carries no VC++ redistributable, so the runtime travels with the
-app. The exe alone will not play: publish all three together. `hotkey.cs` ships one file and loads
-nothing beside it; `file.cs` likewise.
 
 ## Drive a published build headlessly
 

@@ -1,4 +1,5 @@
-#:package CuiSharp@0.6.0-preview.4
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@0.6.0-preview.*
 #:package JAJ.Packages.MiniAudioEx@4.0.1
 #:package TagLibSharp@2.3.0
 #:package StbImageSharp@2.30.16
