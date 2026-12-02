@@ -5,6 +5,7 @@
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
 #:property OutputType=WinExe
+#:property ApplicationIcon=theme-generator.ico
 #:property CuiSharpStaticLink=true
 #:property DebugType=none
 #:property DebugSymbols=false
@@ -12,6 +13,7 @@
 
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using CuiSharp;
 using CuiSharp.Hosting;
 
@@ -33,6 +35,12 @@ using CuiSharp.Hosting;
 //   - Palette colours are overridden per mode (Light / Dark). Untouched colours
 //     stay null and follow CUI's theme and active accent; touched colours are
 //     pinned only in the mode you edited them in.
+//   - Every number in the editor is a scrub field: drag it sideways, Shift-drag for a tenth of a
+//     step, or click it to type the exact value. Sliders stay only in the preview, where one is a
+//     widget under test.
+//   - The code sheet reads as well as writes: edit a number in the open pane or paste a file back
+//     in, press Apply, and whatever it recognises goes into the same state the left column drives.
+//     A line it does not recognise is ignored, so one edited line is as good as a whole class.
 //   - Ctrl+J switches light and dark; Ctrl+E opens the code sheet.
 //
 // Reading order from top to bottom:
@@ -112,7 +120,7 @@ internal sealed class ThemeGenerator
     private Accent _accent = Accent.Neutral;
     private int _backdropIndex;
     private bool _customTitleBar = true;
-    private bool _followSystem;
+    private bool _followSystem = true;
     private bool _captionUnavailable;
     private Backdrop _requested = Backdrop.Window;
     private Backdrop _applied = Backdrop.Window;
@@ -128,8 +136,11 @@ internal sealed class ThemeGenerator
     private bool _codeOpen;
     private int _codeTab;
     private long _copiedUntil;
+    private long _appliedUntil;
+    private int _appliedCount;
     private string _codeApp = "";
     private string _codeDesign = "";
+    private string _codeStyle = "";
     private bool _codeDirty = true;
 
     // Preview widget state (isolated from the theme tokens).
@@ -159,6 +170,7 @@ internal sealed class ThemeGenerator
                 MinWidth = MinimumWidth,
                 MinHeight = MinimumHeight,
                 CustomTitleBar = true,
+                FollowSystemTheme = true,
                 Backdrop = app._requested,
                 Opacity = (byte)app._opacity,
             },
@@ -416,16 +428,26 @@ internal sealed class ThemeGenerator
         ui.Muted(name);
     }
 
-    /// <summary>One editor row: a labelled slider that shows its value. True on the frame it moved.</summary>
-    private static bool SliderRow(
+    /// <summary>
+    /// One editor row: a scrub field for a bounded token. Drag sideways to sweep it, hold Shift for
+    /// a tenth of a step, or click it and type the exact number. True on the frame the value moved.
+    /// </summary>
+    private static bool ScrubRow(
         Ui ui,
         UiText label,
         ref float value,
         float min,
         float max,
         float step = 1f,
-        string format = "%.0f") =>
-        ui.Slider(label, ref value, min, max, new SliderOpts { Step = step, Format = format, ShowValue = true });
+        string format = "%.0f",
+        string? suffix = null) =>
+        ui.Scrub(label, ref value, min, max, new ScrubOpts
+        {
+            Step = step,
+            Format = format,
+            Suffix = suffix,
+            Width = Size.Fill,
+        });
 
     private void DrawWindowSection(Ui ui)
     {
@@ -471,7 +493,7 @@ internal sealed class ThemeGenerator
         bool translucent = _requested == Backdrop.Translucent;
         using (ui.Disabled(!translucent))
         {
-            if (SliderRow(ui, "Opacity", ref _opacity, 0f, 255f, 1f, "%.0f"))
+            if (ScrubRow(ui, "Opacity", ref _opacity, 0f, 255f))
             {
                 ui.Window?.SetOpacity((byte)_opacity);
                 _codeDirty = true;
@@ -507,7 +529,7 @@ internal sealed class ThemeGenerator
 
         DrawGroupHeader(ui, "Startup size");
         float width = _width;
-        if (SliderRow(ui, "Width", ref width, 480f, 2200f, 20f, "%.0f"))
+        if (ScrubRow(ui, "Width", ref width, 480f, 2200f, 20f, suffix: "px"))
         {
             _width = (int)width;
             ui.Window?.SetSize(_width, _height);
@@ -515,7 +537,7 @@ internal sealed class ThemeGenerator
         }
 
         float height = _height;
-        if (SliderRow(ui, "Height", ref height, 420f, 1400f, 20f, "%.0f"))
+        if (ScrubRow(ui, "Height", ref height, 420f, 1400f, 20f, suffix: "px"))
         {
             _height = (int)height;
             ui.Window?.SetSize(_width, _height);
@@ -530,18 +552,18 @@ internal sealed class ThemeGenerator
         DrawSectionIntro(ui, "Shape and motion", "Every corner, every control height, and how much the theme animates.");
 
         DrawGroupHeader(ui, "Radius");
-        bool changed = SliderRow(ui, "Control radius", ref _tokens.RadiusControl, 0f, 24f);
-        changed |= SliderRow(ui, "Panel radius", ref _tokens.RadiusPanel, 0f, 28f);
-        changed |= SliderRow(ui, "Surface radius", ref _tokens.RadiusSurface, 0f, 36f);
+        bool changed = ScrubRow(ui, "Control radius", ref _tokens.RadiusControl, 0f, 24f, suffix: "pt");
+        changed |= ScrubRow(ui, "Panel radius", ref _tokens.RadiusPanel, 0f, 28f, suffix: "pt");
+        changed |= ScrubRow(ui, "Surface radius", ref _tokens.RadiusSurface, 0f, 36f, suffix: "pt");
         ui.Muted("A control radius at or above half the control height draws a pill.");
 
         DrawGroupHeader(ui, "Control height");
-        changed |= SliderRow(ui, "Small", ref _tokens.ControlSm, 20f, 56f);
-        changed |= SliderRow(ui, "Default", ref _tokens.ControlMd, 24f, 64f);
-        changed |= SliderRow(ui, "Large", ref _tokens.ControlLg, 28f, 88f);
+        changed |= ScrubRow(ui, "Small", ref _tokens.ControlSm, 20f, 56f, suffix: "pt");
+        changed |= ScrubRow(ui, "Default", ref _tokens.ControlMd, 24f, 64f, suffix: "pt");
+        changed |= ScrubRow(ui, "Large", ref _tokens.ControlLg, 28f, 88f, suffix: "pt");
 
         DrawGroupHeader(ui, "Motion");
-        changed |= SliderRow(ui, "Motion scale", ref _tokens.Motion, 0f, 3f, 0.05f, "%.2f");
+        changed |= ScrubRow(ui, "Motion scale", ref _tokens.Motion, 0f, 3f, 0.05f, "%.2f");
         ui.Muted("1 is normal, 0 is reduced motion, above 1 is slow motion: the dial for watching a transition.");
 
         if (changed)
@@ -556,19 +578,19 @@ internal sealed class ThemeGenerator
         DrawSectionIntro(ui, "Type", "Four text sizes, four headings, and the one multiplier that moves all of them.");
 
         DrawGroupHeader(ui, "Text");
-        bool changed = SliderRow(ui, "Extra small", ref _tokens.TextXs, 8f, 20f);
-        changed |= SliderRow(ui, "Small", ref _tokens.TextSm, 8f, 24f);
-        changed |= SliderRow(ui, "Body", ref _tokens.TextBody, 9f, 26f);
-        changed |= SliderRow(ui, "Large", ref _tokens.TextLg, 10f, 32f);
+        bool changed = ScrubRow(ui, "Extra small", ref _tokens.TextXs, 8f, 20f, suffix: "pt");
+        changed |= ScrubRow(ui, "Small", ref _tokens.TextSm, 8f, 24f, suffix: "pt");
+        changed |= ScrubRow(ui, "Body", ref _tokens.TextBody, 9f, 26f, suffix: "pt");
+        changed |= ScrubRow(ui, "Large", ref _tokens.TextLg, 10f, 32f, suffix: "pt");
 
         DrawGroupHeader(ui, "Headings");
         for (int level = 1; level <= 4; level++)
         {
-            changed |= SliderRow(ui, $"Heading {level}", ref _tokens.Heading[level - 1], 12f, 72f);
+            changed |= ScrubRow(ui, $"Heading {level}", ref _tokens.Heading[level - 1], 12f, 72f, suffix: "pt");
         }
 
         DrawGroupHeader(ui, "Scale");
-        changed |= SliderRow(ui, "Font scale", ref _tokens.FontScale, 0.5f, 2f, 0.05f, "%.2f");
+        changed |= ScrubRow(ui, "Font scale", ref _tokens.FontScale, 0.5f, 2f, 0.05f, "%.2f");
         ui.Muted("Multiplies every size CUI draws, so a text-size preference is one number, not eleven.");
 
         if (changed)
@@ -619,7 +641,7 @@ internal sealed class ThemeGenerator
             }
 
             float alpha = current.A;
-            if (SliderRow(ui, slot.Name, ref alpha, 0f, 255f, 1f, "alpha %.0f"))
+            if (ScrubRow(ui, slot.Name, ref alpha, 0f, 255f, suffix: "alpha"))
             {
                 slot[_theme] = new Color(current.R, current.G, current.B, (byte)alpha);
                 _codeDirty = true;
@@ -657,10 +679,10 @@ internal sealed class ThemeGenerator
                 using (ui.Id($"shadow-{ThemeSpec.ElevationNames[e]}-{layer}"))
                 using (ui.Box(new Box { Dir = Dir.Grid, Columns = 2, Gap = 8, MinColumnWidth = 120, Width = Size.Fill }))
                 {
-                    changed |= SliderRow(ui, "y offset", ref shadow.Y, -4f, 48f);
-                    changed |= SliderRow(ui, "blur", ref shadow.Blur, 0f, 64f);
-                    changed |= SliderRow(ui, "spread", ref shadow.Spread, -24f, 24f);
-                    changed |= SliderRow(ui, "alpha", ref shadow.Alpha, 0f, 1f, 0.01f, "%.2f");
+                    changed |= ScrubRow(ui, "y offset", ref shadow.Y, -4f, 48f, suffix: "pt");
+                    changed |= ScrubRow(ui, "blur", ref shadow.Blur, 0f, 64f, suffix: "pt");
+                    changed |= ScrubRow(ui, "spread", ref shadow.Spread, -24f, 24f, suffix: "pt");
+                    changed |= ScrubRow(ui, "alpha", ref shadow.Alpha, 0f, 1f, 0.01f, "%.2f");
                 }
             }
         }
@@ -703,7 +725,7 @@ internal sealed class ThemeGenerator
                     Tooltip = "Copy the design tokens as C#",
                 }))
                 {
-                    RefreshCodeIfNeeded();
+                    RefreshCodeIfNeeded(ui);
                     CopyCode(ui, _codeDesign);
                 }
             }
@@ -714,6 +736,40 @@ internal sealed class ThemeGenerator
             DrawTypeCard(ui);
             DrawSurfacesCard(ui);
             DrawStatusCard(ui);
+            DrawStyleDemoCard(ui);
+        }
+    }
+
+    /// <summary>
+    /// The preview's last card: the same tokens the cards above draw with, as the block of style
+    /// writes that sets them. It reads the one string the code sheet's Style demo tab edits, so the
+    /// two never disagree about what the current look is.
+    /// </summary>
+    private void DrawStyleDemoCard(Ui ui)
+    {
+        RefreshCodeIfNeeded(ui);
+
+        using (ui.Card(new Card { Pad = 16, Gap = 12, Width = Size.Fill }))
+        {
+            using (ui.Row(new Box { Gap = 12, Align = Align.Center, Width = Size.Fill }))
+            {
+                using (ui.Column(new Box { Gap = 2, Width = Size.Fill }))
+                {
+                    ui.Heading("Style demo", 4);
+                    ui.Secondary("The preview as the code that sets it. Edit it in the sheet's Style demo tab and press Apply.");
+                }
+
+                if (ui.IconButton(Icons.Copy, new ButtonOpts
+                {
+                    Tooltip = "Copy the demo code",
+                    Variant = ButtonVariant.Secondary,
+                }))
+                {
+                    CopyCode(ui, _codeStyle);
+                }
+            }
+
+            ui.CodeBlock("style-demo", _codeStyle, new CodeOpts { Lang = "c", Title = "StyleDemo.cs" });
         }
     }
 
@@ -918,9 +974,10 @@ internal sealed class ThemeGenerator
             return;
         }
 
-        RefreshCodeIfNeeded();
+        RefreshCodeIfNeeded(ui);
 
         bool fresh = FrameStats.Frames < _copiedUntil;
+        bool taken = FrameStats.Frames < _appliedUntil;
         float editorHeight = MathF.Max(200f, ui.ViewportSize().Y - 240f);
         using (ui.Column(new Box { Gap = 12, Width = Size.Fill }))
         {
@@ -937,13 +994,35 @@ internal sealed class ThemeGenerator
                 {
                     CopyCode(ui, _codeTab == 0 ? _codeApp : _codeDesign);
                 }
+
+                if (ui.Button(taken ? "Applied" : "Apply", new ButtonOpts
+                {
+                    Variant = taken ? ButtonVariant.Secondary : ButtonVariant.Outline,
+                    Icon = taken ? Icons.Check : Icons.Play,
+                    Tooltip = "Read this pane back into the app: change a number here, or paste a theme you keep somewhere else",
+                }))
+                {
+                    ApplyPastedCode(ui);
+                }
             }
 
-            ui.Muted(_codeTab == 0
-                ? "Program.cs, beside the design tokens in the other tab. Opacity is only printed for a translucent backdrop."
-                : "Design.cs. The other tab calls AppTheme.Apply(ui) first in Draw: metrics run once, colours stay pinned across theme switches.");
+            if (taken)
+            {
+                ui.Muted(_appliedCount switch
+                {
+                    > 1 => $"{_appliedCount} settings came out of this pane, and the editor on the left holds the same numbers.",
+                    1 => "One setting came out of this pane, and the editor on the left holds the same number.",
+                    _ => "Nothing in this pane read as a setting: the text has to look like the code this sheet prints.",
+                });
+            }
+            else
+            {
+                ui.Muted(_codeTab == 0
+                    ? "Program.cs, beside the design tokens in the other tab. Edit it, or paste one back, then press Apply: it sets the window now."
+                    : "Design.cs. The other tab calls ui.ApplyAppTheme() first in Draw. Paste an edited Design.cs here and Apply puts it on screen.");
+            }
 
-            if (fresh)
+            if (fresh || taken)
             {
                 ui.RequestRedraw();
             }
@@ -978,7 +1057,137 @@ internal sealed class ThemeGenerator
         ui.RequestRedraw();
     }
 
-    private void RefreshCodeIfNeeded()
+    /// <summary>
+    /// Read the pane on screen back into the app. Token numbers, colours and shadows go to
+    /// <see cref="_tokens"/>, window settings to the live window. Text the app does not recognise is
+    /// left alone, so a paste of one edited line is as good as a paste of the whole class.
+    /// </summary>
+    private void ApplyPastedCode(Ui ui)
+    {
+        int taken = _codeTab == 0
+            ? ReadWindowOptions(ui, _codeApp)
+            : _tokens.ReadFromCode(_codeDesign, _theme);
+
+        if (taken > 0)
+        {
+            // The model now says what the text says, so the text stays as the user wrote it; only a
+            // later edit in the left column earns a fresh print over their formatting.
+            _codeDirty = false;
+        }
+
+        _appliedCount = taken;
+        _appliedUntil = FrameStats.Frames + 300;
+        ui.RequestRedraw();
+    }
+
+    // The App options pane is one object initializer, so a single scan lifts every window setting out
+    // of it. The value is matched as text, never compiled: a title keeps its own quotes out of the way
+    // with the quoted alternative, and an enum arrives qualified ("Theme.Dark"). The pattern spells a
+    // quotation mark as the regex escape \u0022 rather than a doubled one, which is easy to miscount.
+    private static readonly Regex OptionPattern = new(
+        @"\b(?<name>Title|Width|Height|Theme|Accent|Backdrop|Opacity|CustomTitleBar|FollowSystemTheme)\s*=\s*(?<value>\u0022[^\u0022\r\n]*\u0022|[\w.]+)",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>The window settings the App options pane prints, applied to the window being drawn in. How many moved.</summary>
+    private int ReadWindowOptions(Ui ui, string code)
+    {
+        int taken = 0;
+        foreach (Match option in OptionPattern.Matches(code))
+        {
+            if (ApplyWindowOption(ui, option.Groups["name"].Value, option.Groups["value"].Value.Trim('"')))
+            {
+                taken++;
+            }
+        }
+
+        return taken;
+    }
+
+    /// <summary>One window setting read out of the pane, written the way the editor on the left writes it.</summary>
+    private bool ApplyWindowOption(Ui ui, string name, string value)
+    {
+        CuiWindow? window = ui.Window;
+        switch (name)
+        {
+            case "Title":
+                if (value == _title)
+                {
+                    return false;
+                }
+
+                _title = value;
+                window?.SetTitle(_title);
+                return true;
+
+            case "Width" when TryNumber(value, out int width) && width != _width:
+                _width = width;
+                window?.SetSize(_width, _height);
+                return true;
+
+            case "Height" when TryNumber(value, out int height) && height != _height:
+                _height = height;
+                window?.SetSize(_width, _height);
+                return true;
+
+            case "Opacity" when TryNumber(value, out int opacity) && opacity != (int)_opacity:
+                _opacity = opacity;
+                window?.SetOpacity((byte)opacity);
+                return true;
+
+            case "Theme" when Enum.TryParse(EnumMember(value), ignoreCase: true, out Theme theme) && theme != _theme:
+                SetTheme(ui, theme);
+                return true;
+
+            case "Accent" when Enum.TryParse(EnumMember(value), ignoreCase: true, out Accent accent)
+                && accent != _accent
+                && accent != Accent.Count:
+                _accent = accent;
+                ui.Accent = accent;
+                return true;
+
+            case "Backdrop" when Enum.TryParse(EnumMember(value), ignoreCase: true, out Backdrop backdrop):
+                _requested = backdrop;
+                int index = Array.IndexOf(BackdropValues, backdrop);
+                if (index >= 0)
+                {
+                    _backdropIndex = index;
+                }
+
+                if (window is { } material)
+                {
+                    material.SetBackdrop(backdrop);
+                    _applied = material.Backdrop;
+                    _captionUnavailable = false;
+                }
+
+                return true;
+
+            case "CustomTitleBar" when bool.TryParse(value, out bool custom) && custom != _customTitleBar:
+                _customTitleBar = custom;
+                if (window is { } caption)
+                {
+                    _captionUnavailable = !caption.SetCustomTitleBar(custom);
+                }
+
+                return true;
+
+            case "FollowSystemTheme" when bool.TryParse(value, out bool follow) && follow != _followSystem:
+                _followSystem = follow;
+                window?.SetFollowSystemTheme(follow);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>"Theme.Dark" and a bare "Dark" both name the member Dark, which is what the enums are keyed by.</summary>
+    private static string EnumMember(string value) => value[(value.LastIndexOf('.') + 1)..];
+
+    private static bool TryNumber(string value, out int number) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
+
+    private void RefreshCodeIfNeeded(Ui ui)
     {
         if (!_codeDirty)
         {
@@ -988,6 +1197,7 @@ internal sealed class ThemeGenerator
         _codeDirty = false;
         _codeApp = BuildAppOptionsCode();
         _codeDesign = _tokens.BuildAppThemeCode();
+        _codeStyle = _tokens.BuildStyleDemoCode(ui.Style, _theme);
     }
 
     private string BuildAppOptionsCode()
@@ -1031,7 +1241,7 @@ internal sealed class ThemeGenerator
         code.AppendLine();
         code.AppendLine("static void Draw(Ui ui)");
         code.AppendLine("{");
-        code.AppendLine("    AppTheme.Apply(ui);");
+        code.AppendLine("    ui.ApplyAppTheme();");
         code.AppendLine();
         code.AppendLine("    // Draw the window here.");
         code.AppendLine("}");
@@ -1087,10 +1297,21 @@ internal sealed class ThemeGenerator
 // ---- 5. Design token model ------------------------------------------------
 
 /// <summary>
-/// Live design tokens and per-mode palette overrides. Uses the same <see cref="Apply"/> split
-/// that <see cref="BuildAppThemeCode"/> emits for consumer applications: static metrics are
-/// written only when dirty, while mode-specific palette overrides and shadows stay synced.
+/// The design tokens this app edits, and the model behind the AppTheme class the sheet prints.
+/// Both sides are generated from the same field list: <see cref="BuildAppThemeCode"/> prints one
+/// line per field, and <see cref="ReadFromCode"/> reads those lines back into the same fields, so
+/// a paste can never disagree with the editor about what a token is.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Shape, control heights and type are written to CUI only when dirty, because CUI keeps them across
+/// a theme or accent switch; palette overrides and shadows are written on every frame.
+/// </para>
+/// <para>
+/// A colour is the one part that is not a plain field, since a slot carries an override per mode;
+/// <see cref="Slots"/> drives both the printing and the reading of those.
+/// </para>
+/// </remarks>
 internal sealed class ThemeSpec
 {
     public static readonly Elevation[] Elevations =
@@ -1105,7 +1326,8 @@ internal sealed class ThemeSpec
         "Surfaces", "Text", "Lines", "Accent", "Status", "Controls", "Series", "Tones",
     ];
 
-    // Shape & motion
+    // Shape & motion, in the order BuildAppThemeCode prints them: the print and the read walk
+    // NumberTokens, the one list of these fields that cannot drift from the declarations.
     public float RadiusControl;
     public float RadiusPanel;
     public float RadiusSurface;
@@ -1129,6 +1351,34 @@ internal sealed class ThemeSpec
     public readonly ColourSlot[] Slots = CreateSlots();
 
     private bool _metricsDirty = true;
+
+    /// <summary>
+    /// One number the sheet prints as a field: its name and the pair of accesses that read and write
+    /// it on a <see cref="ThemeSpec"/>. Declared once, beside the field it names, and shared by
+    /// <see cref="BuildAppThemeCode"/> and <see cref="ReadFromCode"/> — a new token is one entry
+    /// here plus the field above, and both sides follow.
+    /// </summary>
+    public sealed record NumberToken(string Name, Func<ThemeSpec, float> Get, Action<ThemeSpec, float> Set);
+
+    public static readonly NumberToken[] NumberTokens =
+    [
+        new(nameof(RadiusControl), static theme => theme.RadiusControl, static (theme, value) => theme.RadiusControl = value),
+        new(nameof(RadiusPanel), static theme => theme.RadiusPanel, static (theme, value) => theme.RadiusPanel = value),
+        new(nameof(RadiusSurface), static theme => theme.RadiusSurface, static (theme, value) => theme.RadiusSurface = value),
+        new(nameof(ControlSm), static theme => theme.ControlSm, static (theme, value) => theme.ControlSm = value),
+        new(nameof(ControlMd), static theme => theme.ControlMd, static (theme, value) => theme.ControlMd = value),
+        new(nameof(ControlLg), static theme => theme.ControlLg, static (theme, value) => theme.ControlLg = value),
+        new(nameof(Motion), static theme => theme.Motion, static (theme, value) => theme.Motion = value),
+        new(nameof(TextXs), static theme => theme.TextXs, static (theme, value) => theme.TextXs = value),
+        new(nameof(TextSm), static theme => theme.TextSm, static (theme, value) => theme.TextSm = value),
+        new(nameof(TextBody), static theme => theme.TextBody, static (theme, value) => theme.TextBody = value),
+        new(nameof(TextLg), static theme => theme.TextLg, static (theme, value) => theme.TextLg = value),
+        new("Heading1", static theme => theme.Heading[0], static (theme, value) => theme.Heading[0] = value),
+        new("Heading2", static theme => theme.Heading[1], static (theme, value) => theme.Heading[1] = value),
+        new("Heading3", static theme => theme.Heading[2], static (theme, value) => theme.Heading[2] = value),
+        new("Heading4", static theme => theme.Heading[3], static (theme, value) => theme.Heading[3] = value),
+        new(nameof(FontScale), static theme => theme.FontScale, static (theme, value) => theme.FontScale = value),
+    ];
 
     public static int LayerIndex(Elevation elevation, int layer) => ((int)elevation - 1) * 2 + layer;
 
@@ -1167,20 +1417,10 @@ internal sealed class ThemeSpec
 
     public void CopyFrom(ThemeSpec other)
     {
-        RadiusControl = other.RadiusControl;
-        RadiusPanel = other.RadiusPanel;
-        RadiusSurface = other.RadiusSurface;
-        ControlSm = other.ControlSm;
-        ControlMd = other.ControlMd;
-        ControlLg = other.ControlLg;
-        Motion = other.Motion;
-
-        TextXs = other.TextXs;
-        TextSm = other.TextSm;
-        TextBody = other.TextBody;
-        TextLg = other.TextLg;
-        FontScale = other.FontScale;
-        Array.Copy(other.Heading, Heading, Heading.Length);
+        foreach (NumberToken token in NumberTokens)
+        {
+            token.Set(this, token.Get(other));
+        }
 
         for (int i = 0; i < Shadows.Length; i++)
         {
@@ -1280,57 +1520,73 @@ internal sealed class ThemeSpec
         }
     }
 
+    // The tokens the style demo shows. The demo is a scratch pad, not the full dump the Design
+    // tokens tab prints, so it carries a representative line per group and the reader takes any
+    // token name anyway.
+    private static readonly string[] DemoNumbers =
+    [
+        "RadiusControl", "RadiusSurface", "ControlMd", "TextBody", "Motion", "FontScale",
+    ];
+
+    /// <summary>
+    /// The style demo: the preview's current look as a short block of <c>style.…</c> writes, the
+    /// same calls <see cref="BuildAppThemeCode"/>'s ApplyAppTheme makes. Edit a line in the sheet
+    /// and press Apply; <see cref="ReadFromCode"/> takes each line back into the tokens.
+    /// </summary>
+    public string BuildStyleDemoCode(ThemeStyle style, Theme editing)
+    {
+        StringBuilder code = new(1024);
+        code.AppendLine("// The style writes behind the preview, one token per line.");
+        code.AppendLine("// Edit them in the sheet's Style demo tab and press Apply, or paste them into an app.");
+        code.AppendLine();
+        foreach (string name in DemoNumbers)
+        {
+            foreach (NumberToken token in NumberTokens)
+            {
+                if (token.Name == name)
+                {
+                    code.AppendLine($"style.{name} = {FormatFloat(token.Get(this))};");
+                    break;
+                }
+            }
+        }
+
+        foreach (ColourSlot slot in Slots)
+        {
+            if (slot.Token == Token.Accent)
+            {
+                code.AppendLine();
+                code.AppendLine("// Pin a colour for the mode on screen; the reset arrow in the Palette section follows the theme again.");
+                code.AppendLine(slot.Assignment("style", slot[editing] ?? slot.Read(style)));
+                break;
+            }
+        }
+
+        ShadowLayer shadow = Shadows[LayerIndex(Elevation.Raised, 0)];
+        code.AppendLine();
+        code.AppendLine("// One shadow: the raised contact layer.");
+        code.AppendLine(
+            $"style.SetShadow(Elevation.Raised, 0, new Shadow(y: {FormatFloat(shadow.Y)}, blur: {FormatFloat(shadow.Blur)}, spread: {FormatFloat(shadow.Spread)}, alpha: {FormatFloat(shadow.Alpha)}));");
+        return code.ToString();
+    }
+
     public string BuildAppThemeCode()
     {
         StringBuilder code = new(4096);
-        code.AppendLine("// Design.cs: paste beside Program.cs, then call AppTheme.Apply(ui) at the top of Draw.");
+        code.AppendLine("// Design.cs: paste beside Program.cs, then call ui.ApplyAppTheme() at the top of");
+        code.AppendLine("// Draw, on every frame.");
         code.AppendLine("using CuiSharp;");
         code.AppendLine();
-        code.AppendLine("/// <summary>");
-        code.AppendLine("/// The app's design system: every token CUI draws with, in one place.");
-        code.AppendLine("/// </summary>");
-        code.AppendLine("/// <remarks>");
-        code.AppendLine("/// <para>");
-        code.AppendLine("/// Call <see cref=\"Apply\"/> before drawing, on every frame. In the steady state it writes");
-        code.AppendLine("/// only the palette overrides for the mode on screen and the elevation shadows, because");
-        code.AppendLine("/// CUI rebuilds both when the theme or the accent changes; with no colour pinned it writes");
-        code.AppendLine("/// the shadows alone.");
-        code.AppendLine("/// </para>");
-        code.AppendLine("/// <para>");
-        code.AppendLine("/// Shape, control heights and type are written once: CUI keeps them across a theme or");
-        code.AppendLine("/// accent switch, and an app does not change them at run time. Change a constant here and");
-        code.AppendLine("/// the whole app follows on its next frame.");
-        code.AppendLine("/// </para>");
-        code.AppendLine("/// <para>");
-        code.AppendLine("/// A colour that is not pinned stays CUI's, following the theme and the accent.");
-        code.AppendLine("/// </para>");
-        code.AppendLine("/// </remarks>");
         code.AppendLine("internal static class AppTheme");
         code.AppendLine("{");
+        code.AppendLine("    // Shape & motion and typography: one line per number in NumberTokens.");
+        foreach (NumberToken token in NumberTokens)
+        {
+            code.AppendLine($"    public static float {token.Name} => {FormatFloat(token.Get(this))};");
+        }
         code.AppendLine("    private static bool _initialized;");
         code.AppendLine();
-        code.AppendLine("    // Shape & motion");
-        AppendConst(code, "RadiusControl", RadiusControl);
-        AppendConst(code, "RadiusPanel", RadiusPanel);
-        AppendConst(code, "RadiusSurface", RadiusSurface);
-        AppendConst(code, "ControlSm", ControlSm);
-        AppendConst(code, "ControlMd", ControlMd);
-        AppendConst(code, "ControlLg", ControlLg);
-        AppendConst(code, "Motion", Motion);
-        code.AppendLine();
-        code.AppendLine("    // Typography");
-        AppendConst(code, "TextXs", TextXs);
-        AppendConst(code, "TextSm", TextSm);
-        AppendConst(code, "TextBody", TextBody);
-        AppendConst(code, "TextLg", TextLg);
-        for (int level = 1; level <= 4; level++)
-        {
-            AppendConst(code, $"Heading{level}", Heading[level - 1]);
-        }
-
-        AppendConst(code, "FontScale", FontScale);
-        code.AppendLine();
-        code.AppendLine("    public static void Apply(Ui ui)");
+        code.AppendLine("    public static void ApplyAppTheme(this Ui ui)");
         code.AppendLine("    {");
         code.AppendLine("        ThemeStyle style = ui.Style;");
         code.AppendLine();
@@ -1338,6 +1594,7 @@ internal sealed class ThemeSpec
         code.AppendLine("        {");
         code.AppendLine("            ApplyShape(style);");
         code.AppendLine("            ApplyTypography(style);");
+        code.AppendLine("            // Comment below line out for hot reload to work");
         code.AppendLine("            _initialized = true;");
         code.AppendLine("        }");
         code.AppendLine();
@@ -1424,11 +1681,187 @@ internal sealed class ThemeSpec
         code.AppendLine("    }");
     }
 
-    private static void AppendConst(StringBuilder code, string name, float value) =>
-        code.AppendLine($"    public const float {name} = {FormatFloat(value)};");
-
     private static string FormatFloat(float value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture) + "f";
+
+    // The printed numbers are static get-only properties, not fields or constants: dotnet watch
+    // replaces method bodies live but never re-runs a field initializer, so a field edit shows
+    // nothing until restart (ENC0118). An edit to the literal in a property body reaches the
+    // running app on the next frame — with the _initialized line commented out, that is the whole
+    // iteration loop. Static, so any code in the app reads AppTheme.RadiusControl directly.
+
+    // Reading the generated code back, as a set of patterns that mirror what the NumberTokens
+    // printing, ColourSlot.Assignment and ApplyElevation write. Each one stands alone, so a pane
+    // holding a single edited line applies the same way as a paste of the whole class, and a
+    // hand-written variant of either still reads.
+    private static readonly Regex NumberPattern = new(
+        @"public\s+(?:(?:readonly|const|static)\s+)*float\s+(?<name>\w+)\s*(?:=\s*(?<assign>[-+0-9.eE]+)f?\s*;|=>\s*(?<arrow>[-+0-9.eE]+)f?\s*;)",
+        RegexOptions.CultureInvariant);
+
+    // The style-demo form: one write per line, exactly as ApplyAppTheme makes them. Reads the same
+    // way a hand-edited line inside ApplyShape or ApplyTypography would.
+    private static readonly Regex StyleAssignPattern = new(
+        @"style\s*\.\s*(?<name>\w+)\s*=\s*(?<value>[-+0-9.eE]+)f?\s*;",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex ColourPattern = new(
+        @"style\s*(?:\[\s*Token\.(?<token>\w+)\s*\]|\.(?<tone>Tone\w+))\s*=\s*Color\.(?:Rgb|Rgba)\(\s*0x(?<hex>[0-9a-fA-F]+)\s*\)",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex ShadowPattern = new(
+        @"style\.SetShadow\(\s*Elevation\.(?<elevation>\w+)\s*,\s*(?<layer>[01])\s*,\s*new\s+Shadow\(\s*"
+        + @"y:\s*(?<y>[-+0-9.eE]+)f?\s*,\s*blur:\s*(?<blur>[-+0-9.eE]+)f?\s*,\s*"
+        + @"spread:\s*(?<spread>[-+0-9.eE]+)f?\s*,\s*alpha:\s*(?<alpha>[-+0-9.eE]+)f?\s*\)",
+        RegexOptions.CultureInvariant);
+
+    // A colour belongs to the mode block it is written in: the definitions, never the calls, since a
+    // call names both palettes from Apply and would claim every colour after it.
+    private static readonly Regex PaletteBlockPattern = new(
+        @"Apply(?<mode>Light|Dark)Palette\s*\(\s*ThemeStyle",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Read generated design-token code back into the tokens: a number wherever it appears, a colour
+    /// or a shadow in the mode block that holds it. Whatever the text does not mention keeps the value
+    /// it has, so pasting one changed line moves one setting. How many settings moved.
+    /// </summary>
+    public int ReadFromCode(string code, Theme editing)
+    {
+        int taken = 0;
+        foreach (Match number in NumberPattern.Matches(code))
+        {
+            string value = number.Groups["assign"].Success ? number.Groups["assign"].Value : number.Groups["arrow"].Value;
+            if (TrySetNumber(number.Groups["name"].Value, value))
+            {
+                taken++;
+            }
+        }
+
+        foreach (Match assign in StyleAssignPattern.Matches(code))
+        {
+            if (TrySetNumber(assign.Groups["name"].Value, assign.Groups["value"].Value))
+            {
+                taken++;
+            }
+        }
+
+        if (taken > 0)
+        {
+            // Shape, heights and type are the metrics CUI keeps, so they only reach the screen when
+            // the model says they changed.
+            MarkMetricsDirty();
+        }
+
+        foreach (Match colour in ColourPattern.Matches(code))
+        {
+            if (FindSlot(colour) is { } slot
+                && TryColour(colour.Groups["hex"].Value, out Color value))
+            {
+                slot[ModeAt(code, colour.Index, editing)] = value;
+                taken++;
+            }
+        }
+
+        foreach (Match shadow in ShadowPattern.Matches(code))
+        {
+            if (TryElevation(shadow.Groups["elevation"].Value, out Elevation elevation)
+                && TryFloat(shadow.Groups["y"].Value, out float y)
+                && TryFloat(shadow.Groups["blur"].Value, out float blur)
+                && TryFloat(shadow.Groups["spread"].Value, out float spread)
+                && TryFloat(shadow.Groups["alpha"].Value, out float alpha))
+            {
+                ShadowLayer layer = Shadows[LayerIndex(elevation, int.Parse(shadow.Groups["layer"].Value, CultureInfo.InvariantCulture))];
+                layer.Y = y;
+                layer.Blur = blur;
+                layer.Spread = spread;
+                layer.Alpha = alpha;
+                taken++;
+            }
+        }
+
+        return taken;
+    }
+
+    /// <summary>Set the number a line names, through the one token table the printing also walks.</summary>
+    private bool TrySetNumber(string name, string text)
+    {
+        if (!TryFloat(text, out float value))
+        {
+            return false;
+        }
+
+        foreach (NumberToken token in NumberTokens)
+        {
+            if (token.Name == name)
+            {
+                token.Set(this, value);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private ColourSlot? FindSlot(Match colour)
+    {
+        string token = colour.Groups["token"].Value;
+        string tone = colour.Groups["tone"].Value;
+        foreach (ColourSlot slot in Slots)
+        {
+            if ((token.Length > 0 && token == slot.Token.ToString())
+                || (tone.Length > 0 && tone == $"Tone{slot.Tone}"))
+            {
+                return slot;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>#RRGGBB and #RRGGBBAA, the two literals the generator prints.</summary>
+    private static bool TryColour(string hex, out Color colour)
+    {
+        colour = default;
+        if (hex.Length is not (6 or 8) || !uint.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint packed))
+        {
+            return false;
+        }
+
+        colour = hex.Length == 8
+            ? new Color((byte)(packed >> 24), (byte)(packed >> 16), (byte)(packed >> 8), (byte)packed)
+            : new Color((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed, 255);
+        return true;
+    }
+
+    private static Theme ModeAt(string code, int index, Theme editing)
+    {
+        Theme mode = editing;
+        foreach (Match block in PaletteBlockPattern.Matches(code))
+        {
+            if (block.Index > index)
+            {
+                break;
+            }
+
+            mode = block.Groups["mode"].Value == "Dark" ? Theme.Dark : Theme.Light;
+        }
+
+        return mode;
+    }
+
+    private static bool TryElevation(string name, out Elevation elevation)
+    {
+        elevation = name switch
+        {
+            "Raised" => Elevation.Raised,
+            "Floating" => Elevation.Floating,
+            _ => Elevation.Resting,
+        };
+        return name is "Resting" or "Raised" or "Floating";
+    }
+
+    private static bool TryFloat(string text, out float value) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
 
     private static ColourSlot[] CreateSlots() =>
     [
@@ -1481,7 +1914,7 @@ internal sealed class ThemeSpec
     ];
 }
 
-/// <summary>Mutable mirror of <see cref="Shadow"/> so sliders can bind its fields by reference.</summary>
+/// <summary>Mutable mirror of <see cref="Shadow"/> so scrub fields can bind its numbers by reference.</summary>
 internal sealed class ShadowLayer
 {
     public float Y;
