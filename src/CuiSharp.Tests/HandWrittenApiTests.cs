@@ -297,47 +297,4 @@ public class HandWrittenApiTests
             Directory.Delete(folder, recursive: true);
         }
     }
-
-    /// <summary>
-    /// What a container that covers the window paints. A focus-following material turns neutral while
-    /// the window is inactive, so the app paints its own background then; always-on blur and
-    /// translucency keep showing, so a sample that painted the theme background for every unfocused
-    /// frame turned those two back into an opaque window.
-    /// </summary>
-    [Theory]
-    [InlineData(true, Backdrop.None, false)]
-    [InlineData(true, Backdrop.Window, false)]
-    [InlineData(true, Backdrop.BlurAlways, false)]
-    [InlineData(false, Backdrop.None, true)]
-    [InlineData(false, Backdrop.Window, true)]
-    [InlineData(false, Backdrop.Sidebar, true)]
-    [InlineData(false, Backdrop.Popover, true)]
-    [InlineData(false, Backdrop.Blur, true)]
-    [InlineData(false, Backdrop.BlurAlways, false)]
-    [InlineData(false, Backdrop.Translucent, false)]
-    public void AWindowBackgroundCoversOnlyAMaterialThatTurnsNeutral(bool focused, Backdrop backdrop, bool covers)
-    {
-        Color background = Ui.WindowBackgroundFor(focused, backdrop);
-
-        Assert.Equal(covers, background == Color.Background);
-    }
-
-    [Fact]
-    public void AHeadlessSurfaceHasNoWindowSoTheBackgroundStaysTheAppsOwn()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        using CuiSurface surface = CuiSurface.Create(320, 200);
-        surface.BeginFrame();
-
-        // A surface has no window for the OS to paint over, so nothing covers the material.
-        Assert.Null(surface.Ui.Window);
-        Assert.Equal(Backdrop.None, surface.Ui.WindowBackdrop);
-        Assert.Equal(Color.Transparent, surface.Ui.WindowBackground);
-
-        surface.EndFrame();
-    }
 }

@@ -194,11 +194,14 @@ internal sealed class ThemeGenerator
             }
         }
 
+        // Focus-following materials fall back to an opaque surface when unfocused; always-on blur
+        // and translucency stay transparent so the desktop keeps showing through.
+        bool keepClear = ui.Window?.Backdrop is Backdrop.BlurAlways or Backdrop.Translucent;
         using (ui.Column(new Box
         {
             Width = Size.Fill,
             Height = Size.Fill,
-            Bg = ui.WindowBackground,
+            Bg = ui.IsWindowFocused || keepClear ? Color.Transparent : Color.Background,
         }))
         {
             using (ui.Disabled(_codeOpen))

@@ -41,7 +41,7 @@
       "type": "parameter",
       "datatype": "text",
       "replaces": "__CUISHARP_VERSION__",
-      "defaultValue": "0.6.0-preview.6",
+      "defaultValue": "0.6.0-preview.5",
       "description": "The CuiSharp package version the generated solution references. Defaults to the version this template shipped with."
     },
     "NoMarkets": {

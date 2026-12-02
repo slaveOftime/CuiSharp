@@ -79,25 +79,6 @@ public unsafe ref partial struct Ui
     /// <summary>The <c>cui_id</c> of the focused component, or 0 when nothing is focused.</summary>
     public uint FocusedId => Native.FocusedId(Handle);
 
-    /// <summary>The backdrop in use on this window, or <see cref="Backdrop.None"/> on a headless surface.</summary>
-    public Backdrop WindowBackdrop => Window?.Backdrop ?? Backdrop.None;
-
-    /// <summary>
-    /// What a container that covers the whole window paints: <see cref="Color.Background"/> only
-    /// while the window is inactive and its material turns neutral, and <see cref="Color.Transparent"/> otherwise.
-    /// </summary>
-    /// <remarks>
-    /// Windows replaces Mica, Mica Alt, Acrylic and <see cref="Backdrop.Blur"/> with a neutral colour of
-    /// its own while the window is inactive, so an app that wants its own background there paints this.
-    /// An always-on blur and a translucent background keep showing when the window is inactive, so this
-    /// stays clear for them, and so it does with no backdrop: the window is opaque anyway.
-    /// </remarks>
-    public Color WindowBackground => WindowBackgroundFor(IsWindowFocused, WindowBackdrop);
-
-    /// <summary>The rule behind <see cref="WindowBackground"/>, so a test can pin it without a window.</summary>
-    internal static Color WindowBackgroundFor(bool focused, Backdrop backdrop) =>
-        focused || backdrop is Backdrop.BlurAlways or Backdrop.Translucent ? Color.Transparent : Color.Background;
-
     /// <summary>
     /// The cursor this frame asks for (<c>ui.Cursor = Cursor.Hand</c>), or the one the previous
     /// frame asked for when a host reads it after the frame ends.

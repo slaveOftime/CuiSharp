@@ -4,17 +4,6 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.6] — unreleased
-
-### Added
-
-- **`ui.WindowBackground` is what a container that covers the window paints**, so the material keeps
-  showing exactly when the OS shows it: the theme's background while a focus-following material is
-  inactive, and clear otherwise. `BlurAlways` and `Translucent` keep showing when the window loses
-  focus, and a sample that tested `ui.IsWindowFocused` and painted `Color.Background` itself turned
-  both back into an opaque window. `ui.WindowBackdrop` reports the role in use; neither needs
-  `ui.Window` or a null check.
-
 ## [0.6.0-preview.5] — 2026-12-01
 
 This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin on the fork's
