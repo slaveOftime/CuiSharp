@@ -27,7 +27,7 @@ public static unsafe class CuiHttp
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
 
-        var native = new NativeKvPair[capacity];
+        NativeKvPair[] native = new NativeKvPair[capacity];
         int count;
         // No frame is implied: give the arena's bytes back before returning.
         using (Utf8.Scope())
@@ -38,8 +38,12 @@ public static unsafe class CuiHttp
             }
         }
 
-        var result = new KeyValue[count];
-        for (int i = 0; i < count; i++) result[i] = KeyValue.FromNative(native[i]);
+        KeyValue[] result = new KeyValue[count];
+        for (int i = 0; i < count; i++)
+        {
+            result[i] = KeyValue.FromNative(native[i]);
+        }
+
         return result;
     }
 
@@ -56,11 +60,14 @@ public static unsafe class CuiHttp
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
 
-        var native = new NativeKvPair[pairs.Length];
-        for (int i = 0; i < pairs.Length; i++) native[i] = pairs[i].ToNative();
+        NativeKvPair[] native = new NativeKvPair[pairs.Length];
+        for (int i = 0; i < pairs.Length; i++)
+        {
+            native[i] = pairs[i].ToNative();
+        }
 
         // The URL is edited in place, so it needs its own copyable bytes rather than the arena.
-        var buffer = new byte[capacity];
+        byte[] buffer = new byte[capacity];
         fixed (byte* text = buffer)
         fixed (NativeKvPair* source = native)
         {

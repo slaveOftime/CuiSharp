@@ -36,14 +36,23 @@ public static class SeriesDecimator
     /// </param>
     public static int Decimate(ReadOnlySpan<float> source, Span<float> destination, int buckets)
     {
-        if (buckets < 1) buckets = 1;
-        if (source.IsEmpty) return 0;
+        if (buckets < 1)
+        {
+            buckets = 1;
+        }
+
+        if (source.IsEmpty)
+        {
+            return 0;
+        }
 
         // Already sparse enough: hand it back untouched.
         if (source.Length <= buckets * 2)
         {
             if (destination.Length < source.Length)
+            {
                 throw new ArgumentException("destination too small for the source", nameof(destination));
+            }
 
             source.CopyTo(destination);
             return source.Length;
@@ -51,29 +60,39 @@ public static class SeriesDecimator
 
         int capacity = RequiredCapacity(buckets);
         if (destination.Length < capacity)
+        {
             throw new ArgumentException($"destination needs {capacity} points", nameof(destination));
+        }
 
         int written = 0;
         for (int bucket = 0; bucket < buckets; bucket++)
         {
             int start = (int)((long)source.Length * bucket / buckets);
             int end = (int)((long)source.Length * (bucket + 1) / buckets);
-            if (end <= start) continue;
+            if (end <= start)
+            {
+                continue;
+            }
 
             int minIndex = start, maxIndex = start;
             float min = source[start], max = source[start];
             for (int i = start + 1; i < end; i++)
             {
                 float v = source[i];
-                if (v < min) { min = v; minIndex = i; }
-                if (v > max) { max = v; maxIndex = i; }
+                if (v < min)
+                { min = v; minIndex = i; }
+                if (v > max)
+                { max = v; maxIndex = i; }
             }
 
             // Emit in the order they occurred so the line does not zig-zag.
             if (minIndex <= maxIndex)
             {
                 destination[written++] = min;
-                if (maxIndex != minIndex) destination[written++] = max;
+                if (maxIndex != minIndex)
+                {
+                    destination[written++] = max;
+                }
             }
             else
             {
@@ -91,11 +110,14 @@ public static class SeriesDecimator
     /// </summary>
     public static float[] Decimate(ReadOnlySpan<float> source, int buckets)
     {
-        var result = new float[ReadyCapacity(source, buckets)];
+        float[] result = new float[ReadyCapacity(source, buckets)];
         int n = Decimate(source, result, buckets);
-        if (n == result.Length) return result;
+        if (n == result.Length)
+        {
+            return result;
+        }
 
-        var trimmed = new float[n];
+        float[] trimmed = new float[n];
         Array.Copy(result, trimmed, n);
         return trimmed;
     }

@@ -38,11 +38,13 @@ internal sealed class OperationState
     {
         FrameDispatcher owner = FrameDispatcher.ForCurrentFrame();
         if (_owner is not null && _owner != owner)
+        {
             throw new InvalidOperationException("A background operation belongs to the window or surface that first started it.");
+        }
 
         _owner = owner;
         _ownerThread = Thread.CurrentThread;
-        var run = new Run(owner);
+        Run run = new(owner);
         lock (Gate)
         {
             Abandon();
@@ -57,7 +59,11 @@ internal sealed class OperationState
 
     internal void Stop(Action? reset = null, bool dispose = false)
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         CheckThread();
         lock (Gate)
         {
@@ -72,7 +78,11 @@ internal sealed class OperationState
     {
         lock (Gate)
         {
-            if (_current != run || !run.Running) return;
+            if (_current != run || !run.Running)
+            {
+                return;
+            }
+
             store(value);
         }
     }
@@ -81,14 +91,22 @@ internal sealed class OperationState
     {
         // Run/Restart/Cancel/Dispose are confined to this same frame thread. The worker
         // cannot retire this run between that check and the callback.
-        if (_current != run) return;
+        if (_current != run)
+        {
+            return;
+        }
+
         try
         {
             apply();
         }
         catch (Exception error)
         {
-            if (_current == run) _error = error;
+            if (_current == run)
+            {
+                _error = error;
+            }
+
             UiFrameState.Drawing?.Faults?.Add(error);
         }
     }
@@ -170,7 +188,10 @@ internal sealed class OperationState
 
         try
         {
-            if (cancellation is not null) await cancellation.ConfigureAwait(false);
+            if (cancellation is not null)
+            {
+                await cancellation.ConfigureAwait(false);
+            }
         }
         catch (Exception)
         {
@@ -186,7 +207,9 @@ internal sealed class OperationState
     private void CheckThread()
     {
         if (_ownerThread is not null && _ownerThread != Thread.CurrentThread)
+        {
             throw new InvalidOperationException("Control a background operation on the thread that started it.");
+        }
     }
 
     internal sealed class Run(FrameDispatcher owner)

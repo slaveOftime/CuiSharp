@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using CuiSharp.Interop;
 
 namespace CuiSharp;
@@ -57,24 +58,43 @@ public sealed unsafe class LogBuffer : IDisposable
     public void Append(string? text, LogLevel level, double time)
     {
         ObjectDisposedException.ThrowIf(_text == null, this);
-        if (string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
         int length = System.Text.Encoding.UTF8.GetByteCount(text);
         byte[] bytes = new byte[length];
         System.Text.Encoding.UTF8.GetBytes(text, bytes);
-        fixed (byte* p = bytes) Native.LogAppendText(ref _buffer, level, time, (nint)p, length);
+        fixed (byte* p = bytes)
+        {
+            Native.LogAppendText(ref _buffer, level, time, (nint)p, length);
+        }
     }
 
     /// <summary>Everything from the oldest line on, as text, with <c>\n</c> between lines.</summary>
     /// <remarks>Allocates: meant for saving a log or copying it out, not for the frame loop.</remarks>
     public string Text()
     {
-        if (_text == null || _buffer.Count == 0) return "";
-        var sb = new System.Text.StringBuilder();
+        if (_text == null || _buffer.Count == 0)
+        {
+            return "";
+        }
+
+        StringBuilder sb = new();
         for (int i = 0; i < _buffer.Count; i++)
         {
             nint lineText = 0;
-            if (Native.LogGet(in _buffer, i, (nint)(&lineText)) == 0) continue;
-            if (i > 0) sb.Append('\n');
+            if (Native.LogGet(in _buffer, i, (nint)(&lineText)) == 0)
+            {
+                continue;
+            }
+
+            if (i > 0)
+            {
+                sb.Append('\n');
+            }
+
             sb.Append(Marshal.PtrToStringUTF8(lineText));
         }
 

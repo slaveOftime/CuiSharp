@@ -29,6 +29,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Xml.Linq;
 
 bool check = args.Contains("--check");
 bool selfTest = args.Contains("--self-test");
@@ -42,18 +43,23 @@ string outPath = OptionValue(args, "--out")
     ?? Path.Combine(root, "skills", "cui-dotnet", "api", "catalog.json");
 
 if (!File.Exists(assemblyPath))
+{
     throw new InvalidOperationException($"built assembly not found: {assemblyPath} (build src/CuiSharp -c Release first)");
+}
+
 if (!File.Exists(xmlPath))
+{
     Console.Error.WriteLine($"warning: no XML documentation at {xmlPath}; summaries will be empty");
+}
 
 string assetsPath = OptionValue(args, "--assets")
     ?? Path.Combine(root, "src", "CuiSharp", "obj", "project.assets.json");
 AssetResolver.Hook(Path.GetDirectoryName(assemblyPath)!, assetsPath);
-var assembly = Assembly.LoadFrom(assemblyPath);
-var docs = Documentation.Load(xmlPath);
-var inits = InitAccessors.Load(assemblyPath);
-var modopts = NullableModopts.Load(assemblyPath);
-var catalog = Catalog.Build(assembly, docs, inits, modopts);
+Assembly assembly = Assembly.LoadFrom(assemblyPath);
+Documentation docs = Documentation.Load(xmlPath);
+InitAccessors inits = InitAccessors.Load(assemblyPath);
+NullableModopts modopts = NullableModopts.Load(assemblyPath);
+Catalog catalog = Catalog.Build(assembly, docs, inits, modopts);
 string json = Catalog.Render(catalog, assembly);
 
 // The pages quote the same member summaries the catalog carries, so they are rendered here and
@@ -75,8 +81,16 @@ else if (check)
     List<string> pageProblems = pages.Check(apiDir);
     if (catalogStale || pageProblems.Count > 0)
     {
-        if (catalogStale) Console.Error.WriteLine($"catalog is stale or missing: {outPath}");
-        foreach (string problem in pageProblems) Console.Error.WriteLine(problem);
+        if (catalogStale)
+        {
+            Console.Error.WriteLine($"catalog is stale or missing: {outPath}");
+        }
+
+        foreach (string problem in pageProblems)
+        {
+            Console.Error.WriteLine(problem);
+        }
+
         Console.Error.WriteLine("regenerate with: dotnet run tools/export-api.cs");
         return 1;
     }
@@ -103,7 +117,13 @@ static string? OptionValue(string[] args, string name)
 static string FindRepoRoot(string start)
 {
     for (string? dir = start; dir is not null; dir = Path.GetDirectoryName(dir))
-        if (File.Exists(Path.Combine(dir, "CuiSharp.slnx"))) return dir;
+    {
+        if (File.Exists(Path.Combine(dir, "CuiSharp.slnx")))
+        {
+            return dir;
+        }
+    }
+
     throw new InvalidOperationException("not inside the CuiSharp repository");
 }
 
@@ -125,7 +145,11 @@ internal static class AssetResolver
         AssemblyLoadContext.Default.Resolving += (ctx, name) =>
         {
             string local = Path.Combine(assemblyDir, name.Name + ".dll");
-            if (File.Exists(local)) return ctx.LoadFromAssemblyPath(local);
+            if (File.Exists(local))
+            {
+                return ctx.LoadFromAssemblyPath(local);
+            }
+
             return assets.TryGetValue(name.Name ?? "", out string? path) ? ctx.LoadFromAssemblyPath(path) : null;
         };
     }
@@ -133,13 +157,20 @@ internal static class AssetResolver
     /// <summary>Assembly simple name -> file, exactly as the restore picked it.</summary>
     public static Dictionary<string, string> ReadAssets(string assetsPath)
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (!File.Exists(assetsPath)) return map;
-        using var doc = JsonDocument.Parse(File.ReadAllText(assetsPath));
+        Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(assetsPath))
+        {
+            return map;
+        }
+
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(assetsPath));
         JsonElement root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("packageFolders", out JsonElement folders) || folders.ValueKind != JsonValueKind.Object
-            || !root.TryGetProperty("targets", out JsonElement targets)) return map;
+            || !root.TryGetProperty("targets", out JsonElement targets))
+        {
+            return map;
+        }
 
         // packageFolders lists the caches by *property name*, not by value.
         string[] caches = [.. folders.EnumerateObject().Select(p => p.Name)];
@@ -147,12 +178,18 @@ internal static class AssetResolver
         // The restored folder is libraries[].path: the target key keeps the package's display
         // casing (Microsoft.Extensions.DependencyInjection.Abstractions) while the folder on disk
         // is lowercase. Reconstructing from the key works only on file systems that do not care.
-        var libraryPaths = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> libraryPaths = new(StringComparer.Ordinal);
         if (root.TryGetProperty("libraries", out JsonElement libraries) && libraries.ValueKind == JsonValueKind.Object)
+        {
             foreach (JsonProperty library in libraries.EnumerateObject())
+            {
                 if (library.Value.ValueKind == JsonValueKind.Object
                     && library.Value.TryGetProperty("path", out JsonElement path) && path.ValueKind == JsonValueKind.String)
+                {
                     libraryPaths[library.Name] = path.GetString()!;
+                }
+            }
+        }
 
         foreach (JsonProperty target in targets.EnumerateObject())
         {
@@ -160,12 +197,23 @@ internal static class AssetResolver
             // assets file spells a rid-qualified target with a slash ("….Version=v10.0/win-x64");
             // that, not a bracket that never appears in the name, is the filter. Take the first
             // framework-only target and stop, so the map never depends on enumeration of a second.
-            if (target.Value.ValueKind != JsonValueKind.Object || target.Name.Contains('/')) continue;
+            if (target.Value.ValueKind != JsonValueKind.Object || target.Name.Contains('/'))
+            {
+                continue;
+            }
+
             foreach (JsonProperty library in target.Value.EnumerateObject())
             {
                 if (library.Value.ValueKind != JsonValueKind.Object
-                    || !library.Value.TryGetProperty("type", out JsonElement type) || type.GetString() != "package") continue;
-                if (!libraryPaths.TryGetValue(library.Name, out string? packagePath)) continue;
+                    || !library.Value.TryGetProperty("type", out JsonElement type) || type.GetString() != "package")
+                {
+                    continue;
+                }
+
+                if (!libraryPaths.TryGetValue(library.Name, out string? packagePath))
+                {
+                    continue;
+                }
                 // Known caveat, harmless on this graph and reported rather than redesigned:
                 // `compile` is read last, so a package shipping distinct runtime and compile
                 // assets would end mapped to its reference assembly. Nothing this project
@@ -173,16 +221,27 @@ internal static class AssetResolver
                 // ever differs, runtime must win — this map feeds an executing assembly.
                 foreach (string section in new[] { "runtime", "compile" })
                 {
-                    if (!library.Value.TryGetProperty(section, out JsonElement files) || files.ValueKind != JsonValueKind.Object) continue;
+                    if (!library.Value.TryGetProperty(section, out JsonElement files) || files.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
                     foreach (JsonProperty file in files.EnumerateObject())
                     {
-                        if (!file.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!file.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
                         foreach (string cache in caches)
                         {
                             string candidate = Path.Combine(cache,
                                 packagePath.Replace('/', Path.DirectorySeparatorChar),
                                 file.Name.Replace('/', Path.DirectorySeparatorChar));
-                            if (File.Exists(candidate)) map[Path.GetFileNameWithoutExtension(file.Name)] = candidate;
+                            if (File.Exists(candidate))
+                            {
+                                map[Path.GetFileNameWithoutExtension(file.Name)] = candidate;
+                            }
                         }
                     }
                 }
@@ -212,14 +271,21 @@ internal sealed class InitAccessors
 
     public static InitAccessors Load(string assemblyPath)
     {
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        if (!File.Exists(assemblyPath)) return new InitAccessors(set);
-        using var stream = File.OpenRead(assemblyPath);
-        using var pe = new PEReader(stream);
-        if (!pe.HasMetadata) return new InitAccessors(set);
+        HashSet<string> set = new(StringComparer.Ordinal);
+        if (!File.Exists(assemblyPath))
+        {
+            return new InitAccessors(set);
+        }
+
+        using FileStream stream = File.OpenRead(assemblyPath);
+        using PEReader pe = new(stream);
+        if (!pe.HasMetadata)
+        {
+            return new InitAccessors(set);
+        }
 
         MetadataReader md = pe.GetMetadataReader();
-        var modifier = new ReturnTypeModifier();
+        ReturnTypeModifier modifier = new();
         foreach (TypeDefinitionHandle typeHandle in md.TypeDefinitions)
         {
             TypeDefinition type = md.GetTypeDefinition(typeHandle);
@@ -230,10 +296,16 @@ internal sealed class InitAccessors
             {
                 PropertyDefinition property = md.GetPropertyDefinition(propertyHandle);
                 MethodDefinitionHandle setterHandle = property.GetAccessors().Setter;
-                if (setterHandle.IsNil) continue;
+                if (setterHandle.IsNil)
+                {
+                    continue;
+                }
+
                 string returnType = md.GetMethodDefinition(setterHandle).DecodeSignature(modifier, null).ReturnType;
                 if (returnType.StartsWith("modreq:System.Runtime.CompilerServices.IsExternalInit", StringComparison.Ordinal))
+                {
                     set.Add(full + "." + md.GetString(property.Name));
+                }
             }
         }
 
@@ -306,15 +378,22 @@ internal sealed class NullableModopts
 
     public static NullableModopts Load(string assemblyPath)
     {
-        var sets = new Dictionary<long, HashSet<(bool, int)>>();
-        var contexts = new Dictionary<int, (byte, bool)>();
-        if (!File.Exists(assemblyPath)) return new NullableModopts(sets, contexts);
-        using var stream = File.OpenRead(assemblyPath);
-        using var pe = new PEReader(stream);
-        if (!pe.HasMetadata) return new NullableModopts(sets, contexts);
+        Dictionary<long, HashSet<(bool, int)>> sets = new();
+        Dictionary<int, (byte, bool)> contexts = new();
+        if (!File.Exists(assemblyPath))
+        {
+            return new NullableModopts(sets, contexts);
+        }
+
+        using FileStream stream = File.OpenRead(assemblyPath);
+        using PEReader pe = new(stream);
+        if (!pe.HasMetadata)
+        {
+            return new NullableModopts(sets, contexts);
+        }
 
         MetadataReader md = pe.GetMetadataReader();
-        var provider = new Marker();
+        Marker provider = new();
         int methodRid = 1;
         foreach (MethodDefinitionHandle handle in md.MethodDefinitions)
         {
@@ -324,14 +403,19 @@ internal sealed class NullableModopts
                 MethodSignature<string> signature = md.GetMethodDefinition(handle).DecodeSignature(provider, null);
                 Add(sets, token, -1, signature.ReturnType);
                 for (int i = 0; i < signature.ParameterTypes.Length; i++)
+                {
                     Add(sets, token, i, signature.ParameterTypes[i]);
+                }
             }
             catch (Exception) { /* an undecodable signature keeps its parameters unannotated */ }
 
             try
             {
                 (byte, bool)? context = ReadContext(md, md.GetMethodDefinition(handle));
-                if (context is not null) contexts[token] = context.Value;
+                if (context is not null)
+                {
+                    contexts[token] = context.Value;
+                }
             }
             catch (Exception) { }
         }
@@ -363,13 +447,27 @@ internal sealed class NullableModopts
         foreach (CustomAttributeHandle attributeHandle in definition.GetCustomAttributes())
         {
             CustomAttribute attribute = md.GetCustomAttribute(attributeHandle);
-            if (attribute.Constructor.Kind != HandleKind.MemberReference) continue;
+            if (attribute.Constructor.Kind != HandleKind.MemberReference)
+            {
+                continue;
+            }
+
             MemberReference reference = md.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
-            if (reference.Parent.Kind != HandleKind.TypeReference) continue;
+            if (reference.Parent.Kind != HandleKind.TypeReference)
+            {
+                continue;
+            }
+
             string name = md.GetString(md.GetTypeReference((TypeReferenceHandle)reference.Parent).Name);
             byte[] value = md.GetBlobBytes(attribute.Value);
-            if (name == "NullableContextAttribute" && value.Length >= 3) context = value[2];
-            else if (name == "NullableAttribute") hasBlob = true;
+            if (name == "NullableContextAttribute" && value.Length >= 3)
+            {
+                context = value[2];
+            }
+            else if (name == "NullableAttribute")
+            {
+                hasBlob = true;
+            }
         }
 
         return context == 0 && !hasBlob ? null : (context, hasBlob);
@@ -396,7 +494,10 @@ internal sealed class NullableModopts
             foreach ((bool typeParameter, int index) in raw)
             {
                 Type?[] source = typeParameter ? typeParameters : methodParameters;
-                if (index < source.Length && source[index] is Type found) resolved.Add(found);
+                if (index < source.Length && source[index] is Type found)
+                {
+                    resolved.Add(found);
+                }
             }
         }
 
@@ -404,8 +505,15 @@ internal sealed class NullableModopts
         {
             // Uniform nullable default: every generic parameter this member can name.
             resolved ??= [];
-            foreach (Type parameter in typeParameters) resolved.Add(parameter);
-            foreach (Type parameter in methodParameters) resolved.Add(parameter);
+            foreach (Type parameter in typeParameters)
+            {
+                resolved.Add(parameter);
+            }
+
+            foreach (Type parameter in methodParameters)
+            {
+                resolved.Add(parameter);
+            }
         }
 
         return resolved;
@@ -414,11 +522,20 @@ internal sealed class NullableModopts
     public HashSet<Type>? AnnotatedFieldTypes(FieldInfo field)
     {
         HashSet<(bool TypeParameter, int Index)>? raw = ForField(field);
-        if (raw is null) return null;
+        if (raw is null)
+        {
+            return null;
+        }
+
         Type[] typeParameters = field.DeclaringType?.GetGenericArguments() ?? [];
-        var resolved = new HashSet<Type>();
+        HashSet<Type> resolved = new();
         foreach ((bool _, int index) in raw)
-            if (index < typeParameters.Length) resolved.Add(typeParameters[index]);
+        {
+            if (index < typeParameters.Length)
+            {
+                resolved.Add(typeParameters[index]);
+            }
+        }
 
         return resolved;
     }
@@ -431,7 +548,10 @@ internal sealed class NullableModopts
     private static void Add(Dictionary<long, HashSet<(bool, int)>> sets, int token, int slot, string marker)
     {
         HashSet<(bool, int)>? found = Extract(marker);
-        if (found is not null) sets[Key(token, slot)] = found;
+        if (found is not null)
+        {
+            sets[Key(token, slot)] = found;
+        }
     }
 
     /// <summary>
@@ -443,21 +563,39 @@ internal sealed class NullableModopts
         HashSet<(bool, int)>? set = null;
         for (int i = 0; i < marker.Length - 1; i++)
         {
-            if (marker[i] != 'N' || marker[i + 1] != '[') continue;
+            if (marker[i] != 'N' || marker[i + 1] != '[')
+            {
+                continue;
+            }
+
             int depth = 0, end = i + 1;
             for (; end < marker.Length; end++)
             {
-                if (marker[end] == '[') depth++;
-                else if (marker[end] == ']' && --depth == 0) break;
+                if (marker[end] == '[')
+                {
+                    depth++;
+                }
+                else if (marker[end] == ']' && --depth == 0)
+                {
+                    break;
+                }
             }
 
             for (int j = i + 2; j < end; j++)
             {
-                if (marker[j] != '!') continue;
+                if (marker[j] != '!')
+                {
+                    continue;
+                }
+
                 bool typeParameter = marker[j + 1] != '!';
                 j += typeParameter ? 0 : 1;
                 int start = j + 1;
-                while (j + 1 < end && char.IsDigit(marker[j + 1])) j++;
+                while (j + 1 < end && char.IsDigit(marker[j + 1]))
+                {
+                    j++;
+                }
+
                 (set ??= []).Add((typeParameter, int.Parse(marker.AsSpan(start, j - start + 1))));
             }
         }
@@ -511,37 +649,48 @@ internal sealed class Catalog
 
     public static Catalog Build(Assembly assembly, Documentation docs, InitAccessors inits, NullableModopts modopts)
     {
-        var catalog = new Catalog();
-        var hoisted = new Dictionary<string, List<CatalogMember>>(StringComparer.Ordinal);
+        Catalog catalog = new();
+        Dictionary<string, List<CatalogMember>> hoisted = new(StringComparer.Ordinal);
 
         foreach (Type type in assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
-            if (CatalogFilter.IsCompilerMetadata(type)) continue;
+            if (CatalogFilter.IsCompilerMetadata(type))
+            {
+                continue;
+            }
+
             CatalogType? entry = CatalogType.For(type, docs, hoisted, inits, modopts);
-            if (entry is not null) catalog.Types.Add(entry);
+            if (entry is not null)
+            {
+                catalog.Types.Add(entry);
+            }
         }
 
         // Extension members were collected off the carrier classes; they belong to the type they
         // extend, which is what `ui.Button(...)` reads like and what a query for `Ui.Button` finds.
         foreach (CatalogType entry in catalog.Types)
+        {
             if (hoisted.Remove(entry.Name, out List<CatalogMember>? extra))
             {
                 entry.Members.AddRange(extra);
                 entry.Members.Sort((a, b) => string.CompareOrdinal(a.Signature, b.Signature));
             }
+        }
 
         foreach ((string target, List<CatalogMember> members) in hoisted)
+        {
             throw new InvalidOperationException($"extension members name unknown target {target}: {members[0].Name}");
+        }
 
         return catalog;
     }
 
     public static string Render(Catalog catalog, Assembly assembly)
     {
-        var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        AssemblyInformationalVersionAttribute? info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
         string version = (info?.InformationalVersion ?? assembly.GetName().Version?.ToString() ?? "0.0.0").Split('+')[0];
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.Append('{').Append('\n');
         sb.Append("  \"schema\": 1,").Append('\n');
         sb.Append("  \"generator\": \"tools/export-api.cs\"").Append(",\n");
@@ -587,7 +736,10 @@ internal sealed class CatalogType
     /// <summary>Build one entry; null when the type is filtered out entirely.</summary>
     public static CatalogType? For(Type type, Documentation docs, Dictionary<string, List<CatalogMember>> hoisted, InitAccessors inits, NullableModopts modopts)
     {
-        if (CatalogFilter.IsCompilerMetadata(type)) return null;
+        if (CatalogFilter.IsCompilerMetadata(type))
+        {
+            return null;
+        }
 
         // A C# 14 `extension` block compiles to a static class whose forwarding methods carry
         // [Extension] and take the receiver first; the implementations live in nested `<G>$`
@@ -601,7 +753,11 @@ internal sealed class CatalogType
         {
             CatalogMember member = CatalogMember.ForMethod(m, docs, m.GetParameters()[0].ParameterType, modopts);
             string target = member.ExtensionOn!;
-            if (!hoisted.TryGetValue(target, out List<CatalogMember>? list)) hoisted[target] = list = [];
+            if (!hoisted.TryGetValue(target, out List<CatalogMember>? list))
+            {
+                hoisted[target] = list = [];
+            }
+
             list.Add(member);
         }
 
@@ -615,9 +771,12 @@ internal sealed class CatalogType
                 .Select(f => CatalogMember.ForEnumValue(f, docs))]
             : [.. MembersOf(type, docs, [.. forwarded.Select(m => m.MetadataToken)], inits, modopts)];
 
-        if (forwarded.Count > 0 && own.Count == 0) return null;
+        if (forwarded.Count > 0 && own.Count == 0)
+        {
+            return null;
+        }
 
-        var entry = new CatalogType
+        CatalogType entry = new()
         {
             Name = type.FullName ?? type.Name,
             DisplayName = FriendlyName(type.Name),
@@ -643,7 +802,11 @@ internal sealed class CatalogType
     /// </summary>
     private static List<MethodInfo> ForwardedExtensionMethods(Type type)
     {
-        if (!type.IsAbstract || !type.IsSealed) return [];
+        if (!type.IsAbstract || !type.IsSealed)
+        {
+            return [];
+        }
+
         return [.. type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Where(m => !m.IsSpecialName && !m.Name.Contains('$') && m.GetParameters().Length > 0
                         && m.GetCustomAttributesData().Any(a =>
@@ -667,28 +830,58 @@ internal sealed class CatalogType
         foreach (MethodInfo m in type.GetMethods(flags)
                      .Where(m => (!m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal)) && !m.Name.Contains('$') && !skip.Contains(m.MetadataToken))
                      .OrderBy(m => m.Name, StringComparer.Ordinal))
+        {
             yield return CatalogMember.ForMethod(m, docs, null, modopts);
+        }
 
         foreach (ConstructorInfo c in type.GetConstructors(flags).OrderBy(c => c.GetParameters().Length))
+        {
             yield return CatalogMember.ForCtor(c, docs, modopts);
+        }
 
         foreach (PropertyInfo p in type.GetProperties(flags).OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
             yield return CatalogMember.ForProperty(p, docs, inits ?? InitAccessors.Empty, modopts);
+        }
 
         foreach (FieldInfo f in type.GetFields(flags).Where(f => !f.IsSpecialName).OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
             yield return CatalogMember.ForField(f, docs, modopts);
+        }
 
         foreach (EventInfo e in type.GetEvents(flags).OrderBy(e => e.Name, StringComparer.Ordinal))
+        {
             yield return CatalogMember.ForEvent(e, docs);
+        }
     }
 
     private static string KindOf(Type t)
     {
-        if (t.IsEnum) return "enum";
-        if (t.IsInterface) return "interface";
-        if (typeof(MulticastDelegate).IsAssignableFrom(t)) return "delegate";
-        if (t.IsValueType) return IsByRefLike(t) ? "ref struct" : "struct";
-        if (t.IsAbstract && t.IsSealed) return "static class";
+        if (t.IsEnum)
+        {
+            return "enum";
+        }
+
+        if (t.IsInterface)
+        {
+            return "interface";
+        }
+
+        if (typeof(MulticastDelegate).IsAssignableFrom(t))
+        {
+            return "delegate";
+        }
+
+        if (t.IsValueType)
+        {
+            return IsByRefLike(t) ? "ref struct" : "struct";
+        }
+
+        if (t.IsAbstract && t.IsSealed)
+        {
+            return "static class";
+        }
+
         return "class";
     }
 
@@ -697,13 +890,17 @@ internal sealed class CatalogType
 
     public string ToJson()
     {
-        var parts = new List<string>
+        List<string> parts = new()
         {
             "\"name\": " + CatalogMember.Js(Name),
             "\"displayName\": " + CatalogMember.Js(DisplayName),
             "\"kind\": " + CatalogMember.Js(Kind),
         };
-        if (Summary.Length > 0) parts.Add("\"summary\": " + CatalogMember.Js(Summary));
+        if (Summary.Length > 0)
+        {
+            parts.Add("\"summary\": " + CatalogMember.Js(Summary));
+        }
+
         parts.Add("\"members\": [" + string.Join(", ", Members.Select(m => m.ToJson())) + "]");
         return "{ " + string.Join(", ", parts) + " }";
     }
@@ -751,9 +948,12 @@ internal sealed class CatalogMember
         // renders the call as a person types it, which drops the receiver of an extension.
         string summary = docs.SummaryFor(DocId.Method(m, null));
         ParameterInfo[] all = m.GetParameters();
-        var parameters = new List<CatalogParameter>();
+        List<CatalogParameter> parameters = new();
         for (int i = extensionTarget is null ? 0 : 1; i < all.Length; i++)
+        {
             parameters.Add(CatalogParameter.For(all[i], modopts.AnnotatedTypes(m, i)));
+        }
+
         string name = DisplayMethodName(m);
         string signature = m.Name.StartsWith("op_", StringComparison.Ordinal)
             ? OperatorSignature(m, parameters)
@@ -815,8 +1015,16 @@ internal sealed class CatalogMember
     private static string OperatorSignature(MethodInfo m, List<CatalogParameter> parameters)
     {
         string args = SignatureNames.Parameters(parameters);
-        if (m.Name == "op_Implicit") return $"static implicit operator {SignatureNames.Name(m.ReturnType)}({args})";
-        if (m.Name == "op_Explicit") return $"static explicit operator {SignatureNames.Name(m.ReturnType)}({args})";
+        if (m.Name == "op_Implicit")
+        {
+            return $"static implicit operator {SignatureNames.Name(m.ReturnType)}({args})";
+        }
+
+        if (m.Name == "op_Explicit")
+        {
+            return $"static explicit operator {SignatureNames.Name(m.ReturnType)}({args})";
+        }
+
         string op = m.Name switch
         {
             "op_Equality" => "==",
@@ -837,7 +1045,11 @@ internal sealed class CatalogMember
     /// <summary>The `where T : Base, IFace` clause the declaration carries, if any.</summary>
     private static string Constraints(MethodInfo m)
     {
-        if (!m.IsGenericMethodDefinition) return "";
+        if (!m.IsGenericMethodDefinition)
+        {
+            return "";
+        }
+
         List<string> clauses = [];
         foreach (Type parameter in m.GetGenericArguments())
         {
@@ -850,13 +1062,29 @@ internal sealed class CatalogMember
             // is the implicit face of the struct constraint, never written by hand.
             bool unmanaged = parameter.GetCustomAttributesData().Any(a =>
                 a.AttributeType.FullName == "System.Runtime.CompilerServices.IsUnmanagedAttribute");
-            if (unmanaged) parts.Add("unmanaged");
-            else if ((attributes & GenericParameterAttributes.ReferenceTypeConstraint) != 0) parts.Add("class");
-            else if (valueTypesOnly) parts.Add("struct");
+            if (unmanaged)
+            {
+                parts.Add("unmanaged");
+            }
+            else if ((attributes & GenericParameterAttributes.ReferenceTypeConstraint) != 0)
+            {
+                parts.Add("class");
+            }
+            else if (valueTypesOnly)
+            {
+                parts.Add("struct");
+            }
+
             if ((attributes & GenericParameterAttributes.DefaultConstructorConstraint) != 0 && !unmanaged && !valueTypesOnly)
+            {
                 parts.Add("new()");
+            }
+
             parts.AddRange(parameter.GetGenericParameterConstraints().Where(c => c != typeof(ValueType)).Select(SignatureNames.Name));
-            if (parts.Count > 0) clauses.Add($"{parameter.Name} : {string.Join(", ", parts)}");
+            if (parts.Count > 0)
+            {
+                clauses.Add($"{parameter.Name} : {string.Join(", ", parts)}");
+            }
         }
 
         return clauses.Count > 0 ? " where " + string.Join(", ", clauses) : "";
@@ -876,8 +1104,11 @@ internal sealed class CatalogMember
     public static CatalogMember ForCtor(ConstructorInfo c, Documentation docs, NullableModopts modopts)
     {
         ParameterInfo[] all = c.GetParameters();
-        var parameters = new List<CatalogParameter>();
-        for (int i = 0; i < all.Length; i++) parameters.Add(CatalogParameter.For(all[i], modopts.AnnotatedTypes(c, i)));
+        List<CatalogParameter> parameters = new();
+        for (int i = 0; i < all.Length; i++)
+        {
+            parameters.Add(CatalogParameter.For(all[i], modopts.AnnotatedTypes(c, i)));
+        }
         // the constructor of KeyFn<T> reads as KeyFn<T>(...), not as KeyFn`1(...)
         string signature = $"{SignatureNames.Name(c.DeclaringType!)}({SignatureNames.Parameters(parameters)})";
         return new CatalogMember
@@ -977,18 +1208,38 @@ internal sealed class CatalogMember
 
     public string ToJson()
     {
-        var parts = new List<string>
+        List<string> parts = new()
         {
             "\"name\": " + Js(Name),
             "\"kind\": " + Js(Kind),
             "\"id\": " + Js(Id),
             "\"signature\": " + Js(Signature),
         };
-        if (ExtensionOn is not null) parts.Add("\"extensionOn\": " + Js(ExtensionOn));
-        if (SourceName is not null) parts.Add("\"member\": " + Js(SourceName));
-        if (Parameters.Count > 0) parts.Add("\"parameters\": [" + string.Join(", ", Parameters.Select(p => p.ToJson())) + "]");
-        if (Summary.Length > 0) parts.Add("\"summary\": " + Js(Summary));
-        if (Value is not null) parts.Add("\"value\": " + Js(Value));
+        if (ExtensionOn is not null)
+        {
+            parts.Add("\"extensionOn\": " + Js(ExtensionOn));
+        }
+
+        if (SourceName is not null)
+        {
+            parts.Add("\"member\": " + Js(SourceName));
+        }
+
+        if (Parameters.Count > 0)
+        {
+            parts.Add("\"parameters\": [" + string.Join(", ", Parameters.Select(p => p.ToJson())) + "]");
+        }
+
+        if (Summary.Length > 0)
+        {
+            parts.Add("\"summary\": " + Js(Summary));
+        }
+
+        if (Value is not null)
+        {
+            parts.Add("\"value\": " + Js(Value));
+        }
+
         return "{ " + string.Join(", ", parts) + " }";
     }
 
@@ -1016,8 +1267,13 @@ internal sealed class CatalogParameter
 
     public string ToJson()
     {
-        var parts = new List<string> { "\"name\": " + CatalogMember.Js(Name), "\"type\": " + CatalogMember.Js(Type) };
-        if (Default is not null) parts.Add("\"default\": " + CatalogMember.Js(Default));
+        List<string> parts = new()
+        { "\"name\": " + CatalogMember.Js(Name), "\"type\": " + CatalogMember.Js(Type) };
+        if (Default is not null)
+        {
+            parts.Add("\"default\": " + CatalogMember.Js(Default));
+        }
+
         return "{ " + string.Join(", ", parts) + " }";
     }
 }
@@ -1027,29 +1283,58 @@ internal static class SignatureNames
 {
     private static readonly Dictionary<Type, string> Keywords = new()
     {
-        [typeof(void)] = "void", [typeof(bool)] = "bool", [typeof(char)] = "char",
-        [typeof(string)] = "string", [typeof(int)] = "int", [typeof(uint)] = "uint",
-        [typeof(long)] = "long", [typeof(ulong)] = "ulong", [typeof(short)] = "short",
-        [typeof(ushort)] = "ushort", [typeof(byte)] = "byte", [typeof(sbyte)] = "sbyte",
-        [typeof(float)] = "float", [typeof(double)] = "double", [typeof(object)] = "object",
-        [typeof(nint)] = "nint", [typeof(nuint)] = "nuint",
+        [typeof(void)] = "void",
+        [typeof(bool)] = "bool",
+        [typeof(char)] = "char",
+        [typeof(string)] = "string",
+        [typeof(int)] = "int",
+        [typeof(uint)] = "uint",
+        [typeof(long)] = "long",
+        [typeof(ulong)] = "ulong",
+        [typeof(short)] = "short",
+        [typeof(ushort)] = "ushort",
+        [typeof(byte)] = "byte",
+        [typeof(sbyte)] = "sbyte",
+        [typeof(float)] = "float",
+        [typeof(double)] = "double",
+        [typeof(object)] = "object",
+        [typeof(nint)] = "nint",
+        [typeof(nuint)] = "nuint",
     };
 
     public static string Name(Type t)
     {
-        if (Keywords.TryGetValue(t, out string? keyword)) return keyword;
-        if (t.IsByRef) return Name(t.GetElementType()!);
+        if (Keywords.TryGetValue(t, out string? keyword))
+        {
+            return keyword;
+        }
+
+        if (t.IsByRef)
+        {
+            return Name(t.GetElementType()!);
+        }
+
         if (t.IsArray)
         {
             int rank = t.GetArrayRank();
             return Name(t.GetElementType()!) + (rank == 1 ? "[]" : "[" + new string(',', rank - 1) + "]");
         }
 
-        if (t.IsPointer) return Name(t.GetElementType()!) + "*";
-        if (!t.IsGenericType) return t.Name;
+        if (t.IsPointer)
+        {
+            return Name(t.GetElementType()!) + "*";
+        }
+
+        if (!t.IsGenericType)
+        {
+            return t.Name;
+        }
 
         Type definition = t.GetGenericTypeDefinition();
-        if (definition == typeof(Nullable<>)) return Name(t.GetGenericArguments()[0]) + "?";
+        if (definition == typeof(Nullable<>))
+        {
+            return Name(t.GetGenericArguments()[0]) + "?";
+        }
 
         string head = t.Name[..t.Name.IndexOf('`')];
         return head + "<" + string.Join(", ", t.GetGenericArguments().Select(Name)) + ">";
@@ -1084,20 +1369,43 @@ internal static class SignatureNames
         try
         {
             if (type.IsGenericParameter)
+            {
                 return type.Name + (genericNullable?.Contains(type) == true ? "?" : "");
+            }
 
             NullabilityState state = info is null ? NullabilityState.NotNull : write ? info.WriteState : info.ReadState;
             string suffix = state == NullabilityState.Nullable ? "?" : "";
 
-            if (Keywords.TryGetValue(type, out string? keyword)) return keyword + suffix;
-            if (type.IsByRef) return Annotate(type.GetElementType()!, info, write, genericNullable);
-            if (type.IsPointer) return Annotate(type.GetElementType()!, Element(info), write, genericNullable) + "*" + suffix;
+            if (Keywords.TryGetValue(type, out string? keyword))
+            {
+                return keyword + suffix;
+            }
+
+            if (type.IsByRef)
+            {
+                return Annotate(type.GetElementType()!, info, write, genericNullable);
+            }
+
+            if (type.IsPointer)
+            {
+                return Annotate(type.GetElementType()!, Element(info), write, genericNullable) + "*" + suffix;
+            }
+
             if (type.IsArray && type.GetArrayRank() == 1)
+            {
                 return Annotate(type.GetElementType()!, Element(info), write, genericNullable) + "[]" + suffix;
-            if (!type.IsGenericType) return Name(type) + suffix;
+            }
+
+            if (!type.IsGenericType)
+            {
+                return Name(type) + suffix;
+            }
 
             // Nullable<T> already spells its own `?`; a second annotation would double it.
-            if (type.GetGenericTypeDefinition() == typeof(Nullable<>)) return Name(type);
+            if (type.GetGenericTypeDefinition() == typeof(Nullable<>))
+            {
+                return Name(type);
+            }
 
             return type.Name[..type.Name.IndexOf('`')] + "<"
                 + string.Join(", ", type.GetGenericArguments().Select((a, i) => Annotate(a, Argument(info, i), write, genericNullable)))
@@ -1113,7 +1421,8 @@ internal static class SignatureNames
 
     private static NullabilityInfo? Element(NullabilityInfo? info)
     {
-        try { return info?.ElementType; }
+        try
+        { return info?.ElementType; }
         catch (Exception) { return null; }
     }
 
@@ -1174,8 +1483,16 @@ internal static class SignatureNames
         Type type = p.ParameterType.IsByRef ? p.ParameterType.GetElementType()! : p.ParameterType;
         // A struct or enum default arrives as a boxed zero from some compilers and as null from
         // others; to the caller both mean `default`.
-        if (value is null || value is DBNull) return type.IsValueType ? "default" : "null";
-        if (type.IsValueType && !type.IsEnum && value.Equals(Activator.CreateInstance(type))) return "default";
+        if (value is null || value is DBNull)
+        {
+            return type.IsValueType ? "default" : "null";
+        }
+
+        if (type.IsValueType && !type.IsEnum && value.Equals(Activator.CreateInstance(type)))
+        {
+            return "default";
+        }
+
         if (type.IsEnum)
         {
             // A default a caller must be able to re-type: `LogLevel.Info`, not a bare `Info`
@@ -1201,14 +1518,23 @@ internal static class DocId
     /// </summary>
     public static string Method(MethodInfo m, Type? owner)
     {
-        var sb = new StringBuilder("M:").Append(FullName(owner ?? m.DeclaringType!)).Append('.').Append(m.Name);
-        if (m.IsGenericMethodDefinition) sb.Append("``").Append(m.GetGenericArguments().Length);
+        StringBuilder sb = new StringBuilder("M:").Append(FullName(owner ?? m.DeclaringType!)).Append('.').Append(m.Name);
+        if (m.IsGenericMethodDefinition)
+        {
+            sb.Append("``").Append(m.GetGenericArguments().Length);
+        }
 
         ParameterInfo[] parameters = m.GetParameters();
         if (parameters.Length > 0)
+        {
             sb.Append('(').Append(string.Join(",", parameters.Select(p => Type(p.ParameterType, m)))).Append(')');
+        }
+
         if (m.Name is "op_Implicit" or "op_Explicit")
+        {
             sb.Append('~').Append(Type(m.ReturnType, m));
+        }
+
         return sb.ToString();
     }
 
@@ -1221,10 +1547,17 @@ internal static class DocId
     /// </summary>
     public static string FullName(Type t)
     {
-        if (t.FullName is string full) return full;
+        if (t.FullName is string full)
+        {
+            return full;
+        }
+
         List<string> parts = [t.Name];
         for (Type? declaring = t.DeclaringType; declaring is not null; declaring = declaring.DeclaringType)
+        {
             parts.Add(declaring.Name);
+        }
+
         parts.Reverse();
         string nested = string.Join('/', parts);
         return string.IsNullOrEmpty(t.Namespace) ? nested : t.Namespace + "." + nested;
@@ -1239,24 +1572,41 @@ internal static class DocId
     private static string Type(Type t, MethodInfo? generic)
     {
         if (t.IsGenericParameter)
+        {
             // the member's own type parameters take two backticks, the enclosing type's one
             return generic is not null && Array.IndexOf(generic.GetGenericArguments(), t) >= 0
                 ? "``" + Array.IndexOf(generic.GetGenericArguments(), t)
                 : "`" + t.GenericParameterPosition;
+        }
 
-        if (t.IsByRef) return Type(t.GetElementType()!, generic) + "@";
-        if (t.IsPointer) return Type(t.GetElementType()!, generic) + "*";
+        if (t.IsByRef)
+        {
+            return Type(t.GetElementType()!, generic) + "@";
+        }
+
+        if (t.IsPointer)
+        {
+            return Type(t.GetElementType()!, generic) + "*";
+        }
+
         if (t.IsArray)
         {
             int rank = t.GetArrayRank();
             return Type(t.GetElementType()!, generic) + (rank == 1 ? "[]" : "[" + new string(',', rank - 1) + "]");
         }
 
-        if (!t.IsGenericType) return FullName(t);
+        if (!t.IsGenericType)
+        {
+            return FullName(t);
+        }
 
         string name = FullName(t);
         int tick = name.IndexOf('`');
-        if (tick < 0) return name;
+        if (tick < 0)
+        {
+            return name;
+        }
+
         return name[..tick] + "{" + string.Join(",", t.GetGenericArguments().Select(a => Type(a, generic))) + "}";
     }
 }
@@ -1275,30 +1625,43 @@ internal sealed class Documentation
 
     public static Documentation Load(string xmlPath)
     {
-        var summaries = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (!File.Exists(xmlPath)) return new Documentation(summaries);
+        Dictionary<string, string> summaries = new(StringComparer.Ordinal);
+        if (!File.Exists(xmlPath))
+        {
+            return new Documentation(summaries);
+        }
 
         // Extension-block members carry an `inheritdoc` element pointing at the carrier's real
         // summary, so an id lookup only pays off once the chain is followed to its text.
-        var elements = new Dictionary<string, System.Xml.Linq.XElement>(StringComparer.Ordinal);
-        var doc = System.Xml.Linq.XDocument.Load(xmlPath);
+        Dictionary<string, XElement> elements = new(StringComparer.Ordinal);
+        XDocument doc = System.Xml.Linq.XDocument.Load(xmlPath);
         foreach (System.Xml.Linq.XElement member in doc.Descendants("member"))
         {
             string key = member.Attribute("name")?.Value ?? "";
-            if (key.Length > 0) elements[key] = member;
+            if (key.Length > 0)
+            {
+                elements[key] = member;
+            }
         }
 
         foreach (string key in elements.Keys)
         {
             string text = Resolve(key, 0);
-            if (text.Length > 0) summaries[key] = text;
+            if (text.Length > 0)
+            {
+                summaries[key] = text;
+            }
         }
 
         return new Documentation(summaries);
 
         string Resolve(string key, int depth)
         {
-            if (depth > 4 || !elements.TryGetValue(key, out System.Xml.Linq.XElement? element)) return "";
+            if (depth > 4 || !elements.TryGetValue(key, out System.Xml.Linq.XElement? element))
+            {
+                return "";
+            }
+
             System.Xml.Linq.XElement? summary = element.Element("summary");
             string text = summary is not null ? Text(summary) : "";
             if (text.Length == 0)
@@ -1306,7 +1669,10 @@ internal sealed class Documentation
                 string? cref = element.Descendants("inheritdoc")
                     .Select(x => x.Attribute("cref")?.Value)
                     .FirstOrDefault(c => c is not null);
-                if (cref is not null) text = Resolve(cref, depth + 1);
+                if (cref is not null)
+                {
+                    text = Resolve(cref, depth + 1);
+                }
             }
 
             return text;
@@ -1318,7 +1684,7 @@ internal sealed class Documentation
         // element.Value drops the content of child elements written as empty tags —
         // <paramref name="t"/>, <see cref="…"/> — and the summary reads "0 is , 1 is ".
         // Each reference contributes the name it points at; inline markup its own text.
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         foreach (System.Xml.Linq.XNode node in element.Nodes())
         {
             if (node is System.Xml.Linq.XText text)
@@ -1327,7 +1693,11 @@ internal sealed class Documentation
                 continue;
             }
 
-            if (node is not System.Xml.Linq.XElement x) continue;
+            if (node is not System.Xml.Linq.XElement x)
+            {
+                continue;
+            }
+
             switch (x.Name.LocalName)
             {
                 case "paramref" or "typeparamref":
@@ -1346,7 +1716,11 @@ internal sealed class Documentation
                     // so the boundary arrives here with nothing between the sentences and
                     // the summary reads "charts do.Copy-based". <c>, <b> and <em> are
                     // inline and stay unseparated.
-                    if (sb.Length > 0 && !char.IsWhiteSpace(sb[^1])) sb.Append(' ');
+                    if (sb.Length > 0 && !char.IsWhiteSpace(sb[^1]))
+                    {
+                        sb.Append(' ');
+                    }
+
                     sb.Append(Text(x));
                     break;
                 default:
@@ -1364,11 +1738,19 @@ internal sealed class Documentation
     /// <summary>`M:CuiSharp.Size.Percent(System.Single)` reads as `Percent`: the member, not its signature.</summary>
     private static string ShortCref(string? cref)
     {
-        if (string.IsNullOrEmpty(cref)) return "";
+        if (string.IsNullOrEmpty(cref))
+        {
+            return "";
+        }
+
         int colon = cref!.IndexOf(':');
         string body = colon >= 0 ? cref[(colon + 1)..] : cref;
         int paren = body.IndexOf('(');
-        if (paren > 0) body = body[..paren];
+        if (paren > 0)
+        {
+            body = body[..paren];
+        }
+
         int dot = body.LastIndexOf('.');
         return dot >= 0 && dot + 1 < body.Length ? body[(dot + 1)..] : body;
     }
@@ -1416,11 +1798,14 @@ internal static class SelfTest
 
         // The negative side: a catalog that lost its content must come back as named failed
         // checks, not as an exception out of a GetProperty on a field that is not there.
-        var noise = new StringWriter();
+        StringWriter noise = new();
         int mangled = RunChecks(StrippedCatalog, assembly, docs, assetsPath, noise);
         bool reported = mangled > 0 && noise.ToString().Contains("FAIL", StringComparison.Ordinal);
         Console.WriteLine($"self-test: {(reported ? "ok  " : "FAIL")} a stripped catalog fails with diagnostics ({mangled} checks) instead of crashing");
-        if (!reported) failures++;
+        if (!reported)
+        {
+            failures++;
+        }
 
         return failures;
     }
@@ -1441,7 +1826,10 @@ internal static class SelfTest
         void Check(bool ok, string what)
         {
             output.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}");
-            if (!ok) failures++;
+            if (!ok)
+            {
+                failures++;
+            }
         }
 
         List<(string Path, string Text)> first, second;
@@ -1473,7 +1861,7 @@ internal static class SelfTest
     private static int RunFixtures(TextWriter output)
     {
         int failures = 0;
-        var hoisted = new Dictionary<string, List<CatalogMember>>(StringComparer.Ordinal);
+        Dictionary<string, List<CatalogMember>> hoisted = new(StringComparer.Ordinal);
         CatalogType? mixed = CatalogType.For(typeof(ProbeExtensionHost), Documentation.Load("no-such-file.xml"), hoisted, InitAccessors.Empty, NullableModopts.Empty);
         Check(mixed is not null, "an extension host with ordinary members stays a catalogued type");
         Check(mixed?.Members.Any(m => m.Name == "Ordinary") == true, "the host's zero-parameter method stays on the host");
@@ -1543,14 +1931,17 @@ internal static class SelfTest
         void Check(bool ok, string what)
         {
             output.WriteLine($"self-test: {(ok ? "ok  " : "FAIL")} {what}");
-            if (!ok) failures++;
+            if (!ok)
+            {
+                failures++;
+            }
         }
     }
 
     private static int RunChecks(string json, Assembly assembly, Documentation docs, string assetsPath, TextWriter output)
     {
         int failures = 0;
-        using var doc = JsonDocument.Parse(json);
+        using JsonDocument doc = JsonDocument.Parse(json);
         JsonElement root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -1608,8 +1999,13 @@ internal static class SelfTest
         {
             string glyph = "";
             foreach (JsonElement m in MembersNamed(icons, "Check"))
+            {
                 if (m.TryGetProperty("value", out JsonElement value) && value.ValueKind == JsonValueKind.String)
+                {
                     glyph = value.GetString()!;
+                }
+            }
+
             Check(glyph.Length == 1 && glyph[0] >= 0xE000 && glyph[0] <= 0xF8FF, "icon constants are private-use glyphs");
         }
 
@@ -1651,7 +2047,10 @@ internal static class SelfTest
         void Check(bool ok, string what)
         {
             output.WriteLine($"self-test: {(ok ? "ok  " : "FAIL")} {what}");
-            if (!ok) failures++;
+            if (!ok)
+            {
+                failures++;
+            }
         }
 
         // Recomputed from the rendered JSON, not from the model: the same check the parity
@@ -1661,11 +2060,20 @@ internal static class SelfTest
         {
             string id = Str(m, "id");
             int at = id.LastIndexOf('|');
-            if (at <= 0) return false;
+            if (at <= 0)
+            {
+                return false;
+            }
+
             List<string> parts = [Str(m, "signature")];
             if (m.TryGetProperty("parameters", out JsonElement ps) && ps.ValueKind == JsonValueKind.Array)
+            {
                 foreach (JsonElement p in ps.EnumerateArray())
+                {
                     parts.Add($"{Str(p, "type")}\u001e{Str(p, "name")}\u001e{Str(p, "default")}");
+                }
+            }
+
             parts.Add(Str(m, "value"));
             return id[(at + 1)..] == CatalogMember.BindingHash(string.Join('\u001f', parts));
         }
@@ -1683,8 +2091,10 @@ internal static class SelfTest
             }
 
             if (FindType(types, "CuiSharp.KeyFn`1", out JsonElement keyFn))
+            {
                 Check(MembersNamed(keyFn, "Invoke").Any(r => Str(r, "signature").Contains("(in T item", StringComparison.Ordinal)),
                     "an in-parameter renders as in, not as ref");
+            }
 
             if (FindType(types, "CuiSharp.Size", out JsonElement sizeType))
             {
@@ -1695,12 +2105,16 @@ internal static class SelfTest
             }
 
             if (FindType(types, "CuiSharp.CuiAppOptions", out JsonElement options))
+            {
                 Check(MembersOf(options).Any(m => Str(m, "signature").Contains("operator ==(", StringComparison.Ordinal)),
                     "equality operators use operator syntax");
+            }
 
             if (FindType(types, "CuiSharp.CuiDiagnostics", out JsonElement diagnostics))
+            {
                 Check(MembersOf(diagnostics).Any(m => Str(m, "signature").Contains("{ get; init; }", StringComparison.Ordinal)),
                     "init accessors are not shown as set");
+            }
 
             if (FindType(types, "CuiSharp.Ui", out JsonElement uiType))
             {
@@ -1732,8 +2146,10 @@ internal static class SelfTest
                 ("CuiSharp.Ui", "bool FilePicker(UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)", "a source-named `out` parameter is escaped in the declaration"),
             ];
             foreach ((string type, string signature, string why) in goldens)
+            {
                 Check(FindType(types, type, out JsonElement entry) && MembersOf(entry).Any(m => Str(m, "signature") == signature),
                     $"{why} ({signature})");
+            }
         }
 
         void CheckDocumentationGoldens(Assembly assembly, Documentation docs)
@@ -1821,11 +2237,13 @@ internal static class SelfTest
     private static bool FindType(JsonElement types, string name, out JsonElement found)
     {
         foreach (JsonElement t in types.EnumerateArray())
+        {
             if (t.ValueKind == JsonValueKind.Object && Str(t, "name") == name)
             {
                 found = t;
                 return true;
             }
+        }
 
         found = default;
         return false;
@@ -1887,16 +2305,24 @@ internal sealed class DocsPages
     public static DocsPages Load(string planPath, Catalog catalog)
     {
         if (!File.Exists(planPath))
+        {
             throw new InvalidOperationException($"the docs plan is missing: {planPath} (run tools/bindgen.cs first)");
+        }
 
         PlanFile? file = JsonSerializer.Deserialize<PlanFile>(File.ReadAllText(planPath));
         if (file?.Pages is null || file.Pages.Count == 0)
+        {
             throw new InvalidOperationException($"the docs plan names no pages: {planPath} (rerun tools/bindgen.cs)");
+        }
 
-        var seenFiles = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seenFiles = new(StringComparer.Ordinal);
         foreach (PlanPage page in file.Pages)
+        {
             if (!seenFiles.Add(page.File))
+            {
                 throw new InvalidOperationException($"the docs plan has two pages named {page.File}; the section names in the CUI headers collide");
+            }
+        }
 
         return new DocsPages(file.Pages, catalog);
     }
@@ -1915,30 +2341,33 @@ internal sealed class DocsPages
         CatalogType ui = catalog.Types.FirstOrDefault(t => t.Name == UiType)
             ?? throw new InvalidOperationException("the catalog has no CuiSharp.Ui type; the assembly changed shape");
 
-        var pool = ui.Members
+        ILookup<string, CatalogMember> pool = ui.Members
             .Where(m => m.Kind is "extension" or "method")
             .ToLookup(m => m.Name, StringComparer.Ordinal);
-        var claimed = new HashSet<CatalogMember>();
+        HashSet<CatalogMember> claimed = new();
 
         // First pass: every planned wrapper claims the member whose signature it planned.
-        var sections = new List<(PlanPage Page, List<SectionBuilder> Sections)>();
-        var sectionByName = new Dictionary<string, SectionBuilder>(StringComparer.Ordinal);
+        List<(PlanPage Page, List<SectionBuilder> Sections)> sections = new();
+        Dictionary<string, SectionBuilder> sectionByName = new(StringComparer.Ordinal);
         foreach (PlanPage page in plan)
         {
             // One section per name, whatever planned here: a widget's overloads read best under
             // one heading, and a section is what `dotnet cui docs` points a reader at.
-            var byName = new Dictionary<string, SectionBuilder>(StringComparer.Ordinal);
-            var builders = new List<SectionBuilder>();
+            Dictionary<string, SectionBuilder> byName = new(StringComparer.Ordinal);
+            List<SectionBuilder> builders = new();
             foreach (PlanWidget widget in page.Widgets)
             {
                 string key = MatchKey(widget.Signature);
-                var exact = pool[widget.Name]
+                List<CatalogMember> exact = pool[widget.Name]
                     .Where(m => !claimed.Contains(m) && MatchKey(m.Signature) == key)
                     .ToList();
                 if (exact.Count == 0)
+                {
                     throw new InvalidOperationException(
                         $"the docs plan names `{widget.Name}({widget.Signature})` on page {page.File}, "
                         + "but the built assembly has no such member on Ui; rerun tools/bindgen.cs and rebuild");
+                }
+
                 claimed.UnionWith(exact);
                 if (!byName.TryGetValue(widget.Name, out SectionBuilder? section))
                 {
@@ -1957,7 +2386,11 @@ internal sealed class DocsPages
         // their name — and anything never planned at all is the hand-written remainder of `Ui`.
         foreach (CatalogMember member in pool.SelectMany(g => g))
         {
-            if (claimed.Contains(member)) continue;
+            if (claimed.Contains(member))
+            {
+                continue;
+            }
+
             if (sectionByName.TryGetValue(member.Name, out SectionBuilder? section))
             {
                 section.Members.Add(member);
@@ -1965,10 +2398,10 @@ internal sealed class DocsPages
             }
         }
 
-        var pages = new List<(string Path, string Text)>();
+        List<(string Path, string Text)> pages = new();
         foreach ((PlanPage page, List<SectionBuilder> builders) in sections)
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
             sb.Append("# ").AppendLine(page.Title);
             sb.AppendLine();
             sb.AppendLine(Marker);
@@ -1997,13 +2430,13 @@ internal sealed class DocsPages
         // Everything on `Ui` the planned pages do not name: the hand-written half of the API —
         // the wrappers a C function cannot carry, the convenience members, the properties. They
         // were referenceable only through `dotnet cui api` before; here they join the reference.
-        var rest = ui.Members
+        List<(string Name, List<CatalogMember> Members)> rest = ui.Members
             .Where(m => m.Kind is "extension" or "method" or "property" && !claimed.Contains(m))
             .GroupBy(m => m.Name, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => (Name: g.Key, Members: g.ToList()))
             .ToList();
-        var uiPage = new StringBuilder();
+        StringBuilder uiPage = new();
         uiPage.AppendLine("# Ui");
         uiPage.AppendLine();
         uiPage.AppendLine(Marker);
@@ -2014,7 +2447,11 @@ internal sealed class DocsPages
             + "frame, on a `Ui` value, exactly like the generated widgets; the rules in the guide apply "
             + "to every one of them.");
         uiPage.AppendLine();
-        foreach ((string name, List<CatalogMember> members) in rest) Append(uiPage, name, members);
+        foreach ((string name, List<CatalogMember> members) in rest)
+        {
+            Append(uiPage, name, members);
+        }
+
         pages.Add((UiPage, Normalize(uiPage.ToString())));
         return pages;
     }
@@ -2027,17 +2464,28 @@ internal sealed class DocsPages
     /// </summary>
     private static string MatchKey(string signature)
     {
-        var key = new StringBuilder(signature.Length);
+        StringBuilder key = new(signature.Length);
         int depth = 0;
         for (int i = 0; i < signature.Length; i++)
         {
             char c = signature[i];
-            if (c is '(' or '<' or '[') depth++;
-            else if (c is ')' or '>' or ']') depth--;
+            if (c is '(' or '<' or '[')
+            {
+                depth++;
+            }
+            else if (c is ')' or '>' or ']')
+            {
+                depth--;
+            }
+
             if (c == '=' && depth == 1)
             {
                 // Skip the default to the parameter separator that closes it.
-                while (i + 1 < signature.Length && signature[i + 1] != ',') i++;
+                while (i + 1 < signature.Length && signature[i + 1] != ',')
+                {
+                    i++;
+                }
+
                 continue;
             }
             key.Append(c);
@@ -2078,13 +2526,19 @@ internal sealed class DocsPages
         List<(string Path, string Text)> pages = [.. Render()];
         Directory.CreateDirectory(apiDir);
         foreach ((string path, string text) in pages)
+        {
             File.WriteAllText(Path.Combine(apiDir, Path.GetFileName(path)), text);
+        }
 
-        var owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (string file in Directory.EnumerateFiles(apiDir, "*.md"))
         {
             if (owned.Contains(Path.GetFileName(file))
-                || !File.ReadLines(file).Take(4).Contains(Marker, StringComparer.Ordinal)) continue;
+                || !File.ReadLines(file).Take(4).Contains(Marker, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             File.Delete(file);
             Console.WriteLine($"removed obsolete generated page: {Path.GetFileName(file)}");
         }
@@ -2095,21 +2549,31 @@ internal sealed class DocsPages
     /// <summary>What a `--check` run would change: missing pages, stale pages, retired pages.</summary>
     public List<string> Check(string apiDir)
     {
-        var problems = new List<string>();
+        List<string> problems = new();
         List<(string Path, string Text)> pages = [.. Render()];
         foreach ((string path, string text) in pages)
         {
             string file = Path.Combine(apiDir, Path.GetFileName(path));
             string disk = File.Exists(file) ? File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd() + "\n" : "";
-            if (disk.Length == 0) problems.Add($"missing generated page: {path}");
-            else if (disk != text) problems.Add($"stale generated page: {path}");
+            if (disk.Length == 0)
+            {
+                problems.Add($"missing generated page: {path}");
+            }
+            else if (disk != text)
+            {
+                problems.Add($"stale generated page: {path}");
+            }
         }
 
-        var owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> owned = pages.Select(p => Path.GetFileName(p.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (string file in Directory.EnumerateFiles(apiDir, "*.md"))
+        {
             if (!owned.Contains(Path.GetFileName(file))
                 && File.ReadLines(file).Take(4).Contains(Marker, StringComparer.Ordinal))
+            {
                 problems.Add($"stale generated page no longer rendered: {Path.GetFileName(file)}");
+            }
+        }
 
         return problems;
     }

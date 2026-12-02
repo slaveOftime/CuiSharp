@@ -13,10 +13,10 @@ public class PageInteractionTests
     [Fact]
     public void TypingAndClickingAddAppendsATodoItem()
     {
-        var todos = new TodoService();
-        var before = todos.Items.Count;
+        TodoService todos = new();
+        int before = todos.Items.Count;
 
-        using var app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
 
         app.FindById("draft").Click();
         app.Type("Milk");
@@ -31,9 +31,9 @@ public class PageInteractionTests
     [Fact]
     public void TogglingAnItemAndClearingCompletedRemovesOnlyDoneItems()
     {
-        var todos = new TodoService();
+        TodoService todos = new();
 
-        using var app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
 
         app.Find("Checkbox", "Sketch the onboarding flow").ClickAndFrame();
 
@@ -50,7 +50,7 @@ public class PageInteractionTests
     [Fact]
     public void TheFilterSegmentsShowOnlyMatchingItems()
     {
-        using var app = HeadlessApp.Start(new TodoPage(new TodoService()), TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(new TodoService()), TestHarness.Width, TestHarness.Height);
 
         Assert.Contains(app.Tree.Descendants(), node => node.Text == "Sketch the onboarding flow");
 
@@ -69,9 +69,9 @@ public class PageInteractionTests
     [Fact]
     public void EnterAddsTheDraftAndClearsItAfterAcceptance()
     {
-        var todos = new TodoService();
-        var before = todos.Items.Count;
-        using var app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
+        TodoService todos = new();
+        int before = todos.Items.Count;
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
 
         app.FindById("draft").Click();
         app.Type("Milk");
@@ -89,9 +89,9 @@ public class PageInteractionTests
     [Fact]
     public void ARejectedDraftStaysInTheInputAndShowsFeedback()
     {
-        var todos = new TodoService();
-        var before = todos.Items.Count;
-        using var app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
+        TodoService todos = new();
+        int before = todos.Items.Count;
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(todos), TestHarness.Width, TestHarness.Height);
 
         app.FindById("draft").Click();
         app.Type("   ").Key(Key.Enter);
@@ -104,13 +104,13 @@ public class PageInteractionTests
     [Fact]
     public void PagesAreCreatedOnFirstVisitAndKeepTheirStateWhenRevisited()
     {
-        var todoCreations = 0;
-        var otherCreations = 0;
-        using var shell = new App((TodoPage.PageTitle, CreateTodos), (OtherPage.PageTitle, CreateOther));
+        int todoCreations = 0;
+        int otherCreations = 0;
+        using App shell = new((TodoPage.PageTitle, CreateTodos), (OtherPage.PageTitle, CreateOther));
         Assert.Equal(0, todoCreations);
         Assert.Equal(0, otherCreations);
 
-        using var app = HeadlessApp.Start(shell, TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(shell, TestHarness.Width, TestHarness.Height);
         Assert.Equal(1, todoCreations);
         Assert.Equal(0, otherCreations);
 
@@ -143,11 +143,11 @@ public class PageInteractionTests
     [Fact]
     public void TheShellSwitchesPagesAndThemeByClickAndShortcut()
     {
-        var shell = new App(
+        App shell = new(
             (TodoPage.PageTitle, static () => new TodoPage(new TodoService())),
             (OtherPage.PageTitle, static () => new OtherPage()));
 
-        using var app = HeadlessApp.Start(shell, TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(shell, TestHarness.Width, TestHarness.Height);
 
         Assert.Contains(app.Tree.Descendants(), node => node.Kind == "Heading" && node.Text == "Todos");
 
@@ -167,13 +167,13 @@ public class PageInteractionTests
     [Fact]
     public void AMutationAppliesItsResultOnTheNextFrameBoundary()
     {
-        var completion = new TaskCompletionSource<int>();
-        var applied = -1;
+        TaskCompletionSource<int> completion = new();
+        int applied = -1;
 
-        using var mutation = new Mutation<int>(_ => completion.Task, value => applied = value);
-        using var surface = CuiSurface.Create(64, 64);
+        using Mutation<int> mutation = new(_ => completion.Task, value => applied = value);
+        using CuiSurface surface = CuiSurface.Create(64, 64);
 
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(_ => mutation.Run(), pixels);
 

@@ -13,8 +13,8 @@ public class TestLoopTests
     [Fact]
     public void SettlingRunsAnAnimationToItsEndWithoutSleeping()
     {
-        var page = new GrowingBar();
-        using var app = TestApp.Start(page, 400, 300);
+        GrowingBar page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         Assert.True(app.Animating, "a bar a tenth of the way in asks for the next frame");
 
@@ -29,8 +29,8 @@ public class TestLoopTests
     [Fact]
     public void AdvancingTimeMovesAnAnimationWithoutDrawingSixtyFrames()
     {
-        var page = new GrowingBar();
-        using var app = TestApp.Start(page, 400, 300);
+        GrowingBar page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
         int after = page.FramesSeen;
         float before = page.Progress;
 
@@ -44,7 +44,7 @@ public class TestLoopTests
     [Fact]
     public void AnIdFindsTheControlItsLabelWouldNot()
     {
-        using var app = TestApp.Start(new TranslatedLabels(), 400, 300);
+        using TestApp app = TestApp.Start(new TranslatedLabels(), 400, 300);
 
         // The label is the user's language; the id is the app's contract.
         WidgetTarget byId = app.FindById("draft");
@@ -58,7 +58,7 @@ public class TestLoopTests
     [Fact]
     public void AnItemIsFoundByPositionWhenItsLabelChanges()
     {
-        using var app = TestApp.Start(new TranslatedLabels(), 400, 300);
+        using TestApp app = TestApp.Start(new TranslatedLabels(), 400, 300);
 
         WidgetTarget second = app.FindItem("pages", 1);
 
@@ -69,7 +69,7 @@ public class TestLoopTests
     [Fact]
     public void AScreenshotIsOfTheUiAndNotOfTheMouse()
     {
-        using var app = TestApp.Start(new TranslatedLabels(), 400, 300);
+        using TestApp app = TestApp.Start(new TranslatedLabels(), 400, 300);
 
         // The first frame a surface draws is not the settled one (the glyph atlas and layout are
         // still filling in), so a pixel baseline has to come after it.
@@ -95,7 +95,10 @@ public class TestLoopTests
         int count = 0;
         for (int i = 0; i < a.Length; i++)
         {
-            if (a[i] != b[i]) count++;
+            if (a[i] != b[i])
+            {
+                count++;
+            }
         }
 
         return count;

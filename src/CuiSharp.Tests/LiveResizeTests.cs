@@ -61,7 +61,10 @@ public class NativeAbiClaimTests
     {
         string targets = Read("src", "CuiSharp", "build", "CuiSharp.targets");
 
-        foreach (string rid in CuiNative.RidList) Assert.Contains(rid, targets, StringComparison.Ordinal);
+        foreach (string rid in CuiNative.RidList)
+        {
+            Assert.Contains(rid, targets, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -95,7 +98,7 @@ public class PackagedDocsTests
     {
         string bundle = Bundle;
 
-        var missing = Expected.Where(file => !File.Exists(Path.Combine(bundle, file))).ToArray();
+        string[] missing = Expected.Where(file => !File.Exists(Path.Combine(bundle, file))).ToArray();
         Assert.True(missing.Length == 0, "the folder is missing: " + string.Join(", ", missing));
 
         // SKILL.md is the entry; a second README would compete with it.
@@ -107,7 +110,7 @@ public class PackagedDocsTests
     public void NothingInTheFolderPointsOutsideIt()
     {
         string bundle = Bundle;
-        var escapes = new List<string>();
+        List<string> escapes = new();
 
         foreach (string page in Directory.EnumerateFiles(bundle, "*.*", SearchOption.AllDirectories))
         {
@@ -115,11 +118,16 @@ public class PackagedDocsTests
             foreach (Match link in Regex.Matches(text, @"\]\(([^)#]+\.(?:md|txt|png|jpg|svg))\)"))
             {
                 string target = link.Groups[1].Value;
-                if (target.Contains("://", StringComparison.Ordinal)) continue;
+                if (target.Contains("://", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
                 string resolved = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(page)!, target));
                 if (!resolved.StartsWith(bundle, StringComparison.Ordinal) || !File.Exists(resolved))
+                {
                     escapes.Add($"{Path.GetRelativePath(bundle, page)} -> {target}");
+                }
             }
         }
 

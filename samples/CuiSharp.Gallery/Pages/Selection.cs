@@ -67,7 +67,10 @@ internal sealed partial class GalleryApp
                 for (int i = 0; i < ChipNames.Length; i++)
                 {
                     bool on = _chips[i];
-                    if (ui.Chip(ChipNames[i], ref on)) _chips[i] = on;
+                    if (ui.Chip(ChipNames[i], ref on))
+                    {
+                        _chips[i] = on;
+                    }
                 }
             }
             ui.Rating("rating", ref _rating, 5);

@@ -46,7 +46,7 @@ registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
 ```sh
 dotnet build CuiSharp.slnx -c Release -warnaserror
 dotnet test  CuiSharp.slnx -c Release
-dotnet format CuiSharp.slnx --verify-no-changes
+pwsh tools/format.ps1 -Verify                # .editorconfig, over the solution, samples and tools
 pwsh tools/regen.ps1 -NoNative -NoDiff      # generated output is fresh
 pwsh tools/verify-template.ps1              # dotnet new -> build -> test -> AOT -> dotnet cui
 pwsh tools/budget-check.ps1 -Benchmark b.txt -AotBytes 3365888   # frame time + size, against PERFORMANCE.md
@@ -74,6 +74,7 @@ On Windows, close a running app before rebuilding: `cui.dll` is locked while it 
 | `dotnet cui` | `src/CuiSharp.Tools/` |
 | a new analyzer | `src/CuiSharp.Analyzers/`, one file per rule, plus a case in `AnalyzerTests` |
 | the gallery | `samples/CuiSharp.Gallery/Pages/*.cs`, one page per file |
+| a file-based sample | `samples/<name>.cs`; conventions in `samples/AGENTS.md`, run/publish in `samples/README.md` |
 | the template | `src/CuiSharp.Templates/CuiSharp.App/` |
 | docs a user reads | `README.md`, `skills/cui-dotnet/` (SKILL.md, llms.txt, api/ — the entry point), `docs/ARCHITECTURE.md` |
 

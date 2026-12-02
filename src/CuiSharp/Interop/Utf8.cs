@@ -45,7 +45,11 @@ internal static unsafe class Utf8
         get
         {
             int total = 0;
-            for (int i = 0; i < _chunk; i++) total += _capacities![i];
+            for (int i = 0; i < _chunk; i++)
+            {
+                total += _capacities![i];
+            }
+
             return total + _used;
         }
     }
@@ -56,7 +60,11 @@ internal static unsafe class Utf8
         get
         {
             int total = 0;
-            for (int i = 0; i < _chunkCount; i++) total += _capacities![i];
+            for (int i = 0; i < _chunkCount; i++)
+            {
+                total += _capacities![i];
+            }
+
             return total;
         }
     }
@@ -68,7 +76,10 @@ internal static unsafe class Utf8
         {
             for (int i = 0; i < _chunkCount; i++)
             {
-                if (_chunks[i] != IntPtr.Zero) NativeMemory.Free((void*)_chunks[i]);
+                if (_chunks[i] != IntPtr.Zero)
+                {
+                    NativeMemory.Free((void*)_chunks[i]);
+                }
             }
         }
 
@@ -123,7 +134,10 @@ internal static unsafe class Utf8
     public static nint Get(string? s, out int byteLength)
     {
         byteLength = 0;
-        if (string.IsNullOrEmpty(s)) return 0;
+        if (string.IsNullOrEmpty(s))
+        {
+            return 0;
+        }
 
         int max = Encoding.UTF8.GetMaxByteCount(s.Length);
         byte* dst = Reserve(max + 1);
@@ -142,7 +156,10 @@ internal static unsafe class Utf8
     /// </summary>
     public static nint Get(ReadOnlySpan<byte> utf8)
     {
-        if (utf8.IsEmpty) return 0;
+        if (utf8.IsEmpty)
+        {
+            return 0;
+        }
 
         byte* dst = Reserve(utf8.Length + 1);
         utf8.CopyTo(new Span<byte>(dst, utf8.Length));
@@ -181,17 +198,28 @@ internal static unsafe class Utf8
     /// </summary>
     public static void WriteFixed(string? text, byte* destination, int capacity)
     {
-        if (capacity <= 0) return;
+        if (capacity <= 0)
+        {
+            return;
+        }
+
         int limit = capacity - 1;
-        if (string.IsNullOrEmpty(text)) { destination[0] = 0; return; }
+        if (string.IsNullOrEmpty(text))
+        { destination[0] = 0; return; }
 
         // Shrink until the exact byte count fits: a conservative upper bound would
         // throw away most of the buffer for text that is not all three-byte characters.
         ReadOnlySpan<char> chars = text.AsSpan();
         int keep = Math.Min(chars.Length, limit);
-        while (keep > 0 && Encoding.UTF8.GetByteCount(chars[..keep]) > limit) keep--;
+        while (keep > 0 && Encoding.UTF8.GetByteCount(chars[..keep]) > limit)
+        {
+            keep--;
+        }
         // Never cut a surrogate pair in half: the encoder rejects a lone half.
-        if (keep < chars.Length && keep > 0 && char.IsHighSurrogate(chars[keep - 1])) keep--;
+        if (keep < chars.Length && keep > 0 && char.IsHighSurrogate(chars[keep - 1]))
+        {
+            keep--;
+        }
 
         int written = keep == 0 ? 0 : Encoding.UTF8.GetBytes(chars[..keep], new Span<byte>(destination, limit));
         destination[written] = 0;
@@ -201,7 +229,11 @@ internal static unsafe class Utf8
     public static string? ReadFixed(byte* source, int capacity)
     {
         int length = 0;
-        while (length < capacity && source[length] != 0) length++;
+        while (length < capacity && source[length] != 0)
+        {
+            length++;
+        }
+
         return length == 0 ? null : Encoding.UTF8.GetString(source, length);
     }
 
@@ -212,7 +244,10 @@ internal static unsafe class Utf8
     /// </summary>
     internal static void ReturnTail(byte* block, int capacity, int used)
     {
-        if (block != _lastAllocation || capacity != _lastAllocationSize) return;
+        if (block != _lastAllocation || capacity != _lastAllocationSize)
+        {
+            return;
+        }
 
         int slack = capacity - used - 1;   // keep the NUL terminator
         if (slack > 0)
@@ -340,7 +375,11 @@ internal unsafe ref struct Utf8Handler
     /// <summary>Appends pre-encoded UTF-8.</summary>
     public void AppendFormatted(scoped ReadOnlySpan<byte> value)
     {
-        if (value.IsEmpty) return;
+        if (value.IsEmpty)
+        {
+            return;
+        }
+
         EnsureRoom(value.Length);
         value.CopyTo(new Span<byte>(_start + _len, value.Length));
         _len += value.Length;
@@ -419,9 +458,16 @@ internal unsafe ref struct Utf8Handler
         // Alignment measures UTF-16 characters, as ordinary C# interpolation
         // does, not encoded bytes (e.g. é occupies one column, two bytes).
         int padding = Math.Max(0, Math.Abs(alignment) - chars.Length);
-        if (alignment > 0) AppendSpaces(padding);
+        if (alignment > 0)
+        {
+            AppendSpaces(padding);
+        }
+
         AppendText(chars);
-        if (alignment < 0) AppendSpaces(padding);
+        if (alignment < 0)
+        {
+            AppendSpaces(padding);
+        }
     }
 
     private void AppendSpaces(int count)
@@ -433,17 +479,27 @@ internal unsafe ref struct Utf8Handler
 
     private void AppendText(scoped ReadOnlySpan<char> chars)
     {
-        if (chars.IsEmpty) return;
+        if (chars.IsEmpty)
+        {
+            return;
+        }
 
         // UI labels are overwhelmingly ASCII, where UTF-8 is one byte per char.
         int ascii = 0;
-        while (ascii < chars.Length && chars[ascii] <= 0x7F) ascii++;
+        while (ascii < chars.Length && chars[ascii] <= 0x7F)
+        {
+            ascii++;
+        }
 
         if (ascii == chars.Length)
         {
             EnsureRoom(chars.Length);
-            var dst = new Span<byte>(_start + _len, chars.Length);
-            for (int i = 0; i < chars.Length; i++) dst[i] = (byte)chars[i];
+            Span<byte> dst = new(_start + _len, chars.Length);
+            for (int i = 0; i < chars.Length; i++)
+            {
+                dst[i] = (byte)chars[i];
+            }
+
             _len += chars.Length;
             return;
         }
@@ -464,7 +520,7 @@ internal unsafe ref struct Utf8Handler
         for (int size = 32; ; size *= 4)
         {
             EnsureRoom(pad + size);
-            var dst = new Span<byte>(_start + _len + pad, size);
+            Span<byte> dst = new(_start + _len + pad, size);
             if (value.TryFormat(dst, out int written, format, CultureInfo.InvariantCulture))
             {
                 AppendAt(written, alignment);
@@ -513,7 +569,11 @@ internal unsafe ref struct Utf8Handler
 
         Buffer.MemoryCopy(from, _start + _len, written, written);
         int width = Math.Max(written, pad);
-        if (width > written) new Span<byte>(_start + _len + written, width - written).Fill((byte)' ');
+        if (width > written)
+        {
+            new Span<byte>(_start + _len + written, width - written).Fill((byte)' ');
+        }
+
         _len += width;
     }
 
@@ -521,10 +581,16 @@ internal unsafe ref struct Utf8Handler
     private void EnsureRoom(int extra)
     {
         int needed = _len + extra + 1;
-        if (needed <= _cap) return;
+        if (needed <= _cap)
+        {
+            return;
+        }
 
         int cap = Math.Max(32, _cap);
-        while (cap < needed) cap = checked(cap * 2);
+        while (cap < needed)
+        {
+            cap = checked(cap * 2);
+        }
 
         byte* grown = Utf8.ReserveString(cap);
         Buffer.MemoryCopy(_start, grown, cap, _len);

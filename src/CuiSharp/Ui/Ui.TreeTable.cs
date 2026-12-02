@@ -188,11 +188,11 @@ public static unsafe class TreeTableUiExtensions
             ArgumentNullException.ThrowIfNull(nodes);
             ArgumentNullException.ThrowIfNull(row);
 
-            var nativeSort = sort.ToNative();
+            NativeTableSort nativeSort = sort.ToNative();
             int keyboard = cursor;
             fixed (TreeNode* model = nodes)
             {
-                var events = Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref nativeSort,
+                TreeTableEvents events = Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref nativeSort,
                     ref keyboard, o, label, canDrop);
                 sort = TableSort.FromNative(nativeSort);
                 cursor = keyboard;
@@ -215,7 +215,7 @@ public static unsafe class TreeTableUiExtensions
             ArgumentNullException.ThrowIfNull(nodes);
             ArgumentNullException.ThrowIfNull(row);
 
-            var sort = new NativeTableSort();
+            NativeTableSort sort = new();
             int cursor = 0;
             fixed (TreeNode* model = nodes)
             {
@@ -226,8 +226,12 @@ public static unsafe class TreeTableUiExtensions
 
     private static NativeGridColumn* Columns(Ui target, ReadOnlySpan<GridColumn> columns)
     {
-        var block = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
-        for (int i = 0; i < columns.Length; i++) block[i] = columns[i].ToNative();
+        NativeGridColumn* block = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
+        for (int i = 0; i < columns.Length; i++)
+        {
+            block[i] = columns[i].ToNative();
+        }
+
         return block;
     }
 
@@ -235,12 +239,19 @@ public static unsafe class TreeTableUiExtensions
         int nodeCount, TreeTableRow row, ref NativeTableSort sort, ref int cursor, TreeTableOpts o, Func<int, string?>? label,
         Func<int, TreeDrop, bool>? canDrop)
     {
-        var opts = o.ToNative((nint)Unsafe.AsPointer(ref sort), (nint)Unsafe.AsPointer(ref cursor));
+        NativeTreeTableOpts opts = o.ToNative((nint)Unsafe.AsPointer(ref sort), (nint)Unsafe.AsPointer(ref cursor));
         if (label is not null || canDrop is not null)
         {
             opts.User = FrameCallbacks.RentTreeHooks(target.FrameState, label, canDrop);
-            if (label is not null) opts.Label = FrameCallbacks.TreeLabelPointer;
-            if (canDrop is not null) opts.CanDrop = FrameCallbacks.CanDropPointer;
+            if (label is not null)
+            {
+                opts.Label = FrameCallbacks.TreeLabelPointer;
+            }
+
+            if (canDrop is not null)
+            {
+                opts.CanDrop = FrameCallbacks.CanDropPointer;
+            }
         }
 
         Native.TreeTableBegin(target.Handle, Utf8.Get(id), (nint)cols, columnCount, (nint)model, nodeCount, in opts);
@@ -249,14 +260,16 @@ public static unsafe class TreeTableUiExtensions
         {
             int node;
             while ((node = Native.TreeTableRow(target.Handle)) >= 0)
+            {
                 row(target, node, Native.TreeTableDepth(target.Handle));
+            }
         }
         finally
         {
             nativeEvents = Native.TreeTableEnd(target.Handle);
         }
 
-        var events = TreeTableEvents.FromNative(nativeEvents);
+        TreeTableEvents events = TreeTableEvents.FromNative(nativeEvents);
         WidgetRecorder.Note(target.Handle, "TreeTable", id);
         return events;
     }
@@ -277,7 +290,10 @@ public static unsafe class CuiTree
     {
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(compare);
-        if (nodes.Length == 0) return root;
+        if (nodes.Length == 0)
+        {
+            return root;
+        }
 
         nint user = FrameCallbacks.Rent(key, compare);
         fixed (TreeNode* model = nodes)
@@ -302,10 +318,15 @@ public static unsafe class CuiTree
     public static int Move(TreeNode[] nodes, int root, ReadOnlySpan<int> move, int target, TreeDrop where)
     {
         ArgumentNullException.ThrowIfNull(nodes);
-        if (nodes.Length == 0 || move.IsEmpty || target < 0) return root;
+        if (nodes.Length == 0 || move.IsEmpty || target < 0)
+        {
+            return root;
+        }
 
         fixed (TreeNode* model = nodes)
         fixed (int* movePtr = move)
+        {
             return Native.TreeMove((nint)model, nodes.Length, root, (nint)movePtr, move.Length, target, (int)where);
+        }
     }
 }

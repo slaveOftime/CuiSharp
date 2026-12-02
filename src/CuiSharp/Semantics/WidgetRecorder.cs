@@ -139,7 +139,11 @@ public static class WidgetRecorder
     public static void Note(nint ui, string kind, UiText text)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Note(ui, kind, text);
     }
 
@@ -148,7 +152,11 @@ public static class WidgetRecorder
     public static void Note(nint ui, string kind, UiText text, SemanticState state)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Note(ui, kind, text, state);
     }
 
@@ -157,7 +165,11 @@ public static class WidgetRecorder
     public static void NoteValue(nint ui, string kind, UiText text, string value, SemanticState state = SemanticState.None)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.NoteValue(ui, kind, text, value, state);
     }
 
@@ -166,7 +178,11 @@ public static class WidgetRecorder
     public static void NoteValue(nint ui, string kind, UiText text, double value, SemanticState state = SemanticState.None)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.NoteValue(ui, kind, text, value, state);
     }
 
@@ -175,7 +191,11 @@ public static class WidgetRecorder
     public static void NoteValue(nint ui, string kind, UiText text, bool value, SemanticState state = SemanticState.None)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.NoteValue(ui, kind, text, value, state);
     }
 
@@ -195,7 +215,11 @@ public static class WidgetRecorder
     internal static void NoteTrigger(nint ui, string kind, UiText text, bool enabled, bool bodyBuilt)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.NoteTrigger(ui, kind, text, enabled, bodyBuilt);
     }
 
@@ -207,7 +231,11 @@ public static class WidgetRecorder
     internal static void Note(nint ui, string kind, UiText text, bool selfDisabled)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Note(ui, kind, text, selfDisabled);
     }
 
@@ -222,7 +250,11 @@ public static class WidgetRecorder
     internal static void Note(nint ui, string kind, UiText text, int itemCount)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Note(ui, kind, text, itemCount, SemanticState.None);
     }
 
@@ -240,7 +272,11 @@ public static class WidgetRecorder
     internal static void NoteItems(nint ui, string kind, string item, UiText id, ReadOnlySpan<string> items, int selected)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.NoteItems(ui, kind, item, id, items, selected);
     }
 
@@ -254,7 +290,11 @@ public static class WidgetRecorder
     internal static void Push(nint ui, string kind, string? id, uint? nativeId = null, bool deriveNamedId = false)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Push(ui, kind, id, nativeId, deriveNamedId);
     }
 
@@ -263,7 +303,11 @@ public static class WidgetRecorder
     internal static void Push(nint ui, string kind, UiText id, uint? nativeId = null, bool deriveNamedId = false)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Push(ui, kind, id, nativeId, deriveNamedId);
     }
 
@@ -272,7 +316,11 @@ public static class WidgetRecorder
     internal static void PushAutomation(nint ui, UiText id)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.PushAutomation(id);
     }
 
@@ -281,7 +329,11 @@ public static class WidgetRecorder
     internal static void PushAutomation(nint ui, int key)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.PushAutomation(key);
     }
 
@@ -290,7 +342,11 @@ public static class WidgetRecorder
     internal static void PopAutomation(nint ui)
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.PopAutomation();
     }
 
@@ -302,22 +358,36 @@ public static class WidgetRecorder
     internal static void Pop()
     {
         FrameRecorder? frame = _current;
-        if (frame is null) return;
+        if (frame is null)
+        {
+            return;
+        }
+
         frame.Pop();
     }
 
     /// <summary>Starts or stops recording for <paramref name="recorder"/>'s surface.</summary>
     internal static void Attach(FrameRecorder recorder, bool enabled)
     {
-        if (recorder.Attached == enabled) return;
+        if (recorder.Attached == enabled)
+        {
+            return;
+        }
+
         recorder.Attached = enabled;
         _recording += enabled ? 1 : -1;
-        if (enabled) return;
+        if (enabled)
+        {
+            return;
+        }
 
         // A surface that stopped recording has no frame to report: keeping the old one would let
         // a test read controls from a frame it never recorded.
         recorder.Reset();
-        if (ReferenceEquals(_current, recorder)) _current = null;
+        if (ReferenceEquals(_current, recorder))
+        {
+            _current = null;
+        }
     }
 
     /// <summary>
@@ -327,7 +397,11 @@ public static class WidgetRecorder
     /// </summary>
     internal static FrameRecorder? BeginFrame(FrameRecorder recorder)
     {
-        if (!recorder.Attached) return null;
+        if (!recorder.Attached)
+        {
+            return null;
+        }
+
         FrameRecorder? previous = _current;
         _current = recorder;
         recorder.Begin();
@@ -337,7 +411,11 @@ public static class WidgetRecorder
     /// <summary>Publishes the frame that just ended and hands the wrappers back to the caller.</summary>
     internal static void EndFrame(FrameRecorder recorder, FrameRecorder? previous, nint ui)
     {
-        if (!ReferenceEquals(_current, recorder)) return;
+        if (!ReferenceEquals(_current, recorder))
+        {
+            return;
+        }
+
         recorder.End(ui);
         _current = previous;
     }
@@ -479,7 +557,10 @@ internal sealed class FrameRecorder
         {
             for (int i = _automation.Count - 1; i >= 0; i--)
             {
-                if (!_automation[i].IsEmpty) return _automation[i];
+                if (!_automation[i].IsEmpty)
+                {
+                    return _automation[i];
+                }
             }
 
             return default;
@@ -496,7 +577,10 @@ internal sealed class FrameRecorder
 
     internal void PopAutomation()
     {
-        if (_automation.Count > 0) _automation.RemoveAt(_automation.Count - 1);
+        if (_automation.Count > 0)
+        {
+            _automation.RemoveAt(_automation.Count - 1);
+        }
     }
 
     /// <summary>
@@ -540,7 +624,10 @@ internal sealed class FrameRecorder
         if (_depth < _layerAtDepth.Length)
         {
             _layerAtDepth[_depth] = _layer;
-            if (floating) _layer++;
+            if (floating)
+            {
+                _layer++;
+            }
         }
         else
         {
@@ -590,10 +677,20 @@ internal sealed class FrameRecorder
 
     internal void Pop()
     {
-        if (_depth == 0) return;
+        if (_depth == 0)
+        {
+            return;
+        }
+
         _depth--;
-        if (_depth < _layerAtDepth.Length) _layer = _layerAtDepth[_depth];
-        else _layer = --_unknownLayer;
+        if (_depth < _layerAtDepth.Length)
+        {
+            _layer = _layerAtDepth[_depth];
+        }
+        else
+        {
+            _layer = --_unknownLayer;
+        }
     }
 
     internal void Note(nint ui, string kind, UiText text) => Note(ui, kind, text, UnknownItemCount, SemanticState.None);
@@ -607,7 +704,10 @@ internal sealed class FrameRecorder
     internal void NoteTrigger(nint ui, string kind, UiText text, bool enabled, bool bodyBuilt)
     {
         nint pointer = text.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
 
         // cui_menu_begin draws the trigger under the caller's disabled state, then calls
         // cui__popup_begin, which pushes disabled = true when the popup is only fading out
@@ -626,7 +726,10 @@ internal sealed class FrameRecorder
         bool selfDisabled = false)
     {
         nint pointer = text.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
         // A group native skipped for want of items published no id, so the last id is whoever
         // drew before it - and it can be exactly this group's own hash, since cui_make_id folds
         // "label###id" down to the "###id" part. Only the count the wrapper handed native says
@@ -640,7 +743,11 @@ internal sealed class FrameRecorder
     internal void NoteValue(nint ui, string kind, UiText text, string value, SemanticState state)
     {
         nint pointer = text.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
+
         Add(ui, kind, pointer, length, null, container: false,
             GeometryProvenance.HasOwnLastId(kind), GeometryProvenance.IsFloating(kind), state,
             textValue: value);
@@ -649,7 +756,11 @@ internal sealed class FrameRecorder
     internal void NoteValue(nint ui, string kind, UiText text, double value, SemanticState state)
     {
         nint pointer = text.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
+
         Add(ui, kind, pointer, length, null, container: false,
             GeometryProvenance.HasOwnLastId(kind), GeometryProvenance.IsFloating(kind), state,
             numberValue: value);
@@ -658,7 +769,11 @@ internal sealed class FrameRecorder
     internal void NoteValue(nint ui, string kind, UiText text, bool value, SemanticState state)
     {
         nint pointer = text.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
+
         Add(ui, kind, pointer, length, null, container: false,
             GeometryProvenance.HasOwnLastId(kind), GeometryProvenance.IsFloating(kind), state,
             boolValue: value);
@@ -676,7 +791,10 @@ internal sealed class FrameRecorder
     internal void NoteItems(nint ui, string kind, string item, UiText parent, ReadOnlySpan<string> items, int selected)
     {
         nint pointer = parent.GetPointer(out int length);
-        if (length == 0) return;
+        if (length == 0)
+        {
+            return;
+        }
 
         uint parentId = Native.MakeId(ui, pointer);
         bool floating = GeometryProvenance.IsFloating(kind);
@@ -706,7 +824,10 @@ internal sealed class FrameRecorder
     /// </summary>
     internal void End(nint ui)
     {
-        if (_pending.Count == 0) return;
+        if (_pending.Count == 0)
+        {
+            return;
+        }
 
         foreach (Pending widget in _pending)
         {
@@ -716,12 +837,15 @@ internal sealed class FrameRecorder
                     ? number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
                     : widget.BoolValue is { } boolean ? (boolean ? "true" : "false") : null);
             string automation = widget.Automation.Decode();
-            var entry = new SemanticWidget(
+            SemanticWidget entry = new(
                 widget.Kind, widget.Decode(), rect, widget.Depth, widget.Container, widget.Id,
                 widget.OwnRect, widget.Detached, widget.Layer,
                 automation.Length == 0 ? null : automation, value, widget.State);
             _entries.Add(entry);
-            if (!widget.Container) _controls.Add(entry);
+            if (!widget.Container)
+            {
+                _controls.Add(entry);
+            }
         }
 
         _pending.Clear();
@@ -897,8 +1021,10 @@ internal static class CuiHash
             h *= 16777619u;
         }
 
-        h ^= h >> 16; h *= 0x7feb352du;
-        h ^= h >> 15; h *= 0x846ca68bu;
+        h ^= h >> 16;
+        h *= 0x7feb352du;
+        h ^= h >> 15;
+        h *= 0x846ca68bu;
         h ^= h >> 16;
         return h == 0 ? 1 : h;
     }

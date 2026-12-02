@@ -10,10 +10,10 @@ public class ConvenienceApiTests
     [Fact]
     public void InputRecordCountsFollowTheArraysIncludingReplacementAndNull()
     {
-        using var surface = CuiSurface.Create(320, 200);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var field = new QueryField("State", QueryType.Choice, ["open", "closed"]);
-        var native = field.ToNative();
+        QueryField field = new("State", QueryType.Choice, ["open", "closed"]);
+        NativeQueryField native = field.ToNative();
         Assert.Equal(2, native.ChoiceCount);
         Assert.Equal("closed", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(native.Choices, IntPtr.Size)));
         field.Choices = ["merged"];
@@ -22,8 +22,8 @@ public class ConvenienceApiTests
         Assert.Equal(0, field.ToNative().ChoiceCount);
         Assert.Equal(0, field.ToNative().Choices);
 
-        var endpoint = new ApiEndpoint("GET", Params: [new ApiParam("id"), new ApiParam("limit")]);
-        var api = endpoint.ToNative();
+        ApiEndpoint endpoint = new("GET", Params: [new ApiParam("id"), new ApiParam("limit")]);
+        NativeApiEndpoint api = endpoint.ToNative();
         Assert.Equal(2, api.ParamCount);
         endpoint.Params = [];
         Assert.Equal(0, endpoint.ToNative().ParamCount);
@@ -39,8 +39,8 @@ public class ConvenienceApiTests
     [Fact]
     public void AValueSegmentReportsOnlyTheFrameThatChangedIt()
     {
-        var page = new ValueSegments();
-        using var app = TestApp.Start(page, 400, 200);
+        ValueSegments page = new();
+        using TestApp app = TestApp.Start(page, 400, 200);
         Assert.Null(page.Change);
         app.FindItem("modes", 1).Click();
         Assert.Equal(1, page.Value);
@@ -55,10 +55,10 @@ public class ConvenienceApiTests
     [Fact]
     public void GridSelectionAndCursorArePublishedAfterRowsAndSurviveTheNextFrame()
     {
-        var page = new GridPage();
-        using var app = TestApp.Start(page, 400, 260);
+        GridPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 260);
         Assert.InRange(page.State.Last, 1, 4);
-        var cell = app.Surface.Ui.RectOf(page.RowId);
+        RectF cell = app.Surface.Ui.RectOf(page.RowId);
         app.MoveTo(cell.X + cell.W / 2, cell.Y + cell.H / 2);
         app.Press();
         app.Release();
@@ -78,9 +78,9 @@ public class ConvenienceApiTests
     [Fact]
     public void GridHeaderSortIsPublishedAndTogglesDirection()
     {
-        var page = new GridPage();
-        using var app = TestApp.Start(page, 400, 260);
-        var grid = app.Find("DataGrid", "rows").Rect;
+        GridPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 260);
+        RectF grid = app.Find("DataGrid", "rows").Rect;
         Assert.True(grid.H > 36);
         app.MoveTo(grid.X + 120, grid.Y + 18).Press().Release();
         Assert.Equal(0, page.State.Sort.Column);
@@ -94,7 +94,7 @@ public class ConvenienceApiTests
     [Fact]
     public void GridRejectsShortSelectionBeforeNativeCanReadIt()
     {
-        using var surface = CuiSurface.Create(320, 200);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         Assert.Throws<ArgumentException>(() => surface.Ui.DataGrid("grid", [], 2, new GridState(1), static _ => { }));
         surface.Ui.Text("still balanced");
@@ -104,8 +104,8 @@ public class ConvenienceApiTests
     [Fact]
     public void GridCallbackClosesAndWritesBackWhenTheBodyThrows()
     {
-        using var surface = CuiSurface.Create(320, 200);
-        var state = new GridState(4);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        GridState state = new(4);
         surface.BeginFrame();
         uint before = surface.Ui.MakeId("sentinel");
         bool ran = false;
@@ -125,8 +125,8 @@ public class ConvenienceApiTests
     [Fact]
     public void ConvenienceControlsAllocateNothingInSteadyState()
     {
-        var page = new GridPage();
-        using var app = TestApp.Start(page, 400, 260);
+        GridPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 260);
         app.Frame(20);
         app.AssertSteadyStateAllocatesNothing();
     }
@@ -134,7 +134,7 @@ public class ConvenienceApiTests
     [Fact]
     public void ConciseLayoutOptionsMoveChildrenExactlyWhereTheCanonicalStructDoes()
     {
-        using var app = TestApp.Start(new LayoutParityPage(), 480, 640);
+        using TestApp app = TestApp.Start(new LayoutParityPage(), 480, 640);
 
         // Row gap: the space between children is the requested gap, whichever struct built it.
         static float Gap(TestApp app, string first, string second) =>
@@ -152,17 +152,17 @@ public class ConvenienceApiTests
         Assert.Equal(Drop(app, "pad base b", "pad canon"), Drop(app, "pad base c", "pad concise"));
 
         // Card dir + gap: Dir.Row puts the children side by side twelve points apart.
-        var canonA = app.FindButton("card canon a").Rect;
-        var canonB = app.FindButton("card canon b").Rect;
-        var conciseA = app.FindButton("card concise a").Rect;
-        var conciseB = app.FindButton("card concise b").Rect;
+        RectF canonA = app.FindButton("card canon a").Rect;
+        RectF canonB = app.FindButton("card canon b").Rect;
+        RectF conciseA = app.FindButton("card concise a").Rect;
+        RectF conciseB = app.FindButton("card concise b").Rect;
         // Labels differ per variant, so compare intra-card geometry, never absolute X.
         Assert.Equal((int)Math.Round(canonB.X - (canonA.X + canonA.W)), (int)Math.Round(conciseB.X - (conciseA.X + conciseA.W)));
         Assert.Equal(12, (int)Math.Round(conciseB.X - (conciseA.X + conciseA.W)));
         Assert.Equal(conciseA.Y, conciseB.Y, 1);
         // Without Dir.Row the same pad and gap stacks the children, so the axis is the ctor's doing.
-        var stackA = app.FindButton("card stack a").Rect;
-        var stackB = app.FindButton("card stack b").Rect;
+        RectF stackA = app.FindButton("card stack a").Rect;
+        RectF stackB = app.FindButton("card stack b").Rect;
         Assert.True(stackB.Y > stackA.Y + stackA.H - 1);
 
         // Text size: the next widget sits where the sized line ends, identically for both spellings.
@@ -191,16 +191,16 @@ public class ConvenienceApiTests
     [Fact]
     public void AFrameContinuesInItsParentLayoutAfterAConciseContainerBodyThrows()
     {
-        var page = new DoomedColumnPage();
-        using var app = TestApp.Start(page, 400, 300);
+        DoomedColumnPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
         Assert.True(page.Threw);
 
         // The sibling drew in the same frame after the throw. The doomed column's using closed on
         // the way out, so the sibling sits in the root column below the padded box: at least the
         // column's 24 bottom pad under the last child it drew. A leaked container would have
         // adopted the sibling inside its padding, placing it right under "doomed".
-        var doomed = app.FindButton("doomed").Rect;
-        var sibling = app.FindButton("sibling").Rect;
+        RectF doomed = app.FindButton("doomed").Rect;
+        RectF sibling = app.FindButton("sibling").Rect;
         Assert.True(sibling.Y > doomed.Y + doomed.H,
             "the sibling drew back over the doomed container's last child");
         Assert.True(sibling.Y - (doomed.Y + doomed.H) >= 24,
@@ -210,7 +210,7 @@ public class ConvenienceApiTests
     [Fact]
     public void ConciseContainersAllocateNothingInSteadyState()
     {
-        using var app = TestApp.Start(new ConciseSteadyPage(), 400, 240);
+        using TestApp app = TestApp.Start(new ConciseSteadyPage(), 400, 240);
         app.Frame(5);
         app.AssertSteadyStateAllocatesNothing();
     }
@@ -227,18 +227,30 @@ public class ConvenienceApiTests
         {
             using (ui.Column(new Box { Gap = 6 }))
             {
-                using (ui.Row(new Box { Gap = 24 })) { ui.Button("gap canon a"); ui.Button("gap canon b"); }
-                using (ui.Row(new(gap: 24))) { ui.Button("gap concise a"); ui.Button("gap concise b"); }
+                using (ui.Row(new Box { Gap = 24 }))
+                { ui.Button("gap canon a"); ui.Button("gap canon b"); }
+                using (ui.Row(new(gap: 24)))
+                { ui.Button("gap concise a"); ui.Button("gap concise b"); }
 
                 ui.Button("pad base a");
                 ui.Button("pad base b");
-                using (ui.Column(new Box { Pad = 18 })) ui.Button("pad canon");
-                ui.Button("pad base c");
-                using (ui.Column(new(pad: 18))) ui.Button("pad concise");
+                using (ui.Column(new Box { Pad = 18 }))
+                {
+                    ui.Button("pad canon");
+                }
 
-                using (ui.Card(new Card { Pad = 16, Gap = 12, Dir = Dir.Row })) { ui.Button("card canon a"); ui.Button("card canon b"); }
-                using (ui.Card(new(pad: 16, gap: 12, dir: Dir.Row))) { ui.Button("card concise a"); ui.Button("card concise b"); }
-                using (ui.Card(new Card { Pad = 16, Gap = 12 })) { ui.Button("card stack a"); ui.Button("card stack b"); }
+                ui.Button("pad base c");
+                using (ui.Column(new(pad: 18)))
+                {
+                    ui.Button("pad concise");
+                }
+
+                using (ui.Card(new Card { Pad = 16, Gap = 12, Dir = Dir.Row }))
+                { ui.Button("card canon a"); ui.Button("card canon b"); }
+                using (ui.Card(new(pad: 16, gap: 12, dir: Dir.Row)))
+                { ui.Button("card concise a"); ui.Button("card concise b"); }
+                using (ui.Card(new Card { Pad = 16, Gap = 12 }))
+                { ui.Button("card stack a"); ui.Button("card stack b"); }
 
                 ui.Text("size base");
                 ui.Button("after size base");
@@ -261,7 +273,7 @@ public class ConvenienceApiTests
                 ui.Button("anchor");
                 try
                 {
-                    using var doomed = ui.Column(new(pad: 24));
+                    using LayoutScope doomed = ui.Column(new(pad: 24));
                     ui.Button("doomed");
                     throw new ApplicationException();
                 }
@@ -269,7 +281,10 @@ public class ConvenienceApiTests
                 {
                     Threw = true;
                 }
-                using (ui.Row(new(gap: 12))) ui.Button("sibling");
+                using (ui.Row(new(gap: 12)))
+                {
+                    ui.Button("sibling");
+                }
             }
         }
     }
@@ -280,8 +295,13 @@ public class ConvenienceApiTests
         {
             using (ui.Column(new(pad: 8, gap: 4, height: Size.Fill)))
             {
-                using (ui.Row(new(gap: 12, align: Align.Center))) { ui.Button("one"); ui.Button("two"); }
-                using (ui.Card(new(pad: 16, gap: 12, dir: Dir.Column))) ui.Text("body");
+                using (ui.Row(new(gap: 12, align: Align.Center)))
+                { ui.Button("one"); ui.Button("two"); }
+                using (ui.Card(new(pad: 16, gap: 12, dir: Dir.Column)))
+                {
+                    ui.Text("body");
+                }
+
                 ui.Text("Live", new(size: 12, color: Color.TextSecondary));
                 ui.Badge("Updating", new(Tone.Danger));
             }
@@ -297,7 +317,8 @@ public class ConvenienceApiTests
         protected override void Draw(Ui ui)
         {
             Change = ui.Segmented("modes", Items, Value);
-            if (Change is { } value) { Value = value; Changes++; }
+            if (Change is { } value)
+            { Value = value; Changes++; }
         }
     }
 
@@ -313,7 +334,7 @@ public class ConvenienceApiTests
         {
             ui.Segmented("segments", Items, 0);
             RowId = CuiHash.Of(2, ui.MakeId("rows") ^ 0x20Bu);
-            using var grid = ui.DataGrid("rows", Columns, 4, State, new GridOpts { Height = 200 });
+            using GridScope grid = ui.DataGrid("rows", Columns, 4, State, new GridOpts { Height = 200 });
             if (grid)
             {
                 SortDuringRows = State.Sort;

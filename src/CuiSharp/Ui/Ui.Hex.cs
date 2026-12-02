@@ -27,10 +27,10 @@ public static unsafe class HexUiExtensions
         {
             fixed (byte* p = bytes)
             {
-                var sel = selection.ToNative();
-                var opts = o.ToNative();
+                NativeHexSelection sel = selection.ToNative();
+                NativeHexViewOpts opts = o.ToNative();
                 opts.Edit = (nint)p;   // the same memory: edits write straight into the span
-                var result = Native.HexView(ui.Handle, Utf8.Get(id), (nint)p, (nuint)bytes.Length, ref sel, in opts);
+                NativeHexResult result = Native.HexView(ui.Handle, Utf8.Get(id), (nint)p, (nuint)bytes.Length, ref sel, in opts);
                 selection = HexSelection.FromNative(sel);
                 WidgetRecorder.Note(ui.Handle, "HexView", id);
                 return HexResult.FromNative(result);

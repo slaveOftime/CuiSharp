@@ -21,7 +21,10 @@ public class ShellFolderDialogTests
     [InlineData("Choose folder")]
     public void TheDialogIsBuiltToPickAFolder(string? title)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         uint options = CuiSharp.Interop.ShellFolderDialog.ConfiguredOptions(title);
 
@@ -34,13 +37,20 @@ public class ShellFolderDialogTests
     [Fact]
     public void TheDialogRunsWhenCalledFromAnStaThread()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         uint options = 0;
         Exception? failure = null;
-        var thread = new Thread(() =>
+        Thread thread = new(() =>
         {
-            if (!OperatingSystem.IsWindows()) return;
+            if (!OperatingSystem.IsWindows())
+            {
+                return;
+            }
+
             try
             {
                 options = CuiSharp.Interop.ShellFolderDialog.ConfiguredOptions("Select folder");

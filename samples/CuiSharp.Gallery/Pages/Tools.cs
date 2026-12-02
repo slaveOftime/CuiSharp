@@ -31,9 +31,16 @@ internal sealed partial class GalleryApp
                 _logSeeded = true;
             }
 
-            var result = ui.Terminal("log", _log, new TerminalOpts { Height = 220 });
-            if (result.Interrupt) _log.WriteLine("^C");
-            if (result.Command is { Length: > 0 } command) _log.WriteLine($"$ {command} (not a real shell)");
+            TerminalResult result = ui.Terminal("log", _log, new TerminalOpts { Height = 220 });
+            if (result.Interrupt)
+            {
+                _log.WriteLine("^C");
+            }
+
+            if (result.Command is { Length: > 0 } command)
+            {
+                _log.WriteLine($"$ {command} (not a real shell)");
+            }
         }
 
         Section(ui, "Log view", "The same ring buffer shape, with the filter, search, follow and copy toolbar.");
@@ -53,25 +60,42 @@ internal sealed partial class GalleryApp
         Section(ui, "File browser", "The folder is a managed string: navigating it writes the new path back.");
         using (ui.Card(new Card()))
         {
-            var browsed = ui.FileBrowser("files", ref _browsePath, 1024, new FileBrowserOpts
+            FileBrowserResult browsed = ui.FileBrowser("files", ref _browsePath, 1024, new FileBrowserOpts
             {
                 Height = 240,
                 Filter = "*.cs;*.csproj;*.md",
             });
-            if (browsed.Picked is { Length: > 0 } picked) _pickedPath = picked;
-            else if (browsed.Selected is { Length: > 0 } selected) _pickedPath = selected;
-            if (browsed.Error) ui.Muted("That folder could not be read.");
+            if (browsed.Picked is { Length: > 0 } picked)
+            {
+                _pickedPath = picked;
+            }
+            else if (browsed.Selected is { Length: > 0 } selected)
+            {
+                _pickedPath = selected;
+            }
+
+            if (browsed.Error)
+            {
+                ui.Muted("That folder could not be read.");
+            }
         }
 
-        if (_pickedPath.Length > 0) ui.Muted($"Selected: {_pickedPath}");
+        if (_pickedPath.Length > 0)
+        {
+            ui.Muted($"Selected: {_pickedPath}");
+        }
 
         using (ui.Row(new Box { Gap = 12, Wrap = true }))
         {
-            if (ui.Button("Open file picker")) ui.PopoverOpen("picker");
+            if (ui.Button("Open file picker"))
+            {
+                ui.PopoverOpen("picker");
+            }
+
             ui.Muted(_pickedPath.Length > 0 ? _pickedPath : "Nothing picked yet");
         }
 
-        using (var popover = ui.Popover("picker", new PopoverOpts { Width = 520 }))
+        using (OpenScope popover = ui.Popover("picker", new PopoverOpts { Width = 520 }))
         {
             if (popover.Open)
             {
@@ -121,13 +145,20 @@ internal sealed partial class GalleryApp
                 Width = Size.Px(320),
                 Height = 220,
             });
-            if (picked is { Length: > 0 }) ui.Heading(picked, 3);
+            if (picked is { Length: > 0 })
+            {
+                ui.Heading(picked, 3);
+            }
         }
 
         Section(ui, "Guided tour", "A card points at a control and steps through the list.");
         using (ui.Row(new Box { Gap = 10, Align = Align.Center }))
         {
-            if (ui.Button("Start the tour")) _tourStep = 0;
+            if (ui.Button("Start the tour"))
+            {
+                _tourStep = 0;
+            }
+
             ui.Button("Export");
             uint exportId = ui.LastId;
             if (_tourSteps is null)
@@ -174,7 +205,7 @@ internal sealed partial class GalleryApp
     {
         // 32x32 RGBA checkerboard, so the viewer has something to zoom.
         const int size = 32;
-        var pixels = new byte[size * size * 4];
+        byte[] pixels = new byte[size * size * 4];
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)

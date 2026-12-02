@@ -18,7 +18,7 @@ internal sealed partial class GalleryApp
     private bool _billingOpen = true, _securityOpen;
     private int _branchesDeleted;
     private double _launchTarget;
-    private CheckStep[] _onboarding =
+    private readonly CheckStep[] _onboarding =
     [
         new("Create your workspace", "Pick a name and invite your team.", "Create", true),
         new("Connect a repository", "Link GitHub or GitLab to sync issues and pull requests.", "Connect", false),
@@ -36,14 +36,17 @@ internal sealed partial class GalleryApp
         {
             ui.Toast("Opening release notes");
         }
-        if (!_bannerOpen && ui.Button("Show the banner again", new ButtonOpts { Size = ControlSize.Sm })) _bannerOpen = true;
+        if (!_bannerOpen && ui.Button("Show the banner again", new ButtonOpts { Size = ControlSize.Sm }))
+        {
+            _bannerOpen = true;
+        }
 
         Section(ui, "Hover card", "Rest the pointer on a name.");
         using (ui.Row(new Box { Gap = 6, Wrap = true }))
         {
             ui.Text("Assigned to");
             ui.Link("@jonas");
-            using (var card = ui.HoverCard("grace-card", new HoverCardOpts { Width = 300 }))
+            using (OpenScope card = ui.HoverCard("grace-card", new HoverCardOpts { Width = 300 }))
             {
                 if (card.Open)
                 {
@@ -77,7 +80,11 @@ internal sealed partial class GalleryApp
         Section(ui, "Confirm popover", "Ask right where the action is.");
         using (ui.Row(new Box { Gap = 12, Wrap = true }))
         {
-            if (ui.Button("Delete branch", new ButtonOpts { Icon = Icons.Trash2 })) ui.PopoverOpen("confirm-delete");
+            if (ui.Button("Delete branch", new ButtonOpts { Icon = Icons.Trash2 }))
+            {
+                ui.PopoverOpen("confirm-delete");
+            }
+
             if (ui.ConfirmPopover("confirm-delete", new ConfirmPopoverOpts
             {
                 Title = "Delete feature/grid?",
@@ -88,7 +95,10 @@ internal sealed partial class GalleryApp
             {
                 _branchesDeleted++;
             }
-            if (_branchesDeleted > 0) ui.Muted("Branch deleted");
+            if (_branchesDeleted > 0)
+            {
+                ui.Muted("Branch deleted");
+            }
         }
 
         Section(ui, "Expandable text", "Long text clamps to a few lines with a fade.");
@@ -97,7 +107,7 @@ internal sealed partial class GalleryApp
         Section(ui, "Expandable cards", "A header that opens a body with a spring.");
         using (ui.Column(new Box { Gap = 10 }))
         {
-            using (var card = ui.ExpandableCard("Billing", ref _billingOpen, new ExpandableCardOpts
+            using (OpenScope card = ui.ExpandableCard("Billing", ref _billingOpen, new ExpandableCardOpts
             {
                 Description = "Pro plan, renews on December 1",
                 Icon = Icons.CreditCard,
@@ -128,7 +138,7 @@ internal sealed partial class GalleryApp
                     }
                 }
             }
-            using (var card = ui.ExpandableCard("Security", ref _securityOpen, new ExpandableCardOpts
+            using (OpenScope card = ui.ExpandableCard("Security", ref _securityOpen, new ExpandableCardOpts
             {
                 Description = "Two-factor authentication is on",
                 Icon = Icons.Shield,
@@ -145,7 +155,11 @@ internal sealed partial class GalleryApp
         }
 
         Section(ui, "Countdown", "Digits roll as the time passes.");
-        if (_launchTarget == 0) _launchTarget = ui.Time + 2 * 86400 + 5 * 3600 + 42 * 60 + 18;
+        if (_launchTarget == 0)
+        {
+            _launchTarget = ui.Time + 2 * 86400 + 5 * 3600 + 42 * 60 + 18;
+        }
+
         using (ui.Row(new Box { Gap = 24, Align = Align.Center }))
         {
             ui.Countdown("launch", _launchTarget - ui.Time);
@@ -162,7 +176,7 @@ internal sealed partial class GalleryApp
             int a = ui.Checklist("onboarding", _onboarding, new ChecklistOpts { Title = "Set up your workspace" });
             if (a >= 0)
             {
-                var step = _onboarding[a];
+                CheckStep step = _onboarding[a];
                 step.Done = true;
                 _onboarding[a] = step;
                 ui.Toast(step.Title, new ToastOpts { Tone = Tone.Success });

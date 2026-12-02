@@ -81,12 +81,19 @@ public static class SemanticRoles
     public static bool TryParse(string? text, out SemanticRole role)
     {
         role = SemanticRole.None;
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
 
         string wanted = Normalize(text);
         foreach (SemanticRole candidate in Enum.GetValues<SemanticRole>())
         {
-            if (candidate == SemanticRole.None) continue;
+            if (candidate == SemanticRole.None)
+            {
+                continue;
+            }
+
             if (Normalize(candidate.ToString()).Equals(wanted, StringComparison.OrdinalIgnoreCase))
             {
                 role = candidate;
@@ -151,7 +158,11 @@ public static class SemanticRoles
         int length = 0;
         foreach (char ch in text)
         {
-            if (ch is '-' or '_' or ' ') continue;
+            if (ch is '-' or '_' or ' ')
+            {
+                continue;
+            }
+
             buffer[length++] = ch;
         }
 
@@ -183,9 +194,12 @@ public static class SemanticStates
     /// <summary><c>enabled, checked, focused</c>, in a stable order.</summary>
     public static string Format(SemanticState state)
     {
-        if (state == SemanticState.None) return "none";
+        if (state == SemanticState.None)
+        {
+            return "none";
+        }
 
-        var parts = new List<string>(4);
+        List<string> parts = new(4);
         Add(SemanticState.Enabled, "enabled");
         Add(SemanticState.Focused, "focused");
         Add(SemanticState.Checked, "checked");
@@ -196,7 +210,10 @@ public static class SemanticStates
 
         void Add(SemanticState flag, string name)
         {
-            if ((state & flag) != 0) parts.Add(name);
+            if ((state & flag) != 0)
+            {
+                parts.Add(name);
+            }
         }
     }
 

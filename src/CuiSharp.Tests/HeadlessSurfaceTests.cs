@@ -13,10 +13,13 @@ public class HeadlessSurfaceTests
     [Fact]
     public void DrawsPixelsWithoutAWindow()
     {
-        if (!OperatingSystem.IsWindows()) return;   // needs cui.dll
+        if (!OperatingSystem.IsWindows())
+        {
+            return;   // needs cui.dll
+        }
 
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
@@ -34,10 +37,13 @@ public class HeadlessSurfaceTests
     [Fact]
     public void EmptyUiProducesNoCommands()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 100);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 100);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(_ => { }, pixels);
 
         // An empty frame still clears the surface: one command, no widgets.
@@ -47,11 +53,14 @@ public class HeadlessSurfaceTests
     [Fact]
     public unsafe void AWindowlessHostCanReplaceAndClearItsPlatformCallbacks()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         byte first = 0, second = 0;
-        using var surface = CuiSurface.Create(100, 100);
-        var platform = new NativePlatformIface
+        using CuiSurface surface = CuiSurface.Create(100, 100);
+        NativePlatformIface platform = new()
         {
             User = (nint)(&first),
             SetClipboard = (nint)(delegate* unmanaged[Cdecl]<byte*, byte*, void>)&CaptureClipboard,
@@ -77,10 +86,13 @@ public class HeadlessSurfaceTests
     [Fact]
     public void WidgetsCanBeDrawnAndMeasuredWithoutAHost()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(240, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(240, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui => ui.Canvas("c", Size.Fill, Size.Fill, (ui, box) =>
         {

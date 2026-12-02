@@ -28,23 +28,23 @@ internal static class TestHarness
         Action<HeadlessApp>? prepare = null,
         Action<HeadlessApp>? verify = null)
     {
-        using var app = HeadlessApp.Start(component, Width, Height);
+        using HeadlessApp app = HeadlessApp.Start(component, Width, Height);
         Assert.Empty(app.Faults);
 
         prepare?.Invoke(app);
         Assert.Empty(app.Faults);
 
-        for (var i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
             eachFrame?.Invoke();
             app.Frame();
             Assert.Empty(app.Faults);
         }
 
-        var batches = new long[5];
-        for (var b = 0; b < batches.Length; b++)
+        long[] batches = new long[5];
+        for (int b = 0; b < batches.Length; b++)
         {
-            for (var i = 0; i < 10; i++)
+            for (int i = 0; i < 10; i++)
             {
                 eachFrame?.Invoke();
                 app.Frame();

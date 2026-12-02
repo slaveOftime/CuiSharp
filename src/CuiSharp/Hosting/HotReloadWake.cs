@@ -108,7 +108,9 @@ internal static class HotReloadWake
         {
             bool posted = false;
             foreach (nint window in s_windows)
+            {
                 posted |= Win32.PostMessage(window, Win32.WmNull, 0, 0) != 0;
+            }
 
             return posted;
         }
@@ -117,17 +119,27 @@ internal static class HotReloadWake
     /// <summary>Remembers a window to wake. Called on the UI thread once the window exists.</summary>
     internal static void Attach(nint hwnd)
     {
-        if (hwnd == 0 || !OperatingSystem.IsWindows()) return;   // nowhere to post, so nothing to remember
+        if (hwnd == 0 || !OperatingSystem.IsWindows())
+        {
+            return;   // nowhere to post, so nothing to remember
+        }
+
         lock (Gate)
         {
-            if (!s_windows.Contains(hwnd)) s_windows.Add(hwnd);
+            if (!s_windows.Contains(hwnd))
+            {
+                s_windows.Add(hwnd);
+            }
         }
     }
 
     /// <summary>Forgets a window that is going away, so a late reload cannot post to it.</summary>
     internal static void Detach(nint hwnd)
     {
-        lock (Gate) s_windows.Remove(hwnd);
+        lock (Gate)
+        {
+            s_windows.Remove(hwnd);
+        }
     }
 
     /// <summary>
@@ -137,7 +149,10 @@ internal static class HotReloadWake
     /// </summary>
     internal static void ForFrame(nint ui)
     {
-        if (HeartbeatArmed) Native.RequestWakeup(ui, HeartbeatSeconds);
+        if (HeartbeatArmed)
+        {
+            Native.RequestWakeup(ui, HeartbeatSeconds);
+        }
     }
 
     /// <summary>Re-reads the environment, the seam the tests simulate a watch session through.</summary>

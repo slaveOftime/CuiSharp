@@ -21,11 +21,11 @@ public class ToolResolutionTests
     [Fact]
     public void TwoAppProjectsInOneFolderAreNotGuessed()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Project("First");
         folder.Project("Second");
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.FindProject(folder.Path));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.FindProject(folder.Path));
         Assert.Contains("First.csproj", error.Message, StringComparison.Ordinal);
         Assert.Contains("Second.csproj", error.Message, StringComparison.Ordinal);
         Assert.Contains("--project", error.Message, StringComparison.Ordinal);
@@ -34,7 +34,7 @@ public class ToolResolutionTests
     [Fact]
     public void ATestProjectNextToTheAppIsNotAnAppCandidate()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string app = folder.Project("Shop");
         folder.Project("Shop.Tests");
 
@@ -55,7 +55,7 @@ public class ToolResolutionTests
             }
             """;
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
         Assert.Contains("net10.0;net9.0", error.Message, StringComparison.Ordinal);
         Assert.Contains("--framework", error.Message, StringComparison.Ordinal);
     }
@@ -86,7 +86,7 @@ public class ToolResolutionTests
     {
         // A JSON-shaped answer that fails to parse is a host or version problem; the user gets
         // the raw text back, not a JsonException stack trace.
-        var error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription("{ properties: broken", framework: null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription("{ properties: broken", framework: null));
         Assert.Contains("Could not read MSBuild's answer", error.Message, StringComparison.Ordinal);
         Assert.Contains("properties: broken", error.Message, StringComparison.Ordinal);
     }
@@ -99,7 +99,7 @@ public class ToolResolutionTests
     [InlineData("""[1,2]""", "not an object")]
     public void AnAnswerOfTheWrongShapeIsReportedNotThrown(string report, string expected)
     {
-        var error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
         Assert.Contains("Could not read MSBuild's answer", error.Message, StringComparison.Ordinal);
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
@@ -109,7 +109,7 @@ public class ToolResolutionTests
     {
         string report = "{" + new string('x', 900);
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
 
         Assert.Contains("Could not read MSBuild's answer", error.Message, StringComparison.Ordinal);
         Assert.True(error.Message.Length < 1000, $"the raw text was not bounded: {error.Message.Length} characters");
@@ -124,7 +124,7 @@ public class ToolResolutionTests
         string name = new('p', 5000);
         string report = @"{""Properties"":{""" + name + @""":42}}";
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.ParseDescription(report, framework: null));
 
         Assert.Contains("Could not read MSBuild's answer", error.Message, StringComparison.Ordinal);
         Assert.Contains("is Number, not a string", error.Message, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public class ToolResolutionTests
         string[] arguments = ["build", "App.cs"];
 
         // The child's own failure — its pipe broke, it went away — is something the user can act on.
-        var own = Assert.IsType<ToolException>(
+        ToolException own = Assert.IsType<ToolException>(
             AppLocator.DrainFailure("dotnet", arguments, new IOException("pipe closed"), cleanup: null));
         Assert.Contains("dotnet build App.cs", own.Message, StringComparison.Ordinal);
         Assert.Contains("pipe closed", own.Message, StringComparison.Ordinal);
@@ -164,7 +164,7 @@ public class ToolResolutionTests
 
         // The child's own failure, and the stop failing too: one diagnosis naming both, because a
         // process left running is the user's problem and the build report is their clue.
-        var both = Assert.IsType<ToolException>(
+        ToolException both = Assert.IsType<ToolException>(
             AppLocator.DrainFailure("dotnet", arguments, new IOException("pipe closed"), cleanup));
         Assert.Contains("pipe closed", both.Message, StringComparison.Ordinal);
         Assert.Contains("a descendant would not die", both.Message, StringComparison.Ordinal);
@@ -172,14 +172,14 @@ public class ToolResolutionTests
         // A bug of this tool's, and a failed stop: the bug keeps its place at the front and the
         // cleanup travels with it, so neither is lost and neither is quietly relabelled.
         Exception bug = new NotSupportedException("a bug here");
-        var pair = Assert.IsType<AggregateException>(
+        AggregateException pair = Assert.IsType<AggregateException>(
             AppLocator.DrainFailure("dotnet", arguments, bug, cleanup));
         Assert.Same(bug, pair.InnerExceptions[0]);
         Assert.Same(cleanup, pair.InnerExceptions[1]);
 
         // A failure of either kind whose long message comes from the child is still quoted to a
         // bound, cleanup included.
-        var bounded = Assert.IsType<ToolException>(AppLocator.DrainFailure("dotnet", arguments,
+        ToolException bounded = Assert.IsType<ToolException>(AppLocator.DrainFailure("dotnet", arguments,
             new IOException(new string('y', 5000)), new IOException(new string('x', 5000))));
         Assert.Contains("Stopping it failed too", bounded.Message, StringComparison.Ordinal);
         Assert.Contains(new string('y', 400) + "…", bounded.Message, StringComparison.Ordinal);
@@ -196,7 +196,7 @@ public class ToolResolutionTests
     {
         // One project in a folder is the app whoever it is called: "Contests" and "Latest" contain
         // the letters of a test-project name without being one, and there is nothing to choose.
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string only = folder.Project("Contests");
 
         Assert.Equal(only, AppLocator.FindProject(folder.Path));
@@ -222,7 +222,7 @@ public class ToolResolutionTests
     [Fact]
     public void AShebangAppIsChosenFromAFolderOfSources()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Source("Helpers", "public static class Helpers { public static void Help() { } }");
         string app = folder.Source(
             "App",
@@ -234,11 +234,11 @@ public class ToolResolutionTests
     [Fact]
     public void AnAppThatWasNeverBuiltIsReportedInsteadOfRunningSomethingElse()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Project("Never");
 
         // --no-build used to search for the newest runnable DLL; with nothing built it now says so.
-        var error = Assert.Throws<ToolException>(() =>
+        ToolException error = Assert.Throws<ToolException>(() =>
             AppLocator.Resolve(folder.Path, noBuild: true, TextWriter.Null));
 
         Assert.Contains("has not been built", error.Message, StringComparison.Ordinal);
@@ -248,7 +248,7 @@ public class ToolResolutionTests
     [Fact]
     public void ANamedCsFileIsTheAppEvenBesideAProject()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Project("Library");
         string source = folder.Source("Chosen");
 
@@ -258,7 +258,7 @@ public class ToolResolutionTests
     [Fact]
     public void AProjectFolderWinsOverLooseSources()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string project = folder.Project("Shop");
         folder.Source("Program");
 
@@ -268,7 +268,7 @@ public class ToolResolutionTests
     [Fact]
     public void TheOnlySourceFileInAProjectlessFolderIsTheApp()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string source = folder.Source("Program");
 
         Assert.Equal(source, AppLocator.FindProject(folder.Path));
@@ -277,7 +277,7 @@ public class ToolResolutionTests
     [Fact]
     public void ADirectiveNamesTheAppWhenSeveralSourcesShareTheFolder()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Source("Helpers", "public static class Helpers { public static void Help() { } }");
         string app = folder.Source("demo_app", "#:package CuiSharp@*\nSystem.Console.WriteLine();");
 
@@ -287,11 +287,11 @@ public class ToolResolutionTests
     [Fact]
     public void SeveralSourcesWithoutDirectivesAreNotGuessed()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Source("Alpha");
         folder.Source("Beta");
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.FindProject(folder.Path));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.FindProject(folder.Path));
         Assert.Contains("Alpha.cs", error.Message, StringComparison.Ordinal);
         Assert.Contains("Beta.cs", error.Message, StringComparison.Ordinal);
         Assert.Contains("--project", error.Message, StringComparison.Ordinal);
@@ -300,11 +300,11 @@ public class ToolResolutionTests
     [Fact]
     public void AFileThatIsNotAnAppIsReportedNotCrashed()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string notes = Path.Combine(folder.Path, "notes.txt");
         File.WriteAllText(notes, "hello");
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.FindProject(notes));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.FindProject(notes));
         Assert.Contains("notes.txt", error.Message, StringComparison.Ordinal);
         Assert.Contains(".csproj", error.Message, StringComparison.Ordinal);
     }
@@ -314,7 +314,7 @@ public class ToolResolutionTests
     {
         string missing = Path.Combine(Path.GetTempPath(), "cui-tool-tests", "no-such-place-" + Guid.NewGuid().ToString("N"));
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.FindProject(missing));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.FindProject(missing));
         Assert.Contains("neither a file nor a folder", error.Message, StringComparison.Ordinal);
     }
 
@@ -323,7 +323,7 @@ public class ToolResolutionTests
     {
         // The real thing, not a stub: a package-free file-based app built by the same SDK the
         // tool would use, resolved through the same build-and-describe path a user takes.
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string source = folder.Source("CuiFileApp" + Guid.NewGuid().ToString("N"), "System.Console.WriteLine();");
 
         string built = AppLocator.Resolve(source, noBuild: false, TextWriter.Null)!;
@@ -341,10 +341,10 @@ public class ToolResolutionTests
     [Fact]
     public void AFileBasedAppToldNotToBuildIsReportedInsteadOfBuilt()
     {
-        using var folder = new Scratch();
+        using Scratch folder = new();
         string source = folder.Source("NeverBuilt" + Guid.NewGuid().ToString("N"), "System.Console.WriteLine();");
 
-        var error = Assert.Throws<ToolException>(() => AppLocator.Resolve(source, noBuild: true, TextWriter.Null));
+        ToolException error = Assert.Throws<ToolException>(() => AppLocator.Resolve(source, noBuild: true, TextWriter.Null));
         Assert.Contains("has not been built", error.Message, StringComparison.Ordinal);
     }
 
@@ -354,13 +354,13 @@ public class ToolResolutionTests
         // The tool runs the SDK from the app's folder, so a global.json beside the app applies
         // even though the tool process itself sits somewhere else. An SDK nobody has cannot be
         // satisfied, and the version in the failure is the proof the right global.json was read.
-        using var folder = new Scratch();
+        using Scratch folder = new();
         folder.Source("Program");
         File.WriteAllText(
             Path.Combine(folder.Path, "global.json"),
             """{"sdk":{"version":"99.0.0"}}""");
 
-        var error = Assert.Throws<ToolException>(() =>
+        ToolException error = Assert.Throws<ToolException>(() =>
             AppLocator.Resolve(folder.Path, noBuild: false, TextWriter.Null));
         Assert.Contains("99.0.0", error.Message, StringComparison.Ordinal);
     }

@@ -18,10 +18,14 @@ public class UiScopeTests
     [Fact]
     public void ClosedScopesSkipCallbacksAndLeaveIdsBalanced()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         using (ui.Column())
         {
             uint before = ui.MakeId("sentinel");
@@ -29,7 +33,10 @@ public class UiScopeTests
             // These tests are about the scope itself, so they read Open through the assertion
             // instead of guarding the body: the analyzer cannot see that.
 #pragma warning disable CUI003
-            using (var scope = ui.Tree("closed", ref open)) Assert.False(scope);
+            using (OpenScope scope = ui.Tree("closed", ref open))
+            {
+                Assert.False(scope);
+            }
 #pragma warning restore CUI003
             using (ui.Card(new(), out bool clicked))
             {
@@ -52,10 +59,14 @@ public class UiScopeTests
     [Fact]
     public void OpenCallbackAndManualScopesBalanceIdsEvenOnExceptions()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         using (ui.Column())
         {
             uint before = ui.MakeId("sentinel");
@@ -75,7 +86,7 @@ public class UiScopeTests
             try
             {
 #pragma warning disable CUI003 // the assertion below is the Open check
-                using var scope = ui.Tree("manual tree", ref open);
+                using OpenScope scope = ui.Tree("manual tree", ref open);
                 Assert.True(scope);
 #pragma warning restore CUI003
                 ui.Label("body");
@@ -91,16 +102,28 @@ public class UiScopeTests
     [Fact]
     public void IdScopesSeparateEqualLabelsAndKeepTheStackBalanced()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         using (ui.Column())
         {
             uint baseline = ui.MakeId("sentinel");
             uint first, second;
-            using (ui.Id(7)) first = ui.MakeId("same label");
-            using (ui.Id(8)) second = ui.MakeId("same label");
+            using (ui.Id(7))
+            {
+                first = ui.MakeId("same label");
+            }
+
+            using (ui.Id(8))
+            {
+                second = ui.MakeId("same label");
+            }
+
             Assert.NotEqual(first, second);
             Assert.Equal(baseline, ui.MakeId("sentinel"));
 
@@ -109,7 +132,10 @@ public class UiScopeTests
             uint[] keys = new uint[rows.Length];
             int i = 0;
             foreach (int row in ui.Keyed(rows, static (in int r) => r))
+            {
                 keys[i++] = ui.MakeId("row");
+            }
+
             Assert.Equal(3, i);
             Assert.Equal(3, keys.Distinct().Count());
             Assert.Equal(baseline, ui.MakeId("sentinel"));
@@ -120,20 +146,27 @@ public class UiScopeTests
     [Fact]
     public void LayoutDisposalOnExceptionsPreservesRendering()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         static byte[] Render(bool throwInside)
         {
-            using var surface = CuiSurface.Create(320, 200);
-            var pixels = new byte[320 * 200 * 4];
+            using CuiSurface surface = CuiSurface.Create(320, 200);
+            byte[] pixels = new byte[320 * 200 * 4];
             surface.Draw(ui =>
             {
                 using (ui.Column(new() { Pad = 8 }))
                 {
                     try
                     {
-                        using var row = ui.Row(new() { Gap = 8 });
+                        using LayoutScope row = ui.Row(new() { Gap = 8 });
                         ui.Label("first");
-                        if (throwInside) throw new ApplicationException();
+                        if (throwInside)
+                        {
+                            throw new ApplicationException();
+                        }
                     }
                     catch (ApplicationException) { }
                     ui.Label("sibling");

@@ -8,13 +8,13 @@ public class BoardGalleryTests
     [Fact]
     public void TheBoardsContextMenuDeletesTheTileItWasOpenedOn()
     {
-        var board = new BoardModel();
+        BoardModel board = new();
         int first = board.Add(100, 100, "Audit the colour tokens", "Design");
         int second = board.Add(320, 100, "Virtualize the activity feed", "Performance");
         board.Join(first, second);
         NodeView view = new(0, 0, 1);
 
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             BoardDrawing.Draw(ui, board, ref view);
             BoardDrawing.Menu(ui, board, ref view);
@@ -39,11 +39,11 @@ public class BoardGalleryTests
     [Fact]
     public void EnterOnASelectedTileAsksThePageToRenameIt()
     {
-        var board = new BoardModel();
+        BoardModel board = new();
         int first = board.Add(100, 100, "Audit the colour tokens", "Design");
         NodeView view = new(0, 0, 1);
 
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             BoardDrawing.Draw(ui, board, ref view);
             BoardDrawing.Menu(ui, board, ref view);

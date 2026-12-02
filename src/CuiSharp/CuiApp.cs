@@ -166,7 +166,11 @@ public sealed unsafe class CuiApp : IDisposable
     /// </summary>
     public void SetFollowSystemTheme(bool follow)
     {
-        if (follow) _themeDirty = false;
+        if (follow)
+        {
+            _themeDirty = false;
+        }
+
         _window.SetFollowSystemTheme(follow);
     }
 
@@ -215,8 +219,12 @@ public sealed unsafe class CuiApp : IDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var desc = Describe(options, out var placement);
-        if (options.Placement.HasValue) desc.Placement = (nint)(&placement);
+        NativeAppDesc desc = Describe(options, out NativeWindowPlacement placement);
+        if (options.Placement.HasValue)
+        {
+            desc.Placement = (nint)(&placement);
+        }
+
         nint handle;
         try
         {
@@ -227,13 +235,20 @@ public sealed unsafe class CuiApp : IDisposable
             throw CuiSharpNativeException.From(error);
         }
 
-        if (handle == 0) return null;
+        if (handle == 0)
+        {
+            return null;
+        }
 
-        var app = new CuiApp(handle, options);
+        CuiApp app = new(handle, options);
         app._frame.Window = app.Window;
         app._frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
         app._frame.CaptionFixedSize = desc.FixedSize != 0;
-        if (app._frame.HasCustomTitleBar) app._frame.CaptionWindow = app.Window;
+        if (app._frame.HasCustomTitleBar)
+        {
+            app._frame.CaptionWindow = app.Window;
+        }
+
         app.Window.CaptionChanged = custom =>
         {
             app._frame.HasCustomTitleBar = custom;
@@ -243,7 +258,11 @@ public sealed unsafe class CuiApp : IDisposable
         LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame);
         WindowIcon.Install(app.NativeWindow);
         HotReloadWake.Attach(app.NativeWindow);
-        if (OperatingSystem.IsWindows()) app._frame.WakeWindow = app.NativeWindow;
+        if (OperatingSystem.IsWindows())
+        {
+            app._frame.WakeWindow = app.NativeWindow;
+        }
+
         options.WindowCreated?.Invoke(app.Window);
         return app;
     }
@@ -254,7 +273,10 @@ public sealed unsafe class CuiApp : IDisposable
     /// </summary>
     public bool Frame()
     {
-        if (_handle == 0) return false;
+        if (_handle == 0)
+        {
+            return false;
+        }
 
         // Schedule what the caller's last draw asked for before entering the native wait.
         if (_inFrame)
@@ -307,7 +329,13 @@ public sealed unsafe class CuiApp : IDisposable
     }
 
     /// <summary>Asks the loop to stop after the current frame.</summary>
-    public void Quit() { if (_handle != 0) Native.AppQuit(_handle); }
+    public void Quit()
+    {
+        if (_handle != 0)
+        {
+            Native.AppQuit(_handle);
+        }
+    }
 
     /// <summary>True when this window is maximized.</summary>
     public bool IsMaximized => _window.IsMaximized;
@@ -328,31 +356,43 @@ public sealed unsafe class CuiApp : IDisposable
     {
         ArgumentNullException.ThrowIfNull(rgba);
         if (_handle == 0 || width <= 0 || height <= 0 || (long)width * height > rgba.LongLength / 4)
+        {
             return false;
+        }
 
         // CUI checks the last completed frame before painting the current one. On the first
         // frame or after a resize, that check can accept a buffer smaller than what it writes.
         if (_inFrame)
         {
-            var viewport = Native.ViewportSize(_ctx);
+            NativeVec2 viewport = Native.ViewportSize(_ctx);
             float scale = Native.DpiScale(_ctx);
             int frameWidth = (int)(viewport.X * scale + 0.5f);
             int frameHeight = (int)(viewport.Y * scale + 0.5f);
             if (frameWidth <= 0 || frameHeight <= 0 || width < frameWidth || height < frameHeight)
+            {
                 return false;
+            }
         }
         else
         {
-            var draw = (NativeDrawData*)Native.GetDrawData(_ctx);
-            if (draw == null || draw->WidthPx <= 0 || draw->HeightPx <= 0) return false;
+            NativeDrawData* draw = (NativeDrawData*)Native.GetDrawData(_ctx);
+            if (draw == null || draw->WidthPx <= 0 || draw->HeightPx <= 0)
+            {
+                return false;
+            }
         }
 
         if (_frame.HasStyleOverride)
+        {
             throw new InvalidOperationException("close the OverrideStyle scope before capturing a screenshot");
+        }
 
-        using var paint = _frame.EnterPaint();
+        using UiFrameState.PaintScope paint = _frame.EnterPaint();
         _frame.ComposedTitleBar?.FinishFrame(_ctx);
-        fixed (byte* p = rgba) return Native.AppScreenshot(_handle, (nint)p, width, height) != 0;
+        fixed (byte* p = rgba)
+        {
+            return Native.AppScreenshot(_handle, (nint)p, width, height) != 0;
+        }
     }
 
     /// <summary>
@@ -440,7 +480,9 @@ public sealed unsafe class CuiApp : IDisposable
         // is the only place that decides it, and the draw callback is the whole app — for a
         // hosted one it is the host's frame, so a tool sees the same lifecycle a window does.
         if (Features.Headless && Hosting.HeadlessLoop.Requested(args))
+        {
             return Hosting.HeadlessLoop.Run(draw, options);
+        }
 
         // CUI owns the loop here on purpose. `cui_app_run` registers a frame
         // callback, and that is the callback the OS-driven resize loop invokes:
@@ -450,20 +492,26 @@ public sealed unsafe class CuiApp : IDisposable
         // drag ends. The loop-style `Create`/`Frame` pair cannot do this: it is
         // the caller's loop that is blocked, so the plan's rule is that a real
         // window runs through Run.
-        var state = new RunState(options, draw);
+        RunState state = new(options, draw);
         // Keep the opt-in branch inside the feature gate, rather than storing the gate in a
         // local: AOT's dependency scanner must discard the entire IPC construction path.
         if (Features.Live)
         {
             if (options.LiveAttach || Hosting.LiveSession.Requested(args))
+            {
                 state.Live = new Hosting.LiveSession(options, state.Frame);
+            }
         }
 
         GCHandle handle = GCHandle.Alloc(state);
         try
         {
-            var desc = Describe(options, out var placement);
-            if (options.Placement.HasValue) desc.Placement = (nint)(&placement);
+            NativeAppDesc desc = Describe(options, out NativeWindowPlacement placement);
+            if (options.Placement.HasValue)
+            {
+                desc.Placement = (nint)(&placement);
+            }
+
             state.Frame.HasCustomTitleBar = desc.CustomTitleBar != 0;
             state.Frame.CaptionFixedSize = desc.FixedSize != 0;
 
@@ -495,7 +543,10 @@ public sealed unsafe class CuiApp : IDisposable
         finally
         {
             state.Frame.CloseWork();
-            if (Features.Live) state.Live?.Dispose();
+            if (Features.Live)
+            {
+                state.Live?.Dispose();
+            }
 
             // The window is gone now (cui_app_run destroyed it), so a reload must stop posting to it.
             HotReloadWake.Detach(state.WindowHandle);
@@ -523,7 +574,10 @@ public sealed unsafe class CuiApp : IDisposable
         /// </summary>
         internal void Hooking(nint ui)
         {
-            if (_hooked) return;
+            if (_hooked)
+            {
+                return;
+            }
 
             if (!OperatingSystem.IsWindows())
             {
@@ -531,7 +585,11 @@ public sealed unsafe class CuiApp : IDisposable
                 // no CuiWindow on this platform; a live session binds to CUI's own "current app"
                 // and to the draw callback it is handed.
                 _hooked = true;
-                if (Features.Live) Live?.Bind(0, ui, 0);
+                if (Features.Live)
+                {
+                    Live?.Bind(0, ui, 0);
+                }
+
                 return;
             }
 
@@ -539,7 +597,10 @@ public sealed unsafe class CuiApp : IDisposable
             if (app == 0)
             {
                 if (Features.Live && Live is not null)
+                {
                     throw new InvalidOperationException("Live attach could not recover the native CUI window on the UI thread.");
+                }
+
                 return;
             }
 
@@ -548,7 +609,11 @@ public sealed unsafe class CuiApp : IDisposable
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
             Frame.Window = Window;
-            if (Frame.HasCustomTitleBar) Frame.CaptionWindow = Window;
+            if (Frame.HasCustomTitleBar)
+            {
+                Frame.CaptionWindow = Window;
+            }
+
             Window.CaptionChanged = custom =>
             {
                 Frame.HasCustomTitleBar = custom;
@@ -558,7 +623,10 @@ public sealed unsafe class CuiApp : IDisposable
             WindowIcon.Install(WindowHandle);
             HotReloadWake.Attach(WindowHandle);
             Options.WindowCreated?.Invoke(Window);
-            if (Features.Live) Live?.Bind(app, ui, WindowHandle);
+            if (Features.Live)
+            {
+                Live?.Bind(app, ui, WindowHandle);
+            }
         }
     }
 
@@ -569,7 +637,7 @@ public sealed unsafe class CuiApp : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void RunThunk(nint ui, void* user)
     {
-        var state = (RunState)GCHandle.FromIntPtr((nint)user).Target!;
+        RunState state = (RunState)GCHandle.FromIntPtr((nint)user).Target!;
 
         // The window exists before the first frame draws: hand it over, and make resizing fast.
         state.Hooking(ui);
@@ -579,17 +647,28 @@ public sealed unsafe class CuiApp : IDisposable
         state.Frame.Reset();
         Utf8.BeginFrame();
         state.Frame.SyncLocalization(ui);
-        if (Features.Live) state.Live?.EnterFrame();
+        if (Features.Live)
+        {
+            state.Live?.EnterFrame();
+        }
+
         try
         {
-            using (state.Frame.EnterDraw(ui, window: true)) state.Draw(new Ui(ui, state.Frame));
+            using (state.Frame.EnterDraw(ui, window: true))
+            {
+                state.Draw(new Ui(ui, state.Frame));
+            }
+
             state.Frame.ComposedTitleBar?.FinishFrame(ui);
         }
         finally
         {
             // A live capture is reading this frame's labels out of the arena the line above will
             // reset on the next callback, so its copies are taken now, before that happens.
-            if (Features.Live) state.Live?.SealFrame();
+            if (Features.Live)
+            {
+                state.Live?.SealFrame();
+            }
         }
 
         // A frame just happened. A reload wakes the loop itself (HotReloadWake.UpdateApplication),
@@ -598,7 +677,10 @@ public sealed unsafe class CuiApp : IDisposable
 
         // A live session on the frame-callback boundary has no message to be woken by: the frame
         // that just drew asks for the next one while a command still runs.
-        if (Features.Live) state.Live?.FrameDrew();
+        if (Features.Live)
+        {
+            state.Live?.FrameDrew();
+        }
     }
 
     private static NativeAppDesc Describe(CuiAppOptions options, out NativeWindowPlacement placement)
@@ -626,9 +708,17 @@ public sealed unsafe class CuiApp : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_handle == 0) return;
+        if (_handle == 0)
+        {
+            return;
+        }
+
         _frame.CloseWork();
-        if (_inFrame) _drawScope.Dispose();
+        if (_inFrame)
+        {
+            _drawScope.Dispose();
+        }
+
         nint window = NativeWindow;
         HotReloadWake.Detach(window);
         LiveResize.Uninstall(window);

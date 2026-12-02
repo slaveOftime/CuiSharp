@@ -59,14 +59,14 @@ public sealed class MarketFeed(PriceFeed source, TimeProvider? clock = null)
     /// <summary>Generates every tick the clock owes since the previous frame.</summary>
     public void Advance()
     {
-        var now = _clock.GetTimestamp();
+        long now = _clock.GetTimestamp();
         if (_stamp < 0)
         {
             _stamp = now;
             return;
         }
 
-        var ms = _clock.GetElapsedTime(_stamp, now).TotalMilliseconds;
+        double ms = _clock.GetElapsedTime(_stamp, now).TotalMilliseconds;
         _stamp = now;
 
         if (ms <= 0)
@@ -90,7 +90,7 @@ public sealed class MarketFeed(PriceFeed source, TimeProvider? clock = null)
         }
 
         _debt += ms * TicksPerSecond / 1000.0;
-        var due = (int)_debt;
+        int due = (int)_debt;
         _debt -= due;
 
         if (due > MaxTicksPerFrame)
@@ -102,9 +102,9 @@ public sealed class MarketFeed(PriceFeed source, TimeProvider? clock = null)
             _debt = 0;
         }
 
-        for (var tick = 0; tick < due; tick++)
+        for (int tick = 0; tick < due; tick++)
         {
-            for (var symbol = 0; symbol < History.SymbolCount; symbol++)
+            for (int symbol = 0; symbol < History.SymbolCount; symbol++)
             {
                 History.Push(symbol, _source.Next(symbol));
             }
@@ -112,7 +112,7 @@ public sealed class MarketFeed(PriceFeed source, TimeProvider? clock = null)
             Ticks++;
         }
 
-        var instant = due * 1000.0 / ms;
+        double instant = due * 1000.0 / ms;
         _rate = _rate is 0 ? instant : (_rate * 0.9) + (instant * 0.1);
     }
 }

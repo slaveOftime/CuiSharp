@@ -12,20 +12,35 @@ internal sealed partial class GalleryApp
         using (ui.Card(new Card()))
         using (ui.Row(new Box { Gap = 8, Wrap = true }))
         {
-            if (ui.Button("Edit profile", new ButtonOpts { Icon = Icons.Pencil })) _dialogOpen = true;
-            if (ui.Button("Open sheet", new ButtonOpts { Icon = Icons.PanelLeft })) _sheetOpen = true;
+            if (ui.Button("Edit profile", new ButtonOpts { Icon = Icons.Pencil }))
+            {
+                _dialogOpen = true;
+            }
+
+            if (ui.Button("Open sheet", new ButtonOpts { Icon = Icons.PanelLeft }))
+            {
+                _sheetOpen = true;
+            }
+
             if (ui.Button("Delete project", new ButtonOpts
             {
                 Variant = ButtonVariant.Danger,
                 Icon = Icons.Trash2,
-            })) _confirmOpen = true;
+            }))
+            {
+                _confirmOpen = true;
+            }
+
             if (ui.Button("Command palette", new ButtonOpts
             {
                 Variant = ButtonVariant.Outline,
                 Icon = Icons.Command,
                 Tooltip = "Search everything",
                 Shortcut = "Ctrl K",
-            })) _paletteOpen = true;
+            }))
+            {
+                _paletteOpen = true;
+            }
         }
 
         Section(ui, "Popover and context menu", null);
@@ -33,9 +48,12 @@ internal sealed partial class GalleryApp
         {
             using (ui.Row(new Box { Gap = 8, Wrap = true }))
             {
-                if (ui.Button("Filters", new ButtonOpts { Icon = Icons.Filter })) ui.PopoverToggle("filters");
+                if (ui.Button("Filters", new ButtonOpts { Icon = Icons.Filter }))
+                {
+                    ui.PopoverToggle("filters");
+                }
 
-                using (var pop = ui.Popover("filters", new PopoverOpts { Width = 280 }))
+                using (OpenScope pop = ui.Popover("filters", new PopoverOpts { Width = 280 }))
                 {
                     if (pop.Open)
                     {
@@ -49,7 +67,10 @@ internal sealed partial class GalleryApp
                             {
                                 Variant = ButtonVariant.Primary,
                                 Size = ControlSize.Sm,
-                            })) ui.PopoverClose("filters");
+                            }))
+                            {
+                                ui.PopoverClose("filters");
+                            }
                         }
                     }
                 }
@@ -72,7 +93,7 @@ internal sealed partial class GalleryApp
                 });
             }
 
-            using (var ctx = ui.ContextMenu("ctx"))
+            using (OpenScope ctx = ui.ContextMenu("ctx"))
             {
                 if (ctx.Open)
                 {

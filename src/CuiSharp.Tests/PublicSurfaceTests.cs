@@ -34,13 +34,20 @@ public class PublicSurfaceTests
         Assert.True(File.Exists(baseline), $"missing {BaselineName} next to the test assembly");
         string expected = File.ReadAllText(baseline).Replace("\r\n", "\n");
 
-        if (expected == actual) return;
+        if (expected == actual)
+        {
+            return;
+        }
 
         // Point at the first difference instead of dumping several thousand lines.
         string[] want = expected.Split('\n');
         string[] got = actual.Split('\n');
         int at = 0;
-        while (at < want.Length && at < got.Length && want[at] == got[at]) at++;
+        while (at < want.Length && at < got.Length && want[at] == got[at])
+        {
+            at++;
+        }
+
         Assert.Fail(
             $"the public surface changed at {BaselineName}:{at + 1}\n" +
             $"- {Line(want, at)}\n" +
@@ -51,11 +58,14 @@ public class PublicSurfaceTests
     /// <summary>Every public type and member, one per line, sorted: a stable, reviewable list.</summary>
     private static string Surface()
     {
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         foreach (Type type in typeof(CuiApplication).Assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             sb.AppendLine(TypeLine(type));
-            foreach (string member in Members(type).OrderBy(m => m, StringComparer.Ordinal)) sb.AppendLine("  " + member);
+            foreach (string member in Members(type).OrderBy(m => m, StringComparer.Ordinal))
+            {
+                sb.AppendLine("  " + member);
+            }
         }
         return sb.ToString().Replace("\r\n", "\n");
     }
@@ -75,22 +85,36 @@ public class PublicSurfaceTests
 
         if (type.IsEnum)
         {
-            foreach (string name in Enum.GetNames(type)) yield return name;
+            foreach (string name in Enum.GetNames(type))
+            {
+                yield return name;
+            }
+
             yield break;
         }
 
         foreach (PropertyInfo property in type.GetProperties(all))
+        {
             yield return $"property {Short(property.PropertyType)} {property.Name} {{{(property.CanRead ? " get;" : "")}{(property.CanWrite ? " set;" : "")} }}";
+        }
 
         foreach (FieldInfo field in type.GetFields(all))
+        {
             yield return $"field {Short(field.FieldType)} {field.Name}";
+        }
 
         foreach (ConstructorInfo constructor in type.GetConstructors(all))
+        {
             yield return $"ctor({Parameters(constructor.GetParameters())})";
+        }
 
         foreach (MethodInfo method in type.GetMethods(all))
         {
-            if (method.IsSpecialName) continue;
+            if (method.IsSpecialName)
+            {
+                continue;
+            }
+
             string modifiers = method.IsStatic ? "static " : "";
             yield return $"{modifiers}{Short(method.ReturnType)} {method.Name}({Parameters(method.GetParameters())})";
         }
@@ -101,9 +125,20 @@ public class PublicSurfaceTests
 
     private static string Short(Type type)
     {
-        if (type.IsByRef) type = type.GetElementType()!;
-        if (type.IsArray) return Short(type.GetElementType()!) + "[]";
-        if (!type.IsGenericType) return type.Name;
+        if (type.IsByRef)
+        {
+            type = type.GetElementType()!;
+        }
+
+        if (type.IsArray)
+        {
+            return Short(type.GetElementType()!) + "[]";
+        }
+
+        if (!type.IsGenericType)
+        {
+            return type.Name;
+        }
 
         string name = type.Name[..type.Name.IndexOf('`')];
         return $"{name}<{string.Join(", ", type.GetGenericArguments().Select(Short))}>";
@@ -115,12 +150,18 @@ public class PublicSurfaceTests
     {
         // Next to the test assembly, copied from the repository by the csproj.
         string beside = Path.Combine(AppContext.BaseDirectory, BaselineName);
-        if (Environment.GetEnvironmentVariable("CUI_API_SURFACE") != "update") return beside;
+        if (Environment.GetEnvironmentVariable("CUI_API_SURFACE") != "update")
+        {
+            return beside;
+        }
 
         // When updating, write the repository copy rather than the build output.
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "CuiSharp.slnx"))) return Path.Combine(dir.FullName, "docs", BaselineName);
+            if (File.Exists(Path.Combine(dir.FullName, "CuiSharp.slnx")))
+            {
+                return Path.Combine(dir.FullName, "docs", BaselineName);
+            }
         }
         return beside;
     }

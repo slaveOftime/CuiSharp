@@ -124,9 +124,16 @@ internal sealed partial class GalleryApp
         Section(ui, "Test explorer", "Suites fold; hover a row to run it; filter by status or name.");
         using (ui.Card(new Card()))
         {
-            var result = ui.TestExplorer("tests", Tests, new TestExplorerOpts { Height = 240 });
-            if (result.Run >= 0) _log.WriteLine($"$ run {Tests[result.Run].Name}");
-            if (result.RunAll) _log.WriteLine("$ run all");
+            TestExplorerResult result = ui.TestExplorer("tests", Tests, new TestExplorerOpts { Height = 240 });
+            if (result.Run >= 0)
+            {
+                _log.WriteLine($"$ run {Tests[result.Run].Name}");
+            }
+
+            if (result.RunAll)
+            {
+                _log.WriteLine("$ run all");
+            }
         }
 
         Section(ui, "Stack trace", "Library frames fold; a frame with source opens; copy the trace.");
@@ -143,22 +150,29 @@ internal sealed partial class GalleryApp
         Section(ui, "Blame", "Hover the gutter to mark a commit's lines; click it to open the commit.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Blame("blame", SourceText, SourceCommit, BlameCommits, new BlameOpts { Height = 220, Lang = "c" });
-            if (result.Clicked >= 0) _log.WriteLine($"$ git show {BlameCommits[result.Clicked].Hash}");
+            BlameResult result = ui.Blame("blame", SourceText, SourceCommit, BlameCommits, new BlameOpts { Height = 220, Lang = "c" });
+            if (result.Clicked >= 0)
+            {
+                _log.WriteLine($"$ git show {BlameCommits[result.Clicked].Hash}");
+            }
         }
 
         Section(ui, "Coverage", "Folders sum up their files; click a column to sort.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Coverage("coverage", CoverageFiles, new CoverageOpts { Height = 200 });
-            if (result.Activated >= 0) _log.WriteLine($"$ open {CoverageFiles[result.Activated].Path}");
+            CoverageResult result = ui.Coverage("coverage", CoverageFiles, new CoverageOpts { Height = 200 });
+            if (result.Activated >= 0)
+            {
+                _log.WriteLine($"$ open {CoverageFiles[result.Activated].Path}");
+            }
+
             ui.Secondary($"{result.Lines:0.0}% of all lines are covered.");
         }
 
         Section(ui, "Regex tester", "Matches and groups are marked as you type.");
         using (ui.Card(new Card()))
         {
-            var result = ui.RegexTester("regex", ref _regexPattern, 256, ref _regexText, 1024, ref _regexFlags);
+            RegexTesterResult result = ui.RegexTester("regex", ref _regexPattern, 256, ref _regexText, 1024, ref _regexFlags);
             if (result.Valid != _regexValid || !string.Equals(_regexShownFor, _regexPattern, StringComparison.Ordinal))
             {
                 // Reading a match copies strings, so it happens when the pattern changes.
@@ -166,7 +180,7 @@ internal sealed partial class GalleryApp
                 _regexShownFor = _regexPattern;
                 _regexSummary = !result.Valid
                     ? result.Error ?? "invalid pattern"
-                    : CuiRegex.TrySearch(_regexPattern, _regexText, out var match, out _, flags: _regexFlags)
+                    : CuiRegex.TrySearch(_regexPattern, _regexText, out RegexMatch match, out _, flags: _regexFlags)
                         ? $"{match.Groups.Length - 1} groups, first match \"{CuiRegex.Slice(_regexText, match)}\""
                         : "no match";
             }
@@ -177,7 +191,7 @@ internal sealed partial class GalleryApp
         Section(ui, "HTTP request bar", "The parameters table and the URL stay in step.");
         using (ui.Card(new Card()))
         {
-            var result = ui.RequestBar("request", ref _httpMethod, ref _url, o: new RequestBarOpts { Placeholder = "https://" });
+            RequestBarResult result = ui.RequestBar("request", ref _httpMethod, ref _url, o: new RequestBarOpts { Placeholder = "https://" });
             if (result.Send)
             {
                 _log.WriteLine($"$ {CuiHttp.MethodName(_httpMethod)} {_url}");
@@ -190,8 +204,12 @@ internal sealed partial class GalleryApp
                 _query = CuiHttp.ParseQuery(_url);
             }
 
-            if (_response is { } response) ui.ResponseStatus(response.Status, response.Seconds, response.Bytes);
-            foreach (var pair in _query)
+            if (_response is { } response)
+            {
+                ui.ResponseStatus(response.Status, response.Seconds, response.Bytes);
+            }
+
+            foreach (KeyValue pair in _query)
             {
                 ui.Secondary($"{pair.Key} = {pair.Value}");
             }
@@ -200,14 +218,17 @@ internal sealed partial class GalleryApp
         Section(ui, "API explorer", "Endpoints grouped by tag; a click opens its parameters and Try it.");
         using (ui.Card(new Card()))
         {
-            var result = ui.ApiExplorer("api", Endpoints, ref _apiSelected, new ApiExplorerOpts { Height = 240 });
-            if (result.TryIt >= 0) _log.WriteLine($"$ try {Endpoints[result.TryIt].Method} {Endpoints[result.TryIt].Path}");
+            ApiExplorerResult result = ui.ApiExplorer("api", Endpoints, ref _apiSelected, new ApiExplorerOpts { Height = 240 });
+            if (result.TryIt >= 0)
+            {
+                _log.WriteLine($"$ try {Endpoints[result.TryIt].Method} {Endpoints[result.TryIt].Path}");
+            }
         }
 
         Section(ui, "Feature flags", "A switch per environment, with the share of users a flag reaches there.");
         using (ui.Card(new Card()))
         {
-            var result = ui.FeatureFlags("flags", _flags, Environments);
+            FeatureFlagsResult result = ui.FeatureFlags("flags", _flags, Environments);
             if (result.Flag >= 0)
             {
                 // The widget edited the record it was handed: the field is already the new state.
@@ -219,25 +240,31 @@ internal sealed partial class GalleryApp
         Section(ui, "Uptime", "One bar per day, coloured by availability; grey means no data.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Uptime("uptime", Services, new UptimeOpts { LastDay = new Date(2026, 11, 14) });
-            if (result.Service >= 0) ui.Secondary($"{Services[result.Service].Name}, day {result.Day}");
+            UptimeResult result = ui.Uptime("uptime", Services, new UptimeOpts { LastDay = new Date(2026, 11, 14) });
+            if (result.Service >= 0)
+            {
+                ui.Secondary($"{Services[result.Service].Name}, day {result.Day}");
+            }
         }
 
         Section(ui, "Time histogram", "Drag across it to select a time range, click to clear.");
         using (ui.Card(new Card()))
         {
-            var result = ui.TimeHistogram("histogram", 0, 60, 24, HistogramSeriesData, ref _histogramStart, ref _histogramEnd,
+            TimeHistogramResult result = ui.TimeHistogram("histogram", 0, 60, 24, HistogramSeriesData, ref _histogramStart, ref _histogramEnd,
                 new TimeHistogramOpts { Height = 140 });
-            if (result.SelectionChanged) ui.Secondary($"selected {_histogramStart:0}m to {_histogramEnd:0}m");
+            if (result.SelectionChanged)
+            {
+                ui.Secondary($"selected {_histogramStart:0}m to {_histogramEnd:0}m");
+            }
         }
     }
 
     private static HistogramSeries[] BuildHistogram()
     {
         // One bar per minute of the last 24, split by log level.
-        var info = new float[24];
-        var warn = new float[24];
-        var error = new float[24];
+        float[] info = new float[24];
+        float[] warn = new float[24];
+        float[] error = new float[24];
         for (int i = 0; i < 24; i++)
         {
             info[i] = 40 + ((i * 37) % 90);

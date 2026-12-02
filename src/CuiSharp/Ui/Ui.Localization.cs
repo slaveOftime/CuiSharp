@@ -35,7 +35,10 @@ public unsafe ref partial struct Ui
     {
         if (table is null)
         {
-            if (_frame.Localization is null) return;
+            if (_frame.Localization is null)
+            {
+                return;
+            }
 
             _frame.Localization.Detach(_frame);
             _frame.Localization = null;
@@ -46,7 +49,10 @@ public unsafe ref partial struct Ui
 
         // Attaching first is what refuses a second surface, and what gives a replaced block a home.
         nint block = table.Attach(_frame);
-        if (ReferenceEquals(_frame.Localization, table) && block == _frame.LocalizationBlock) return;
+        if (ReferenceEquals(_frame.Localization, table) && block == _frame.LocalizationBlock)
+        {
+            return;
+        }
 
         _frame.Localization?.Detach(_frame);
         _frame.Localization = table;

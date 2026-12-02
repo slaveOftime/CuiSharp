@@ -30,7 +30,7 @@ internal static class Program
             return RealtimeHarness.RunScaling();
         }
 
-        var config = DefaultConfig.Instance
+        ManualConfig config = DefaultConfig.Instance
             .AddExporter(JsonExporter.Full)
             .WithOptions(ConfigOptions.DisableOptimizationsValidator);
 

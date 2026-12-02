@@ -31,7 +31,7 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
         context.RegisterCompilationStartAction(start =>
         {
-            var types = new KnownTypes(start.Compilation);
+            KnownTypes types = new(start.Compilation);
 
             // CUI001: a blocking call in anything that runs per frame.
             start.RegisterSyntaxNodeAction(ctx => CheckBlocking(ctx, types),
@@ -55,21 +55,31 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
     private static void CheckBlocking(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
-        if (!InFrame(context.Node, context.SemanticModel, types, context.CancellationToken)) return;
+        if (!InFrame(context.Node, context.SemanticModel, types, context.CancellationToken))
+        {
+            return;
+        }
+
         SyntaxNode node = context.Node;
 
         // task.Result: a property, so it is only ever a member access.
         if (node is MemberAccessExpressionSyntax access && access.Name.Identifier.ValueText == "Result")
         {
             ITypeSymbol? receiver = context.SemanticModel.GetTypeInfo(access.Expression, context.CancellationToken).Type;
-            if (receiver is null || !IsAwaitable(receiver)) return;
+            if (receiver is null || !IsAwaitable(receiver))
+            {
+                return;
+            }
 
             context.ReportDiagnostic(Diagnostic.Create(Diagnostics.BlockingCall, access.GetLocation(),
                 access.Expression + ".Result"));
             return;
         }
 
-        if (node is not InvocationExpressionSyntax invocation) return;
+        if (node is not InvocationExpressionSyntax invocation)
+        {
+            return;
+        }
 
         // task.Wait(): reported on the invocation, so the member access inside it does not
         // report the same line twice.
@@ -102,7 +112,11 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (invocation.Expression is not MemberAccessExpressionSyntax call) return;
+        if (invocation.Expression is not MemberAccessExpressionSyntax call)
+        {
+            return;
+        }
+
         string owner = call.Expression.ToString();
 
         // Task.Run(...) inside a frame: the work was moved off the frame thread into one started
@@ -135,16 +149,30 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static void CheckReflection(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
-        var invocation = (InvocationExpressionSyntax)context.Node;
-        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method) return;
-        if (method.ContainingType?.Name != "JsonSerializer") return;
-        if (method.Name is not ("Serialize" or "Deserialize" or "SerializeAsync" or "DeserializeAsync" or "DeserializeAsyncEnumerable")) return;
+        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method)
+        {
+            return;
+        }
+
+        if (method.ContainingType?.Name != "JsonSerializer")
+        {
+            return;
+        }
+
+        if (method.Name is not ("Serialize" or "Deserialize" or "SerializeAsync" or "DeserializeAsync" or "DeserializeAsyncEnumerable"))
+        {
+            return;
+        }
 
         // The overloads that take a JsonTypeInfo or a context carry the metadata the trimmer needs:
         // those calls are the fix, so reporting them would be noise.
         foreach (IParameterSymbol parameter in method.Parameters)
         {
-            if (parameter.Type.Name is "JsonTypeInfo" or "JsonSerializerContext") return;
+            if (parameter.Type.Name is "JsonTypeInfo" or "JsonSerializerContext")
+            {
+                return;
+            }
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ReflectionUnderAot, invocation.GetLocation(),
@@ -155,10 +183,21 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
     private static void CheckAsyncVoid(SymbolAnalysisContext context, KnownTypes types)
     {
-        var method = (IMethodSymbol)context.Symbol;
-        if (!method.IsAsync || !method.ReturnsVoid) return;
-        if (method.MethodKind is not (MethodKind.Ordinary or MethodKind.LocalFunction)) return;
-        if (!types.IsComponent(method.ContainingType)) return;
+        IMethodSymbol method = (IMethodSymbol)context.Symbol;
+        if (!method.IsAsync || !method.ReturnsVoid)
+        {
+            return;
+        }
+
+        if (method.MethodKind is not (MethodKind.Ordinary or MethodKind.LocalFunction))
+        {
+            return;
+        }
+
+        if (!types.IsComponent(method.ContainingType))
+        {
+            return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.AsyncVoidInComponent,
             method.Locations.FirstOrDefault(), method.Name));
@@ -168,7 +207,10 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
     private static void CheckAllocation(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
-        if (!InFrame(context.Node, context.SemanticModel, types, context.CancellationToken)) return;
+        if (!InFrame(context.Node, context.SemanticModel, types, context.CancellationToken))
+        {
+            return;
+        }
 
         switch (context.Node)
         {
@@ -180,18 +222,30 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
                 break;
             case ObjectCreationExpressionSyntax creation:
                 ITypeSymbol? created = context.SemanticModel.GetTypeInfo(creation, context.CancellationToken).Type;
-                if (created is null || !created.IsReferenceType) return;
+                if (created is null || !created.IsReferenceType)
+                {
+                    return;
+                }
+
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.AllocationInFrame, creation.GetLocation(), "object"));
                 break;
             case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression):
                 ITypeSymbol? left = context.SemanticModel.GetTypeInfo(binary.Left, context.CancellationToken).Type;
                 ITypeSymbol? right = context.SemanticModel.GetTypeInfo(binary.Right, context.CancellationToken).Type;
-                if (left?.SpecialType != SpecialType.System_String && right?.SpecialType != SpecialType.System_String) return;
+                if (left?.SpecialType != SpecialType.System_String && right?.SpecialType != SpecialType.System_String)
+                {
+                    return;
+                }
+
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.AllocationInFrame, binary.GetLocation(), "string concatenation"));
                 break;
             case ForEachStatementSyntax forEach:
                 ForEachStatementInfo info = context.SemanticModel.GetForEachStatementInfo(forEach);
-                if (info.GetEnumeratorMethod?.ReturnType.TypeKind != TypeKind.Interface) return;
+                if (info.GetEnumeratorMethod?.ReturnType.TypeKind != TypeKind.Interface)
+                {
+                    return;
+                }
+
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.AllocationInFrame, forEach.Expression.GetLocation(),
                     "foreach over an interface enumerator (use ui.Keyed or an indexed for loop)"));
                 break;
@@ -241,12 +295,23 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
     private static bool HasUiParameter(BaseParameterListSyntax? parameters, SemanticModel model, KnownTypes types, CancellationToken token)
     {
-        if (parameters is null) return false;
+        if (parameters is null)
+        {
+            return false;
+        }
+
         foreach (ParameterSyntax parameter in parameters.Parameters)
         {
-            if (parameter.Type is null) continue;
+            if (parameter.Type is null)
+            {
+                continue;
+            }
+
             ITypeSymbol? type = model.GetTypeInfo(parameter.Type, token).Type;
-            if (type is not null && types.IsUi(type)) return true;
+            if (type is not null && types.IsUi(type))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -264,10 +329,21 @@ public sealed class FrameAnalyzer : DiagnosticAnalyzer
 
         foreach (ParameterSyntax parameter in parameters)
         {
-            if (parameter.Identifier.ValueText == "ui") return true;
-            if (parameter.Type is null) continue;
+            if (parameter.Identifier.ValueText == "ui")
+            {
+                return true;
+            }
+
+            if (parameter.Type is null)
+            {
+                continue;
+            }
+
             ITypeSymbol? type = model.GetTypeInfo(parameter.Type, token).Type;
-            if (type is not null && types.IsUi(type)) return true;
+            if (type is not null && types.IsUi(type))
+            {
+                return true;
+            }
         }
 
         return false;

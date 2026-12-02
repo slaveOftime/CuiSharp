@@ -275,13 +275,17 @@ internal static class Grammar
             Frames.Validators.Add(result =>
             {
                 if (Peek<int>(result) is { } frames && frames < 0)
+                {
                     result.AddError("--frames needs a count of at least 0");
+                }
             });
 
             WaitTimeout.Validators.Add(result =>
             {
                 if (Peek<double>(result) is { } seconds && !InRange(seconds))
+                {
                     result.AddError($"--wait-timeout needs seconds above 0 and at most {Cli.Options.MaxWaitSeconds:0}");
+                }
             });
         }
 
@@ -325,21 +329,37 @@ internal static class Grammar
 
     private static (Symbols Symbols, RootCommand Root) Build()
     {
-        var symbols = new Symbols();
+        Symbols symbols = new();
         symbols.Validate();
 
-        var root = new RootCommand("inspect and drive a CuiSharp app, and read its rules offline.");
+        RootCommand root = new("inspect and drive a CuiSharp app, and read its rules offline.");
         // Without an action a parent command is only a namespace; the root and `docs` are both
         // terminal (the help, and the docs index).
         root.SetAction(NoOp);
 
         foreach ((string name, string[] aliases, string description, Argument[] arguments) in Verbs)
         {
-            var command = new Command(name, description);
-            foreach (string alias in aliases) command.Aliases.Add(alias);
-            foreach (Argument argument in arguments) command.Arguments.Add(argument);
-            foreach (Option option in symbols.AppOptions) command.Options.Add(option);
-            if (name == "png") command.Options.Add(symbols.Sizes);
+            Command command = new(name, description);
+            foreach (string alias in aliases)
+            {
+                command.Aliases.Add(alias);
+            }
+
+            foreach (Argument argument in arguments)
+            {
+                command.Arguments.Add(argument);
+            }
+
+            foreach (Option option in symbols.AppOptions)
+            {
+                command.Options.Add(option);
+            }
+
+            if (name == "png")
+            {
+                command.Options.Add(symbols.Sizes);
+            }
+
             if (name is "find" or "click")
             {
                 command.Options.Add(symbols.Role);
@@ -347,15 +367,23 @@ internal static class Grammar
                 command.Options.Add(symbols.Id);
             }
 
-            if (name == "tree") command.Options.Add(symbols.Details);
+            if (name == "tree")
+            {
+                command.Options.Add(symbols.Details);
+            }
+
             root.Subcommands.Add(command);
         }
 
-        var session = new Command(
+        Command session = new(
             "session",
             "read one protocol command per line from stdin or --script, against one build and one app: "
                 + "`dotnet cui session --script commands.txt`");
-        foreach (Option option in symbols.AppOptions) session.Options.Add(option);
+        foreach (Option option in symbols.AppOptions)
+        {
+            session.Options.Add(option);
+        }
+
         session.Options.Add(symbols.Script);
         root.Subcommands.Add(session);
 
@@ -370,7 +398,7 @@ internal static class Grammar
 
     private static Command Doctor(Symbols symbols)
     {
-        var doctor = new Command(
+        Command doctor = new(
             "doctor",
             "check this tool against the app's CuiSharp reference, icon and NativeAOT setup");
         doctor.Options.Add(symbols.Project);
@@ -383,7 +411,7 @@ internal static class Grammar
 
     private static Command Ps(Symbols symbols)
     {
-        var ps = new Command("ps", "list running live CuiSharp windows (started with --live)");
+        Command ps = new("ps", "list running live CuiSharp windows (started with --live)");
         ps.Options.Add(symbols.Json());
         ps.SetAction(NoOp);
         return ps;
@@ -391,7 +419,7 @@ internal static class Grammar
 
     private static Command Api(Symbols symbols)
     {
-        var api = new Command("api", "one declaration from the API catalog inside this tool, offline");
+        Command api = new("api", "one declaration from the API catalog inside this tool, offline");
         api.Arguments.Add(symbols.ApiName);
         api.Options.Add(symbols.Json());
         return api;
@@ -399,7 +427,7 @@ internal static class Grammar
 
     private static Command Icons(Symbols symbols)
     {
-        var icons = new Command("icons", "every icon constant: name, code point, and the literal to paste");
+        Command icons = new("icons", "every icon constant: name, code point, and the literal to paste");
         icons.Arguments.Add(symbols.IconsFilter);
         icons.Options.Add(symbols.Json());
         return icons;
@@ -407,18 +435,18 @@ internal static class Grammar
 
     private static Command Docs(Symbols symbols)
     {
-        var docs = new Command("docs", "the guide and the reference bundled with this tool, read offline");
+        Command docs = new("docs", "the guide and the reference bundled with this tool, read offline");
         docs.Options.Add(symbols.Json());
         // A command with subcommands still has to be usable on its own: `dotnet cui docs` is the
         // index of every topic and document.
         docs.SetAction(NoOp);
 
-        var read = new Command("read", "print one topic, one document, or one #section of one");
+        Command read = new("read", "print one topic, one document, or one #section of one");
         read.Arguments.Add(symbols.DocsWhat);
         read.Options.Add(symbols.Json());
         docs.Subcommands.Add(read);
 
-        var search = new Command("search", "the sections that answer a question, ranked");
+        Command search = new("search", "the sections that answer a question, ranked");
         search.Arguments.Add(symbols.DocsWords);
         search.Options.Add(symbols.Json());
         docs.Subcommands.Add(search);
@@ -436,7 +464,7 @@ internal static class Grammar
 
     private static Argument<float?> Number(string name, bool required, string description)
     {
-        var number = new Argument<float?>(name)
+        Argument<float?> number = new(name)
         {
             Description = description,
             Arity = required ? ArgumentArity.ExactlyOne : ArgumentArity.ZeroOrOne,
@@ -445,40 +473,48 @@ internal static class Grammar
         number.Validators.Add(result =>
         {
             if (Symbols.Peek<float>(result) is { } value && !float.IsFinite(value))
+            {
                 result.AddError($"<{name}> needs a finite number");
+            }
         });
         return number;
     }
 
     private static Argument<int?> Count(string description)
     {
-        var count = new Argument<int?>("count") { Description = description, Arity = ArgumentArity.ZeroOrOne };
+        Argument<int?> count = new("count") { Description = description, Arity = ArgumentArity.ZeroOrOne };
         count.Validators.Add(result =>
         {
             if (Symbols.Peek<int>(result) is { } value && value < 1)
+            {
                 result.AddError("needs a count of at least 1");
+            }
         });
         return count;
     }
 
     private static Argument<double> RequiredSeconds(string description)
     {
-        var seconds = new Argument<double>("seconds") { Description = description };
+        Argument<double> seconds = new("seconds") { Description = description };
         seconds.Validators.Add(result =>
         {
             if (Symbols.Peek<double>(result) is { } value && !Symbols.InRange(value))
+            {
                 result.AddError($"needs seconds above 0 and at most {Cli.Options.MaxWaitSeconds:0}");
+            }
         });
         return seconds;
     }
 
     private static Argument<double?> OptionalSeconds(string description)
     {
-        var seconds = new Argument<double?>("seconds") { Description = description, Arity = ArgumentArity.ZeroOrOne };
+        Argument<double?> seconds = new("seconds") { Description = description, Arity = ArgumentArity.ZeroOrOne };
         seconds.Validators.Add(result =>
         {
             if (Symbols.Peek<double>(result) is { } value && !Symbols.InRange(value))
+            {
                 result.AddError($"needs seconds above 0 and at most {Cli.Options.MaxWaitSeconds:0}");
+            }
         });
         return seconds;
     }
@@ -507,8 +543,11 @@ internal static class Grammar
         string[] grammarArgs = SplitAppArguments(args, out string[] appArguments);
         ParseResult result = Root.Parse(grammarArgs);
 
-        var errors = new List<string>();
-        foreach (ParseError parseError in result.Errors) errors.Add(Cli.Humanize(parseError.Message));
+        List<string> errors = new();
+        foreach (ParseError parseError in result.Errors)
+        {
+            errors.Add(Cli.Humanize(parseError.Message));
+        }
         // The help page describes a command that has not supplied its arguments yet, so the
         // cross-option rules must not turn `click --help` into a usage error.
         if (errors.Count == 0 && result.Action is not HelpAction
@@ -516,21 +555,36 @@ internal static class Grammar
         {
             errors.Add(conflict);
         }
-        if (errors.Count > 0 && Hint(result, grammarArgs) is { } hint) errors = [errors[0], hint];
-        if (errors.Count > 0) return new Parsed(false, false, false, null, errors, result);
+        if (errors.Count > 0 && Hint(result, grammarArgs) is { } hint)
+        {
+            errors = [errors[0], hint];
+        }
+
+        if (errors.Count > 0)
+        {
+            return new Parsed(false, false, false, null, errors, result);
+        }
 
         // `--version` is System.CommandLine's own action, and it is root-only: answering it
         // here keeps the help page from advertising a switch that would otherwise fall through
         // to the help screen.
         if (Root.Options.Any(option => option is VersionOption && result.GetResult(option) is { Implicit: false }))
+        {
             return new Parsed(false, true, false, null, [], result);
+        }
 
         // The help does not need resolved options, and resolving would demand the arguments it
         // is about to explain: `dotnet cui click --help` must not require a label.
-        if (result.Action is HelpAction) return new Parsed(true, false, false, null, [], result);
+        if (result.Action is HelpAction)
+        {
+            return new Parsed(true, false, false, null, [], result);
+        }
 
         // Nothing was asked for: the root is terminal, so there is no command to resolve.
-        if (ReferenceEquals(result.CommandResult.Command, Root)) return new Parsed(true, false, true, null, [], result);
+        if (ReferenceEquals(result.CommandResult.Command, Root))
+        {
+            return new Parsed(true, false, true, null, [], result);
+        }
 
         return new Parsed(false, false, false, Resolve(result, appArguments), [], result);
     }
@@ -549,26 +603,39 @@ internal static class Grammar
         // and an option this command does not have at all.
         Command matched = result.CommandResult.Command;
         if (result.UnmatchedTokens.FirstOrDefault(token => IsOptionOf(matched, token)) is { } misordered)
+        {
             return $"`{misordered}` belongs after the command, as in `dotnet cui {matched.Name} {misordered} ...`.";
+        }
 
         if (result.UnmatchedTokens.FirstOrDefault(token => token.StartsWith('-')) is { } orphan)
         {
             Command? owner = Root.Subcommands.FirstOrDefault(command => IsOptionOf(command, orphan));
             if (owner is not null && ReferenceEquals(matched, Root))
+            {
                 return $"`{orphan}` belongs after the command, as in `dotnet cui {owner.Name} {orphan} ...`.";
+            }
 
             if (owner is not null)
+            {
                 return $"`{orphan}` is not an option of `{matched.Name}`: run `dotnet cui {matched.Name} --help` for the ones it takes.";
+            }
         }
 
-        if (unknown is null) return null;
+        if (unknown is null)
+        {
+            return null;
+        }
 
         // `docs testing` is the shorthand a reader reaches for; the page is one word away.
         if (result.CommandResult.Command.Name == "docs" && result.CommandResult.Parent is not null)
+        {
             return $"Did you mean `dotnet cui docs read {unknown}`? Run `dotnet cui docs` for every topic.";
+        }
 
         if (NearestCommand(unknown) is { } meant)
+        {
             return $"Did you mean `dotnet cui {meant}`? Run `dotnet cui --help` for the rest.";
+        }
 
         return null;
     }
@@ -576,7 +643,10 @@ internal static class Grammar
     /// <summary>Whether an unmatched token names an option the given command declares.</summary>
     private static bool IsOptionOf(Command command, string token)
     {
-        if (!token.StartsWith('-')) return false;
+        if (!token.StartsWith('-'))
+        {
+            return false;
+        }
 
         string name = token.Split('=')[0];
         return command.Options.Any(option => option.Name == name || option.Aliases.Contains(name));
@@ -595,7 +665,10 @@ internal static class Grammar
         {
             foreach (string name in command.Aliases.Prepend(command.Name))
             {
-                if (name == token) return null;
+                if (name == token)
+                {
+                    return null;
+                }
 
                 int distance = Distance(token, name);
                 if (distance < bestDistance)
@@ -617,7 +690,10 @@ internal static class Grammar
         ReadOnlySpan<char> b = right.ToLowerInvariant();
         Span<int> previous = stackalloc int[b.Length + 1];
         Span<int> current = stackalloc int[b.Length + 1];
-        for (int j = 0; j <= b.Length; j++) previous[j] = j;
+        for (int j = 0; j <= b.Length; j++)
+        {
+            previous[j] = j;
+        }
 
         for (int i = 1; i <= a.Length; i++)
         {
@@ -783,8 +859,15 @@ internal static class Grammar
         // `Join` is "" for a command with no arguments, so one line covers every command: the
         // offline ones take a name or words, the app verbs take their protocol slots.
         string argument = name.Length == 0 ? "" : Join(result, matched);
-        if (name is "find" or "click") argument = BuildQuery(result, argument);
-        if (name == "tree" && result.GetValue(S.Details)) argument = "details";
+        if (name is "find" or "click")
+        {
+            argument = BuildQuery(result, argument);
+        }
+
+        if (name == "tree" && result.GetValue(S.Details))
+        {
+            argument = "details";
+        }
 
         bool waiting = result.GetResult(S.Wait) is not null || result.GetResult(S.WaitText) is not null;
         double waitSeconds = result.GetValue(S.WaitTimeout) ?? Cli.Options.DefaultWaitSeconds;
@@ -852,11 +935,13 @@ internal static class Grammar
 
     private static IReadOnlyDictionary<string, string> ReadEnvironment(string[]? pairs)
     {
-        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
         foreach (string pair in pairs ?? [])
         {
             if (EnvironmentText.TryParse(pair, out string key, out string value))
+            {
                 values[key] = value;
+            }
         }
 
         return values;
@@ -881,9 +966,17 @@ internal static class Grammar
         string? value = result.GetValue(S.Value);
         string? id = result.GetValue(S.Id);
 
-        var parts = new List<string>(4);
-        if (id is { Length: > 0 }) parts.Add("id:" + id);
-        if (role is { Length: > 0 }) parts.Add("role:" + role);
+        List<string> parts = new(4);
+        if (id is { Length: > 0 })
+        {
+            parts.Add("id:" + id);
+        }
+
+        if (role is { Length: > 0 })
+        {
+            parts.Add("role:" + role);
+        }
+
         if (value is { Length: > 0 })
         {
             parts.Add("value:" + (value.Any(static ch => char.IsWhiteSpace(ch) || ch == '"')
@@ -891,7 +984,11 @@ internal static class Grammar
                 : value));
         }
 
-        if (text.Length > 0) parts.Add(text);
+        if (text.Length > 0)
+        {
+            parts.Add(text);
+        }
+
         return string.Join(' ', parts);
     }
 
@@ -901,7 +998,7 @@ internal static class Grammar
     /// </summary>
     private static string Join(ParseResult result, CommandResult matched)
     {
-        var parts = new List<string>();
+        List<string> parts = new();
         foreach (Argument argument in matched.Command.Arguments)
         {
             // The argument's declared type is the protocol slot's type, so the formatting is
@@ -917,7 +1014,10 @@ internal static class Grammar
                 _ => null,
             };
 
-            if (!string.IsNullOrEmpty(text)) parts.Add(text);
+            if (!string.IsNullOrEmpty(text))
+            {
+                parts.Add(text);
+            }
         }
 
         return string.Join(' ', parts);

@@ -44,7 +44,11 @@ internal sealed class DocLibrary
         {
             string? version = typeof(DocLibrary).Assembly
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-            if (string.IsNullOrEmpty(version)) return "unknown";
+            if (string.IsNullOrEmpty(version))
+            {
+                return "unknown";
+            }
+
             int metadata = version.IndexOf('+');
             return metadata < 0 ? version : version[..metadata];
         }
@@ -62,20 +66,28 @@ internal sealed class DocLibrary
             .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal))];
 
         if (names.Length == 0)
+        {
             throw new ToolException(
                 "this build of cui carries no bundled documentation; the CuiSharp.Tools package is "
                 + "broken — reinstall it, or read the pages at the repository's skills/cui-dotnet.");
+        }
 
-        var docs = new List<Doc>();
+        List<Doc> docs = new();
         foreach (string name in names)
         {
             string id = DocId(name);
-            if (id.Length == 0) continue;
+            if (id.Length == 0)
+            {
+                continue;
+            }
 
             using Stream? data = assembly.GetManifestResourceStream(name);
-            if (data is null) continue;
+            if (data is null)
+            {
+                continue;
+            }
 
-            using var reader = new StreamReader(data, Encoding.UTF8);
+            using StreamReader reader = new(data, Encoding.UTF8);
             string text = reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
             docs.Add(Doc.Parse(id, FileName(id), text));
         }
@@ -92,8 +104,15 @@ internal sealed class DocLibrary
     {
         string rest = resourceName[ResourcePrefix.Length..];
         int dot = rest.LastIndexOf('.');
-        if (dot > 0) rest = rest[..dot];
-        if (rest.Length == 0) return "";
+        if (dot > 0)
+        {
+            rest = rest[..dot];
+        }
+
+        if (rest.Length == 0)
+        {
+            return "";
+        }
 
         return rest.StartsWith("api.", StringComparison.Ordinal)
             ? "api/" + rest["api.".Length..]
@@ -132,7 +151,10 @@ internal sealed class DocLibrary
         string name = id;
         foreach (string extension in new[] { ".md", ".txt" })
         {
-            if (name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) name = name[..^extension.Length];
+            if (name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            {
+                name = name[..^extension.Length];
+            }
         }
 
         return docs.FirstOrDefault(d => string.Equals(d.Id, name, StringComparison.OrdinalIgnoreCase));
@@ -148,7 +170,7 @@ internal sealed class DocLibrary
     /// </summary>
     internal CatalogResult List()
     {
-        var lines = new List<string>
+        List<string> lines = new()
         {
             $"dotnet cui docs — CuiSharp {Version}, bundled with this tool. Offline: it reads no",
             "project, builds nothing, starts nothing and touches no network.",
@@ -158,14 +180,20 @@ internal sealed class DocLibrary
 
         int width = topics.Max(t => t.Name.Length);
         foreach (Topic topic in topics)
+        {
             lines.Add($"  {topic.Name.PadRight(width)}  {topic.Summary}");
+        }
 
         lines.Add("");
         lines.Add("Or read a document whole:");
         int fileWidth = docs.Where(d => !d.Id.StartsWith("api/", StringComparison.Ordinal)).Max(d => d.FileName.Length) + 2;
         foreach (Doc doc in docs)
         {
-            if (doc.Id.StartsWith("api/", StringComparison.Ordinal)) continue;
+            if (doc.Id.StartsWith("api/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             lines.Add($"  {doc.FileName.PadRight(fileWidth)}  {doc.Summary}");
         }
 
@@ -195,21 +223,33 @@ internal sealed class DocLibrary
     internal CatalogResult Read(string reference)
     {
         string clean = reference.Trim();
-        if (clean.Length == 0) return CatalogResult.Unknown(reference, []);
+        if (clean.Length == 0)
+        {
+            return CatalogResult.Unknown(reference, []);
+        }
 
-        if (FindTopic(clean) is { } topic) return RenderTopic(topic);
+        if (FindTopic(clean) is { } topic)
+        {
+            return RenderTopic(topic);
+        }
 
         int hash = clean.IndexOf('#');
         string docId = hash < 0 ? clean : clean[..hash];
         string? section = hash < 0 ? null : clean[(hash + 1)..].Trim().TrimStart('#');
-        if (section is { Length: 0 }) section = null;
+        if (section is { Length: 0 })
+        {
+            section = null;
+        }
 
         Doc? doc = FindDoc(docId);
-        if (doc is null) return Unresolved(reference, docId);
+        if (doc is null)
+        {
+            return Unresolved(reference, docId);
+        }
 
         if (section is null)
         {
-            var whole = new List<string>
+            List<string> whole = new()
             {
                 $"{doc.Id}  ·  CuiSharp {Version}  ·  read: dotnet cui docs read {doc.Id}",
                 "",
@@ -222,13 +262,18 @@ internal sealed class DocLibrary
         if (found is null)
         {
             List<string> anchors = [.. doc.SectionSuggestions(section)];
-            var missing = new List<string> { $"{doc.Id} has no section \"{section}\"." };
-            if (anchors.Count > 0) missing.Add("nearest: " + string.Join(", ", anchors));
+            List<string> missing = new()
+            { $"{doc.Id} has no section \"{section}\"." };
+            if (anchors.Count > 0)
+            {
+                missing.Add("nearest: " + string.Join(", ", anchors));
+            }
+
             missing.Add($"`dotnet cui docs read {doc.Id}` prints the whole page, headings included.");
             return CatalogResult.Missing(reference, missing, anchors);
         }
 
-        var lines = new List<string>
+        List<string> lines = new()
         {
             $"{doc.Id} § {found.Heading}  ·  CuiSharp {Version}"
                 + $"  ·  read: dotnet cui docs read {doc.Id}#{found.Anchor}",
@@ -251,11 +296,16 @@ internal sealed class DocLibrary
             .Distinct()];
 
         if (words.Length == 0)
+        {
             return CatalogResult.Missing(query, ["`docs search` needs a word to look for, not just filler: `dotnet cui docs search dialog keyboard`."], []);
+        }
 
         List<Entry> entries = Index();
         List<Hit> all = Score(entries, words, requireEveryWord: true);
-        if (all.Count == 0) all = Score(entries, words, requireEveryWord: false);
+        if (all.Count == 0)
+        {
+            all = Score(entries, words, requireEveryWord: false);
+        }
 
         // Rank, then cut: the scan walks the bundle in reading order, so taking the first eight
         // it found would answer with whichever section happens to come first in the guide.
@@ -264,14 +314,19 @@ internal sealed class DocLibrary
         if (all.Count == 0)
         {
             List<string> related = [.. NearestTopics(words[0])];
-            var missing = new List<string> { $"no bundled section mentions \"{query.Trim()}\"." };
-            if (related.Count > 0) missing.Add("these topics do: " + string.Join(", ", related));
+            List<string> missing = new()
+            { $"no bundled section mentions \"{query.Trim()}\"." };
+            if (related.Count > 0)
+            {
+                missing.Add("these topics do: " + string.Join(", ", related));
+            }
+
             missing.Add("`dotnet cui docs` lists every topic and document; `dotnet cui api <Name>` looks up a declaration.");
             return CatalogResult.Missing(query, missing, related);
         }
 
         List<Hit> top = [.. all.Take(MaxSearchHits)];
-        var lines = new List<string>
+        List<string> lines = new()
         {
             $"{all.Count} section{(all.Count == 1 ? "" : "s")} for \"{query.Trim()}\" in the bundled CuiSharp {Version} docs:",
             "",
@@ -281,21 +336,33 @@ internal sealed class DocLibrary
         {
             lines.Add($"  {hit.Doc.FileName} § {hit.Section.Heading}");
             lines.Add($"    read: dotnet cui docs read {hit.Doc.Id}#{hit.Section.Anchor}");
-            if (Snippet(hit) is { Length: > 0 } snippet) lines.Add($"    {snippet}");
+            if (Snippet(hit) is { Length: > 0 } snippet)
+            {
+                lines.Add($"    {snippet}");
+            }
+
             lines.Add("");
         }
 
         if (all.Count > top.Count)
+        {
             lines.Add($"{all.Count - top.Count} more; narrow the words, or read a topic whole (`dotnet cui docs`).");
+        }
 
         // A hit is a section, and a section is not a task. When the task exists, name it: the
         // topic is the answer an assistant actually wants, and the sections above are its index.
         List<string> matchingTopics = [.. topics.Where(t => t.Sections.Any(s => top.Any(h => h.Doc == s.Doc && h.Section == s.Section)))
             .Select(t => t.Name)];
         if (matchingTopics.Count > 0)
+        {
             lines.Add("whole topic: " + string.Join(", ", matchingTopics.Select(t => $"dotnet cui docs read {t}")));
+        }
 
-        while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+        while (lines.Count > 0 && lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
         return CatalogResult.Exact(query, lines);
     }
 
@@ -324,7 +391,7 @@ internal sealed class DocLibrary
     private static List<Hit> Score(List<Entry> entries, string[] words, bool requireEveryWord)
     {
         Dictionary<string, double> weight = Weigh(entries, words);
-        var hits = new List<Hit>();
+        List<Hit> hits = new();
 
         foreach (Entry entry in entries)
         {
@@ -334,7 +401,8 @@ internal sealed class DocLibrary
             int named = 0;
             foreach (string word in words)
             {
-                if (!weight.TryGetValue(word, out double value)) { missing += 2; continue; }
+                if (!weight.TryGetValue(word, out double value))
+                { missing += 2; continue; }
 
                 if (InHeading(entry.Section, word))
                 {
@@ -364,7 +432,10 @@ internal sealed class DocLibrary
             // A heading that carries every word of the question is the subject, not a mention:
             // "Publishing for size" answers `aot size` although it never says AOT, and no page
             // that merely happens to use both words outranks it.
-            if (named == words.Length) score += 40;
+            if (named == words.Length)
+            {
+                score += 40;
+            }
 
             // Owing a word still costs a little: a heading that says "chart" is not the answer to
             // `decimate chart`, but the section that does decimate is found behind it.
@@ -373,8 +444,15 @@ internal sealed class DocLibrary
             // A section whose heading carries a word is about that word even when the question
             // also used a second word it never says: `dialog keyboard` must reach the Dialog page,
             // which describes its keyboard in prose this line cannot see.
-            if (missing > 0 && requireEveryWord && !inHeading) continue;
-            if (score <= 0) continue;
+            if (missing > 0 && requireEveryWord && !inHeading)
+            {
+                continue;
+            }
+
+            if (score <= 0)
+            {
+                continue;
+            }
 
             // Break a tie by the order the pages were bundled in, which leads with the guide.
             hits.Add(new Hit(entry.Doc, entry.Section, (int)Math.Round(score * 1000) - Math.Min(entry.Order, 99), words));
@@ -390,7 +468,7 @@ internal sealed class DocLibrary
     /// </summary>
     private static Dictionary<string, double> Weigh(List<Entry> entries, string[] words)
     {
-        var weight = new Dictionary<string, double>(StringComparer.Ordinal);
+        Dictionary<string, double> weight = new(StringComparer.Ordinal);
         foreach (string word in words)
         {
             int sections = 0;
@@ -403,7 +481,10 @@ internal sealed class DocLibrary
                 }
             }
 
-            if (sections > 0) weight[word] = Math.Log(1.0 + ((double)entries.Count / sections));
+            if (sections > 0)
+            {
+                weight[word] = Math.Log(1.0 + ((double)entries.Count / sections));
+            }
         }
 
         return weight;
@@ -416,12 +497,14 @@ internal sealed class DocLibrary
     /// </summary>
     private List<Entry> Index()
     {
-        var entries = new List<Entry>();
+        List<Entry> entries = new();
         for (int order = 0; order < docs.Count; order++)
         {
             Doc doc = docs[order];
             foreach (Section section in doc.Sections)
+            {
                 entries.Add(new Entry(doc, section, doc.BodyText(section), order));
+            }
         }
 
         return entries;
@@ -438,8 +521,15 @@ internal sealed class DocLibrary
     {
         foreach (string token in section.HeadingWords)
         {
-            if (string.Equals(token, word, StringComparison.Ordinal)) return true;
-            if (word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal)) return true;
+            if (string.Equals(token, word, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -459,9 +549,15 @@ internal sealed class DocLibrary
         foreach (string raw in hit.Doc.BodyText(hit.Section).Split('\n'))
         {
             string line = Collapse(raw);
-            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("```", StringComparison.Ordinal)) continue;
-            if (line.StartsWith('|') && line.Replace("|", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal).Trim().Length == 0)
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("```", StringComparison.Ordinal))
+            {
                 continue;
+            }
+
+            if (line.StartsWith('|') && line.Replace("|", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal).Trim().Length == 0)
+            {
+                continue;
+            }
 
             first ??= line;
             int hits = hit.Words.Count(w => line.Contains(w, StringComparison.OrdinalIgnoreCase));
@@ -483,14 +579,17 @@ internal sealed class DocLibrary
 
     private CatalogResult RenderTopic(Topic topic)
     {
-        var lines = new List<string>
+        List<string> lines = new()
         {
             $"Topic: {topic.Name} — {topic.Summary}",
             $"Read: dotnet cui docs read {topic.Name}  ·  CuiSharp {Version}  ·  offline",
         };
 
         if (topic.Sections.Count > 1 || !string.IsNullOrEmpty(topic.Next))
+        {
             lines.Add($"Sources: {string.Join(", ", topic.Sections.Select(s => s.ToString()))}");
+        }
+
         lines.Add("");
 
         foreach (Source source in topic.Sections)
@@ -501,8 +600,16 @@ internal sealed class DocLibrary
             lines.Add("");
         }
 
-        if (!string.IsNullOrEmpty(topic.Next)) lines.Add(topic.Next);
-        while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+        if (!string.IsNullOrEmpty(topic.Next))
+        {
+            lines.Add(topic.Next);
+        }
+
+        while (lines.Count > 0 && lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
         return CatalogResult.Exact(topic.Name, lines);
     }
 
@@ -512,22 +619,35 @@ internal sealed class DocLibrary
     /// </summary>
     private CatalogResult Unresolved(string reference, string term)
     {
-        var suggestions = new List<string>();
+        List<string> suggestions = new();
         foreach (Topic topic in topics)
+        {
             if (Close(term, topic.Name) && !suggestions.Contains(topic.Name, StringComparer.OrdinalIgnoreCase))
+            {
                 suggestions.Add(topic.Name);
-        foreach (Doc doc in docs)
-            if (Close(term, doc.Id) && !suggestions.Contains(doc.Id, StringComparer.OrdinalIgnoreCase))
-                suggestions.Add(doc.Id);
+            }
+        }
 
-        var lines = new List<string>
+        foreach (Doc doc in docs)
+        {
+            if (Close(term, doc.Id) && !suggestions.Contains(doc.Id, StringComparer.OrdinalIgnoreCase))
+            {
+                suggestions.Add(doc.Id);
+            }
+        }
+
+        List<string> lines = new()
         {
             suggestions.Count > 0
                 ? $"nothing bundled with CuiSharp is called \"{reference.Trim()}\"."
                 : $"nothing bundled with CuiSharp is called \"{reference.Trim()}\", and no topic or page is close.",
         };
 
-        if (suggestions.Count > 0) lines.Add("nearest: " + string.Join(", ", suggestions.Take(6)));
+        if (suggestions.Count > 0)
+        {
+            lines.Add("nearest: " + string.Join(", ", suggestions.Take(6)));
+        }
+
         lines.Add("`dotnet cui docs` lists every topic and document; `dotnet cui docs search <words>` finds a section.");
         return CatalogResult.Missing(reference, lines, [.. suggestions.Take(6)]);
     }
@@ -535,8 +655,15 @@ internal sealed class DocLibrary
     /// <summary>A topic typed roughly still resolves: `debuging`, `test`, `perf`.</summary>
     private static bool Close(string typed, string name)
     {
-        if (name.StartsWith(typed, StringComparison.OrdinalIgnoreCase)) return true;
-        if (typed.StartsWith(name, StringComparison.OrdinalIgnoreCase)) return true;
+        if (name.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (typed.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
 
         int budget = Math.Max(1, typed.Length / 3);
         return Math.Abs(name.Length - typed.Length) <= budget
@@ -546,13 +673,22 @@ internal sealed class DocLibrary
     private IEnumerable<string> NearestTopics(string word)
     {
         foreach (Topic topic in topics)
-            if (topic.Summary.Contains(word, StringComparison.OrdinalIgnoreCase)) yield return topic.Name;
+        {
+            if (topic.Summary.Contains(word, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return topic.Name;
+            }
+        }
     }
 
     private static int EditDistance(string a, string b)
     {
         int[] row = new int[b.Length + 1];
-        for (int j = 0; j <= b.Length; j++) row[j] = j;
+        for (int j = 0; j <= b.Length; j++)
+        {
+            row[j] = j;
+        }
+
         for (int i = 1; i <= a.Length; i++)
         {
             int previous = row[0];
@@ -609,11 +745,19 @@ internal sealed class Doc
 
     private string Join(int start, int end)
     {
-        if (start >= end) return "";
-        var text = new StringBuilder();
+        if (start >= end)
+        {
+            return "";
+        }
+
+        StringBuilder text = new();
         for (int i = start; i < end; i++)
         {
-            if (i > start) text.Append('\n');
+            if (i > start)
+            {
+                text.Append('\n');
+            }
+
             text.Append(lines[i]);
         }
 
@@ -639,7 +783,12 @@ internal sealed class Doc
 
         // A partial heading is a reasonable way to ask: `SKILL#pitfall`, `SKILL#driving`.
         foreach (Section section in Sections)
-            if (section.Heading.Contains(wanted, StringComparison.OrdinalIgnoreCase)) return section;
+        {
+            if (section.Heading.Contains(wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                return section;
+            }
+        }
 
         return null;
     }
@@ -662,7 +811,7 @@ internal sealed class Doc
     internal static Doc Parse(string id, string fileName, string text)
     {
         string[] lines = text.Split('\n');
-        var headings = new List<(int Line, int Level, string Heading)>();
+        List<(int Line, int Level, string Heading)> headings = new();
         bool fenced = false;
 
         for (int i = 0; i < lines.Length; i++)
@@ -675,12 +824,16 @@ internal sealed class Doc
                 continue;
             }
 
-            if (fenced || !TryHeading(line, out int level, out string heading)) continue;
+            if (fenced || !TryHeading(line, out int level, out string heading))
+            {
+                continue;
+            }
+
             headings.Add((i, level, heading));
         }
 
-        var sections = new List<Section>();
-        var anchors = new HashSet<string>(StringComparer.Ordinal);
+        List<Section> sections = new();
+        HashSet<string> anchors = new(StringComparer.Ordinal);
         for (int k = 0; k < headings.Count; k++)
         {
             (int start, int level, string heading) = headings[k];
@@ -689,7 +842,11 @@ internal sealed class Doc
             int end = lines.Length;
             for (int j = k + 1; j < headings.Count; j++)
             {
-                if (headings[j].Level > level) continue;
+                if (headings[j].Level > level)
+                {
+                    continue;
+                }
+
                 end = headings[j].Line;
                 break;
             }
@@ -703,11 +860,18 @@ internal sealed class Doc
 
         static string Unique(string anchor, HashSet<string> taken)
         {
-            if (taken.Add(anchor)) return anchor;
+            if (taken.Add(anchor))
+            {
+                return anchor;
+            }
+
             for (int n = 1; ; n++)
             {
                 string candidate = anchor + "-" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (taken.Add(candidate)) return candidate;
+                if (taken.Add(candidate))
+                {
+                    return candidate;
+                }
             }
         }
     }
@@ -717,8 +881,15 @@ internal sealed class Doc
         level = 0;
         heading = "";
         int at = 0;
-        while (at < line.Length && at < 6 && line[at] == '#') at++;
-        if (at == 0 || at >= line.Length || line[at] != ' ') return false;
+        while (at < line.Length && at < 6 && line[at] == '#')
+        {
+            at++;
+        }
+
+        if (at == 0 || at >= line.Length || line[at] != ' ')
+        {
+            return false;
+        }
 
         level = at;
         heading = line[at..].Trim();
@@ -733,7 +904,7 @@ internal sealed class Doc
     private static string Summarize(string text, string title)
     {
         string[] lines = text.Split('\n');
-        var quoted = new List<string>();
+        List<string> quoted = new();
         foreach (string line in lines)
         {
             string trimmed = line.Trim();
@@ -743,7 +914,10 @@ internal sealed class Doc
                 continue;
             }
 
-            if (quoted.Count > 0) break;
+            if (quoted.Count > 0)
+            {
+                break;
+            }
         }
 
         string summary = quoted.Count > 0
@@ -753,24 +927,39 @@ internal sealed class Doc
         if (summary.Length == 0)
         {
             bool pastTitle = false;
-            var prose = new List<string>();
+            List<string> prose = new();
             bool fenced = false;
             foreach (string line in lines)
             {
                 string trimmed = line.Trim();
-                if (trimmed.StartsWith("```", StringComparison.Ordinal)) { fenced = !fenced; continue; }
-                if (fenced) continue;
-                if (trimmed.StartsWith('#')) { if (pastTitle) break; pastTitle = true; continue; }
-                if (!pastTitle || trimmed.Length == 0) { if (prose.Count > 0) break; continue; }
+                if (trimmed.StartsWith("```", StringComparison.Ordinal))
+                { fenced = !fenced; continue; }
+                if (fenced)
+                {
+                    continue;
+                }
+
+                if (trimmed.StartsWith('#'))
+                { if (pastTitle) { break; } pastTitle = true; continue; }
+                if (!pastTitle || trimmed.Length == 0)
+                { if (prose.Count > 0) { break; } continue; }
                 prose.Add(trimmed);
             }
 
             summary = string.Join(' ', prose);
         }
 
-        if (summary.Length == 0) summary = title;
+        if (summary.Length == 0)
+        {
+            summary = title;
+        }
+
         int stop = summary.IndexOf(". ", StringComparison.Ordinal);
-        if (stop > 20) summary = summary[..(stop + 1)];
+        if (stop > 20)
+        {
+            summary = summary[..(stop + 1)];
+        }
+
         return summary.Length <= 120 ? summary : summary[..119].TrimEnd() + "…";
     }
 }
@@ -791,15 +980,25 @@ internal sealed record Section(
     /// <summary>GitHub's anchor rule, so a link written for GitHub resolves here too.</summary>
     internal static string Slug(string heading)
     {
-        var slug = new StringBuilder(heading.Length);
+        StringBuilder slug = new(heading.Length);
         foreach (char c in heading.ToLowerInvariant())
         {
-            if (char.IsLetterOrDigit(c) && c < 128) slug.Append(c);
-            else if (c is ' ' or '-' or '_') slug.Append('-');
+            if (char.IsLetterOrDigit(c) && c < 128)
+            {
+                slug.Append(c);
+            }
+            else if (c is ' ' or '-' or '_')
+            {
+                slug.Append('-');
+            }
         }
 
         string text = slug.ToString();
-        while (text.Contains("--", StringComparison.Ordinal)) text = text.Replace("--", "-", StringComparison.Ordinal);
+        while (text.Contains("--", StringComparison.Ordinal))
+        {
+            text = text.Replace("--", "-", StringComparison.Ordinal);
+        }
+
         return text.Trim('-');
     }
 }
@@ -921,19 +1120,25 @@ internal static class BundledTopics
 
     internal static List<Topic> Define(IReadOnlyList<Doc> docs)
     {
-        var topics = new List<Topic>();
+        List<Topic> topics = new();
         foreach ((string name, string summary, string[] sections, string next) in Definitions)
         {
-            var sources = new List<Source>();
+            List<Source> sources = new();
             foreach (string reference in sections)
             {
                 Source? source = Resolve(docs, reference);
                 // A definition that no longer resolves is dropped here and caught by the test
                 // that walks every topic; failing the build there beats a runtime surprise.
-                if (source is not null) sources.Add(source);
+                if (source is not null)
+                {
+                    sources.Add(source);
+                }
             }
 
-            if (sources.Count > 0) topics.Add(new Topic(name, summary, sources, next));
+            if (sources.Count > 0)
+            {
+                topics.Add(new Topic(name, summary, sources, next));
+            }
         }
 
         return topics;
@@ -944,10 +1149,16 @@ internal static class BundledTopics
         int hash = reference.IndexOf('#');
         string docId = hash < 0 ? reference : reference[..hash];
         Doc? doc = docs.FirstOrDefault(d => string.Equals(d.Id, docId, StringComparison.OrdinalIgnoreCase));
-        if (doc is null) return null;
+        if (doc is null)
+        {
+            return null;
+        }
         // A document with no section named is the whole document: a topic that says `llms`
         // wants every signature, not the first heading of the page.
-        if (hash < 0) return new Source(doc, null);
+        if (hash < 0)
+        {
+            return new Source(doc, null);
+        }
 
         return doc.FindSection(reference[(hash + 1)..]) is { } section ? new Source(doc, section) : null;
     }

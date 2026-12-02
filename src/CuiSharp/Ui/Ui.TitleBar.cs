@@ -14,7 +14,7 @@ public unsafe ref partial struct Ui
     /// <summary>Draws CUI's standard title bar with a title and any available window buttons.</summary>
     public void TitleBar(UiText title)
     {
-        using var bar = TitleBar("#window-title-bar"u8, title);
+        using LayoutScope bar = TitleBar("#window-title-bar"u8, title);
     }
 
     /// <summary>Opens a title-bar row for app controls. Dispose it with <c>using</c>.</summary>
@@ -28,7 +28,7 @@ public unsafe ref partial struct Ui
     /// </remarks>
     public LayoutScope TitleBar(UiText id, UiText title, TitleBarOpts o = default)
     {
-        var native = o.ToNative();
+        NativeTitleBarOpts native = o.ToNative();
         native.Title = Utf8.Get(title);
         nint label = Utf8.Get(id);
         // CUI pushes the segment's id in begin. Its own rectangle is keyed in the parent's scope.
@@ -48,17 +48,20 @@ public unsafe ref partial struct Ui
     /// </remarks>
     public LayoutScope TitleBarDragRegion(Box o = default)
     {
-        if (_frame.CaptionWindow is null || IsDisabled) return this.Box(o);
+        if (_frame.CaptionWindow is null || IsDisabled)
+        {
+            return this.Box(o);
+        }
 
-        var chrome = ComposedCaption;
-        var native = o.ToNative();
+        ComposedTitleBar chrome = ComposedCaption;
+        NativeBox native = o.ToNative();
         uint id;
         if (native.Id == 0)
         {
             // Only named boxes have queryable rectangles. Use distinct internal IDs for unnamed
             // regions without overriding the caller's automation scope.
             Native.PushIdInt(Handle, chrome.DragRegionCount);
-            using var key = new IdScope(Handle);
+            using IdScope key = new(Handle);
             native.Id = Utf8.Get("#window-drag-region"u8);
             id = Native.BoxBegin(Handle, in native);
         }
@@ -81,11 +84,18 @@ public unsafe ref partial struct Ui
     public void TitleBarButton(WindowButton button, ButtonOpts? o = null, UiText icon = default)
     {
         bool resize = button is WindowButton.Maximize or WindowButton.Restore;
-        if (_frame.CaptionWindow is not { } window || (resize && _frame.CaptionFixedSize)) return;
+        if (_frame.CaptionWindow is not { } window || (resize && _frame.CaptionFixedSize))
+        {
+            return;
+        }
 
         bool restore = resize && window.IsMaximized;
-        if (button == WindowButton.Restore && !restore) return;
-        var (glyph, tooltip) = button switch
+        if (button == WindowButton.Restore && !restore)
+        {
+            return;
+        }
+
+        (string? glyph, string? tooltip) = button switch
         {
             WindowButton.Minimize => (Icons.Minus, "Minimize window"),
             WindowButton.Restore or WindowButton.Maximize when restore => (Icons.Copy, "Restore window"),
@@ -93,23 +103,35 @@ public unsafe ref partial struct Ui
             WindowButton.Close => (Icons.X, "Close window"),
             _ => throw new ArgumentOutOfRangeException(nameof(button)),
         };
-        var options = o ?? new ButtonOpts { Size = ControlSize.Sm };
+        ButtonOpts options = o ?? new ButtonOpts { Size = ControlSize.Sm };
         options.Tooltip ??= tooltip;
         // The glyph is also the native button ID. Don't collide with app buttons using that icon.
         Native.PushId(Handle, Utf8.Get("#window-button"u8));
-        using var group = new IdScope(Handle);
+        using IdScope group = new(Handle);
         Native.PushIdInt(Handle, (int)button);
-        using var key = new IdScope(Handle);
+        using IdScope key = new(Handle);
         bool clicked = this.IconButton(icon.IsEmpty ? glyph : icon, options);
         if (resize && !options.Disabled && !options.Loading && !IsDisabled)
+        {
             ComposedCaption.MaximizeId = LastId;
+        }
 
-        if (!clicked) return;
+        if (!clicked)
+        {
+            return;
+        }
+
         switch (button)
         {
-            case WindowButton.Minimize: window.Minimize(); break;
-            case WindowButton.Maximize or WindowButton.Restore: window.ToggleMaximize(); break;
-            case WindowButton.Close: window.RequestClose(); break;
+            case WindowButton.Minimize:
+                window.Minimize();
+                break;
+            case WindowButton.Maximize or WindowButton.Restore:
+                window.ToggleMaximize();
+                break;
+            case WindowButton.Close:
+                window.RequestClose();
+                break;
         }
     }
 }

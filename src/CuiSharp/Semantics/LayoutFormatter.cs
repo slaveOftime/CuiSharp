@@ -59,7 +59,7 @@ public static class LayoutFormatter
     public static string Print(SemanticNode frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.Append(Header).Append('\n');
         Walk(frame, 0);
         return sb.ToString().TrimEnd('\n');
@@ -70,24 +70,36 @@ public static class LayoutFormatter
 
             // A floating widget is drawn on a layer of its own: say so where it prints, so its
             // rect and its absence from the ancestors' bounds both read as deliberate.
-            if (node.Detached) sb.Append(" (floating)");
+            if (node.Detached)
+            {
+                sb.Append(" (floating)");
+            }
 
             // The frame root is not a widget: it never asked for a rect.
             if (node.Parent is not null)
+            {
                 sb.Append(' ').Append(HasVerifiedRect(node) ? $"[{node.Rect}]" : RectDoubt(node));
+            }
 
             if (ScrolledContentKinds.Contains(node.Kind))
+            {
                 sb.Append(" extent:UNKNOWN(scrolled or virtualized content is not exposed)");
+            }
 
             if (node.Children.Count > 0 && ObservedBounds(node) is { } bounds)
             {
                 sb.Append(" union≥[").Append(bounds).Append("] (lower-bound, recorded rects)");
                 if (HasVerifiedRect(node) && Exceeds(bounds, node.Rect))
+                {
                     sb.Append(" OVERFLOW(observed bounds)");
+                }
             }
 
             sb.Append('\n');
-            foreach (SemanticNode child in node.Children) Walk(child, indent + 1);
+            foreach (SemanticNode child in node.Children)
+            {
+                Walk(child, indent + 1);
+            }
         }
     }
 
@@ -114,11 +126,20 @@ public static class LayoutFormatter
         RectF? acc = null;
         foreach (SemanticNode child in node.Children)
         {
-            if (child.Detached || child.Layer != node.Layer) continue;
+            if (child.Detached || child.Layer != node.Layer)
+            {
+                continue;
+            }
+
             if (HasVerifiedRect(child))
+            {
                 acc = acc is { } current ? Expand(current, child.Rect) : child.Rect;
+            }
+
             if (ObservedBounds(child) is { } inner)
+            {
                 acc = acc is { } wider ? Expand(wider, inner) : inner;
+            }
         }
 
         return acc;

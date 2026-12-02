@@ -21,7 +21,11 @@ public class SemanticTreeTests
                 ui.Input("draft", ref Draft, new InputOpts { AutoFocus = true });
                 using (ui.Row(new() { Gap = 8 }))
                 {
-                    if (ui.Button("Save")) Saves++;
+                    if (ui.Button("Save"))
+                    {
+                        Saves++;
+                    }
+
                     ui.Button("Discard");
                 }
             }
@@ -60,9 +64,12 @@ public class SemanticTreeTests
     [Fact]
     public void ControlsNestTheWayTheAppDrewThem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Editor(), 600, 400);
+        using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
         string tree = app.Print();
         Assert.Equal(
@@ -80,9 +87,12 @@ public class SemanticTreeTests
     [Fact]
     public void ACardIsFoundByItsIdAndItsControlsByPath()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Editor(), 600, 400);
+        using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
         SemanticNode editor = app.Tree.Find("editor");
         Assert.Equal("Card", editor.Kind);
@@ -105,19 +115,29 @@ public class SemanticTreeTests
         protected override void Draw(Ui ui)
         {
             // Kept open for the whole draw: a dropped scope closes the dialog immediately.
-            using var dialog = ui.Dialog("confirm", ref Open);
-            if (!dialog) return;
+            using OpenScope dialog = ui.Dialog("confirm", ref Open);
+            if (!dialog)
+            {
+                return;
+            }
+
             ui.Label("Are you sure?");
-            if (ui.Button("Delete")) Open = false;
+            if (ui.Button("Delete"))
+            {
+                Open = false;
+            }
         }
     }
 
     [Fact]
     public void ADialogsControlsAreInsideTheDialog()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Confirm(), 600, 400);
+        using TestApp app = TestApp.Start(new Confirm(), 600, 400);
 
         // A dialog is opened by its title, not by an option: the title is the node's name.
         SemanticNode dialog = app.Tree.Find("confirm");
@@ -130,9 +150,12 @@ public class SemanticTreeTests
     [Fact]
     public void AContainerWithNoNameDoesNotInventANode()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new AnonymousColumns(), 400, 200);
+        using TestApp app = TestApp.Start(new AnonymousColumns(), 400, 200);
 
         // Two unnamed columns and one button: the tree says exactly that much.
         Assert.Equal("Frame\n  Button \"Save\"", app.Print().ReplaceLineEndings("\n"));
@@ -143,11 +166,14 @@ public class SemanticTreeTests
     [Fact]
     public void FindingSomethingThatIsNotTherePrintsTheTree()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Editor(), 600, 400);
+        using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
-        var error = Assert.Throws<InvalidOperationException>(() => app.Tree.Find("Export"));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => app.Tree.Find("Export"));
         Assert.Contains("Card \"editor\"", error.Message, StringComparison.Ordinal);
         Assert.Contains("Input \"draft\"", error.Message, StringComparison.Ordinal);
     }
@@ -155,12 +181,18 @@ public class SemanticTreeTests
     [Fact]
     public void TheTreeOfAFrameDescribesThatFrameOnly()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         bool draws = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
-            if (draws) ui.Button("Save");
+            if (draws)
+            {
+                ui.Button("Save");
+            }
         }, 400, 200);
         Assert.Contains(app.Tree.Descendants(), n => n.Text == "Save");
 
@@ -197,9 +229,12 @@ public class SemanticTreeTests
     [Fact]
     public void AControlDrawnAfterAClosedTableIsNotInsideIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new CardThenTable(), 400, 260);
+        using TestApp app = TestApp.Start(new CardThenTable(), 400, 260);
 
         SemanticNode heading = app.Tree.Find("After the table");
         Assert.Equal("Frame", heading.Parent!.Kind);
@@ -219,7 +254,11 @@ public class SemanticTreeTests
             ui.Tabs("pages", pages, ref Page);
 
             // The pattern a theme switch is: the control decides, the frame assigns.
-            if (ui.Segmented("theme", modes, ref Mode)) ui.Theme = Mode == 1 ? Theme.Dark : Theme.Light;
+            if (ui.Segmented("theme", modes, ref Mode))
+            {
+                ui.Theme = Mode == 1 ? Theme.Dark : Theme.Light;
+            }
+
             ui.Secondary(ui.Theme == Theme.Dark ? "dark" : "light");
         }
     }
@@ -227,10 +266,13 @@ public class SemanticTreeTests
     [Fact]
     public void TheItemsOfATabStripAreControlsOfTheirOwn()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new TabsAndSegments();
-        using var app = TestApp.Start(page, 500, 220);
+        TabsAndSegments page = new();
+        using TestApp app = TestApp.Start(page, 500, 220);
 
         // The strip is a container holding one control per item, so an item can be named.
         Assert.Equal(
@@ -256,10 +298,13 @@ public class SemanticTreeTests
     [Fact]
     public void ClickingASegmentSwitchesWhatTheAppDraws()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new TabsAndSegments();
-        using var app = TestApp.Start(page, 500, 220);
+        TabsAndSegments page = new();
+        using TestApp app = TestApp.Start(page, 500, 220);
 
         // The item's id is derived the way CUI derives it, so the click lands on the segment and
         // the widget reports it. A port of that hash that drifts fails here, not in production.
@@ -284,17 +329,24 @@ public class SemanticTreeTests
         protected override void Draw(Ui ui)
         {
             // The music sample's effect picker: an icon-only trigger named by its tooltip.
-            using var menu = ui.Menu(Effect, new MenuOpts
+            using OpenScope menu = ui.Menu(Effect, new MenuOpts
             {
                 Icon = Icons.Sparkles,
                 IconOnly = true,
                 Variant = ButtonVariant.Ghost,
             });
 
-            if (!menu) return;
+            if (!menu)
+            {
+                return;
+            }
+
             foreach (string name in (string[])["Bars", "Scope"])
             {
-                if (ui.MenuItem(name, new MenuItemOpts { Checked = name == Effect })) Effect = name;
+                if (ui.MenuItem(name, new MenuItemOpts { Checked = name == Effect }))
+                {
+                    Effect = name;
+                }
             }
         }
     }
@@ -302,9 +354,12 @@ public class SemanticTreeTests
     [Fact]
     public void AMenusTriggerIsAControlWhileTheMenuIsClosed()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new EffectPicker(), 420, 220);
+        using TestApp app = TestApp.Start(new EffectPicker(), 420, 220);
 
         // Closed, the frame still names the button that opens the menu - and shows nothing else,
         // because the items are not drawn yet.
@@ -327,10 +382,13 @@ public class SemanticTreeTests
     [Fact]
     public void ClickingAMenusTriggerOpensItsItemsAndAnItemPicks()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new EffectPicker();
-        using var app = TestApp.Start(page, 420, 220);
+        EffectPicker page = new();
+        using TestApp app = TestApp.Start(page, 420, 220);
 
         // The trigger's id is the id the button builder left as last_id, so the click lands on
         // the button itself and native opens the menu it was refusing to open for a script.
@@ -358,21 +416,30 @@ public class SemanticTreeTests
     [Fact]
     public void TwoMenusWithTheSameItemLabelKeepTheirOwnItemIdentitiesAndTriggerStates()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         int fileDuplicates = 0, editDuplicates = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Row(new() { Gap = 8 }))
             {
-                using (var file = ui.Menu("File"))
+                using (OpenScope file = ui.Menu("File"))
                 {
-                    if (file && ui.MenuItem("Duplicate")) fileDuplicates++;
+                    if (file && ui.MenuItem("Duplicate"))
+                    {
+                        fileDuplicates++;
+                    }
                 }
 
-                using (var edit = ui.Menu("Edit"))
+                using (OpenScope edit = ui.Menu("Edit"))
                 {
-                    if (edit && ui.MenuItem("Duplicate")) editDuplicates++;
+                    if (edit && ui.MenuItem("Duplicate"))
+                    {
+                        editDuplicates++;
+                    }
                 }
             }
         }, 420, 220);
@@ -429,9 +496,12 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedBoxReportsItsOwnRectNotTheLastWidgets()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new NamedBoxes(), 400, 300);
+        using TestApp app = TestApp.Start(new NamedBoxes(), 400, 300);
 
         SemanticNode before = app.Tree.Find("Before");
         SemanticNode panel = app.Tree.Find("panel");
@@ -452,12 +522,17 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedBoxFirstInTheFrameHasARealRectToo()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Box(new() { Id = "first", Width = Size.Fill, Height = Size.Px(50), Pad = 8 }))
+            {
                 ui.Button("Only");
+            }
         }, 300, 160);
 
         // Nothing has reported an id before this box, so a borrowed last_id was 0 and the box
@@ -470,15 +545,23 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedRowAndANamedCardReportTheirOwnRectToo()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Before");
             using (ui.Row(new() { Id = "line", Width = Size.Fill, Gap = 8 }))
+            {
                 ui.Button("Inside row");
+            }
+
             using (ui.Card(new() { Id = "tile", Width = Size.Fill, Gap = 4 }))
+            {
                 ui.Button("Inside card");
+            }
         }, 400, 300);
 
         SemanticNode before = app.Tree.Find("Before");
@@ -504,21 +587,26 @@ public class SemanticTreeTests
     [Fact]
     public void BothCardOverloadsRecordTheSameIdentityAndTheClickedOneReportsIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         SemanticNode plain = null!;
-        using (var app = TestApp.Start(ui =>
+        using (TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Before");
             using (ui.Card(new() { Id = "tile", Width = Size.Fill, Gap = 4 }))
+            {
                 ui.Button("Inside card");
+            }
         }, 400, 300))
         {
             plain = app.Tree.Find("tile");
         }
 
-        var page = new CardPage();
-        using var clicked = TestApp.Start(page, 400, 300);
+        CardPage page = new();
+        using TestApp clicked = TestApp.Start(page, 400, 300);
 
         // First frame: nothing was clicked, so the scope reports the interaction truthfully.
         Assert.False(page.FirstFrameClicked);
@@ -550,8 +638,15 @@ public class SemanticTreeTests
             ui.Button("Before");
             using (ui.Card(new() { Id = "tile", Width = Size.Fill, Gap = 4, Hoverable = true }, out bool clicked))
             {
-                if (ui.FrameCount == 1) FirstFrameClicked = clicked;
-                else ClickFrameClicked |= clicked;
+                if (ui.FrameCount == 1)
+                {
+                    FirstFrameClicked = clicked;
+                }
+                else
+                {
+                    ClickFrameClicked |= clicked;
+                }
+
                 ui.Button("Inside card");
             }
         }
@@ -560,18 +655,26 @@ public class SemanticTreeTests
     [Fact]
     public void TheSameContainerNameInTwoIdScopesRecordsTwoNativeIds()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         uint scoped = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Card(new() { Id = "dup", Width = Size.Fill }))
+            {
                 ui.Button("outside");
+            }
+
             using (ui.Id(7))
             {
                 scoped = ui.MakeId("dup");
                 using (ui.Card(new() { Id = "dup", Width = Size.Fill }))
+                {
                     ui.Button("inside");
+                }
             }
         }, 400, 300);
 
@@ -589,20 +692,28 @@ public class SemanticTreeTests
     [Fact]
     public void DerivedScopeIdsSurviveUnicodeInterpolatedAndHiddenNames()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         uint unicode = 0, hidden = 0;
         string name = $"布局 {1}";
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Id(3))
             {
                 unicode = ui.MakeId(name);
                 using (ui.Scroll(new() { Id = name, Height = Size.Px(60) }))
+                {
                     ui.Button("内容");
+                }
+
                 hidden = ui.MakeId("可见###stable");
                 using (ui.Row(new() { Id = "可见###stable", Width = Size.Fill }))
+                {
                     ui.Button("内容2");
+                }
             }
         }, 400, 300);
 
@@ -619,8 +730,9 @@ public class SemanticTreeTests
     [Fact]
     public void ANodeCarriesWhatAnAccessibilityTreeNeeds()
     {
-        var page = new Editor { Draft = "Milk" };
-        using var app = TestApp.Start(page, 600, 400);
+        Editor page = new()
+        { Draft = "Milk" };
+        using TestApp app = TestApp.Start(page, 600, 400);
 
         SemanticNode input = app.Tree.Find("Input \"draft\"");
         Assert.Equal(SemanticRole.TextBox, input.Role);
@@ -642,7 +754,10 @@ public class SemanticTreeTests
             foreach (SemanticAccessibilityNode child in node.Children)
             {
                 yield return child;
-                foreach (SemanticAccessibilityNode deeper in Flatten(child)) yield return deeper;
+                foreach (SemanticAccessibilityNode deeper in Flatten(child))
+                {
+                    yield return deeper;
+                }
             }
         }
     }
@@ -650,13 +765,21 @@ public class SemanticTreeTests
     [Fact]
     public void AnAutomationScopeNamesTheWidgetAndSurvivesATranslation()
     {
-        var clicks = 0;
-        using var app = TestApp.Start(ui =>
+        int clicks = 0;
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Automation("save:1"))
-                if (ui.Button("Save")) clicks++;
+            {
+                if (ui.Button("Save"))
+                {
+                    clicks++;
+                }
+            }
+
             using (ui.Id("row:7"))
+            {
                 ui.Button("Row");
+            }
         }, 300, 160);
 
         SemanticNode save = app.Find("id:save:1").Node;
@@ -675,7 +798,7 @@ public class SemanticTreeTests
     [Fact]
     public void AnIdScopePrefersTheActionableControlAndRefusesTwoEqualOnes()
     {
-        using var row = TestApp.Start(ui =>
+        using TestApp row = TestApp.Start(ui =>
         {
             ui.Label("save:1");
             using (ui.Id("save:1"))
@@ -691,7 +814,7 @@ public class SemanticTreeTests
         Assert.Equal("Delete", row.FindUnique("role:button card:1 > Delete").Text);
         Assert.Equal("Delete", row.FindUnique("save:1 > Button \"Delete\"").Text);
 
-        using var duplicate = TestApp.Start(ui =>
+        using TestApp duplicate = TestApp.Start(ui =>
         {
             using (ui.Id("row:2"))
             {
@@ -709,7 +832,7 @@ public class SemanticTreeTests
         string ro = "line 1\nline 2";
         string tags = "ui,aot";
         string otp = "42";
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Input("ro", ref ro, new InputOpts { ReadOnly = true });
             ui.TagInput("tags", ref tags);
@@ -733,8 +856,9 @@ public class SemanticTreeTests
     [Fact]
     public void AValueQueryFindsTheFieldEvenWhenItsLabelIsNotTheValue()
     {
-        var page = new Editor { Draft = "Milk" };
-        using var app = TestApp.Start(page, 600, 400);
+        Editor page = new()
+        { Draft = "Milk" };
+        using TestApp app = TestApp.Start(page, 600, 400);
 
         Assert.Equal("Input", app.Find("value:Milk").Node.Kind);
         Assert.Equal("Input", app.Find("role:textbox value:Milk").Node.Kind);
@@ -744,8 +868,9 @@ public class SemanticTreeTests
     [Fact]
     public void TreeDetailsAddsRoleValueAndStateWithoutChangingThePlainTree()
     {
-        var page = new Editor { Draft = "Milk" };
-        using var app = TestApp.Start(page, 600, 400);
+        Editor page = new()
+        { Draft = "Milk" };
+        using TestApp app = TestApp.Start(page, 600, 400);
 
         string plain = app.Print();
         Assert.DoesNotContain("role=", plain, StringComparison.Ordinal);
@@ -759,9 +884,12 @@ public class SemanticTreeTests
     [Fact]
     public void ADisabledScopeClearsTheEnabledState()
     {
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
-            using (ui.Disabled(true)) ui.Button("Off");
+            using (ui.Disabled(true))
+            {
+                ui.Button("Off");
+            }
         }, 300, 160);
 
         SemanticNode off = app.Tree.Find("Off");
@@ -772,8 +900,8 @@ public class SemanticTreeTests
     [Fact]
     public void ACheckboxRecordsItsValueAndCheckedState()
     {
-        var on = true;
-        using var app = TestApp.Start(ui => ui.Checkbox("Enable notifications", ref on), 400, 200);
+        bool on = true;
+        using TestApp app = TestApp.Start(ui => ui.Checkbox("Enable notifications", ref on), 400, 200);
 
         SemanticNode checkbox = app.Tree.Find("Enable notifications");
         Assert.Equal(SemanticRole.CheckBox, checkbox.Role);
@@ -785,24 +913,30 @@ public class SemanticTreeTests
     [Fact]
     public void RecordingAFrameCostsTheDrawNothing()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(420, 260);
+        using CuiSurface surface = CuiSurface.Create(420, 260);
         surface.RecordWidgets = true;
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var page = new Editor();
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        Editor page = new();
         DrawFn draw = page.Render;
 
         // Recording reads a widget's text when the frame ends, not while it is drawn, so what a
         // footer reports (the app's own draw) stays at zero even while a frame is being recorded.
-        for (var i = 0; i < 3; i++) surface.Draw(draw, pixels);
+        for (int i = 0; i < 3; i++)
+        {
+            surface.Draw(draw, pixels);
+        }
 
         // Five batches, median: the first batch of any surface can still carry a warm-up.
-        var batches = new long[5];
-        for (var b = 0; b < batches.Length; b++)
+        long[] batches = new long[5];
+        for (int b = 0; b < batches.Length; b++)
         {
             long reported = 0;
-            for (var i = 0; i < 10; i++)
+            for (int i = 0; i < 10; i++)
             {
                 surface.Draw(draw, pixels);
                 reported += surface.LastFrame.AllocatedBytes;
@@ -819,7 +953,7 @@ public class SemanticTreeTests
     [Fact]
     public void AButtonItsOwnOptionsDisableRecordsAsDisabled()
     {
-        using var app = TestApp.Start(new SelfDisabling(), 320, 200);
+        using TestApp app = TestApp.Start(new SelfDisabling(), 320, 200);
 
         // CUI pushes the option's disabled state for the call and pops it before it returns, so a
         // recording that only asked the context would call this button clickable.

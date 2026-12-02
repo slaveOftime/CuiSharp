@@ -17,7 +17,7 @@ public class InstrumentTests
 
     private static byte[] Frame(CuiSurface surface, DrawFn draw)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
         return pixels;
@@ -26,23 +26,26 @@ public class InstrumentTests
     [Fact]
     public void TheInstrumentsDrawAndReportNothingWhenNobodyTouchedThem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
         // Out of order on purpose: the track keeps its events sorted, so this is also the
         // input to the ordering test below.
-        var times = new[] { 12.25, 8.0, 11.0, 0, 0, 0, 0, 0 };
-        var count = 3;
-        var selected = -1;
+        double[] times = new[] { 12.25, 8.0, 11.0, 0, 0, 0, 0, 0 };
+        int count = 3;
+        int selected = -1;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
-            var chart = ui.DotChart("mg", [new DotSeries([10f, 40f, 90f, 130f], "Caffeine", accent: true)], 4,
+            DotChartResult chart = ui.DotChart("mg", [new DotSeries([10f, 40f, 90f, 130f], "Caffeine", accent: true)], 4,
                 new DotChartOpts { XMin = 6, XMax = 30, Unit = "mg", XUnits = AxisUnits.Hours });
             Assert.Equal(-1, chart.Hovered);
             Assert.False(chart.Clicked);
 
-            var track = ui.EventTrack("cups", times, ref count, 6, 30, ref selected, new EventTrackOpts { Step = 0.25 });
+            EventTrackResult track = ui.EventTrack("cups", times, ref count, 6, 30, ref selected, new EventTrackOpts { Step = 0.25 });
             Assert.False(track.Changed);
             Assert.Equal(-1, selected);
 
@@ -56,15 +59,18 @@ public class InstrumentTests
     [Fact]
     public void TheEventTrackSortsAndClampsTheEventsItWasGiven()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
         // 40 is off the end of the 6..30 axis and 12.25 comes before 8. Native does both
         // before it draws anything, and reports neither as a change, so the wrapper has to
         // copy the array back anyway or the caller keeps a copy native no longer agrees with.
-        var times = new[] { 12.25, 8.0, 40.0, 0, 0 };
-        var count = 3;
-        var selected = -1;
+        double[] times = new[] { 12.25, 8.0, 40.0, 0, 0 };
+        int count = 3;
+        int selected = -1;
 
         Frame(surface, ui => ui.EventTrack("cups", times, ref count, 6, 30, ref selected));
 
@@ -75,7 +81,10 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartSpreadsTheSamplesOverTheSampleCountItWasGiven()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // The number of samples is the call's: half as many over the same axis spreads them
         // twice as far apart, so the two frames cannot match. A wrapper that derived the
@@ -94,8 +103,8 @@ public class InstrumentTests
     /// </summary>
     private static byte[] Render(DrawFn draw)
     {
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(ui => ui.LineChart("loud", Enumerable.Repeat(99f, 16).ToArray(), new ChartOpts { Height = 200 }), pixels);
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
@@ -107,7 +116,7 @@ public class InstrumentTests
     {
         // The array and its count were two fields a caller had to keep in step; CUI 1.4's
         // annotations made that worth fixing, so the count is the array's length.
-        var opts = new DotChartOpts
+        DotChartOpts opts = new()
         {
             Annotations =
             [
@@ -123,7 +132,10 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartWritesItsXLabelsWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A label function that writes a constant glyph must change what the axis shows:
         // if the pointer or the user data were misbound, native would fall back to the
@@ -143,13 +155,16 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartWritesItsReadoutValueWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // The readout exists only under the pointer, so park it over the plot first; the
         // captured invocations prove native called the managed delegate through the bridge.
-        var calls = new List<double>();
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        List<double> calls = new();
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(ui => ui.DotChart("mg", [new DotSeries([10f, 40f, 90f])], 3,
             new DotChartOpts { XMin = 1, XMax = 3 }), pixels);
         byte[] plain, labeled;
@@ -168,12 +183,15 @@ public class InstrumentTests
     [Fact]
     public void TheEventTrackWritesItsAxisLabelsWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var times = new[] { 8.0, 11.0, 12.25 };
+        double[] times = new[] { 8.0, 11.0, 12.25 };
         int count = 3, selected = -1;
         byte[] plain = null!, labeled = null!;
-        using (var surface = CuiSurface.Create(Width, Height))
+        using (CuiSurface surface = CuiSurface.Create(Width, Height))
         {
             plain = Frame(surface, ui =>
             {
@@ -181,7 +199,7 @@ public class InstrumentTests
                 ui.EventTrack("cups", times, ref c, 6, 30, ref s);
             });
         }
-        using (var surface = CuiSurface.Create(Width, Height))
+        using (CuiSurface surface = CuiSurface.Create(Width, Height))
         {
             labeled = Frame(surface, ui =>
             {
@@ -209,8 +227,8 @@ public class InstrumentTests
     [Fact]
     public void AnAxisLabelExceptionIsReportedWithoutCrossingNativeCode()
     {
-        using var surface = CuiSurface.Create(Width, Height);
-        var failure = new InvalidOperationException("axis label failed");
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        InvalidOperationException failure = new("axis label failed");
         surface.BeginFrame();
         surface.Ui.DotChart("chart", [new DotSeries([1f, 2f])], 2,
             new DotChartOpts { XLabel = _ => throw failure });
@@ -221,14 +239,17 @@ public class InstrumentTests
     [Fact]
     public void CachedAxisLabelsAllocateNothingAfterWarmup()
     {
-        using var surface = CuiSurface.Create(Width, Height);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
         DotSeries[] series = [new([1f, 2f])];
         double[] times = [0.5, 1.5];
         int count = times.Length, selected = -1;
         int calls = 0;
-        string Label(double _) { calls++; return "é"; }
-        var chart = new DotChartOpts { XLabel = Label };
-        var track = new EventTrackOpts { Label = Label };
+        string Label(double _)
+        { calls++; return "é"; }
+        DotChartOpts chart = new()
+        { XLabel = Label };
+        EventTrackOpts track = new()
+        { Label = Label };
         void Draw()
         {
             surface.BeginFrame();
@@ -236,10 +257,18 @@ public class InstrumentTests
             surface.Ui.EventTrack("track", times, ref count, 0, 2, ref selected, track);
             surface.EndFrame();
         }
-        for (int i = 0; i < 40; i++) Draw();
+        for (int i = 0; i < 40; i++)
+        {
+            Draw();
+        }
+
         int beforeCalls = calls;
         long beforeBytes = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10; i++) Draw();
+        for (int i = 0; i < 10; i++)
+        {
+            Draw();
+        }
+
         long allocated = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
         Assert.True(calls > beforeCalls);
 
@@ -252,16 +281,24 @@ public class InstrumentTests
         // allocation — breaks the three-batch equality either way.
         if (allocated == 0)
         {
-            for (int i = 0; i < 10; i++) Draw();
+            for (int i = 0; i < 10; i++)
+            {
+                Draw();
+            }
+
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - beforeBytes - allocated);
         }
         else
         {
-            var batch = new long[3];
+            long[] batch = new long[3];
             for (int i = 0; i < batch.Length; i++)
             {
                 long b = GC.GetAllocatedBytesForCurrentThread();
-                for (int j = 0; j < 10; j++) Draw();
+                for (int j = 0; j < 10; j++)
+                {
+                    Draw();
+                }
+
                 batch[i] = GC.GetAllocatedBytesForCurrentThread() - b;
             }
             Assert.Equal(batch[0], batch[1]);

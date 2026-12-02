@@ -144,8 +144,8 @@ public class ToolArgumentTests
     [Fact]
     public void RunningTheToolWithoutACommandExplainsItselfOnTheErrorStream()
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         // Exit 2 is a usage error, so the help goes where a usage error goes: a pipeline reading
         // stdout must not receive a help page in place of an answer.
@@ -199,10 +199,14 @@ public class ToolArgumentTests
         foreach (string name in Grammar.Root.Subcommands.SelectMany(c => c.Aliases.Prepend(c.Name)))
         {
             CliCommand command = Grammar.Root.Subcommands.First(c => c.Name == name || c.Aliases.Contains(name));
-            var argv = new List<string> { name };
+            List<string> argv = new()
+            { name };
             // Every declared slot, optional ones included: the point is the position, and a
             // value in an optional slot is still a legal command line.
-            foreach (CliArgument argument in command.Arguments) argv.Add(SampleArgument(argument));
+            foreach (CliArgument argument in command.Arguments)
+            {
+                argv.Add(SampleArgument(argument));
+            }
 
             Grammar.Parsed bare = Grammar.Parse([.. argv]);
             Assert.True(bare.Errors.Count == 0, $"`{string.Join(' ', argv)}` did not parse: {string.Join("; ", bare.Errors)}");
@@ -217,19 +221,29 @@ public class ToolArgumentTests
             {
                 foreach (string spelling in new[] { option.Name }.Concat(option.Aliases))
                 {
-                    var argv = new List<string> { command.Name };
+                    List<string> argv = new()
+                    { command.Name };
                     // A value or an exact id is the whole query; adding the sample label would
                     // ask for two different searches at once, which the grammar refuses.
                     bool queryOnly = command.Name is "find" or "click" && spelling is "--value" or "--id";
                     if (!queryOnly)
                     {
-                        foreach (CliArgument argument in command.Arguments) argv.Add(SampleArgument(argument));
+                        foreach (CliArgument argument in command.Arguments)
+                        {
+                            argv.Add(SampleArgument(argument));
+                        }
                     }
 
                     argv.Add(spelling);
-                    if (option.ValueType != typeof(bool)) argv.Add(SampleOption(option));
+                    if (option.ValueType != typeof(bool))
+                    {
+                        argv.Add(SampleOption(option));
+                    }
                     // A timeout bounds a wait, so it is only legal beside one.
-                    if (spelling is "--wait-timeout") argv.InsertRange(1, ["--wait", "ready"]);
+                    if (spelling is "--wait-timeout")
+                    {
+                        argv.InsertRange(1, ["--wait", "ready"]);
+                    }
 
                     Grammar.Parsed parsed = Grammar.Parse([.. argv]);
                     Assert.True(parsed.Errors.Count == 0, $"`{spelling}` on `{command.Name}` did not parse: {string.Join("; ", parsed.Errors)}");
@@ -262,8 +276,8 @@ public class ToolArgumentTests
     {
         // The generated help lists `--version`, so it has to do something: a switch that falls
         // through to the help screen is a switch that lies about itself.
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         Assert.Equal(0, Cli.Run(["--version"], output, error));
         Assert.Matches(@"\d+\.\d+", output.ToString());
@@ -294,8 +308,8 @@ public class ToolArgumentTests
     [Fact]
     public void HelpIsPerCommandAndNamesItsArguments()
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         Assert.Equal(0, Cli.Run(["click", "--help"], output, error));
 
@@ -431,8 +445,8 @@ public class ToolArgumentTests
 
         try
         {
-            var output = new StringWriter();
-            var error = new StringWriter();
+            StringWriter output = new();
+            StringWriter error = new();
             int exit = Cli.Run(
                 ["session", "--script", script, "--project", project, "--wait", "ready", "--wait-timeout", "20", "--", "--ready-after", "3"],
                 output,
@@ -451,8 +465,8 @@ public class ToolArgumentTests
     public void AMissingSessionScriptNamesTheFileAndStartsNoApp()
     {
         string missing = Path.Combine(Path.GetTempPath(), $"cui-missing-{Guid.NewGuid():N}.txt");
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         int exit = Cli.Run(["session", "--script", missing, "--project", "nothing-here"], output, error);
 
@@ -491,8 +505,8 @@ public class ToolArgumentTests
     {
         // TryParse accepts NaN and Infinity, and an unbounded timeout overflows the answer
         // deadline downstream — all of them are typos, and a typo is a sentence with exit=2.
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         Assert.Equal(2, Cli.Run(["tree", "--wait", "ready", "--wait-timeout", value], output, error));
         Assert.Contains("wait-timeout", error.ToString(), StringComparison.Ordinal);
@@ -548,7 +562,10 @@ public class ToolArgumentTests
     [Fact]
     public void TheToolWaitsForReadinessBeforeItLetsTheCommandThrough()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // The whole chain, not the parser: build a real app, start it headless, pass the gate,
         // then run the command. The probe draws "loading" until its third frame, so a png that
@@ -559,8 +576,8 @@ public class ToolArgumentTests
 
         try
         {
-            var output = new StringWriter();
-            var error = new StringWriter();
+            StringWriter output = new();
+            StringWriter error = new();
             int exit = Cli.Run(
                 ["png", png, "--project", project, "--wait", "ready", "--wait-timeout", "20", "--", "--ready-after", "3"],
                 output,
@@ -574,7 +591,7 @@ public class ToolArgumentTests
             // not run — a tool that screenshotted first would exit 0 and lie about the frame.
             // The probe was just built above, so --no-build keeps this check on the readiness
             // gate rather than re-entering MSBuild on the shared project reference.
-            var missError = new StringWriter();
+            StringWriter missError = new();
             int miss = Cli.Run(
                 ["png", late, "--project", project, "--no-build", "--wait", "ready", "--wait-timeout", "1", "--", "--ready-after", "0"],
                 new StringWriter(),
@@ -587,7 +604,7 @@ public class ToolArgumentTests
             // A direct `wait` as the command, not the precondition: the answer that comes back
             // is the app's own bounded verdict — server CUI-ERR, not the client giving up — and
             // the miss still exits 1 with the reason.
-            var directError = new StringWriter();
+            StringWriter directError = new();
             int direct = Cli.Run(
                 ["wait", "0.1", "--project", project, "--no-build", "--", "--ready-after", "0"],
                 new StringWriter(),
@@ -597,8 +614,15 @@ public class ToolArgumentTests
         }
         finally
         {
-            if (File.Exists(png)) File.Delete(png);
-            if (File.Exists(late)) File.Delete(late);
+            if (File.Exists(png))
+            {
+                File.Delete(png);
+            }
+
+            if (File.Exists(late))
+            {
+                File.Delete(late);
+            }
         }
     }
 
@@ -610,15 +634,15 @@ public class ToolArgumentTests
 
         try
         {
-            var output = new StringWriter();
-            var error = new StringWriter();
+            StringWriter output = new();
+            StringWriter error = new();
             int sized = Cli.Run(["tree", "--project", project, "--size", "420x720"], output, error);
 
             Assert.True(sized == 0, $"the app should start at the requested size: {error}");
             Assert.Contains("loading", output.ToString(), StringComparison.Ordinal);
 
-            var envOutput = new StringWriter();
-            var envError = new StringWriter();
+            StringWriter envOutput = new();
+            StringWriter envError = new();
             int env = Cli.Run(
                 ["tree", "--project", project, "--no-build", "--env", "P0_ENV=ok", "--", "--label-env", "P0_ENV"],
                 envOutput,
@@ -628,7 +652,7 @@ public class ToolArgumentTests
             Assert.Contains("ok", envOutput.ToString(), StringComparison.Ordinal);
 
             string state = Path.Combine(root, "state");
-            var stateError = new StringWriter();
+            StringWriter stateError = new();
             int restored = Cli.Run(
                 ["tree", "--project", project, "--no-build", "--state", state], new StringWriter(), stateError);
 
@@ -636,7 +660,7 @@ public class ToolArgumentTests
             Assert.True(Directory.Exists(state), "--state should create the app state root");
 
             string shot = Path.Combine(root, "shot.png");
-            var matrixError = new StringWriter();
+            StringWriter matrixError = new();
             int matrix = Cli.Run(
                 ["png", shot, "--project", project, "--no-build", "--sizes", "320x200,400x300"],
                 new StringWriter(),
@@ -659,7 +683,7 @@ public class ToolArgumentTests
         // thirtieth for the test — and the only difference between an answer and a give-up is
         // the per-command override the wait's grammar buys. The verdict that comes back is the
         // server's own miss, not the client's timeout dressed up as one.
-        using var client = HeadlessClient.Attach(
+        using HeadlessClient client = HeadlessClient.Attach(
             new DelayedAnswer("CUI-READY 800 600\n", "CUI-ERR 12\nnot within 3\n"),
             new MemoryStream(),
             answerTimeout: TimeSpan.FromMilliseconds(30));
@@ -676,12 +700,12 @@ public class ToolArgumentTests
         // The silent app: the message has to say which deadline expired. The old text quoted
         // the default minute even when the command had bought three quarters of a second, so a
         // reader went looking for a minute-long hang that never existed.
-        using var client = HeadlessClient.Attach(
+        using HeadlessClient client = HeadlessClient.Attach(
             new DelayedAnswer("CUI-READY 800 600\n"),
             new MemoryStream(),
             answerTimeout: TimeSpan.FromMilliseconds(30));
 
-        var error = Assert.Throws<ToolException>(
+        ToolException error = Assert.Throws<ToolException>(
             () => client.Send("wait 3", answerTimeout: TimeSpan.FromMilliseconds(450)));
         Assert.Contains("did not answer within 0.45s", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("60s", error.Message, StringComparison.Ordinal);
@@ -694,12 +718,12 @@ public class ToolArgumentTests
         // behind a `session`: the relayed `wait 3` has to get the override its grammar
         // asks for, or the session dies of the client's default give-up while the app is
         // still answering honestly.
-        using var client = HeadlessClient.Attach(
+        using HeadlessClient client = HeadlessClient.Attach(
             new DelayedAnswer("CUI-READY 800 600\n", "CUI-ERR 12\nnot within 3\n"),
             new MemoryStream(),
             answerTimeout: TimeSpan.FromMilliseconds(30));
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
 
         int exit = Cli.Relay(client, new StringReader("wait 3\n"), output, error);
 
@@ -717,11 +741,11 @@ public class ToolArgumentTests
         // run: the gate, the command, and a whole relayed session would act on frames the app
         // never drew, and reading the error and carrying on can finish a lie with exit 0. The
         // bytes the client wrote are the proof — after the refusal, nothing else was offered.
-        var sent = new MemoryStream();
-        using var client = HeadlessClient.Attach(
+        MemoryStream sent = new();
+        using HeadlessClient client = HeadlessClient.Attach(
             new DelayedAnswer("CUI-READY 800 600\n", "CUI-ERR 13\nthe app threw\n"),
             sent);
-        var error = new StringWriter();
+        StringWriter error = new();
         Cli.Options options = Grammar.Parse(["tree", "--frames", "2", "--wait", "ready"]).Options!;
 
         Assert.False(Cli.PassPreconditions(client, options, error));
@@ -789,7 +813,10 @@ public class ToolArgumentTests
     [Fact]
     public void TheFixtureCarriesItsNativePayloadIntoAnyWorkingDirectory()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // The probe must run wherever the tool happens to stand. A cui.dll inherited from the
         // launcher's current directory lets an in-process run pass while the same app fails on
@@ -840,7 +867,10 @@ public class ToolArgumentTests
         string[] parts = directory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         for (int i = 0; i < parts.Length - 1; i++)
         {
-            if (parts[i].Equals("bin", StringComparison.OrdinalIgnoreCase)) return parts[i + 1];
+            if (parts[i].Equals("bin", StringComparison.OrdinalIgnoreCase))
+            {
+                return parts[i + 1];
+            }
         }
 
         throw new InvalidOperationException($"{directory} does not live under a bin{Path.DirectorySeparatorChar}<configuration> directory");
@@ -873,14 +903,17 @@ public class ToolArgumentTests
 
     private static (int Exit, string Out, string Error) Run(string workingDirectory, string host, string[] arguments)
     {
-        var info = new ProcessStartInfo(host)
+        ProcessStartInfo info = new(host)
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        foreach (string argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
 
         using Process process = Process.Start(info) ?? throw new InvalidOperationException("could not start the tool");
         Task<string> output = process.StandardOutput.ReadToEndAsync();

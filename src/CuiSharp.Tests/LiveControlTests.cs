@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
@@ -72,8 +73,12 @@ public class LiveControlTests
             { IsBackground = true };
             _thread.Start();
 
-            if (!live) return;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (!live)
+            {
+                return;
+            }
+
+            Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
             while (clock.Elapsed <= TimeSpan.FromSeconds(30))
             {
                 if (LiveSession.Generation != generationBefore && LiveSession.Active is { } session)
@@ -83,7 +88,9 @@ public class LiveControlTests
                 }
 
                 if (_closed.Task.IsCompleted)
+                {
                     throw _error ?? new InvalidOperationException("The live window closed before it published a session.");
+                }
 
                 Thread.Sleep(5);
             }
@@ -112,21 +119,32 @@ public class LiveControlTests
             {
                 if (!_closed.Task.IsCompleted)
                 {
-                    if (WindowHandle != 0) Interop.Win32.RequestClose(WindowHandle);
-                    else Session?.RequestClose();
+                    if (WindowHandle != 0)
+                    {
+                        Interop.Win32.RequestClose(WindowHandle);
+                    }
+                    else
+                    {
+                        Session?.RequestClose();
+                    }
                 }
 
                 Assert.True(_closed.Task.Wait(TimeSpan.FromSeconds(15)), "the proof window did not close");
                 Assert.True(_thread.Join(TimeSpan.FromSeconds(5)), "the proof window thread did not exit");
                 if (_error is not null)
+                {
                     throw new InvalidOperationException("The proof window died before it closed.", _error);
+                }
             }
             finally
             {
                 Environment.SetEnvironmentVariable(LiveSession.DirectoryEnvironmentVariable, _previousLiveDir);
                 try
                 {
-                    if (Directory.Exists(DiscoveryDir)) Directory.Delete(DiscoveryDir, recursive: true);
+                    if (Directory.Exists(DiscoveryDir))
+                    {
+                        Directory.Delete(DiscoveryDir, recursive: true);
+                    }
                 }
                 catch (IOException)
                 {
@@ -165,7 +183,8 @@ public class LiveControlTests
             {
                 Interop.Native.BeginFrame(_surface.Handle, 1f / 60);
                 Session.EnterFrame();
-                try { draw(new Ui(_surface.Handle, _frame)); }
+                try
+                { draw(new Ui(_surface.Handle, _frame)); }
                 finally { Session.SealFrame(); }
                 Session.FrameDrew();
                 // Matches cui__app_render: its second end must not clear the injected input.
@@ -175,7 +194,11 @@ public class LiveControlTests
 
         internal T Complete<T>(Task<T> task, DrawFn draw)
         {
-            for (int i = 0; i < 32 && !task.IsCompleted; i++) Frame(draw);
+            for (int i = 0; i < 32 && !task.IsCompleted; i++)
+            {
+                Frame(draw);
+            }
+
             Assert.True(task.IsCompleted, "the command did not finish after 32 frame boundaries");
             return task.GetAwaiter().GetResult();
         }
@@ -191,7 +214,10 @@ public class LiveControlTests
             finally
             {
                 Environment.SetEnvironmentVariable(LiveSession.DirectoryEnvironmentVariable, _previousLiveDir);
-                if (Directory.Exists(_discoveryDir)) Directory.Delete(_discoveryDir, recursive: true);
+                if (Directory.Exists(_discoveryDir))
+                {
+                    Directory.Delete(_discoveryDir, recursive: true);
+                }
             }
         }
     }
@@ -202,13 +228,20 @@ public class LiveControlTests
     [Fact]
     public void AClickFromTheToolIncrementsTheCounterThatSameWindowDraws()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int count = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
             ui.Heading("Live proof", 2);
             ui.Secondary($"Count: {count}");
-            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary })) count++;
+            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary }))
+            {
+                count++;
+            }
         });
 
         LiveSnapshot before = Await(window.Session.SnapshotAsync());
@@ -229,7 +262,11 @@ public class LiveControlTests
     [Fact]
     public void AnIdleWindowWakesForACommandWithoutDrawingFramesOnItsOwn()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
             ui.Heading("Idle proof", 2);
@@ -247,14 +284,22 @@ public class LiveControlTests
     [Fact]
     public void TheFrameCallbackBoundaryDrivesTheWindowAndCapturesTheFrameItDrew()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int count = 0;
         using LiveWindow window = LiveWindow.StartLive(
             ui =>
             {
                 ui.Heading("Frame boundary proof", 2);
                 ui.Secondary($"Count: {count}");
-                if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary })) count++;
+                if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary }))
+                {
+                    count++;
+                }
+
                 ui.MarkReady();
             },
             LiveSession.Boundary.FrameCallback);
@@ -279,7 +324,11 @@ public class LiveControlTests
     [InlineData(true)]
     public void TabNavigationRunsBeforeTheFrameConsumesTypedText(bool frameCallback)
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         string first = "", second = "";
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
@@ -302,7 +351,7 @@ public class LiveControlTests
     [Fact]
     public void TheHandleFreeBoundaryProcessesHoverAndTabBeforeDrawing()
     {
-        using var probe = new FrameProbe();
+        using FrameProbe probe = new();
         bool hovered = false;
         string text = "";
         DrawFn draw = ui =>
@@ -327,7 +376,7 @@ public class LiveControlTests
     [Fact]
     public void AHandleFreePixelRequestFailsWithoutPoisoningTheNextCapture()
     {
-        using var probe = new FrameProbe();
+        using FrameProbe probe = new();
         DrawFn draw = ui =>
         {
             ui.Text("Still alive");
@@ -349,7 +398,11 @@ public class LiveControlTests
     [Fact]
     public void TheFrameCallbackBoundaryWakesAnIdleWindowFromItsOwnHeartbeat()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         using LiveWindow window = LiveWindow.StartLive(
             ui => ui.Secondary("nothing animates here either"),
             LiveSession.Boundary.FrameCallback);
@@ -367,7 +420,11 @@ public class LiveControlTests
     [Fact]
     public void AWindowWithoutLiveAttachPublishesNoSession()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         long before = LiveSession.Generation;
         using LiveWindow window = LiveWindow.StartPlain(ui => ui.Heading("Nobody drives me", 2));
 
@@ -382,13 +439,20 @@ public class LiveControlTests
     [InlineData(true)]
     public void ACancelledPressIsParkedReleasedAndOnlyThenAcknowledgedWithoutClicking(bool frameCallback)
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int count = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
             ui.Heading("Cancel proof", 2);
             ui.Secondary($"Count: {count}");
-            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary })) count++;
+            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary }))
+            {
+                count++;
+            }
         }, frameCallback ? LiveSession.Boundary.FrameCallback : LiveSession.Boundary.MessagePump);
         LiveSession session = window.Session;
 
@@ -396,7 +460,7 @@ public class LiveControlTests
         SemanticWidget button = Assert.Single(first.Entries, entry => entry.Kind == "Button" && entry.Text == "Increase");
         (float x, float y) = button.Center;
 
-        using var midCancel = new CancellationTokenSource();
+        using CancellationTokenSource midCancel = new();
         session.AfterPressHookForTests = midCancel.Cancel;
         try
         {
@@ -425,17 +489,27 @@ public class LiveControlTests
     [InlineData(true)]
     public void ACancelledReleaseAcknowledgesOnlyAfterTheFrameConsumedIt(bool frameCallback)
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int count = 0;
         int drawnFramesAfterRelease = 0;
         bool releaseSeen = false;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
             if (Volatile.Read(ref releaseSeen))
+            {
                 Interlocked.Increment(ref drawnFramesAfterRelease);
+            }
+
             ui.Heading("Cancel after Up", 2);
             ui.Secondary($"Count: {count}");
-            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary })) count++;
+            if (ui.Button("Increase", new ButtonOpts { Variant = ButtonVariant.Primary }))
+            {
+                count++;
+            }
         }, frameCallback ? LiveSession.Boundary.FrameCallback : LiveSession.Boundary.MessagePump);
         LiveSession session = window.Session;
 
@@ -443,7 +517,7 @@ public class LiveControlTests
         SemanticWidget button = Assert.Single(first.Entries, entry => entry.Kind == "Button" && entry.Text == "Increase");
         (float x, float y) = button.Center;
 
-        using var cancelAfterUp = new CancellationTokenSource();
+        using CancellationTokenSource cancelAfterUp = new();
         session.AfterReleaseHookForTests = () =>
         {
             Volatile.Write(ref releaseSeen, true);
@@ -468,7 +542,11 @@ public class LiveControlTests
     [Fact]
     public void ANestedPumpInsideDrawOrCanvasPaintCannotEndACaptureOrInjectMidFrame()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         bool painted = false;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
@@ -507,7 +585,11 @@ public class LiveControlTests
     [Fact]
     public void DotnetCuiPsAndAttachDriveTheLiveWindowOverNamedPipeAndLeaveItOpenUntilQuit()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int clicks = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
@@ -516,8 +598,14 @@ public class LiveControlTests
                 ui.Heading("Live Pipe App", 1);
                 ui.Text($"Clicks: {clicks}");
                 if (ui.Button("Increment", new ButtonOpts { Variant = ButtonVariant.Primary }))
+                {
                     clicks++;
-                if (clicks >= 1) ui.MarkReady();
+                }
+
+                if (clicks >= 1)
+                {
+                    ui.MarkReady();
+                }
             }
         });
 
@@ -576,8 +664,12 @@ public class LiveControlTests
     [InlineData(true)]
     public async Task ACanceledKeyIsReleasedBeforeAcknowledgementAndTheNextKeyStillWorks(bool frameCallback)
     {
-        if (!CanRun) return;
-        using var cancel = new CancellationTokenSource();
+        if (!CanRun)
+        {
+            return;
+        }
+
+        using CancellationTokenSource cancel = new();
         bool sawDown = false, held = false;
         int presses = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
@@ -586,7 +678,11 @@ public class LiveControlTests
             if (held)
             {
                 sawDown = true;
-                if (ui.KeyPressed(Key.A)) presses++;
+                if (ui.KeyPressed(Key.A))
+                {
+                    presses++;
+                }
+
                 cancel.Cancel();
             }
             ui.Text(held ? "Held" : "Released");
@@ -606,14 +702,18 @@ public class LiveControlTests
     [Fact]
     public async Task ABackgroundSurfacePainterDoesNotBlockTheLiveWindowsBoundary()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         using LiveWindow window = LiveWindow.StartLive(ui => ui.Text("Live window"));
         Await(window.Session.SnapshotAsync(pixels: false));
-        using var entered = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim release = new();
         Task background = Task.Run(() =>
         {
-            using var surface = CuiSurface.Create(100, 100);
+            using CuiSurface surface = CuiSurface.Create(100, 100);
             surface.BeginFrame();
             surface.Ui.Canvas("background", Size.Px(80), Size.Px(80), (ui, rect) =>
             {
@@ -643,10 +743,14 @@ public class LiveControlTests
     [InlineData("waittext", "0.2 Target")]
     public async Task AWaitExpiresWhileItsFrameIsBlockedInsteadOfAcceptingALateSuccess(string command, string argument)
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         bool armed = false;
-        using var entered = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim release = new();
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
             if (Volatile.Read(ref armed))
@@ -656,7 +760,10 @@ public class LiveControlTests
                 ui.MarkReady();
                 ui.Text("Target");
             }
-            else ui.Text("Loading");
+            else
+            {
+                ui.Text("Loading");
+            }
         });
         Await(window.Session.SnapshotAsync(pixels: false));
         Volatile.Write(ref armed, true);
@@ -682,7 +789,11 @@ public class LiveControlTests
     [Fact]
     public async Task DisconnectingDuringAWaitFreesThePipeForTheNextClient()
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         int frames = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
@@ -690,17 +801,17 @@ public class LiveControlTests
             ui.Text("Still loading");
         });
         Await(window.Session.SnapshotAsync(pixels: false));
-        using (var first = ConnectPipe(window))
+        using (NamedPipeClientStream first = ConnectPipe(window))
         {
-            using var reader = new StreamReader(first, Encoding.UTF8, false, 1024, leaveOpen: true);
+            using StreamReader reader = new(first, Encoding.UTF8, false, 1024, leaveOpen: true);
             Assert.StartsWith("CUI-READY ", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
             int before = Volatile.Read(ref frames);
             first.Write(Encoding.UTF8.GetBytes("wait 3600\n"));
             first.Flush();
             Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref frames) >= before + 3, TimeSpan.FromSeconds(5)));
         }
-        using var next = ConnectPipe(window);
-        using var client = HeadlessClient.Attach(next, next, readyTimeout: TimeSpan.FromSeconds(3));
+        using NamedPipeClientStream next = ConnectPipe(window);
+        using HeadlessClient client = HeadlessClient.Attach(next, next, readyTimeout: TimeSpan.FromSeconds(3));
         Answer answer = client.Send("tree", answerTimeout: TimeSpan.FromSeconds(3));
         Assert.True(answer.Ok, answer.Payload);
         Assert.Contains("Still loading", answer.Payload, StringComparison.Ordinal);
@@ -714,11 +825,15 @@ public class LiveControlTests
     [InlineData("part of a command", true)]
     public async Task ClosingTheWindowClosesAnIdleOrPartialLineClientAndJoinsTheServer(string partialLine, bool frameCallback)
     {
-        if (!CanRun) return;
+        if (!CanRun)
+        {
+            return;
+        }
+
         using LiveWindow window = LiveWindow.StartLive(ui => ui.Text("Shutdown"),
             frameCallback ? LiveSession.Boundary.FrameCallback : LiveSession.Boundary.MessagePump);
-        using var pipe = ConnectPipe(window);
-        using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
+        using NamedPipeClientStream pipe = ConnectPipe(window);
+        using StreamReader reader = new(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
         Assert.StartsWith("CUI-READY ", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
         if (partialLine.Length > 0)
         {
@@ -734,15 +849,16 @@ public class LiveControlTests
 
     private static NamedPipeClientStream ConnectPipe(LiveWindow window)
     {
-        var pipe = new NamedPipeClientStream(".", window.Session.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        try { pipe.Connect(3000); return pipe; }
+        NamedPipeClientStream pipe = new(".", window.Session.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        try
+        { pipe.Connect(3000); return pipe; }
         catch { pipe.Dispose(); throw; }
     }
 
     private static (int Exit, string Out, string Err) RunCli(params string[] args)
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
         int exit = Cli.Run(args, output, error);
         return (exit, output.ToString(), error.ToString());
     }
@@ -750,13 +866,19 @@ public class LiveControlTests
     private static void PumpThreadMessages()
     {
         while (Interop.Win32.PeekMessage(out Interop.Win32.Msg message, 0, 0, 0, Interop.Win32.PmRemove) != 0)
+        {
             Interop.Win32.DispatchMessage(in message);
+        }
     }
 
     private static nint SpinUntilWindow(LiveWindow window, TimeSpan timeout)
     {
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        while (window.WindowHandle == 0 && clock.Elapsed < timeout) Thread.Sleep(5);
+        Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        while (window.WindowHandle == 0 && clock.Elapsed < timeout)
+        {
+            Thread.Sleep(5);
+        }
+
         return window.WindowHandle;
     }
 }

@@ -28,7 +28,11 @@ internal sealed partial class GalleryApp
         using (ui.Card(new Card { Gap = 18 }))
         {
             int crumb = ui.Breadcrumb(Crumbs);
-            if (crumb >= 0) ui.Toast(Crumbs[crumb]);
+            if (crumb >= 0)
+            {
+                ui.Toast(Crumbs[crumb]);
+            }
+
             ui.Pagination("pages", ref _pageIndex, 12);
         }
 
@@ -38,15 +42,25 @@ internal sealed partial class GalleryApp
             ui.Stepper(Steps, _step);
             using (ui.Row(new Box { Gap = 8, Wrap = true }))
             {
-                if (ui.Button("Back", new ButtonOpts { Disabled = _step == 0 })) _step--;
+                if (ui.Button("Back", new ButtonOpts { Disabled = _step == 0 }))
+                {
+                    _step--;
+                }
+
                 if (ui.Button(_step >= 3 ? "Finish" : "Next", new ButtonOpts
                 {
                     Variant = ButtonVariant.Primary,
                     IconRight = Icons.ArrowRight,
                 }))
                 {
-                    if (_step < 3) _step++;
-                    else ui.Toast("All set", new ToastOpts { Tone = Tone.Success });
+                    if (_step < 3)
+                    {
+                        _step++;
+                    }
+                    else
+                    {
+                        ui.Toast("All set", new ToastOpts { Tone = Tone.Success });
+                    }
                 }
             }
         }

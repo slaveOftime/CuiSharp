@@ -25,8 +25,8 @@ internal static class RealtimeHarness
     /// <param name="frames">Measured frames, after warm-up.</param>
     public static int RunFps(int frames = 600)
     {
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         float[] history = MakeWalk(History);
         float[] window = new float[VisiblePoints];
@@ -37,7 +37,7 @@ internal static class RealtimeHarness
 
         // One reusable buffer: CUI is told how many points are live via Count, so
         // no slice is allocated per frame.
-        var series = new[] { new Series { Values = decimated } };
+        Series[] series = new[] { new Series { Values = decimated } };
         int historyCursor = History;
 
         void DrawOnce(bool raster, bool decimate)
@@ -52,7 +52,7 @@ internal static class RealtimeHarness
                 series[0].Count = window.Length;
             }
 
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             surface.BeginFrame(1f / 60f);
             using (ui.Column(new Box { Pad = 16, Gap = 8 }))
             {
@@ -65,15 +65,21 @@ internal static class RealtimeHarness
             }
             surface.EndFrame();
 
-            if (raster) surface.Render(pixels);
+            if (raster)
+            {
+                surface.Render(pixels);
+            }
         }
 
         // Warm-up: JIT, font atlas, arena growth.
-        for (int i = 0; i < 120; i++) DrawOnce(raster: true, decimate: false);
+        for (int i = 0; i < 120; i++)
+        {
+            DrawOnce(raster: true, decimate: false);
+        }
 
-        var timing = new double[frames];
+        double[] timing = new double[frames];
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        var stopwatch = new Stopwatch();
+        Stopwatch stopwatch = new();
         long lastTicks = Stopwatch.GetTimestamp();
 
         for (int i = 0; i < frames; i++)
@@ -92,7 +98,7 @@ internal static class RealtimeHarness
         long allocatedPerFrame = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / Math.Max(1, frames);
 
         // Build-only figures tell you what the CPU does when the GPU has the raster.
-        var buildOnly = new double[frames];
+        double[] buildOnly = new double[frames];
         for (int i = 0; i < frames; i++)
         {
             long start = Stopwatch.GetTimestamp();
@@ -127,10 +133,10 @@ internal static class RealtimeHarness
     /// </summary>
     public static int RunScaling()
     {
-        using var surface = CuiSurface.Create(Width, Height);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
         float[] history = MakeWalk(1_000_000);
-        var decimated = new float[SeriesDecimator.RequiredCapacity(400)];
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        float[] decimated = new float[SeriesDecimator.RequiredCapacity(400)];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         Console.WriteLine();
         Console.WriteLine($"  chart frame cost vs series length ({Width}x{Height}, software raster)");
@@ -140,7 +146,7 @@ internal static class RealtimeHarness
 
         foreach (int points in new[] { 1_000, 10_000, 100_000, 1_000_000 })
         {
-            var raw = new[] { new Series { Values = history[..points] } };
+            Series[] raw = new[] { new Series { Values = history[..points] } };
 
             // Warm the fonts and arena at this size.
             DrawChart(surface, raw, pixels, raster: true);
@@ -150,7 +156,7 @@ internal static class RealtimeHarness
             double rawRaster = Measure(() => DrawChart(surface, raw, pixels, raster: true));
 
             int n = SeriesDecimator.Decimate(history.AsSpan(0, points), decimated, 400);
-            var dec = new[] { new Series { Values = decimated[..n] } };
+            Series[] dec = new[] { new Series { Values = decimated[..n] } };
             DrawChart(surface, dec, pixels, raster: true);
             double decBuild = Measure(() => DrawChart(surface, dec, pixels, raster: false));
             double decOnly = Measure(() => SeriesDecimator.Decimate(history.AsSpan(0, points), decimated, 400));
@@ -169,13 +175,16 @@ internal static class RealtimeHarness
     private static void DrawChart(CuiSurface surface, Series[] series, byte[] pixels, bool raster)
     {
         surface.BeginFrame(1f / 60f);
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         using (ui.Card(new Card()))
         {
             ui.LineChart("scale", series, new ChartOpts { Height = 420 });
         }
         surface.EndFrame();
-        if (raster) surface.Render(pixels);
+        if (raster)
+        {
+            surface.Render(pixels);
+        }
     }
 
     private static double Measure(Action action, int repetitions = 5)
@@ -186,7 +195,10 @@ internal static class RealtimeHarness
             long start = Stopwatch.GetTimestamp();
             action();
             double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
-            if (ms < best) best = ms;
+            if (ms < best)
+            {
+                best = ms;
+            }
         }
 
         return best;
@@ -206,14 +218,18 @@ internal static class RealtimeHarness
 
     private static double Percentile(double[] sorted, double q)
     {
-        if (sorted.Length == 0) return 0;
+        if (sorted.Length == 0)
+        {
+            return 0;
+        }
+
         int index = (int)Math.Round(q * (sorted.Length - 1));
         return sorted[Math.Clamp(index, 0, sorted.Length - 1)];
     }
 
     private static float[] MakeWalk(int count)
     {
-        var values = new float[count];
+        float[] values = new float[count];
         uint state = 987654321;
         float v = 100;
         for (int i = 0; i < count; i++)

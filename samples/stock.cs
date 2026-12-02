@@ -46,13 +46,15 @@ using CuiSharp.Hosting;
 //   5. MarketService (`Mutation<MarketView>`), strongly-typed HTTP + JSON & Cache
 // ---------------------------------------------------------------------------
 
-using var service = new MarketService();
+using MarketService service = new();
 
 // Headless screenshots and tree dumps are most useful once the first live snapshot arrives.
 if (Environment.GetEnvironmentVariable("CUISHARP_HEADLESS") is "1" or "true")
+{
     await service.WarmUpAsync();
+}
 
-var dashboard = new Dashboard(service);
+Dashboard dashboard = new(service);
 dashboard.Options.WindowCreated += dashboard.OnWindowCreated;
 
 return CuiApp.Run(dashboard.Options, dashboard.Draw);
@@ -91,32 +93,52 @@ internal sealed class Dashboard(MarketService service)
     {
         ApplyStyle(ui);
 
-        if (ui.KeyPressed(Key.Escape)) _window?.RequestClose();
+        if (ui.KeyPressed(Key.Escape))
+        {
+            _window?.RequestClose();
+        }
 
         // The footer binds the switch by ref, so the choice arrives one frame after the click.
         if (_state.SourceIndex != service.SelectedSource)
+        {
             service.SelectSource(_state.SourceIndex);
+        }
 
-        var (width, height) = ui.ViewportSize();
-        var mini = width < MiniBreakpoint;
-        var visibleCount = mini ? MiniView.DefaultRows : _state.TopCount(Catalog.Count);
+        (float width, float height) = ui.ViewportSize();
+        bool mini = width < MiniBreakpoint;
+        int visibleCount = mini ? MiniView.DefaultRows : _state.TopCount(Catalog.Count);
 
         service.EnsureFresh(visibleCount);
 
-        var view = service.Current;
-        if (view is MarketSnapshot) ui.MarkReady();
+        MarketView view = service.Current;
+        if (view is MarketSnapshot)
+        {
+            ui.MarkReady();
+        }
 
-        if (mini) MiniView.Draw(ui, service, view, _state);
-        else if (width >= WideBreakpoint) DrawWide(ui, view, width, height);
-        else DrawNarrow(ui, view, height);
+        if (mini)
+        {
+            MiniView.Draw(ui, service, view, _state);
+        }
+        else if (width >= WideBreakpoint)
+        {
+            DrawWide(ui, view, width, height);
+        }
+        else
+        {
+            DrawNarrow(ui, view, height);
+        }
 
         // Sleep when idle; wake once every 30 seconds to trigger the next background refresh.
-        if (!service.IsBusy) ui.RequestWakeup(MarketService.RefreshSeconds);
+        if (!service.IsBusy)
+        {
+            ui.RequestWakeup(MarketService.RefreshSeconds);
+        }
     }
 
     private static void ApplyStyle(Ui ui)
     {
-        var style = ui.Style;
+        ThemeStyle style = ui.Style;
         style.RadiusSurface = 10;
         style.RadiusControl = 6;
         style.RadiusPanel = 8;
@@ -124,8 +146,8 @@ internal sealed class Dashboard(MarketService service)
 
     private void DrawWide(Ui ui, MarketView view, float width, float height)
     {
-        var listWidth = Math.Clamp(width * 0.31f, 310f, 430f);
-        var chartHeight = Math.Max(260f, height - 352f);
+        float listWidth = Math.Clamp(width * 0.31f, 310f, 430f);
+        float chartHeight = Math.Max(260f, height - 352f);
 
         using (ui.Box(WindowChrome.Frame()))
         {
@@ -153,7 +175,7 @@ internal sealed class Dashboard(MarketService service)
 
     private void DrawNarrow(Ui ui, MarketView view, float height)
     {
-        var chartHeight = Math.Clamp(height * 0.40f, 240f, 400f);
+        float chartHeight = Math.Clamp(height * 0.40f, 240f, 400f);
 
         // The heading stays put: a drag region that scrolls out of the window is not a caption.
         using (ui.Box(WindowChrome.Frame()))
@@ -202,15 +224,24 @@ internal sealed class DashboardState(int sourceIndex)
 
     public bool AnySelected(ReadOnlySpan<QuoteRow> rows, int count)
     {
-        var limit = Math.Min(count, rows.Length);
-        for (var i = 0; i < limit; i++)
-            if (_selected.Contains(rows[i].Ticker)) return true;
+        int limit = Math.Min(count, rows.Length);
+        for (int i = 0; i < limit; i++)
+        {
+            if (_selected.Contains(rows[i].Ticker))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
     public void Toggle(string ticker)
     {
-        if (!_selected.Add(ticker)) _selected.Remove(ticker);
+        if (!_selected.Add(ticker))
+        {
+            _selected.Remove(ticker);
+        }
     }
 
     public void Clear() => _selected.Clear();
@@ -312,7 +343,7 @@ internal static class MiniView
 
     private static void DrawHeader(Ui ui, MarketService service, DashboardState state)
     {
-        var busy = service.IsBusy;
+        bool busy = service.IsBusy;
 
         using (ui.Row(new Box { Align = Align.Center, Gap = 8, PadLeft = 8 }))
         {
@@ -339,33 +370,37 @@ internal static class MiniView
             ui.Spacer();
 
             using (ui.Box(new Box { Width = Size.Px(104) }))
+            {
                 ui.Segmented("mini-mode", DashboardState.CompactModeLabels, ref state.ModeIndex, new SegmentedOpts { FullWidth = true });
+            }
         }
     }
 
     private static void DrawContent(Ui ui, MarketService service, MarketSnapshot snapshot, DashboardState state)
     {
-        var count = Math.Min(DefaultRows, snapshot.Rows.Length);
-        var anySelected = state.AnySelected(snapshot.Rows, count);
-        var stats = SummaryStats.Compute(snapshot.Rows.AsSpan(0, count));
+        int count = Math.Min(DefaultRows, snapshot.Rows.Length);
+        bool anySelected = state.AnySelected(snapshot.Rows, count);
+        SummaryStats stats = SummaryStats.Compute(snapshot.Rows.AsSpan(0, count));
 
         DrawSummaryBanner(ui, snapshot, stats);
 
         // A row with no series yet is either still syncing or done for this cycle; only the
         // first case gets a spinner, so a feed that gave up does not look busy forever.
-        var syncing = service.IsBusy;
+        bool syncing = service.IsBusy;
 
         using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Width = Size.Fill, Pad = 0, Gap = 0 }))
         using (ui.Column(new Box { Gap = 5, Width = Size.Fill }))
         {
-            for (var i = 0; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var row = snapshot.Rows[i];
-                var selected = state.IsSelected(row.Ticker);
-                var dimmed = anySelected && !selected;
+                QuoteRow row = snapshot.Rows[i];
+                bool selected = state.IsSelected(row.Ticker);
+                bool dimmed = anySelected && !selected;
 
                 if (DrawMiniRow(ui, i + 1, row, state.Horizon, selected, dimmed, syncing))
+                {
                     state.Toggle(row.Ticker);
+                }
             }
         }
 
@@ -379,7 +414,10 @@ internal static class MiniView
         {
             ui.SourceSwitch(service, state);
             ui.Spacer();
-            if (updated.Length > 0) ui.FooterTime(updated);
+            if (updated.Length > 0)
+            {
+                ui.FooterTime(updated);
+            }
         }
     }
 
@@ -450,8 +488,8 @@ internal static class MiniView
         bool dimmed,
         bool syncing)
     {
-        var company = row.Company;
-        var series = row.SeriesFor(horizon);
+        Company company = row.Company;
+        float[] series = row.SeriesFor(horizon);
 
         using (ui.Card(new Card
         {
@@ -464,7 +502,7 @@ internal static class MiniView
             Dir = Dir.Row,
             Gap = 8,
             Align = Align.Center,
-        }, out var clicked))
+        }, out bool clicked))
         {
             ui.Text($"{rank}", new TextOpts
             {
@@ -481,7 +519,8 @@ internal static class MiniView
                 Height = Size.Px(7),
                 Radius = 4,
                 Bg = dimmed ? Palette.Dim(company) : Palette.ColorOf(company),
-            })) { }
+            }))
+            { }
 
             using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 1 }))
             {
@@ -527,7 +566,10 @@ internal static class MiniView
                     Justify = Justify.Center,
                 }))
                 {
-                    if (syncing) ui.Spinner(14, new SpinnerOpts { Color = Palette.Dim(company) });
+                    if (syncing)
+                    {
+                        ui.Spinner(14, new SpinnerOpts { Color = Palette.Dim(company) });
+                    }
                 }
             }
 
@@ -587,10 +629,14 @@ internal static class HeaderView
         using (ui.Column(new Box { Gap = 10, PadTop = 10, PadLeft = 14, PadRight = 44 }))
         {
             using (WindowChrome.Drag(ui))
+            {
                 DrawTitle(ui);
+            }
 
             using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
+            {
                 DrawControls(ui, service, state);
+            }
         }
     }
 
@@ -620,7 +666,7 @@ internal static class HeaderView
 
     private static void DrawControls(Ui ui, MarketService service, DashboardState state)
     {
-        var busy = service.IsBusy;
+        bool busy = service.IsBusy;
 
         WindowChrome.Status(ui, busy, "Updating");
         WindowChrome.Refresh(ui, service, busy, compact: false);
@@ -634,7 +680,9 @@ internal static class HeaderView
         });
 
         using (ui.Box(new Box { Width = Size.Px(190) }))
+        {
             ui.Segmented("mode", DashboardState.ModeLabels, ref state.ModeIndex, new SegmentedOpts { FullWidth = true });
+        }
     }
 }
 
@@ -642,13 +690,22 @@ internal static class SummaryView
 {
     public static void Draw(Ui ui, MarketView view, DashboardState state, bool wide)
     {
-        if (view is not MarketSnapshot { Rows.Length: > 0 } snapshot) return;
+        if (view is not MarketSnapshot { Rows.Length: > 0 } snapshot)
+        {
+            return;
+        }
 
-        var count = state.TopCount(snapshot.Rows.Length);
-        var stats = SummaryStats.Compute(snapshot.Rows.AsSpan(0, count));
+        int count = state.TopCount(snapshot.Rows.Length);
+        SummaryStats stats = SummaryStats.Compute(snapshot.Rows.AsSpan(0, count));
 
-        if (wide) DrawRow(ui, snapshot, stats);
-        else DrawGrid(ui, snapshot, stats);
+        if (wide)
+        {
+            DrawRow(ui, snapshot, stats);
+        }
+        else
+        {
+            DrawGrid(ui, snapshot, stats);
+        }
     }
 
     private static void DrawRow(Ui ui, MarketSnapshot snapshot, SummaryStats stats)
@@ -688,7 +745,7 @@ internal sealed class ChartPanel
 
     public void Draw(Ui ui, MarketView view, DashboardState state, bool wide, float height, bool syncing)
     {
-        var horizon = state.Horizon;
+        ChartHorizon horizon = state.Horizon;
 
         using (ui.Card(new Card
         {
@@ -720,7 +777,7 @@ internal sealed class ChartPanel
 
     private static void DrawHeading(Ui ui, ChartHorizon horizon)
     {
-        var (title, subtitle, badge) = horizon switch
+        (string? title, string? subtitle, string? badge) = horizon switch
         {
             SixMonthHorizon h => (h.Title, h.Subtitle, h.Badge),
             IntradayHorizon h => (h.Title, h.Subtitle, h.Badge),
@@ -753,9 +810,9 @@ internal sealed class ChartPanel
         float height,
         bool syncing)
     {
-        var count = state.TopCount(snapshot.Rows.Length);
-        var anySelected = state.AnySelected(snapshot.Rows, count);
-        var seriesCount = FillSeries(snapshot.Rows.AsSpan(0, count), horizon, state, anySelected);
+        int count = state.TopCount(snapshot.Rows.Length);
+        bool anySelected = state.AnySelected(snapshot.Rows, count);
+        int seriesCount = FillSeries(snapshot.Rows.AsSpan(0, count), horizon, state, anySelected);
 
         if (seriesCount == 0 && syncing)
         {
@@ -770,10 +827,14 @@ internal sealed class ChartPanel
         }
         else
         {
-            if (_visible.Length != seriesCount) _visible = new Series[seriesCount];
+            if (_visible.Length != seriesCount)
+            {
+                _visible = new Series[seriesCount];
+            }
+
             Array.Copy(_scratch, _visible, seriesCount);
 
-            var (labels, valueFormat) = horizon switch
+            (string[]? labels, string? valueFormat) = horizon switch
             {
                 SixMonthHorizon h => (snapshot.DateLabels, h.ValueFormat),
                 IntradayHorizon h => (null, h.ValueFormat),
@@ -799,16 +860,19 @@ internal sealed class ChartPanel
         DashboardState state,
         bool anySelected)
     {
-        var drawn = 0;
+        int drawn = 0;
 
-        for (var i = 0; i < rows.Length; i++)
+        for (int i = 0; i < rows.Length; i++)
         {
-            var row = rows[i];
-            var values = row.SeriesFor(horizon);
-            if (values is not { Length: >= 2 }) continue;
+            QuoteRow row = rows[i];
+            float[] values = row.SeriesFor(horizon);
+            if (values is not { Length: >= 2 })
+            {
+                continue;
+            }
 
-            var company = row.Company;
-            var dimmed = anySelected && !state.IsSelected(row.Ticker);
+            Company company = row.Company;
+            bool dimmed = anySelected && !state.IsSelected(row.Ticker);
 
             _scratch[drawn++] = new Series
             {
@@ -828,11 +892,11 @@ internal sealed class ChartPanel
         bool anySelected,
         bool wide)
     {
-        var hint = anySelected
+        string hint = anySelected
             ? "click a highlighted row to clear"
             : "click a row to isolate its curve";
 
-        var left = horizon switch
+        string left = horizon switch
         {
             SixMonthHorizon => $"{snapshot.FirstDateLabel} - now · {hint}",
             IntradayHorizon => $"Session open to latest · {hint}",
@@ -864,9 +928,9 @@ internal static class RankingPanel
 {
     public static void Draw(Ui ui, MarketView view, DashboardState state, Size height, Size width)
     {
-        var rows = view is MarketSnapshot snapshot ? snapshot.Rows : [];
-        var count = state.TopCount(rows.Length);
-        var anySelected = state.AnySelected(rows, count);
+        QuoteRow[] rows = view is MarketSnapshot snapshot ? snapshot.Rows : [];
+        int count = state.TopCount(rows.Length);
+        bool anySelected = state.AnySelected(rows, count);
 
         using (ui.Card(new Card
         {
@@ -889,13 +953,15 @@ internal static class RankingPanel
             using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Width = Size.Fill, Pad = 0, Gap = 0 }))
             using (ui.Column(new Box { Gap = 4, Width = Size.Fill }))
             {
-                for (var i = 0; i < count; i++)
+                for (int i = 0; i < count; i++)
                 {
-                    var row = rows[i];
-                    var selected = state.IsSelected(row.Ticker);
+                    QuoteRow row = rows[i];
+                    bool selected = state.IsSelected(row.Ticker);
 
                     if (ui.RankRow(i + 1, row, selected, anySelected && !selected))
+                    {
                         state.Toggle(row.Ticker);
+                    }
                 }
             }
         }
@@ -931,7 +997,7 @@ internal static class FooterView
 {
     public static void Draw(Ui ui, MarketService service, DashboardState state, MarketView view, bool wide)
     {
-        var updated = view is MarketSnapshot snapshot ? snapshot.UpdatedLabel : "";
+        string updated = view is MarketSnapshot snapshot ? snapshot.UpdatedLabel : "";
 
         if (wide)
         {
@@ -940,7 +1006,10 @@ internal static class FooterView
                 ui.SourceSwitch(service, state);
                 ui.Muted(service.Attribution);
                 ui.Spacer();
-                if (updated.Length > 0) ui.FooterTime(updated);
+                if (updated.Length > 0)
+                {
+                    ui.FooterTime(updated);
+                }
             }
         }
         else
@@ -952,7 +1021,10 @@ internal static class FooterView
                 {
                     ui.SourceSwitch(service, state);
                     ui.Spacer();
-                    if (updated.Length > 0) ui.FooterTime(updated);
+                    if (updated.Length > 0)
+                    {
+                        ui.FooterTime(updated);
+                    }
                 }
             }
         }
@@ -970,14 +1042,18 @@ internal static class MarketUiExtensions
         public void Stat(string label, string value, string detail)
         {
             using (ui.Column(new Box { Width = Size.Fill, PadX = 14, Gap = 2 }))
+            {
                 ui.StatText(label, value, detail);
+            }
         }
 
         public void StatCard(string label, string value, string detail)
         {
             using (ui.Card(new Card { MinWidth = 190, PadX = 14, PadY = 10 }))
             using (ui.Column(new Box { Gap = 2 }))
+            {
                 ui.StatText(label, value, detail);
+            }
         }
 
         public void StatText(string label, string value, string detail)
@@ -1002,7 +1078,8 @@ internal static class MarketUiExtensions
 
         public void VLine(float height)
         {
-            using (ui.Box(new Box { Width = Size.Px(1), Height = Size.Px(height), Bg = Color.Border })) { }
+            using (ui.Box(new Box { Width = Size.Px(1), Height = Size.Px(height), Bg = Color.Border }))
+            { }
         }
 
         public void LoadingCenter(string message, Size height)
@@ -1028,7 +1105,7 @@ internal static class MarketUiExtensions
 
         public bool RankRow(int rank, QuoteRow row, bool selected, bool dimmed)
         {
-            var company = row.Company;
+            Company company = row.Company;
 
             using (ui.Card(new Card
             {
@@ -1042,7 +1119,7 @@ internal static class MarketUiExtensions
                 Dir = Dir.Row,
                 Gap = 9,
                 Align = Align.Center,
-            }, out var clicked))
+            }, out bool clicked))
             {
                 ui.Text($"{rank}", new TextOpts
                 {
@@ -1059,7 +1136,8 @@ internal static class MarketUiExtensions
                     Height = Size.Px(8),
                     Radius = 4,
                     Bg = dimmed ? Palette.Dim(company) : Palette.ColorOf(company),
-                })) { }
+                }))
+                { }
 
                 using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 1 }))
                 {
@@ -1264,7 +1342,7 @@ internal static class Catalog
         Companies.ToDictionary(static c => c.Ids.TradingView, StringComparer.Ordinal);
 
     public static Company GetOrFallback(string ticker) =>
-        ByTicker.TryGetValue(ticker, out var company) ? company : Companies[0];
+        ByTicker.TryGetValue(ticker, out Company? company) ? company : Companies[0];
 }
 
 internal sealed record QuoteRow(
@@ -1335,18 +1413,24 @@ internal readonly record struct SummaryStats(
 
     public static SummaryStats Compute(ReadOnlySpan<QuoteRow> rows)
     {
-        var total = 0f;
-        var weighted = 0f;
-        var up = 0;
-        var down = 0;
+        float total = 0f;
+        float weighted = 0f;
+        int up = 0;
+        int down = 0;
 
-        foreach (var row in rows)
+        foreach (QuoteRow row in rows)
         {
             total += row.MarketCapUsd;
             weighted += row.MarketCapUsd * row.ChangePct;
 
-            if (row.ChangePct > 0.0001f) up++;
-            else if (row.ChangePct < -0.0001f) down++;
+            if (row.ChangePct > 0.0001f)
+            {
+                up++;
+            }
+            else if (row.ChangePct < -0.0001f)
+            {
+                down++;
+            }
         }
 
         return new SummaryStats(
@@ -1383,7 +1467,7 @@ internal sealed class MarketService : IDisposable
 
     public MarketService()
     {
-        var saved = Cache.Load();
+        MarketState? saved = Cache.Load();
 
         _sources = [new EastmoneySource(), new YahooSource()];
         _labels = [.. _sources.Select(static source => source.Label)];
@@ -1412,11 +1496,13 @@ internal sealed class MarketService : IDisposable
     {
         _requestedCount = Math.Clamp(topCount, MiniView.DefaultRows, Catalog.Count);
 
-        var needsMoreRows = _requestedCount > _fetchedCount;
-        var timerExpired = _started && Stopwatch.GetElapsedTime(_lastRefreshTick) >= RefreshInterval;
+        bool needsMoreRows = _requestedCount > _fetchedCount;
+        bool timerExpired = _started && Stopwatch.GetElapsedTime(_lastRefreshTick) >= RefreshInterval;
 
         if (!_started || needsMoreRows || timerExpired)
+        {
             TriggerRefresh();
+        }
     }
 
     public void RequestRefresh() => TriggerRefresh();
@@ -1424,10 +1510,16 @@ internal sealed class MarketService : IDisposable
     /// <summary>Switches feeds, remembers the choice, and refetches straight away.</summary>
     public void SelectSource(int index)
     {
-        if ((uint)index >= (uint)_sources.Length) return;
+        if ((uint)index >= (uint)_sources.Length)
+        {
+            return;
+        }
 
-        var next = _sources[index];
-        if (ReferenceEquals(next, _source)) return;
+        MarketSource next = _sources[index];
+        if (ReferenceEquals(next, _source))
+        {
+            return;
+        }
 
         _source = next;
         _current = MarketLoading.Instance;
@@ -1443,8 +1535,10 @@ internal sealed class MarketService : IDisposable
     {
         _mutation.Dispose();
 
-        foreach (var source in _sources)
+        foreach (MarketSource source in _sources)
+        {
             source.Dispose();
+        }
     }
 
     private void TriggerRefresh()
@@ -1457,13 +1551,13 @@ internal sealed class MarketService : IDisposable
 
     private async Task<MarketView> FetchAsync(CancellationToken ct)
     {
-        var source = _source;
-        var previous = _current is MarketSnapshot existing ? existing : null;
-        var count = Math.Clamp(_requestedCount, MiniView.DefaultRows, Catalog.Count);
+        MarketSource source = _source;
+        MarketSnapshot? previous = _current is MarketSnapshot existing ? existing : null;
+        int count = Math.Clamp(_requestedCount, MiniView.DefaultRows, Catalog.Count);
 
         try
         {
-            var snapshot = await source.FetchSnapshotAsync(count, previous, ct).ConfigureAwait(false);
+            MarketSnapshot? snapshot = await source.FetchSnapshotAsync(count, previous, ct).ConfigureAwait(false);
             if (snapshot is not null)
             {
                 Cache.Save(source.Id, snapshot);
@@ -1532,22 +1626,25 @@ internal abstract class MarketSource : IDisposable
 
     public async Task<MarketSnapshot?> FetchSnapshotAsync(int topCount, MarketSnapshot? previous, CancellationToken ct)
     {
-        var feed = await FetchQuotesAsync(previous?.Fx ?? new FxSnapshot(), ct).ConfigureAwait(false);
-        if (feed is not { } quotes || quotes.Quotes.Count == 0) return null;
+        QuoteFeed? feed = await FetchQuotesAsync(previous?.Fx ?? new FxSnapshot(), ct).ConfigureAwait(false);
+        if (feed is not { } quotes || quotes.Quotes.Count == 0)
+        {
+            return null;
+        }
 
-        var targetCompanies = quotes.Quotes
+        Company[] targetCompanies = quotes.Quotes
             .Take(Math.Min(topCount, quotes.Quotes.Count))
             .Select(static q => q.Company)
             .ToArray();
 
-        var now = DateTimeOffset.UtcNow;
-        var stale = now - _dailyFetchedAt > HistoryCacheTtl;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        bool stale = now - _dailyFetchedAt > HistoryCacheTtl;
 
         if (stale || targetCompanies.Any(c => !_dailyCache.ContainsKey(c.Ticker)))
         {
             // Refetch the whole window only when it went stale; otherwise ask for just the
             // symbols that came back empty, so one bad request does not replay 33 others.
-            var batch = stale
+            Company[] batch = stale
                 ? targetCompanies
                 : [.. targetCompanies.Where(c => !_dailyCache.ContainsKey(c.Ticker))];
 
@@ -1556,7 +1653,9 @@ internal abstract class MarketSource : IDisposable
             // Only start the TTL once every symbol has history; a partial network failure
             // must be retried on the next 30 s cycle instead of leaving the chart empty.
             if (targetCompanies.All(c => _dailyCache.ContainsKey(c.Ticker)))
+            {
                 _dailyFetchedAt = now;
+            }
         }
 
         await FetchIntradayBatchAsync(quotes.Quotes, targetCompanies, ct).ConfigureAwait(false);
@@ -1574,7 +1673,7 @@ internal abstract class MarketSource : IDisposable
     /// be refetched once it is missing or its quote moved.</summary>
     protected bool NeedsIntraday(Company company, RawQuote quote) =>
         !_intradayCache.ContainsKey(company.Ticker)
-        || !_lastPrice.TryGetValue(company.Ticker, out var last)
+        || !_lastPrice.TryGetValue(company.Ticker, out float last)
         || last != quote.Price;
 
     protected void StoreDaily(Company company, DailyClose[] points) => _dailyCache[company.Ticker] = points;
@@ -1604,8 +1703,11 @@ internal abstract class MarketSource : IDisposable
         where TResponse : class =>
         SendAsync([url], async (target, token) =>
         {
-            using var response = await Http.PostAsJsonAsync(target, body, requestType, token).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return null;
+            using HttpResponseMessage response = await Http.PostAsJsonAsync(target, body, requestType, token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
 
             return await response.Content.ReadFromJsonAsync(responseType, token).ConfigureAwait(false);
         }, ct);
@@ -1620,20 +1722,20 @@ internal abstract class MarketSource : IDisposable
         // apart and a throttled one is retried with backoff instead of being lost. The drop
         // lasts seconds and hits whole batches, so the wait doubles and is jittered: a batch
         // that started together must not retry together and land in the same dead window.
-        for (var attempt = 0; attempt < _maxAttempts; attempt++)
+        for (int attempt = 0; attempt < _maxAttempts; attempt++)
         {
             if (attempt > 0)
             {
-                var backoff = _retryDelay * (1 << (attempt - 1));
+                TimeSpan backoff = _retryDelay * (1 << (attempt - 1));
                 await Task.Delay(backoff * (0.6 + Random.Shared.NextDouble() * 0.8), ct).ConfigureAwait(false);
             }
 
-            var url = urls[attempt % urls.Length];
+            string url = urls[attempt % urls.Length];
 
             await _gate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(RequestTimeout);
 
                 return await send(url, timeout.Token).ConfigureAwait(false);
@@ -1661,38 +1763,47 @@ internal abstract class MarketSource : IDisposable
         DateTimeOffset nowUtc,
         MarketSnapshot? previous)
     {
-        var dates = new SortedSet<DateOnly>();
-        foreach (var quote in quotes)
+        SortedSet<DateOnly> dates = new();
+        foreach (RawQuote quote in quotes)
         {
-            if (_dailyCache.TryGetValue(quote.Company.Ticker, out var closes))
-                foreach (var point in closes) dates.Add(point.Date);
+            if (_dailyCache.TryGetValue(quote.Company.Ticker, out DailyClose[]? closes))
+            {
+                foreach (DailyClose point in closes)
+                {
+                    dates.Add(point.Date);
+                }
+            }
         }
 
-        var sortedDates = dates.ToArray();
-        var dateLabels = new string[sortedDates.Length];
-        for (var i = 0; i < sortedDates.Length; i++)
+        DateOnly[] sortedDates = dates.ToArray();
+        string[] dateLabels = new string[sortedDates.Length];
+        for (int i = 0; i < sortedDates.Length; i++)
+        {
             dateLabels[i] = sortedDates[i].ToString("MMM d", CultureInfo.InvariantCulture);
+        }
 
         // A cycle that brought no history at all leaves the axis unchanged, so the series
         // already on screen are still valid; keep them instead of blanking every sparkline.
-        var carried = previous is { DateLabels.Length: > 0 } earlier
+        MarketSnapshot? carried = previous is { DateLabels.Length: > 0 } earlier
             && (sortedDates.Length == 0 || earlier.DateLabels.AsSpan().SequenceEqual(dateLabels))
                 ? earlier
                 : null;
 
         if (carried is not null && sortedDates.Length == 0)
-            dateLabels = carried.DateLabels;
-
-        var previousRows = previous?.Rows.ToDictionary(static r => r.Ticker, StringComparer.Ordinal);
-
-        var rows = new QuoteRow[quotes.Count];
-        for (var i = 0; i < quotes.Count; i++)
         {
-            var quote = quotes[i];
-            var capHistory = BuildCapSeries(quote, sortedDates);
-            var intradayPct = _intradayCache.GetValueOrDefault(quote.Company.Ticker) ?? [];
+            dateLabels = carried.DateLabels;
+        }
 
-            if (previousRows is not null && previousRows.TryGetValue(quote.Company.Ticker, out var old))
+        Dictionary<string, QuoteRow>? previousRows = previous?.Rows.ToDictionary(static r => r.Ticker, StringComparer.Ordinal);
+
+        QuoteRow[] rows = new QuoteRow[quotes.Count];
+        for (int i = 0; i < quotes.Count; i++)
+        {
+            RawQuote quote = quotes[i];
+            float[] capHistory = BuildCapSeries(quote, sortedDates);
+            float[] intradayPct = _intradayCache.GetValueOrDefault(quote.Company.Ticker) ?? [];
+
+            if (previousRows is not null && previousRows.TryGetValue(quote.Company.Ticker, out QuoteRow? old))
             {
                 if (carried is not null
                     && capHistory.Length != dateLabels.Length
@@ -1702,7 +1813,9 @@ internal abstract class MarketSource : IDisposable
                 }
 
                 if (intradayPct.Length < 2 && old.IntradayPct.Length >= 2)
+                {
                     intradayPct = old.IntradayPct;
+                }
             }
 
             rows[i] = new QuoteRow(
@@ -1725,22 +1838,28 @@ internal abstract class MarketSource : IDisposable
 
     private float[] BuildCapSeries(RawQuote quote, ReadOnlySpan<DateOnly> dates)
     {
-        if (dates.IsEmpty || !_dailyCache.TryGetValue(quote.Company.Ticker, out var points) || points.Length < 2)
-            return [];
-
-        var lastClose = points[0].Close;
-        var capPerUnitPriceTrillions = quote.MarketCapUsd / quote.Price / 1e12f;
-        var values = new float[dates.Length];
-        var p = 0;
-
-        for (var i = 0; i < dates.Length; i++)
+        if (dates.IsEmpty || !_dailyCache.TryGetValue(quote.Company.Ticker, out DailyClose[]? points) || points.Length < 2)
         {
-            var target = dates[i];
+            return [];
+        }
+
+        float lastClose = points[0].Close;
+        float capPerUnitPriceTrillions = quote.MarketCapUsd / quote.Price / 1e12f;
+        float[] values = new float[dates.Length];
+        int p = 0;
+
+        for (int i = 0; i < dates.Length; i++)
+        {
+            DateOnly target = dates[i];
             while (p + 1 < points.Length && points[p + 1].Date <= target)
+            {
                 p++;
+            }
 
             if (points[p].Date <= target)
+            {
                 lastClose = points[p].Close;
+            }
 
             values[i] = lastClose * capPerUnitPriceTrillions;
         }
@@ -1751,7 +1870,7 @@ internal abstract class MarketSource : IDisposable
 
     private static HttpClient CreateHttpClient(int concurrency)
     {
-        var handler = new SocketsHttpHandler
+        SocketsHttpHandler handler = new()
         {
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
@@ -1759,7 +1878,7 @@ internal abstract class MarketSource : IDisposable
             MaxConnectionsPerServer = concurrency,
         };
 
-        var http = new HttpClient(handler)
+        HttpClient http = new(handler)
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
@@ -1788,72 +1907,99 @@ internal sealed class EastmoneySource() : MarketSource(3, 4, TimeSpan.FromMillis
 
     protected override async Task<QuoteFeed?> FetchQuotesAsync(FxSnapshot fallback, CancellationToken ct)
     {
-        var response = await GetJsonAsync($"{QuoteUrl}?{QuoteQuery}", MarketJsonContext.Default.EmQuoteResponse, ct)
+        EmQuoteResponse? response = await GetJsonAsync($"{QuoteUrl}?{QuoteQuery}", MarketJsonContext.Default.EmQuoteResponse, ct)
             .ConfigureAwait(false);
-        if (response?.Data?.Diff is not { Length: > 0 } items) return null;
+        if (response?.Data?.Diff is not { Length: > 0 } items)
+        {
+            return null;
+        }
 
-        var fx = ParseFx(items, fallback);
-        var quotes = ParseQuotes(items, fx);
+        FxSnapshot fx = ParseFx(items, fallback);
+        List<RawQuote> quotes = ParseQuotes(items, fx);
         return quotes.Count == 0 ? null : new QuoteFeed(quotes, fx);
     }
 
     protected override Task FetchDailyBatchAsync(Company[] companies, CancellationToken ct)
     {
-        var beg = DateTimeOffset.UtcNow.AddDays(-200).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        string beg = DateTimeOffset.UtcNow.AddDays(-200).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         return Parallel.ForEachAsync(companies, new ParallelOptions { CancellationToken = ct, MaxDegreeOfParallelism = 1 },
             async (company, ct) => await FetchDailyAsync(company, beg, ct));
     }
 
     private async Task FetchDailyAsync(Company company, string beg, CancellationToken ct)
     {
-        var url = $"{KlineUrl}?secid={company.Ids.Eastmoney}&klt=101&fqt=1&beg={beg}&end=20500101"
+        string url = $"{KlineUrl}?secid={company.Ids.Eastmoney}&klt=101&fqt=1&beg={beg}&end=20500101"
             + "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f53";
 
-        var response = await GetJsonAsync(url, MarketJsonContext.Default.EmKlineResponse, ct).ConfigureAwait(false);
+        EmKlineResponse? response = await GetJsonAsync(url, MarketJsonContext.Default.EmKlineResponse, ct).ConfigureAwait(false);
         if (ParseDailyCloses(response?.Data?.Klines) is { Length: >= 2 } points)
+        {
             StoreDaily(company, points);
+        }
     }
 
     protected override Task FetchIntradayBatchAsync(List<RawQuote> quotes, Company[] companies, CancellationToken ct)
     {
-        var byTicker = quotes.ToDictionary(static q => q.Company.Ticker, StringComparer.Ordinal);
+        Dictionary<string, RawQuote> byTicker = quotes.ToDictionary(static q => q.Company.Ticker, StringComparer.Ordinal);
         return Parallel.ForEachAsync(companies, new ParallelOptions { CancellationToken = ct, MaxDegreeOfParallelism = 1 },
             async (company, ct) =>
             {
-                if (!byTicker.TryGetValue(company.Ticker, out var quote)) return;
-                if (!NeedsIntraday(company, quote)) return;
+                if (!byTicker.TryGetValue(company.Ticker, out RawQuote quote))
+                {
+                    return;
+                }
+
+                if (!NeedsIntraday(company, quote))
+                {
+                    return;
+                }
+
                 await FetchIntradayAsync(company, quote, ct);
             });
     }
 
     private async Task FetchIntradayAsync(Company company, RawQuote quote, CancellationToken ct)
     {
-        var url = $"{TrendsUrl}?secid={company.Ids.Eastmoney}&ndays=1&iscr=0"
+        string url = $"{TrendsUrl}?secid={company.Ids.Eastmoney}&ndays=1&iscr=0"
             + "&fields1=f1,f2,f3,f4,f5,f6,f7,f8&fields2=f51,f53";
 
-        var response = await GetJsonAsync(url, MarketJsonContext.Default.EmTrendsResponse, ct).ConfigureAwait(false);
-        if (response?.Data is not { } data) return;
+        EmTrendsResponse? response = await GetJsonAsync(url, MarketJsonContext.Default.EmTrendsResponse, ct).ConfigureAwait(false);
+        if (response?.Data is not { } data)
+        {
+            return;
+        }
 
-        var baseline = TryNumber(data.PreClose, out var pre) && pre > 0 ? (float)pre : quote.PrevClose;
+        float baseline = TryNumber(data.PreClose, out double pre) && pre > 0 ? (float)pre : quote.PrevClose;
         if (ResampleIntradayPct(data.Trends, baseline) is { Length: >= 2 } pctSeries)
+        {
             StoreIntraday(company, quote.Price, pctSeries);
+        }
     }
 
     private static FxSnapshot ParseFx(EmQuoteRow[] items, FxSnapshot fallback)
     {
-        var hkd = fallback.UsdHkd;
-        var jpy = fallback.UsdJpy;
-        var cny = fallback.UsdCny;
+        float hkd = fallback.UsdHkd;
+        float jpy = fallback.UsdJpy;
+        float cny = fallback.UsdCny;
 
-        foreach (var item in items)
+        foreach (EmQuoteRow item in items)
         {
-            if (!TryNumber(item.Price, out var rate) || rate <= 0) continue;
+            if (!TryNumber(item.Price, out double rate) || rate <= 0)
+            {
+                continue;
+            }
 
             switch (item.SecId)
             {
-                case FxIds.UsdHkd: hkd = (float)rate; break;
-                case FxIds.UsdJpy: jpy = (float)rate; break;
-                case FxIds.UsdCny: cny = (float)rate; break;
+                case FxIds.UsdHkd:
+                    hkd = (float)rate;
+                    break;
+                case FxIds.UsdJpy:
+                    jpy = (float)rate;
+                    break;
+                case FxIds.UsdCny:
+                    cny = (float)rate;
+                    break;
             }
         }
 
@@ -1862,19 +2008,30 @@ internal sealed class EastmoneySource() : MarketSource(3, 4, TimeSpan.FromMillis
 
     private static List<RawQuote> ParseQuotes(EmQuoteRow[] items, FxSnapshot fx)
     {
-        var quotes = new List<RawQuote>(Catalog.Count);
+        List<RawQuote> quotes = new(Catalog.Count);
 
-        foreach (var item in items)
+        foreach (EmQuoteRow item in items)
         {
-            if (!Catalog.BySecId.TryGetValue(item.SecId, out var company)) continue;
-            if (!TryNumber(item.Price, out var price) || price <= 0) continue;
-            if (!TryNumber(item.MarketCap, out var cap) || cap <= 0) continue;
+            if (!Catalog.BySecId.TryGetValue(item.SecId, out Company? company))
+            {
+                continue;
+            }
 
-            var priceF = (float)price;
-            var pct = TryNumber(item.ChangePct, out var changePct) ? (float)changePct : 0f;
-            var changeAbs = TryNumber(item.ChangeAbs, out var diff) ? (float)diff : 0f;
-            var prev = priceF > changeAbs ? priceF - changeAbs : priceF;
-            var capUsd = (float)(cap / FxToUsd(company.Currency, fx));
+            if (!TryNumber(item.Price, out double price) || price <= 0)
+            {
+                continue;
+            }
+
+            if (!TryNumber(item.MarketCap, out double cap) || cap <= 0)
+            {
+                continue;
+            }
+
+            float priceF = (float)price;
+            float pct = TryNumber(item.ChangePct, out double changePct) ? (float)changePct : 0f;
+            float changeAbs = TryNumber(item.ChangeAbs, out double diff) ? (float)diff : 0f;
+            float prev = priceF > changeAbs ? priceF - changeAbs : priceF;
+            float capUsd = (float)(cap / FxToUsd(company.Currency, fx));
 
             quotes.Add(new RawQuote(company, priceF, prev, pct, capUsd));
         }
@@ -1893,25 +2050,47 @@ internal sealed class EastmoneySource() : MarketSource(3, 4, TimeSpan.FromMillis
 
     private static bool TryNumber(JsonElement element, out double value)
     {
-        if (element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out value)) return true;
+        if (element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out value))
+        {
+            return true;
+        }
+
         value = 0;
         return false;
     }
 
     private static DailyClose[] ParseDailyCloses(string[]? lines)
     {
-        if (lines is not { Length: > 0 }) return [];
-
-        var points = new List<DailyClose>(lines.Length);
-        foreach (var line in lines)
+        if (lines is not { Length: > 0 })
         {
-            var comma = line.IndexOf(',');
-            if (comma <= 0) continue;
+            return [];
+        }
+
+        List<DailyClose> points = new(lines.Length);
+        foreach (string line in lines)
+        {
+            int comma = line.IndexOf(',');
+            if (comma <= 0)
+            {
+                continue;
+            }
+
             if (!DateOnly.TryParseExact(line.AsSpan(0, comma), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out var date)) continue;
+                    DateTimeStyles.None, out DateOnly date))
+            {
+                continue;
+            }
+
             if (!float.TryParse(line.AsSpan(comma + 1), NumberStyles.Float, CultureInfo.InvariantCulture,
-                    out var close)) continue;
-            if (close <= 0f) continue;
+                    out float close))
+            {
+                continue;
+            }
+
+            if (close <= 0f)
+            {
+                continue;
+            }
 
             points.Add(new DailyClose(date, close));
         }
@@ -1921,25 +2100,38 @@ internal sealed class EastmoneySource() : MarketSource(3, 4, TimeSpan.FromMillis
 
     private static float[] ResampleIntradayPct(string[]? trends, float fallbackPrevClose)
     {
-        if (trends is not { Length: >= 2 } lines) return [];
-
-        var valid = new List<float>(lines.Length);
-        foreach (var line in lines)
+        if (trends is not { Length: >= 2 } lines)
         {
-            var comma = line.LastIndexOf(',');
-            if (comma <= 0) continue;
-            if (float.TryParse(line.AsSpan(comma + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var price)
-                && price > 0f) valid.Add(price);
+            return [];
         }
 
-        if (valid.Count < 2) return [];
-
-        var baseline = fallbackPrevClose > 0f ? fallbackPrevClose : valid[0];
-
-        var resampled = new float[IntradayGridPoints];
-        for (var i = 0; i < IntradayGridPoints; i++)
+        List<float> valid = new(lines.Length);
+        foreach (string line in lines)
         {
-            var sourceIndex = (int)MathF.Round(i / (float)(IntradayGridPoints - 1) * (valid.Count - 1));
+            int comma = line.LastIndexOf(',');
+            if (comma <= 0)
+            {
+                continue;
+            }
+
+            if (float.TryParse(line.AsSpan(comma + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out float price)
+                && price > 0f)
+            {
+                valid.Add(price);
+            }
+        }
+
+        if (valid.Count < 2)
+        {
+            return [];
+        }
+
+        float baseline = fallbackPrevClose > 0f ? fallbackPrevClose : valid[0];
+
+        float[] resampled = new float[IntradayGridPoints];
+        for (int i = 0; i < IntradayGridPoints; i++)
+        {
+            int sourceIndex = (int)MathF.Round(i / (float)(IntradayGridPoints - 1) * (valid.Count - 1));
             resampled[i] = (valid[sourceIndex] / baseline - 1f) * 100f;
         }
 
@@ -1969,15 +2161,18 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
 
     protected override async Task<QuoteFeed?> FetchQuotesAsync(FxSnapshot fallback, CancellationToken ct)
     {
-        var scan = await PostJsonAsync(
+        TvScanResponse? scan = await PostJsonAsync(
             ScanUrl,
             ScanPayload,
             MarketJsonContext.Default.TvScanRequest,
             MarketJsonContext.Default.TvScanResponse,
             ct).ConfigureAwait(false);
-        if (scan?.Data is not { Length: > 0 } items) return null;
+        if (scan?.Data is not { Length: > 0 } items)
+        {
+            return null;
+        }
 
-        var quotes = ParseQuotes(items);
+        List<RawQuote> quotes = ParseQuotes(items);
         return quotes.Count == 0 ? null : new QuoteFeed(quotes, ParseFx(items, fallback));
     }
 
@@ -1986,7 +2181,7 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
         return Parallel.ForEachAsync(companies.Chunk(SparkBatchSize), new ParallelOptions { CancellationToken = ct, MaxDegreeOfParallelism = 1 },
             async (chunk, ct) =>
             {
-                var symbols = string.Join(',', chunk.Select(static c => c.Ids.Yahoo));
+                string symbols = string.Join(',', chunk.Select(static c => c.Ids.Yahoo));
                 await FetchDailyBatchAsync(
                     chunk,
                     $"{SparkBaseUrl}?symbols={symbols}&range=6mo&interval=1d",
@@ -1996,31 +2191,43 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
 
     private async Task FetchDailyBatchAsync(Company[] companies, string url, CancellationToken ct)
     {
-        var batch = await GetJsonAsync(url, MarketJsonContext.Default.DictionaryStringYahooSparkSeries, ct)
+        Dictionary<string, YahooSparkSeries>? batch = await GetJsonAsync(url, MarketJsonContext.Default.DictionaryStringYahooSparkSeries, ct)
             .ConfigureAwait(false);
-        if (batch is null) return;
-
-        foreach (var company in companies)
+        if (batch is null)
         {
-            if (!batch.TryGetValue(company.Ids.Yahoo, out var spark)) continue;
+            return;
+        }
+
+        foreach (Company company in companies)
+        {
+            if (!batch.TryGetValue(company.Ids.Yahoo, out YahooSparkSeries? spark))
+            {
+                continue;
+            }
+
             if (ParseDailyCloses(spark) is { Length: >= 2 } points)
+            {
                 StoreDaily(company, points);
+            }
         }
     }
 
     protected override Task FetchIntradayBatchAsync(List<RawQuote> quotes, Company[] companies, CancellationToken ct)
     {
-        var byTicker = quotes.ToDictionary(static q => q.Company.Ticker, StringComparer.Ordinal);
-        var pending = new List<Task>();
+        Dictionary<string, RawQuote> byTicker = quotes.ToDictionary(static q => q.Company.Ticker, StringComparer.Ordinal);
+        List<Task> pending = new();
 
-        foreach (var chunk in companies.Chunk(SparkBatchSize))
+        foreach (Company[] chunk in companies.Chunk(SparkBatchSize))
         {
-            var wanted = chunk
-                .Where(company => byTicker.TryGetValue(company.Ticker, out var quote) && NeedsIntraday(company, quote))
+            Company[] wanted = chunk
+                .Where(company => byTicker.TryGetValue(company.Ticker, out RawQuote quote) && NeedsIntraday(company, quote))
                 .ToArray();
-            if (wanted.Length == 0) continue;
+            if (wanted.Length == 0)
+            {
+                continue;
+            }
 
-            var symbols = string.Join(',', wanted.Select(static c => c.Ids.Yahoo));
+            string symbols = string.Join(',', wanted.Select(static c => c.Ids.Yahoo));
             pending.Add(FetchIntradayBatchAsync(
                 wanted,
                 byTicker,
@@ -2037,35 +2244,52 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
         string url,
         CancellationToken ct)
     {
-        var batch = await GetJsonAsync(url, MarketJsonContext.Default.DictionaryStringYahooSparkSeries, ct)
+        Dictionary<string, YahooSparkSeries>? batch = await GetJsonAsync(url, MarketJsonContext.Default.DictionaryStringYahooSparkSeries, ct)
             .ConfigureAwait(false);
-        if (batch is null) return;
-
-        foreach (var company in companies)
+        if (batch is null)
         {
-            if (!batch.TryGetValue(company.Ids.Yahoo, out var spark)) continue;
+            return;
+        }
 
-            var quote = byTicker[company.Ticker];
+        foreach (Company company in companies)
+        {
+            if (!batch.TryGetValue(company.Ids.Yahoo, out YahooSparkSeries? spark))
+            {
+                continue;
+            }
+
+            RawQuote quote = byTicker[company.Ticker];
             if (ResampleIntradayPct(spark, quote.PrevClose) is { Length: >= 2 } pctSeries)
+            {
                 StoreIntraday(company, quote.Price, pctSeries);
+            }
         }
     }
 
     private static FxSnapshot ParseFx(TvRow[] items, FxSnapshot fallback)
     {
-        var hkd = fallback.UsdHkd;
-        var jpy = fallback.UsdJpy;
-        var cny = fallback.UsdCny;
+        float hkd = fallback.UsdHkd;
+        float jpy = fallback.UsdJpy;
+        float cny = fallback.UsdCny;
 
-        foreach (var item in items)
+        foreach (TvRow item in items)
         {
-            if (item.Values is not [{ } rate, ..] || rate <= 0f) continue;
+            if (item.Values is not [{ } rate, ..] || rate <= 0f)
+            {
+                continue;
+            }
 
             switch (item.Symbol)
             {
-                case "FX_IDC:USDHKD": hkd = rate; break;
-                case "FX_IDC:USDJPY": jpy = rate; break;
-                case "FX_IDC:USDCNY": cny = rate; break;
+                case "FX_IDC:USDHKD":
+                    hkd = rate;
+                    break;
+                case "FX_IDC:USDJPY":
+                    jpy = rate;
+                    break;
+                case "FX_IDC:USDCNY":
+                    cny = rate;
+                    break;
             }
         }
 
@@ -2074,16 +2298,27 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
 
     private static List<RawQuote> ParseQuotes(TvRow[] items)
     {
-        var quotes = new List<RawQuote>(Catalog.Count);
+        List<RawQuote> quotes = new(Catalog.Count);
 
-        foreach (var item in items)
+        foreach (TvRow item in items)
         {
-            if (!Catalog.ByScanSymbol.TryGetValue(item.Symbol, out var company)) continue;
-            if (item.Values is not [{ } price, var pctOrNull, var changeAbsOrNull, { } capUsd, ..]) continue;
-            if (price <= 0f || capUsd <= 0f) continue;
+            if (!Catalog.ByScanSymbol.TryGetValue(item.Symbol, out Company? company))
+            {
+                continue;
+            }
 
-            var pct = pctOrNull ?? 0f;
-            var prev = changeAbsOrNull is { } diff && price > diff ? price - diff : price;
+            if (item.Values is not [{ } price, var pctOrNull, var changeAbsOrNull, { } capUsd, ..])
+            {
+                continue;
+            }
+
+            if (price <= 0f || capUsd <= 0f)
+            {
+                continue;
+            }
+
+            float pct = pctOrNull ?? 0f;
+            float prev = changeAbsOrNull is { } diff && price > diff ? price - diff : price;
 
             quotes.Add(new RawQuote(company, price, prev, pct, capUsd));
         }
@@ -2095,15 +2330,22 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
     private static DailyClose[] ParseDailyCloses(YahooSparkSeries spark)
     {
         if (spark.Timestamps is not { Length: > 0 } timestamps
-            || spark.Closes is not { Length: > 0 } closes) return [];
-
-        var length = Math.Min(timestamps.Length, closes.Length);
-        var points = new List<DailyClose>(length);
-
-        for (var i = 0; i < length; i++)
+            || spark.Closes is not { Length: > 0 } closes)
         {
-            if (closes[i] is not { } close || close <= 0f) continue;
-            var date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(timestamps[i]).UtcDateTime);
+            return [];
+        }
+
+        int length = Math.Min(timestamps.Length, closes.Length);
+        List<DailyClose> points = new(length);
+
+        for (int i = 0; i < length; i++)
+        {
+            if (closes[i] is not { } close || close <= 0f)
+            {
+                continue;
+            }
+
+            DateOnly date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(timestamps[i]).UtcDateTime);
             points.Add(new DailyClose(date, close));
         }
 
@@ -2112,22 +2354,33 @@ internal sealed class YahooSource() : MarketSource(4, 2, TimeSpan.FromMillisecon
 
     private static float[] ResampleIntradayPct(YahooSparkSeries spark, float fallbackPrevClose)
     {
-        if (spark.Closes is not { Length: >= 2 } rawCloses) return [];
+        if (spark.Closes is not { Length: >= 2 } rawCloses)
+        {
+            return [];
+        }
 
-        var valid = new List<float>(rawCloses.Length);
-        foreach (var price in rawCloses)
-            if (price is > 0f) valid.Add(price.Value);
+        List<float> valid = new(rawCloses.Length);
+        foreach (float? price in rawCloses)
+        {
+            if (price is > 0f)
+            {
+                valid.Add(price.Value);
+            }
+        }
 
-        if (valid.Count < 2) return [];
+        if (valid.Count < 2)
+        {
+            return [];
+        }
 
-        var baseline = spark.PreviousClose is > 0f
+        float baseline = spark.PreviousClose is > 0f
             ? spark.PreviousClose.Value
             : fallbackPrevClose > 0f ? fallbackPrevClose : valid[0];
 
-        var resampled = new float[IntradayGridPoints];
-        for (var i = 0; i < IntradayGridPoints; i++)
+        float[] resampled = new float[IntradayGridPoints];
+        for (int i = 0; i < IntradayGridPoints; i++)
         {
-            var sourceIndex = (int)MathF.Round(i / (float)(IntradayGridPoints - 1) * (valid.Count - 1));
+            int sourceIndex = (int)MathF.Round(i / (float)(IntradayGridPoints - 1) * (valid.Count - 1));
             resampled[i] = (valid[sourceIndex] / baseline - 1f) * 100f;
         }
 
@@ -2231,13 +2484,23 @@ internal static class Cache
     {
         try
         {
-            if (!File.Exists(FilePath)) return null;
+            if (!File.Exists(FilePath))
+            {
+                return null;
+            }
 
-            using var stream = File.OpenRead(FilePath);
-            var state = JsonSerializer.Deserialize(stream, MarketJsonContext.Default.MarketState);
+            using FileStream stream = File.OpenRead(FilePath);
+            MarketState? state = JsonSerializer.Deserialize(stream, MarketJsonContext.Default.MarketState);
 
-            if (state is not { Version: CurrentVersion }) return null;
-            if (state.Snapshot is not { Rows.Length: > 0 } snapshot) return state with { Snapshot = null };
+            if (state is not { Version: CurrentVersion })
+            {
+                return null;
+            }
+
+            if (state.Snapshot is not { Rows.Length: > 0 } snapshot)
+            {
+                return state with { Snapshot = null };
+            }
 
             return state with { Snapshot = snapshot with { Cached = true } };
         }
@@ -2250,16 +2513,21 @@ internal static class Cache
 
     public static void Save(string source, MarketSnapshot? snapshot)
     {
-        if (snapshot is { Rows.Length: 0 }) return;
+        if (snapshot is { Rows.Length: 0 })
+        {
+            return;
+        }
 
         try
         {
             if (Path.GetDirectoryName(FilePath) is { } dir)
+            {
                 Directory.CreateDirectory(dir);
+            }
 
-            var state = new MarketState(CurrentVersion, source, snapshot);
-            var tempPath = FilePath + ".tmp";
-            using (var stream = File.Create(tempPath))
+            MarketState state = new(CurrentVersion, source, snapshot);
+            string tempPath = FilePath + ".tmp";
+            using (FileStream stream = File.Create(tempPath))
             {
                 JsonSerializer.Serialize(stream, state, MarketJsonContext.Default.MarketState);
             }
@@ -2279,6 +2547,9 @@ internal static class Log
 
     public static void Write(string message)
     {
-        if (Enabled) Console.Error.WriteLine($"[track] {message}");
+        if (Enabled)
+        {
+            Console.Error.WriteLine($"[track] {message}");
+        }
     }
 }

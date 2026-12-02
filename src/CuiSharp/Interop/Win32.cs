@@ -132,7 +132,11 @@ internal static unsafe partial class Win32
     [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvStdcall)])]
     private static int OnThreadWindow(nint hwnd, nint lparam)
     {
-        if (!IsCuiWindow(hwnd)) return 1;
+        if (!IsCuiWindow(hwnd))
+        {
+            return 1;
+        }
+
         *(nint*)lparam = hwnd;
         return 0;
     }
@@ -145,7 +149,10 @@ internal static unsafe partial class Win32
     internal static nint FindCuiWindow()
     {
         nint active = GetActiveWindow();
-        if (IsCuiWindow(active)) return active;
+        if (IsCuiWindow(active))
+        {
+            return active;
+        }
 
         nint found = 0;
         EnumThreadWindows(GetCurrentThreadId(),
@@ -159,7 +166,11 @@ internal static unsafe partial class Win32
     /// <summary>Whether this is one of the windows CUI registers ("CUIWindow" with an app behind it).</summary>
     internal static bool IsCuiWindow(nint hwnd)
     {
-        if (AppOf(hwnd) == 0) return false;
+        if (AppOf(hwnd) == 0)
+        {
+            return false;
+        }
+
         char* name = stackalloc char[64];
         int length = GetClassName(hwnd, name, 64);
         return length == 9 && new ReadOnlySpan<char>(name, 9).SequenceEqual("CUIWindow");

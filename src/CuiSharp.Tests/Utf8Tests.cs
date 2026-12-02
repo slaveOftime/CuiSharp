@@ -53,13 +53,17 @@ public class Utf8Tests
         // masquerade as a formatting cost.
         static long CostOf(int values)
         {
-            var samples = new long[5];
+            long[] samples = new long[5];
             for (int sample = 0; sample < samples.Length; sample++)
             {
                 long before = GC.GetAllocatedBytesForCurrentThread();
-                var h = new Utf8Handler(16, values);
+                Utf8Handler h = new(16, values);
                 h.AppendLiteral("n=");
-                for (int i = 0; i < values; i++) h.AppendFormatted(i);
+                for (int i = 0; i < values; i++)
+                {
+                    h.AppendFormatted(i);
+                }
+
                 samples[sample] = GC.GetAllocatedBytesForCurrentThread() - before;
                 Assert.True(h.Ptr[0] != 0);
             }
@@ -78,7 +82,7 @@ public class Utf8Tests
     // First use pays for Encoding.UTF8's lazily created state; keep it out of the measurement.
     private static unsafe void WarmUpEncoding()
     {
-        var w = new Utf8Handler(8, 2);
+        Utf8Handler w = new(8, 2);
         w.AppendLiteral("abc");
         w.AppendFormatted(7);
         _ = (nint)w.Ptr;
@@ -91,12 +95,12 @@ public class Utf8Tests
         // the same frame must live in different memory.
         Utf8.BeginFrame();
 
-        var a = new Utf8Handler(4, 1);
+        Utf8Handler a = new(4, 1);
         a.AppendLiteral("row ");
         a.AppendFormatted(1);
         nint first = (nint)a.Ptr;
 
-        var b = new Utf8Handler(4, 1);
+        Utf8Handler b = new(4, 1);
         b.AppendLiteral("row ");
         b.AppendFormatted(2);
         nint second = (nint)b.Ptr;
@@ -111,7 +115,7 @@ public class Utf8Tests
     {
         Utf8.BeginFrame();
 
-        var h = new Utf8Handler(8, 3);
+        Utf8Handler h = new(8, 3);
         h.AppendLiteral("p=");
         h.AppendFormatted(1.5, "F2");
         h.AppendLiteral(" n=");
@@ -124,16 +128,20 @@ public class Utf8Tests
 
     private static unsafe string ReadUtf8(nint pointer)
     {
-        var b = (byte*)pointer;
+        byte* b = (byte*)pointer;
         int len = 0;
-        while (b[len] != 0) len++;
+        while (b[len] != 0)
+        {
+            len++;
+        }
+
         return System.Text.Encoding.UTF8.GetString(new ReadOnlySpan<byte>(b, len));
     }
 
     [Fact]
     public void TextBufferRoundTrips()
     {
-        using var buffer = new TextBuffer(64);
+        using TextBuffer buffer = new(64);
         buffer.Set("Maya Okafor");
 
         Assert.Equal("Maya Okafor", buffer.Value);
@@ -143,21 +151,21 @@ public class Utf8Tests
     [Fact]
     public void TextBufferRejectsValuesThatDoNotFit()
     {
-        using var buffer = new TextBuffer(8);
+        using TextBuffer buffer = new(8);
         Assert.Throws<ArgumentException>(() => buffer.Set("0123456789"));
     }
 
     [Fact]
     public void TextBufferStartsZeroed()
     {
-        using var buffer = new TextBuffer(16);
+        using TextBuffer buffer = new(16);
         Assert.Equal(string.Empty, buffer.Value);
     }
 
     [Fact]
     public unsafe void FixedBufferTakesWhatFitsAndTruncatesTheRest()
     {
-        var buffer = new byte[8];
+        byte[] buffer = new byte[8];
         fixed (byte* target = buffer)
         {
             // Seven bytes plus the terminator: what a `char key[8]` in a record can hold.
@@ -173,7 +181,7 @@ public class Utf8Tests
     [Fact]
     public unsafe void FixedBufferNeverCutsACharacterInHalf()
     {
-        var buffer = new byte[6];
+        byte[] buffer = new byte[6];
         fixed (byte* target = buffer)
         {
             // Four ASCII bytes fit; the two three-byte characters after them do not, and half a
@@ -183,7 +191,7 @@ public class Utf8Tests
 
             // A two-byte character that fits whole is kept: three ASCII bytes and the euro sign
             // are six bytes, so the buffer has to be seven with its terminator.
-            var wider = new byte[7];
+            byte[] wider = new byte[7];
             fixed (byte* roomy = wider)
             {
                 Utf8.WriteFixed("abc€", roomy, wider.Length);

@@ -59,7 +59,11 @@ public unsafe ref struct GridScope : IDisposable
     /// <summary>Closes the grid and writes selection, sort and keyboard state back.</summary>
     public void Dispose()
     {
-        if (_state is not { } state) return;
+        if (_state is not { } state)
+        {
+            return;
+        }
+
         _state = null;
         _scope.Dispose();
         CopyBack(state, _selected, _selection, _sort, _cursor, _anchor, _rows);
@@ -68,7 +72,11 @@ public unsafe ref struct GridScope : IDisposable
     internal static void CopyBack(GridState state, bool[] selected, byte* selection,
         NativeTableSort* sort, int* cursor, int* anchor, int rows)
     {
-        for (int i = 0; i < rows; i++) selected[i] = selection[i] != 0;
+        for (int i = 0; i < rows; i++)
+        {
+            selected[i] = selection[i] != 0;
+        }
+
         state.Sort = TableSort.FromNative(*sort);
         state.Cursor = *cursor;
         state.Anchor = *anchor;
@@ -86,19 +94,29 @@ public static unsafe class StatefulDataGridUiExtensions
             ArgumentNullException.ThrowIfNull(state);
             ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
             if (state.Selected is null || state.Selected.Length < rowCount)
+            {
                 throw new ArgumentException("Selection must contain at least one entry per row.", nameof(state));
-            var nativeColumns = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
-            for (int i = 0; i < columns.Length; i++) nativeColumns[i] = columns[i].ToNative();
+            }
+
+            NativeGridColumn* nativeColumns = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
+            for (int i = 0; i < columns.Length; i++)
+            {
+                nativeColumns[i] = columns[i].ToNative();
+            }
             // CUI keeps these pointers until end, so neither stack locals nor movable managed fields work.
-            var selection = Utf8.AllocFrame<byte>(Math.Max(1, rowCount));
-            for (int i = 0; i < rowCount; i++) selection[i] = (byte)(state.Selected[i] ? 1 : 0);
-            var sort = Utf8.AllocFrame<NativeTableSort>(1);
+            byte* selection = Utf8.AllocFrame<byte>(Math.Max(1, rowCount));
+            for (int i = 0; i < rowCount; i++)
+            {
+                selection[i] = (byte)(state.Selected[i] ? 1 : 0);
+            }
+
+            NativeTableSort* sort = Utf8.AllocFrame<NativeTableSort>(1);
             *sort = state.Sort.ToNative();
-            var cursor = Utf8.AllocFrame<int>(1);
+            int* cursor = Utf8.AllocFrame<int>(1);
             *cursor = state.Cursor;
-            var anchor = Utf8.AllocFrame<int>(1);
+            int* anchor = Utf8.AllocFrame<int>(1);
             *anchor = state.Anchor;
-            var opts = o.ToNative((nint)selection, (nint)sort, (nint)cursor, (nint)anchor);
+            NativeGridOpts opts = o.ToNative((nint)selection, (nint)sort, (nint)cursor, (nint)anchor);
             nint utf8Id = Utf8.Get(id);
             uint nativeId = Native.MakeId(ui.Handle, utf8Id);
             bool open = Native.DataGridBegin(ui.Handle, utf8Id, (nint)nativeColumns, columns.Length,
@@ -114,8 +132,11 @@ public static unsafe class StatefulDataGridUiExtensions
             GridState state, DrawFn body, GridOpts o = default)
         {
             ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.DataGrid(id, columns, rowCount, state, o);
-            if (scope) body(ui);
+            using GridScope scope = ui.DataGrid(id, columns, rowCount, state, o);
+            if (scope)
+            {
+                body(ui);
+            }
         }
     }
 }

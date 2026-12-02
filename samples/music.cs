@@ -52,12 +52,12 @@ using StbImageSharp;
 // the spectrum behind the effects, and the state they share.
 // ---------------------------------------------------------------------------
 
-var preferences = Store.LoadPreferences();
-var library = new Library(preferences.Folders);
-using var player = new Player(preferences);
-using var app = new MusicApp(library, player, preferences);
+Preferences preferences = Store.LoadPreferences();
+Library library = new(preferences.Folders);
+using Player player = new(preferences);
+using MusicApp app = new(library, player, preferences);
 
-var exitCode = CuiApp.Run(app.Options, app.Draw);
+int exitCode = CuiApp.Run(app.Options, app.Draw);
 app.SyncPreferences();
 Store.Flush(preferences, player, library);
 return exitCode;
@@ -146,7 +146,7 @@ internal sealed class MusicApp : IDisposable
         // name can be in another one or carry an emoji. Cached after the first call.
         ui.UseSystemFontFallbacks();
 
-        var theme = ui.Style;
+        ThemeStyle theme = ui.Style;
         theme.RadiusControl = 8;
         theme.RadiusPanel = 8;
         theme.RadiusSurface = 8;
@@ -156,12 +156,15 @@ internal sealed class MusicApp : IDisposable
         Resolve();
 
         // The picker is modal: while it is open the keys belong to it.
-        if (!_picker.IsOpen) Shortcuts(ui);
+        if (!_picker.IsOpen)
+        {
+            Shortcuts(ui);
+        }
 
-        var trackBefore = _player.Current;
+        Track? trackBefore = _player.Current;
         _nowPlaying.Advance(ui.DeltaTime, _player.IsPlaying);
 
-        var (width, height) = ui.ViewportSize();
+        (float width, float height) = ui.ViewportSize();
 
         // A stack lays its children on top of each other and takes the size of
         // the largest one. The panels fill the viewport; the chrome below is a
@@ -178,11 +181,14 @@ internal sealed class MusicApp : IDisposable
                     _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - 24f, compact: true);
                 }
             }
-            else DrawSideBySide(ui, width, height);
+            else
+            {
+                DrawSideBySide(ui, width, height);
+            }
 
             if (OperatingSystem.IsWindows())
             {
-                var hovered = IsWindowHovered();
+                bool hovered = IsWindowHovered();
 
                 using (ui.Row(new Box
                 {
@@ -192,7 +198,8 @@ internal sealed class MusicApp : IDisposable
                     Align = Align.Start,
                 }))
                 {
-                    using (ui.TitleBarDragRegion(new Box { Id = "window-drag", Width = Size.Fill, Height = Size.Fill })) { }
+                    using (ui.TitleBarDragRegion(new Box { Id = "window-drag", Width = Size.Fill, Height = Size.Fill }))
+                    { }
                     if (hovered)
                     {
                         ui.TitleBarButton(WindowButton.Close);
@@ -206,7 +213,7 @@ internal sealed class MusicApp : IDisposable
 
         // If a click inside the library changed the active track after the top
         // of the frame, wake immediately so every panel reflects the new track.
-        var trackChanged = !ReferenceEquals(trackBefore, _player.Current);
+        bool trackChanged = !ReferenceEquals(trackBefore, _player.Current);
 
         // Forty frames a second while the visualizer moves or a track is still
         // being decoded, ten while a scan ticks the badge, one while it rests.
@@ -220,17 +227,20 @@ internal sealed class MusicApp : IDisposable
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private bool IsWindowHovered()
     {
-        if (_window is not { } window) return false;
+        if (_window is not { } window)
+        {
+            return false;
+        }
 
-        var hwnd = window.NativeWindow;
+        nint hwnd = window.NativeWindow;
         return hwnd != 0
-            && MusicWin32.GetCursorPos(out var point) != 0
+            && MusicWin32.GetCursorPos(out MusicWin32.Point point) != 0
             && MusicWin32.WindowFromPoint(point) == hwnd;
     }
 
     private void DrawSideBySide(Ui ui, float width, float height)
     {
-        var playerWidth = Math.Clamp(width * 0.38f, 340f, 520f);
+        float playerWidth = Math.Clamp(width * 0.38f, 340f, 520f);
 
         using (ui.Column(new Box { Gap = 10, Width = Size.Fill, Height = Size.Fill }))
         {
@@ -249,9 +259,9 @@ internal sealed class MusicApp : IDisposable
 
     private void Footer(Ui ui)
     {
-        var tracks = _library.Count;
-        var folders = _library.Folders.Count;
-        var seconds = (int)_library.TotalDuration;
+        int tracks = _library.Count;
+        int folders = _library.Folders.Count;
+        int seconds = (int)_library.TotalDuration;
 
         if (tracks != _summaryTracks || folders != _summaryFolders || seconds != _summarySeconds)
         {
@@ -271,8 +281,8 @@ internal sealed class MusicApp : IDisposable
 
     private static string Summary(int tracks, int folders, double duration)
     {
-        var trackCount = $"{Format.Count(tracks)} {(tracks == 1 ? "track" : "tracks")}";
-        var folderCount = $"{folders} {(folders == 1 ? "folder" : "folders")}";
+        string trackCount = $"{Format.Count(tracks)} {(tracks == 1 ? "track" : "tracks")}";
+        string folderCount = $"{folders} {(folders == 1 ? "folder" : "folders")}";
 
         return $"{trackCount} · {folderCount} · {Format.Time(duration)}";
     }
@@ -285,17 +295,37 @@ internal sealed class MusicApp : IDisposable
     /// </summary>
     private void Shortcuts(Ui ui)
     {
-        if (ui.WantsKeyboard) return;
+        if (ui.WantsKeyboard)
+        {
+            return;
+        }
 
-        if (ui.Shortcut((Mods)0, Key.Left)) _player.Seek(_player.Position - SeekStep);
-        if (ui.Shortcut((Mods)0, Key.Right)) _player.Seek(_player.Position + SeekStep);
+        if (ui.Shortcut((Mods)0, Key.Left))
+        {
+            _player.Seek(_player.Position - SeekStep);
+        }
 
-        if (ui.Shortcut(Mods.Ctrl, Key.Left)) _player.Previous();
-        if (ui.Shortcut(Mods.Ctrl, Key.Right)) _player.Next();
+        if (ui.Shortcut((Mods)0, Key.Right))
+        {
+            _player.Seek(_player.Position + SeekStep);
+        }
 
-        if (ui.Shortcut((Mods)0, Key.Home)) _player.Seek(0);
+        if (ui.Shortcut(Mods.Ctrl, Key.Left))
+        {
+            _player.Previous();
+        }
 
-        var volume = false;
+        if (ui.Shortcut(Mods.Ctrl, Key.Right))
+        {
+            _player.Next();
+        }
+
+        if (ui.Shortcut((Mods)0, Key.Home))
+        {
+            _player.Seek(0);
+        }
+
+        bool volume = false;
 
         if (ui.Shortcut(Mods.Ctrl, Key.Up))
         {
@@ -315,7 +345,10 @@ internal sealed class MusicApp : IDisposable
             volume = true;
         }
 
-        if (volume) Save();
+        if (volume)
+        {
+            Save();
+        }
 
         if (ui.Shortcut((Mods)0, Key.R))
         {
@@ -336,13 +369,22 @@ internal sealed class MusicApp : IDisposable
     /// </summary>
     private void Resolve()
     {
-        if (_player.Current is not null || _preferences.TrackPath.Length == 0) return;
-        if (_library.Count == _libraryCount) return;
+        if (_player.Current is not null || _preferences.TrackPath.Length == 0)
+        {
+            return;
+        }
+
+        if (_library.Count == _libraryCount)
+        {
+            return;
+        }
 
         _libraryCount = _library.Count;
 
         if (_library.Find(_preferences.TrackPath) is { } track)
+        {
             _player.Restore(track, _preferences.Position);
+        }
     }
 
     private void Persist()
@@ -409,7 +451,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     public void Advance(float delta, bool playing)
     {
-        var sound = Listening();
+        Sound? sound = Listening();
 
         _visualizer.Advance(sound, player.Position, player.Duration, delta, playing);
         _seek.Sound = sound;
@@ -435,14 +477,18 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
         if (track.Path != _soundPath)
         {
             _soundPath = track.Path;
-            var startAt = player.Position;
-            Sound.TryGetCached(track.Path, out var cached);
+            double startAt = player.Position;
+            Sound.TryGetCached(track.Path, out Sound? cached);
 
             _sound.Restart(
                 (token, publish) =>
                 {
-                    var sound = Sound.Load(track.Path, track.Duration, startAt, publish, token);
-                    if (sound is not null) publish(sound);
+                    Sound? sound = Sound.Load(track.Path, track.Duration, startAt, publish, token);
+                    if (sound is not null)
+                    {
+                        publish(sound);
+                    }
+
                     return Task.CompletedTask;
                 },
                 initial: cached);
@@ -472,7 +518,11 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
                 Title(ui, size: 18);
 
                 // A short window gives up the tag line before it gives up the visualizer.
-                if (!tight) Meta(ui);
+                if (!tight)
+                {
+                    Meta(ui);
+                }
+
                 Progress(ui, Size.Fill, 26f);
             }
 
@@ -526,13 +576,13 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     /// <summary>Points the visualizer and the seek bar at the track being played.</summary>
     private void Show(Ui ui)
     {
-        var track = player.Current;
+        Track? track = player.Current;
 
         _visualizer.Hue = track?.Hue ?? 268f;
         _seek.Hue = _visualizer.Hue;
         _seek.Sound = Listening();
 
-        var cover = art.Get(ui, track);
+        Cover cover = art.Get(ui, track);
         _visualizer.Art = cover.Texture;
         _visualizer.ArtWidth = cover.Width;
         _visualizer.ArtHeight = cover.Height;
@@ -561,7 +611,10 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     private void Meta(Ui ui, bool center = false)
     {
-        if (player.Current?.Meta is not { Length: > 0 } meta) return;
+        if (player.Current?.Meta is not { Length: > 0 } meta)
+        {
+            return;
+        }
 
         ui.Text(meta, new TextOpts
         {
@@ -575,9 +628,12 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     private string Subtitle()
     {
-        var track = player.Current;
+        Track? track = player.Current;
 
-        if (track is null) return player.Error ?? "Pick a folder, then a track.";
+        if (track is null)
+        {
+            return player.Error ?? "Pick a folder, then a track.";
+        }
 
         // A failed open replaces the credit line rather than trailing it:
         // "A-Lin · 失恋无罪 · Can't play this file" reads like a tag.
@@ -588,8 +644,8 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     {
         _seek.Draw(ui, "seek", width, height);
 
-        var duration = Math.Max(1, (int)player.Duration);
-        var second = (int)player.Position;
+        int duration = Math.Max(1, (int)player.Duration);
+        int second = (int)player.Position;
 
         if (second != _lastSecond)
         {
@@ -656,10 +712,10 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     /// <summary>Playback mode, previous, play/pause, next — all icon buttons.</summary>
     private void Buttons(Ui ui)
     {
-        var mode = player.Mode;
-        var icon = mode is PlaybackMode.Shuffle or PlaybackMode.Off ? Icons.Shuffle : Icons.Repeat;
+        PlaybackMode mode = player.Mode;
+        string icon = mode is PlaybackMode.Shuffle or PlaybackMode.Off ? Icons.Shuffle : Icons.Repeat;
 
-        var tooltip = mode switch
+        string tooltip = mode switch
         {
             PlaybackMode.Shuffle => "Shuffle on · click for repeat all",
             PlaybackMode.RepeatAll => "Repeat all · click for repeat one",
@@ -684,12 +740,14 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             Shortcut = "Ctrl Left",
             Size = ControlSize.Sm,
         }))
+        {
             player.Previous();
+        }
 
         // A focused transport button reports its own Space activation; otherwise
         // the global shortcut is handled here, so either path toggles only once.
-        var space = ui.Shortcut((Mods)0, Key.Space);
-        var clicked = ui.IconButton(player.IsPlaying ? Icons.Pause : Icons.Play, new ButtonOpts
+        bool space = ui.Shortcut((Mods)0, Key.Space);
+        bool clicked = ui.IconButton(player.IsPlaying ? Icons.Pause : Icons.Play, new ButtonOpts
         {
             Tooltip = player.IsPlaying ? "Pause" : "Play",
             Shortcut = "Space",
@@ -697,7 +755,10 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             Variant = ButtonVariant.Secondary,
         });
 
-        if (clicked || (space && !ui.WantsKeyboard)) player.Toggle();
+        if (clicked || (space && !ui.WantsKeyboard))
+        {
+            player.Toggle();
+        }
 
         if (ui.IconButton(Icons.SkipForward, new ButtonOpts
         {
@@ -705,22 +766,27 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             Shortcut = "Ctrl Right",
             Size = ControlSize.Sm,
         }))
+        {
             player.Next();
+        }
     }
 
     /// <summary>The effect picker as an icon button: the active effect is its tooltip.</summary>
     private void EffectMenu(Ui ui)
     {
-        using var menu = ui.Menu(Visualizer.Names[_visualizer.Mode], new MenuOpts
+        using OpenScope menu = ui.Menu(Visualizer.Names[_visualizer.Mode], new MenuOpts
         {
             Icon = Icons.Sparkles,
             IconOnly = true,
             Variant = ButtonVariant.Ghost,
         });
 
-        if (!menu) return;
+        if (!menu)
+        {
+            return;
+        }
 
-        for (var i = 0; i < Visualizer.Names.Length; i++)
+        for (int i = 0; i < Visualizer.Names.Length; i++)
         {
             if (ui.MenuItem(Visualizer.Names[i], new MenuItemOpts { Checked = i == _visualizer.Mode }))
             {
@@ -734,7 +800,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     {
         Mute(ui);
 
-        var slider = player.Volume;
+        float slider = player.Volume;
         if (ui.Slider("##volume", ref slider, 0f, 1f, new SliderOpts { Width = Size.Px(76) }))
         {
             player.Volume = slider;
@@ -744,7 +810,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     private void Mute(Ui ui)
     {
-        var volume = player.Volume;
+        float volume = player.Volume;
 
         if (ui.IconButton(volume <= 0.001f ? Icons.VolumeX : Icons.Volume2, new ButtonOpts
         {
@@ -780,13 +846,17 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
 
     public void Draw(Ui ui, Size width, Size height, float panelWidth, bool compact)
     {
-        var inlineFolder = library.Folders.Count == 1;
+        bool inlineFolder = library.Folders.Count == 1;
 
         using (ui.Box(new() { PadTop = 8, PadX = 8, Height = Size.Fill, Width = Size.Fill }))
         using (ui.Column(new() { Elevation = Elevation.Floating, RadiusTl = 8, RadiusTr = 8, Border = 1, Width = width, Height = height, Pad = 8, Gap = 8, Dir = Dir.Column }))
         {
             Header(ui, compact, panelWidth, inlineFolder);
-            if (!inlineFolder) Chips(ui);
+            if (!inlineFolder)
+            {
+                Chips(ui);
+            }
+
             ui.Separator();
             Tracks(ui);
         }
@@ -796,8 +866,8 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
     {
         // A single folder pill sits on the header row itself; reserve room for it
         // so the search box never forces a second line.
-        var reserved = inlineFolder ? 220f : 140f;
-        var searchWidth = Math.Clamp(panelWidth - reserved, SearchMin, compact ? SearchCompactMax : SearchMax);
+        float reserved = inlineFolder ? 220f : 140f;
+        float searchWidth = Math.Clamp(panelWidth - reserved, SearchMin, compact ? SearchCompactMax : SearchMax);
 
         using (ui.Row(new Box { Align = Align.Center, Gap = 8 }))
         {
@@ -806,7 +876,9 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
             ui.Secondary(Badge(panelWidth >= 480f));
 
             if (inlineFolder)
+            {
                 FolderPill(ui, library.Folders[0]);
+            }
 
             if (ui.IconButton(Icons.Plus, new ButtonOpts
             {
@@ -830,15 +902,18 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
             });
         }
 
-        if (_query != library.Query) library.Filter(_query);
+        if (_query != library.Query)
+        {
+            library.Filter(_query);
+        }
     }
 
     private string Badge(bool wide)
     {
-        var scanning = library.IsScanning;
-        var done = scanning ? library.Done : 0;
-        var total = scanning ? library.Total : 0;
-        var count = library.Count;
+        bool scanning = library.IsScanning;
+        int done = scanning ? library.Done : 0;
+        int total = scanning ? library.Total : 0;
+        int count = library.Count;
 
         if (_badgeText.Length > 0
             && scanning == _badgeScanning
@@ -846,7 +921,9 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
             && total == _badgeTotal
             && count == _badgeCount
             && wide == _badgeWide)
+        {
             return _badgeText;
+        }
 
         _badgeScanning = scanning;
         _badgeDone = done;
@@ -863,13 +940,20 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
 
     private void Chips(Ui ui)
     {
-        if (library.Folders.Count == 0) return;
+        if (library.Folders.Count == 0)
+        {
+            return;
+        }
 
         using (ui.Row(new Box { Gap = 6, Wrap = true, Align = Align.Center }))
         {
-            foreach (var folder in library.Folders)
+            foreach (string folder in library.Folders)
+            {
                 if (FolderPill(ui, folder))
+                {
                     return;
+                }
+            }
         }
     }
 
@@ -912,15 +996,18 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
 
     private string FolderLabel(string folder)
     {
-        var leaf = Path.GetFileName(folder);
-        if (leaf.Length == 0) return folder;
+        string leaf = Path.GetFileName(folder);
+        if (leaf.Length == 0)
+        {
+            return folder;
+        }
 
-        foreach (var other in library.Folders)
+        foreach (string other in library.Folders)
         {
             if (!string.Equals(other, folder, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(Path.GetFileName(other), leaf, StringComparison.OrdinalIgnoreCase))
             {
-                var parent = Path.GetFileName(Path.GetDirectoryName(folder) ?? "");
+                string parent = Path.GetFileName(Path.GetDirectoryName(folder) ?? "");
                 return parent.Length > 0 ? $"{parent}{Path.DirectorySeparatorChar}{leaf}" : folder;
             }
         }
@@ -930,7 +1017,7 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
 
     private void Tracks(Ui ui)
     {
-        var queue = library.Queue;
+        Track[] queue = library.Queue;
 
         if (queue.Length == 0)
         {
@@ -938,20 +1025,22 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
             return;
         }
 
-        using (ui.VirtualList("tracks", queue.Length, RowHeight, Size.Fill, out var first, out var last))
+        using (ui.VirtualList("tracks", queue.Length, RowHeight, Size.Fill, out int first, out int last))
         {
-            for (var i = first; i < last && i < queue.Length; i++)
+            for (int i = first; i < last && i < queue.Length; i++)
+            {
                 Row(ui, queue[i]);
+            }
         }
     }
 
     private void Row(Ui ui, Track track)
     {
-        var current = player.Current is { } playing
+        bool current = player.Current is { } playing
             && (ReferenceEquals(playing, track)
                 || string.Equals(playing.Path, track.Path, StringComparison.OrdinalIgnoreCase));
 
-        var clicked = ui.ListItem(track.Title, new ListItemOpts
+        bool clicked = ui.ListItem(track.Title, new ListItemOpts
         {
             Subtitle = track.Credit,
             Trailing = track.Length,
@@ -959,16 +1048,19 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
             Icon = current ? Icons.AudioLines : null,
         });
 
-        if (clicked) player.Play(track);
+        if (clicked)
+        {
+            player.Play(track);
+        }
     }
 
     private void Empty(Ui ui)
     {
-        var hasFolders = library.Folders.Count > 0;
+        bool hasFolders = library.Folders.Count > 0;
 
         using (ui.Box(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
         {
-            var requested = ui.EmptyState(hasFolders ? "Nothing matches" : "No music yet", new EmptyOpts
+            bool requested = ui.EmptyState(hasFolders ? "Nothing matches" : "No music yet", new EmptyOpts
             {
                 Description = hasFolders
                     ? "No track here has that title, artist or album."
@@ -977,7 +1069,10 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
                 Action = hasFolders ? null : "Add folder",
             });
 
-            if (requested) add();
+            if (requested)
+            {
+                add();
+            }
         }
     }
 }
@@ -997,16 +1092,22 @@ internal sealed class FolderPicker
 
     public void Draw(Ui ui, Library library)
     {
-        if (!_open) return;
+        if (!_open)
+        {
+            return;
+        }
 
-        var picked = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
+        bool picked = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
         {
             Folders = true,
             Title = "Add a music folder",
             Start = library.Folders.Count > 0 ? library.Folders[^1] : null,
         });
 
-        if (picked && _path.Length > 0) library.AddFolder(_path);
+        if (picked && _path.Length > 0)
+        {
+            library.AddFolder(_path);
+        }
     }
 }
 
@@ -1064,7 +1165,7 @@ internal sealed class Player : IDisposable
     {
         // The decoder is a sidecar next to the executable; failing that, the OS
         // search path (a system-wide install) is the fallback.
-        if (!NativeLibrary.TryLoad("miniaudioex", typeof(MiniAudioNative).Assembly, null, out var library))
+        if (!NativeLibrary.TryLoad("miniaudioex", typeof(MiniAudioNative).Assembly, null, out nint library))
         {
             _error = "Audio library missing";
             return;
@@ -1073,10 +1174,18 @@ internal sealed class Player : IDisposable
         // This is only a probe; the native imports hold their own reference.
         NativeLibrary.Free(library);
 
-        if (TryDefaultEngine()) return;
+        if (TryDefaultEngine())
+        {
+            return;
+        }
 
-        foreach (var backend in FallbackBackends())
-            if (TryBackend(backend)) return;
+        foreach (ma_backend backend in FallbackBackends())
+        {
+            if (TryBackend(backend))
+            {
+                return;
+            }
+        }
 
         // A machine with no sound card still gets a window; it just cannot play.
         _error = "No audio output";
@@ -1085,12 +1194,15 @@ internal sealed class Player : IDisposable
     private bool TryDefaultEngine()
     {
         MaEngine? engine = null;
-        var ready = false;
+        bool ready = false;
 
         try
         {
             engine = new MaEngine();
-            if (engine.Initialize() != ma_result.success) return false;
+            if (engine.Initialize() != ma_result.success)
+            {
+                return false;
+            }
 
             ready = true;
             engine.SetVolume(_volume);
@@ -1106,8 +1218,14 @@ internal sealed class Player : IDisposable
         {
             if (!_ready && engine is not null)
             {
-                if (ready) engine.Dispose();
-                else engine.Handle.Free();
+                if (ready)
+                {
+                    engine.Dispose();
+                }
+                else
+                {
+                    engine.Handle.Free();
+                }
             }
         }
     }
@@ -1117,13 +1235,17 @@ internal sealed class Player : IDisposable
         MaContext? context = null;
         MaEngine? engine = null;
         ma_device_id_ptr? deviceId = null;
-        var contextReady = false;
-        var engineReady = false;
+        bool contextReady = false;
+        bool engineReady = false;
 
         try
         {
             context = new MaContext();
-            if (context.Initialize([backend], context.GetConfig()) != ma_result.success) return false;
+            if (context.Initialize([backend], context.GetConfig()) != ma_result.success)
+            {
+                return false;
+            }
+
             contextReady = true;
 
             deviceId = TryDeviceId(context);
@@ -1132,10 +1254,17 @@ internal sealed class Player : IDisposable
             // not always marked as the default.
             if (deviceId is not { } id || !TryEngine(context, id, out engine))
             {
-                if (deviceId is { } unused) unused.Free();
+                if (deviceId is { } unused)
+                {
+                    unused.Free();
+                }
+
                 deviceId = null;
 
-                if (!TryEngine(context, null, out engine)) return false;
+                if (!TryEngine(context, null, out engine))
+                {
+                    return false;
+                }
             }
 
             engineReady = true;
@@ -1157,17 +1286,32 @@ internal sealed class Player : IDisposable
             {
                 if (engine is not null)
                 {
-                    if (engineReady) engine.Dispose();
-                    else engine.Handle.Free();
+                    if (engineReady)
+                    {
+                        engine.Dispose();
+                    }
+                    else
+                    {
+                        engine.Handle.Free();
+                    }
                 }
 
                 if (context is not null)
                 {
-                    if (contextReady) context.Dispose();
-                    else context.Handle.Free();
+                    if (contextReady)
+                    {
+                        context.Dispose();
+                    }
+                    else
+                    {
+                        context.Handle.Free();
+                    }
                 }
 
-                if (deviceId is { } leftover) leftover.Free();
+                if (deviceId is { } leftover)
+                {
+                    leftover.Free();
+                }
             }
         }
     }
@@ -1176,16 +1320,22 @@ internal sealed class Player : IDisposable
     {
         engine = null;
         MaEngine? candidate = null;
-        var ready = false;
+        bool ready = false;
 
         try
         {
             candidate = new MaEngine();
-            var config = candidate.GetConfig();
+            ma_engine_config config = candidate.GetConfig();
             config.pContext = context.Handle;
-            if (deviceId is { } id) config.pPlaybackDeviceID = id;
+            if (deviceId is { } id)
+            {
+                config.pPlaybackDeviceID = id;
+            }
 
-            if (candidate.Initialize(config) != ma_result.success) return false;
+            if (candidate.Initialize(config) != ma_result.success)
+            {
+                return false;
+            }
 
             ready = true;
             engine = candidate;
@@ -1197,7 +1347,10 @@ internal sealed class Player : IDisposable
         }
         finally
         {
-            if (!ready && candidate is not null) candidate.Handle.Free();
+            if (!ready && candidate is not null)
+            {
+                candidate.Handle.Free();
+            }
         }
     }
 
@@ -1205,21 +1358,29 @@ internal sealed class Player : IDisposable
     {
         try
         {
-            if (!context.GetDevices(out var playback, out _) || playback is not { Length: > 0 })
-                return null;
-
-            var pick = playback[0];
-
-            foreach (var device in playback)
+            if (!context.GetDevices(out MaDeviceInfo[]? playback, out _) || playback is not { Length: > 0 })
             {
-                if (!device.IsDefault) continue;
+                return null;
+            }
+
+            MaDeviceInfo pick = playback[0];
+
+            foreach (MaDeviceInfo device in playback)
+            {
+                if (!device.IsDefault)
+                {
+                    continue;
+                }
 
                 pick = device;
                 break;
             }
 
-            var id = new ma_device_id_ptr(allocate: true);
-            if (id.pointer == IntPtr.Zero) return null;
+            ma_device_id_ptr id = new(allocate: true);
+            if (id.pointer == IntPtr.Zero)
+            {
+                return null;
+            }
 
             try
             {
@@ -1251,7 +1412,11 @@ internal sealed class Player : IDisposable
         _engine?.Dispose();
 
         // The engine has stopped using the context and the device id by now.
-        if (_deviceId is { } deviceId) deviceId.Free();
+        if (_deviceId is { } deviceId)
+        {
+            deviceId.Free();
+        }
+
         _context?.Dispose();
     }
 
@@ -1310,29 +1475,36 @@ internal sealed class Player : IDisposable
     public void Pump()
     {
         // Nothing is open yet: the restored position is what the UI shows.
-        if (!_loaded || _sound is not { } sound) return;
+        if (!_loaded || _sound is not { } sound)
+        {
+            return;
+        }
 
         if (_duration <= 0
-            && MiniAudioNative.ma_sound_get_length_in_seconds(sound.Handle, out var length) == ma_result.success
+            && MiniAudioNative.ma_sound_get_length_in_seconds(sound.Handle, out float length) == ma_result.success
             && length > 0f)
+        {
             _duration = length;
+        }
 
         if (_pendingSeek > 0 && _duration > 0)
         {
-            var target = Math.Clamp(_pendingSeek, 0, Math.Max(0, _duration - 0.25));
+            double target = Math.Clamp(_pendingSeek, 0, Math.Max(0, _duration - 0.25));
             MiniAudioNative.ma_sound_seek_to_second(sound.Handle, (float)target);
             _position = target;
             _pendingSeek = 0;
         }
 
-        var playing = MiniAudioNative.ma_sound_is_playing(sound.Handle) != 0;
+        bool playing = MiniAudioNative.ma_sound_is_playing(sound.Handle) != 0;
 
         if (playing
-            && MiniAudioNative.ma_sound_get_cursor_in_seconds(sound.Handle, out var cursor) == ma_result.success
+            && MiniAudioNative.ma_sound_get_cursor_in_seconds(sound.Handle, out float cursor) == ma_result.success
             && cursor >= 0f)
+        {
             _position = cursor;
+        }
 
-        var atEnd = MiniAudioNative.ma_sound_at_end(sound.Handle) != 0;
+        bool atEnd = MiniAudioNative.ma_sound_at_end(sound.Handle) != 0;
 
         if (atEnd || Finished(playing))
         {
@@ -1346,7 +1518,10 @@ internal sealed class Player : IDisposable
 
     public void SetQueue(Track[] queue)
     {
-        if (ReferenceEquals(queue, _queue)) return;
+        if (ReferenceEquals(queue, _queue))
+        {
+            return;
+        }
 
         _queue = queue;
         _index = Current is null ? -1 : IndexOf(Current);
@@ -1367,7 +1542,11 @@ internal sealed class Player : IDisposable
     {
         if (Current is null)
         {
-            if (_queue.Length > 0) Play(_queue[0]);
+            if (_queue.Length > 0)
+            {
+                Play(_queue[0]);
+            }
+
             return;
         }
 
@@ -1386,7 +1565,11 @@ internal sealed class Player : IDisposable
             return;
         }
 
-        if (MiniAudioNative.ma_sound_at_end(sound.Handle) != 0) Seek(0);
+        if (MiniAudioNative.ma_sound_at_end(sound.Handle) != 0)
+        {
+            Seek(0);
+        }
+
         MiniAudioNative.ma_sound_start(sound.Handle);
         _playing = true;
     }
@@ -1406,8 +1589,11 @@ internal sealed class Player : IDisposable
 
     public void Next(bool manual = true)
     {
-        var next = NextIndex(manual);
-        if (next >= 0 && next < _queue.Length) Play(_queue[next]);
+        int next = NextIndex(manual);
+        if (next >= 0 && next < _queue.Length)
+        {
+            Play(_queue[next]);
+        }
     }
 
     public void Previous()
@@ -1418,15 +1604,18 @@ internal sealed class Player : IDisposable
             return;
         }
 
-        if (_queue.Length == 0) return;
+        if (_queue.Length == 0)
+        {
+            return;
+        }
 
-        var previous = _index - 1;
+        int previous = _index - 1;
         Play(_queue[previous < 0 ? _queue.Length - 1 : previous]);
     }
 
     public void Seek(double seconds)
     {
-        var limit = Duration;
+        double limit = Duration;
 
         if (limit <= 0)
         {
@@ -1465,15 +1654,25 @@ internal sealed class Player : IDisposable
         Unload();
         _error = null;
         // A player showing a library or a restored position does not need an output device yet.
-        if (!_ready) InitializeAudio();
-        if (_engine is null) return;
+        if (!_ready)
+        {
+            InitializeAudio();
+        }
 
-        var sound = new MaSound();
-        var flags = ma_sound_flags.stream | ma_sound_flags.no_pitch | ma_sound_flags.no_spatialization;
-        if (track.Duration > 0) flags |= ma_sound_flags.unknown_length;
+        if (_engine is null)
+        {
+            return;
+        }
+
+        MaSound sound = new();
+        ma_sound_flags flags = ma_sound_flags.stream | ma_sound_flags.no_pitch | ma_sound_flags.no_spatialization;
+        if (track.Duration > 0)
+        {
+            flags |= ma_sound_flags.unknown_length;
+        }
 
         // The wide call is what keeps a Chinese album title in its folder name.
-        var opened = OperatingSystem.IsWindows()
+        ma_result opened = OperatingSystem.IsWindows()
             ? MiniAudioNative.ma_sound_init_from_file_w(
                 _engine.Handle, track.Path, flags, default, default, sound.Handle)
             : MiniAudioNative.ma_sound_init_from_file(
@@ -1490,7 +1689,10 @@ internal sealed class Player : IDisposable
         _soundLoaded = true;
         _loaded = true;
 
-        if (startAt > 0) MiniAudioNative.ma_sound_seek_to_second(sound.Handle, (float)startAt);
+        if (startAt > 0)
+        {
+            MiniAudioNative.ma_sound_seek_to_second(sound.Handle, (float)startAt);
+        }
 
         MiniAudioNative.ma_sound_start(sound.Handle);
         _playing = true;
@@ -1501,7 +1703,10 @@ internal sealed class Player : IDisposable
         _playing = false;
         _wasPlaying = false;
 
-        if (_sound is not { } sound) return;
+        if (_sound is not { } sound)
+        {
+            return;
+        }
 
         if (_soundLoaded)
         {
@@ -1526,7 +1731,10 @@ internal sealed class Player : IDisposable
 
     private void Advance()
     {
-        if (Current is null) return;
+        if (Current is null)
+        {
+            return;
+        }
 
         if (Repeat == 2)
         {
@@ -1543,37 +1751,59 @@ internal sealed class Player : IDisposable
             return;
         }
 
-        var next = NextIndex(manual: false);
-        if (next >= 0 && next < _queue.Length) Play(_queue[next]);
-        else Stop();
+        int next = NextIndex(manual: false);
+        if (next >= 0 && next < _queue.Length)
+        {
+            Play(_queue[next]);
+        }
+        else
+        {
+            Stop();
+        }
     }
 
     private int NextIndex(bool manual)
     {
-        if (_queue.Length == 0) return -1;
+        if (_queue.Length == 0)
+        {
+            return -1;
+        }
 
         if (Shuffle)
         {
-            if (_queue.Length == 1) return 0;
+            if (_queue.Length == 1)
+            {
+                return 0;
+            }
 
             int pick;
-            do pick = _random.Next(_queue.Length);
+            do
+            {
+                pick = _random.Next(_queue.Length);
+            }
             while (pick == _index);
 
             return pick;
         }
 
-        var next = _index + 1;
-        if (next < _queue.Length) return next;
+        int next = _index + 1;
+        if (next < _queue.Length)
+        {
+            return next;
+        }
 
         return manual || Repeat != 0 ? 0 : -1;
     }
 
     private int IndexOf(Track track)
     {
-        for (var i = 0; i < _queue.Length; i++)
+        for (int i = 0; i < _queue.Length; i++)
+        {
             if (string.Equals(_queue[i].Path, track.Path, StringComparison.OrdinalIgnoreCase))
+            {
                 return i;
+            }
+        }
 
         return -1;
     }
@@ -1601,15 +1831,22 @@ internal sealed class Library
 
     public Library(IEnumerable<string> folders)
     {
-        foreach (var folder in folders)
+        foreach (string folder in folders)
+        {
             if (Normalize(folder) is { } path && !_folders.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
                 _folders.Add(path);
+            }
+        }
 
         _all = Store.LoadLibrary();
         _totalDuration = SumDuration(_all);
         Rebuild();
 
-        if (_folders.Count > 0) Scan();
+        if (_folders.Count > 0)
+        {
+            Scan();
+        }
     }
 
     public IReadOnlyList<string> Folders => _folders;
@@ -1624,26 +1861,44 @@ internal sealed class Library
 
     private static double SumDuration(Track[] tracks)
     {
-        var total = 0d;
-        foreach (var track in tracks) total += track.Duration;
+        double total = 0d;
+        foreach (Track track in tracks)
+        {
+            total += track.Duration;
+        }
+
         return total;
     }
 
     public Track? Find(string path)
     {
-        if (path.Length == 0) return null;
+        if (path.Length == 0)
+        {
+            return null;
+        }
 
-        foreach (var track in Volatile.Read(ref _all))
+        foreach (Track? track in Volatile.Read(ref _all))
+        {
             if (string.Equals(track.Path, path, StringComparison.OrdinalIgnoreCase))
+            {
                 return track;
+            }
+        }
 
         return null;
     }
 
     public void AddFolder(string folder)
     {
-        if (Normalize(folder) is not { } path) return;
-        if (_folders.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
+        if (Normalize(folder) is not { } path)
+        {
+            return;
+        }
+
+        if (_folders.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
 
         _folders.Add(path);
         Scan();
@@ -1654,8 +1909,8 @@ internal sealed class Library
     {
         try
         {
-            var full = Path.GetFullPath(folder);
-            var root = Path.GetPathRoot(full) ?? "";
+            string full = Path.GetFullPath(folder);
+            string root = Path.GetPathRoot(full) ?? "";
 
             return full.Length > root.Length ? full.TrimEnd(Path.DirectorySeparatorChar) : full;
         }
@@ -1667,7 +1922,10 @@ internal sealed class Library
 
     public void RemoveFolder(string folder)
     {
-        if (!_folders.Remove(folder)) return;
+        if (!_folders.Remove(folder))
+        {
+            return;
+        }
 
         Scan();
     }
@@ -1675,7 +1933,10 @@ internal sealed class Library
     public void Filter(string query)
     {
         query = query.Trim();
-        if (query == _query) return;
+        if (query == _query)
+        {
+            return;
+        }
 
         _query = query;
         Rebuild();
@@ -1683,10 +1944,10 @@ internal sealed class Library
 
     private void Rebuild()
     {
-        var all = Volatile.Read(ref _all);
-        var query = _query;
+        Track[] all = Volatile.Read(ref _all);
+        string query = _query;
 
-        var next = query.Length == 0
+        Track[] next = query.Length == 0
             ? all
             : Array.FindAll(all, track => track.Search.Contains(query, StringComparison.OrdinalIgnoreCase));
 
@@ -1695,8 +1956,8 @@ internal sealed class Library
 
     private void Scan()
     {
-        var folders = _folders.ToArray();
-        var cached = Volatile.Read(ref _all);
+        string[] folders = _folders.ToArray();
+        Track[] cached = Volatile.Read(ref _all);
 
         if (_cancel is { } previous)
         {
@@ -1704,10 +1965,10 @@ internal sealed class Library
             previous.Dispose();
         }
 
-        var cancel = new CancellationTokenSource();
+        CancellationTokenSource cancel = new();
         _cancel = cancel;
 
-        var generation = ++_generation;
+        int generation = ++_generation;
         _scanning = true;
         _status = "reading tags…";
         Volatile.Write(ref _done, 0);
@@ -1717,18 +1978,25 @@ internal sealed class Library
         {
             try
             {
-                var (tracks, changed) = await Scanner.ScanAsync(folders, cached, (done, total) =>
+                (Track[]? tracks, bool changed) = await Scanner.ScanAsync(folders, cached, (done, total) =>
                 {
                     Volatile.Write(ref _done, done);
                     Volatile.Write(ref _total, total);
                 }, cancel.Token);
 
-                if (generation != _generation) return;
+                if (generation != _generation)
+                {
+                    return;
+                }
 
                 Array.Sort(tracks, TrackOrder.Compare);
                 Volatile.Write(ref _totalDuration, SumDuration(tracks));
                 Volatile.Write(ref _all, tracks);
-                if (changed) Store.SaveLibrary(tracks);
+                if (changed)
+                {
+                    Store.SaveLibrary(tracks);
+                }
+
                 Rebuild();
 
                 _status = $"{Format.Count(tracks.Length)} tracks · scanned {DateTime.Now:HH:mm}";
@@ -1739,11 +2007,17 @@ internal sealed class Library
             }
             catch (Exception error)
             {
-                if (generation == _generation) _status = error.Message;
+                if (generation == _generation)
+                {
+                    _status = error.Message;
+                }
             }
             finally
             {
-                if (generation == _generation) _scanning = false;
+                if (generation == _generation)
+                {
+                    _scanning = false;
+                }
             }
         });
     }
@@ -1769,23 +2043,33 @@ internal static class Scanner
     public static async Task<(Track[] Tracks, bool Changed)> ScanAsync(
         string[] folders, Track[] cached, Action<int, int> progress, CancellationToken token)
     {
-        var known = new Dictionary<string, Track>(cached.Length, StringComparer.OrdinalIgnoreCase);
-        foreach (var track in cached) known[track.Path] = track;
-
-        var files = new List<FileInfo>(known.Count);
-
-        foreach (var folder in folders)
+        Dictionary<string, Track> known = new(cached.Length, StringComparer.OrdinalIgnoreCase);
+        foreach (Track track in cached)
         {
-            if (!Directory.Exists(folder)) continue;
-
-            foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", Options))
-                if (IsAudio(file.Extension))
-                    files.Add(file);
+            known[track.Path] = track;
         }
 
-        var tracks = new Track[files.Count];
-        var done = 0;
-        var changed = files.Count != cached.Length ? 1 : 0;
+        List<FileInfo> files = new(known.Count);
+
+        foreach (string folder in folders)
+        {
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            foreach (FileInfo file in new DirectoryInfo(folder).EnumerateFiles("*", Options))
+            {
+                if (IsAudio(file.Extension))
+                {
+                    files.Add(file);
+                }
+            }
+        }
+
+        Track[] tracks = new Track[files.Count];
+        int done = 0;
+        int changed = files.Count != cached.Length ? 1 : 0;
         progress(0, files.Count);
 
         await Parallel.ForEachAsync(Enumerable.Range(0, files.Count), new ParallelOptions
@@ -1794,9 +2078,13 @@ internal static class Scanner
             CancellationToken = token,
         }, (index, cancellation) =>
         {
-            var (track, fresh) = Read(files[index], known, cancellation);
+            (Track? track, bool fresh) = Read(files[index], known, cancellation);
             tracks[index] = track;
-            if (fresh) Volatile.Write(ref changed, 1);
+            if (fresh)
+            {
+                Volatile.Write(ref changed, 1);
+            }
+
             progress(Interlocked.Increment(ref done), files.Count);
             return ValueTask.CompletedTask;
         });
@@ -1806,9 +2094,13 @@ internal static class Scanner
 
     private static bool IsAudio(string extension)
     {
-        foreach (var known in Extensions)
+        foreach (string known in Extensions)
+        {
             if (string.Equals(known, extension, StringComparison.OrdinalIgnoreCase))
+            {
                 return true;
+            }
+        }
 
         return false;
     }
@@ -1816,35 +2108,51 @@ internal static class Scanner
     private static (Track Track, bool Fresh) Read(
         FileInfo file, Dictionary<string, Track> known, CancellationToken token)
     {
-        var modified = file.LastWriteTimeUtc.Ticks;
+        long modified = file.LastWriteTimeUtc.Ticks;
 
         if (known.TryGetValue(file.FullName, out Track? cached)
             && cached.Size == file.Length
             && cached.Modified == modified)
+        {
             return (cached, false);
+        }
 
-        (var fileArtist, var fileTitle) = Split(file.Name);
+        (string? fileArtist, string? fileTitle) = Split(file.Name);
 
-        var title = fileTitle;
-        var artist = fileArtist;
-        var album = file.Directory?.Name ?? "";
-        var duration = 0d;
-        var details = default(Details);
+        string title = fileTitle;
+        string artist = fileArtist;
+        string album = file.Directory?.Name ?? "";
+        double duration = 0d;
+        Details details = default(Details);
 
         try
         {
-            using var tags = Tags.Open(file.FullName);
+            using TagLib.File tags = Tags.Open(file.FullName);
 
-            if (tags.Tag.Title is { Length: > 0 } taggedTitle) title = taggedTitle.Trim();
-            if (tags.Tag.FirstPerformer is { Length: > 0 } taggedArtist) artist = taggedArtist.Trim();
-            if (tags.Tag.Album is { Length: > 0 } taggedAlbum) album = taggedAlbum.Trim();
+            if (tags.Tag.Title is { Length: > 0 } taggedTitle)
+            {
+                title = taggedTitle.Trim();
+            }
+
+            if (tags.Tag.FirstPerformer is { Length: > 0 } taggedArtist)
+            {
+                artist = taggedArtist.Trim();
+            }
+
+            if (tags.Tag.Album is { Length: > 0 } taggedAlbum)
+            {
+                album = taggedAlbum.Trim();
+            }
 
             // The decoder is the authority on length; TagLib estimates an MP3
             // without a Xing header from the bitrate, and reads AIFF off by the
             // sample-rate ratio on files ffmpeg writes. The open is cheap and
             // only happens for files the cache has not measured.
             duration = Tags.Seconds(file.FullName);
-            if (duration <= 0) duration = tags.Properties.Duration.TotalSeconds;
+            if (duration <= 0)
+            {
+                duration = tags.Properties.Duration.TotalSeconds;
+            }
 
             details = new Details(
                 tags.Tag.FirstAlbumArtist?.Trim() ?? "",
@@ -1856,7 +2164,10 @@ internal static class Scanner
         catch
         {
             // A file whose tags will not read still plays; its name says enough.
-            if (duration <= 0) duration = Tags.Seconds(file.FullName);
+            if (duration <= 0)
+            {
+                duration = Tags.Seconds(file.FullName);
+            }
         }
 
         token.ThrowIfCancellationRequested();
@@ -1866,8 +2177,8 @@ internal static class Scanner
     /// <summary>"Artist - Title.mp3" splits on the first dash; anything else is a title.</summary>
     private static (string Artist, string Title) Split(string fileName)
     {
-        var name = Path.GetFileNameWithoutExtension(fileName);
-        var dash = name.IndexOf(" - ", StringComparison.Ordinal);
+        string name = Path.GetFileNameWithoutExtension(fileName);
+        int dash = name.IndexOf(" - ", StringComparison.Ordinal);
 
         return dash > 0
             ? (name[..dash].Trim(), name[(dash + 3)..].Trim())
@@ -1896,17 +2207,27 @@ internal static class Tags
     {
         try
         {
-            using var decoder = new MaDecoder();
-            var config = decoder.GetConfig();
+            using MaDecoder decoder = new();
+            ma_decoder_config config = decoder.GetConfig();
 
-            var opened = OperatingSystem.IsWindows()
+            ma_result opened = OperatingSystem.IsWindows()
                 ? decoder.InitializeFromFileW(path, config)
                 : decoder.InitializeFromFile(path, config);
 
-            if (opened != ma_result.success) return 0;
-            if (decoder.GetDataFormat(out _, out _, out var rate, default, 0) != ma_result.success || rate == 0)
+            if (opened != ma_result.success)
+            {
                 return 0;
-            if (decoder.GetLengthInPCMFrames(out var frames) != ma_result.success) return 0;
+            }
+
+            if (decoder.GetDataFormat(out _, out _, out uint rate, default, 0) != ma_result.success || rate == 0)
+            {
+                return 0;
+            }
+
+            if (decoder.GetLengthInPCMFrames(out ulong frames) != ma_result.success)
+            {
+                return 0;
+            }
 
             return frames / (double)rate;
         }
@@ -1940,16 +2261,26 @@ internal static class Artwork
     /// <summary>The picture decoded to RGBA, plus the 48-pixel copy behind the mini player.</summary>
     public static CoverArt? Load(string trackPath)
     {
-        var picture = Picture(trackPath);
-        if (picture is null) return null;
+        byte[]? picture = Picture(trackPath);
+        if (picture is null)
+        {
+            return null;
+        }
 
         try
         {
-            var image = ImageResult.FromMemory(picture, ColorComponents.RedGreenBlueAlpha);
-            if (image.Width <= 0 || image.Height <= 0) return null;
-            if (image.Data.Length < image.Width * image.Height * 4) return null;
+            ImageResult image = ImageResult.FromMemory(picture, ColorComponents.RedGreenBlueAlpha);
+            if (image.Width <= 0 || image.Height <= 0)
+            {
+                return null;
+            }
 
-            var (width, height, pixels) = Fit(image.Width, image.Height, image.Data);
+            if (image.Data.Length < image.Width * image.Height * 4)
+            {
+                return null;
+            }
+
+            (int width, int height, byte[]? pixels) = Fit(image.Width, image.Height, image.Data);
 
             return new CoverArt(
                 width,
@@ -1967,11 +2298,14 @@ internal static class Artwork
     /// <summary>Box-filter a cover down to the texture size; a small cover keeps its pixels.</summary>
     private static (int Width, int Height, byte[] Pixels) Fit(int width, int height, byte[] pixels)
     {
-        if (width <= MaxSize && height <= MaxSize) return (width, height, pixels);
+        if (width <= MaxSize && height <= MaxSize)
+        {
+            return (width, height, pixels);
+        }
 
-        var scale = Math.Min(MaxSize / (float)width, MaxSize / (float)height);
-        var toWidth = Math.Max(1, (int)(width * scale));
-        var toHeight = Math.Max(1, (int)(height * scale));
+        float scale = Math.Min(MaxSize / (float)width, MaxSize / (float)height);
+        int toWidth = Math.Max(1, (int)(width * scale));
+        int toHeight = Math.Max(1, (int)(height * scale));
 
         return (toWidth, toHeight, Shrink(pixels, width, height, toWidth, toHeight));
     }
@@ -1980,16 +2314,19 @@ internal static class Artwork
     {
         try
         {
-            using var file = Tags.Open(path);
+            using TagLib.File file = Tags.Open(path);
 
             TagLib.IPicture? first = null;
 
-            foreach (var picture in file.Tag.Pictures)
+            foreach (TagLib.IPicture? picture in file.Tag.Pictures)
             {
                 if (picture.Type == TagLib.PictureType.FrontCover)
                 {
-                    var front = Data(picture);
-                    if (front is not null) return front;
+                    byte[]? front = Data(picture);
+                    if (front is not null)
+                    {
+                        return front;
+                    }
                 }
 
                 first ??= picture;
@@ -2005,7 +2342,7 @@ internal static class Artwork
 
     private static byte[]? Data(TagLib.IPicture picture)
     {
-        var data = picture.Data?.Data;
+        byte[]? data = picture.Data?.Data;
         return data is { Length: > 0 } && data.Length <= Limit ? data : null;
     }
 
@@ -2015,25 +2352,25 @@ internal static class Artwork
 
     private static byte[] Shrink(byte[] pixels, int width, int height, int toWidth, int toHeight)
     {
-        var result = new byte[toWidth * toHeight * 4];
+        byte[] result = new byte[toWidth * toHeight * 4];
 
-        for (var y = 0; y < toHeight; y++)
+        for (int y = 0; y < toHeight; y++)
         {
-            var fromY = y * height / toHeight;
-            var toY = Math.Max(fromY + 1, (y + 1) * height / toHeight);
+            int fromY = y * height / toHeight;
+            int toY = Math.Max(fromY + 1, (y + 1) * height / toHeight);
 
-            for (var x = 0; x < toWidth; x++)
+            for (int x = 0; x < toWidth; x++)
             {
-                var fromX = x * width / toWidth;
-                var toX = Math.Max(fromX + 1, (x + 1) * width / toWidth);
+                int fromX = x * width / toWidth;
+                int toX = Math.Max(fromX + 1, (x + 1) * width / toWidth);
 
                 long red = 0, green = 0, blue = 0, alpha = 0, count = 0;
 
-                for (var py = fromY; py < toY; py++)
+                for (int py = fromY; py < toY; py++)
                 {
-                    for (var px = fromX; px < toX; px++)
+                    for (int px = fromX; px < toX; px++)
                     {
-                        var at = (py * width + px) * 4;
+                        int at = (py * width + px) * 4;
                         red += pixels[at];
                         green += pixels[at + 1];
                         blue += pixels[at + 2];
@@ -2042,7 +2379,7 @@ internal static class Artwork
                     }
                 }
 
-                var to = (y * toWidth + x) * 4;
+                int to = (y * toWidth + x) * 4;
                 result[to] = (byte)(red / count);
                 result[to + 1] = (byte)(green / count);
                 result[to + 2] = (byte)(blue / count);
@@ -2082,7 +2419,7 @@ internal sealed class ArtCache
 
     public ArtCache()
     {
-        var worker = new Thread(Work) { IsBackground = true, Name = "cover art" };
+        Thread worker = new(Work) { IsBackground = true, Name = "cover art" };
         worker.Start();
     }
 
@@ -2094,7 +2431,11 @@ internal sealed class ArtCache
 
             lock (_gate)
             {
-                while (_wanted is null || _ready) Monitor.Wait(_gate);
+                while (_wanted is null || _ready)
+                {
+                    Monitor.Wait(_gate);
+                }
+
                 path = _wanted;
             }
 
@@ -2112,7 +2453,11 @@ internal sealed class ArtCache
 
             lock (_gate)
             {
-                if (!StringComparer.OrdinalIgnoreCase.Equals(path, _wanted)) continue;
+                if (!StringComparer.OrdinalIgnoreCase.Equals(path, _wanted))
+                {
+                    continue;
+                }
+
                 _art = art;
                 _ready = true;
             }
@@ -2123,13 +2468,16 @@ internal sealed class ArtCache
     {
         get
         {
-            lock (_gate) return _wanted is not null;
+            lock (_gate)
+            {
+                return _wanted is not null;
+            }
         }
     }
 
     public Cover Get(Ui ui, Track? track)
     {
-        var path = track?.Path;
+        string? path = track?.Path;
         CoverArt? art;
 
         lock (_gate)
@@ -2152,7 +2500,10 @@ internal sealed class ArtCache
                 return default;
             }
 
-            if (!_ready) return default;
+            if (!_ready)
+            {
+                return default;
+            }
 
             art = _art;
             _wanted = null;
@@ -2164,10 +2515,10 @@ internal sealed class ArtCache
         Cover result = default;
         if (art is { } cover)
         {
-            var texture = ui.CreateImage(cover.Width, cover.Height, cover.Pixels);
+            ulong texture = ui.CreateImage(cover.Width, cover.Height, cover.Pixels);
             if (texture != 0)
             {
-                var frost = ui.CreateImage(Artwork.Frost, Artwork.Frost, cover.Frost);
+                ulong frost = ui.CreateImage(Artwork.Frost, Artwork.Frost, cover.Frost);
                 result = new Cover(texture, cover.Width, cover.Height, frost);
             }
         }
@@ -2177,10 +2528,17 @@ internal sealed class ArtCache
 
         while (_order.Count > Keep)
         {
-            if (_covers.Remove(_order.Dequeue(), out var old))
+            if (_covers.Remove(_order.Dequeue(), out Cover old))
             {
-                if (old.Texture != 0) ui.DestroyImage(old.Texture);
-                if (old.Frost != 0) ui.DestroyImage(old.Frost);
+                if (old.Texture != 0)
+                {
+                    ui.DestroyImage(old.Texture);
+                }
+
+                if (old.Frost != 0)
+                {
+                    ui.DestroyImage(old.Frost);
+                }
             }
         }
 
@@ -2236,7 +2594,7 @@ internal static class TrackOrder
 {
     public static readonly Comparison<Track> Compare = static (a, b) =>
     {
-        var byArtist = string.Compare(a.Artist, b.Artist, StringComparison.OrdinalIgnoreCase);
+        int byArtist = string.Compare(a.Artist, b.Artist, StringComparison.OrdinalIgnoreCase);
         return byArtist != 0 ? byArtist : string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase);
     };
 }
@@ -2288,26 +2646,31 @@ internal static class Store
 
     public static Preferences LoadPreferences()
     {
-        var preferences = new Preferences();
+        Preferences preferences = new();
 
         try
         {
-            if (!File.Exists(StatePath)) return preferences;
+            if (!File.Exists(StatePath))
+            {
+                return preferences;
+            }
 
-            using var json = JsonDocument.Parse(File.ReadAllBytes(StatePath));
-            var root = json.RootElement;
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(StatePath));
+            JsonElement root = json.RootElement;
 
-            if (root.TryGetProperty("folders", out var folders) && folders.ValueKind == JsonValueKind.Array)
+            if (root.TryGetProperty("folders", out JsonElement folders) && folders.ValueKind == JsonValueKind.Array)
+            {
                 preferences.Folders = [.. folders.EnumerateArray()
                     .Select(folder => folder.GetString())
                     .Where(folder => folder is { Length: > 0 })
                     .Select(folder => folder!)];
+            }
 
             preferences.Volume = ReadNumber(root, "volume", 0.75f);
-            preferences.Shuffle = root.TryGetProperty("shuffle", out var shuffle) && shuffle.GetBoolean();
+            preferences.Shuffle = root.TryGetProperty("shuffle", out JsonElement shuffle) && shuffle.GetBoolean();
             preferences.Repeat = (int)ReadNumber(root, "repeat", 0);
             preferences.Visualizer = (int)ReadNumber(root, "visualizer", 0);
-            preferences.TrackPath = root.TryGetProperty("track", out var track) ? track.GetString() ?? "" : "";
+            preferences.TrackPath = root.TryGetProperty("track", out JsonElement track) ? track.GetString() ?? "" : "";
             preferences.Position = ReadNumber(root, "position", 0);
         }
         catch
@@ -2320,8 +2683,11 @@ internal static class Store
 
     public static void MaybeSave(Preferences preferences, Player player, Library library)
     {
-        var now = Stopwatch.GetTimestamp();
-        if (now - _savedAt < SaveEvery) return;
+        long now = Stopwatch.GetTimestamp();
+        if (now - _savedAt < SaveEvery)
+        {
+            return;
+        }
 
         Save(preferences, player, library);
     }
@@ -2342,8 +2708,8 @@ internal static class Store
 
         try
         {
-            using var buffer = new MemoryStream();
-            using (var json = new Utf8JsonWriter(buffer))
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter json = new(buffer))
             {
                 json.WriteStartObject();
                 json.WriteNumber("v", 1);
@@ -2355,7 +2721,11 @@ internal static class Store
                 json.WriteNumber("position", preferences.Position);
 
                 json.WriteStartArray("folders");
-                foreach (var folder in preferences.Folders) json.WriteStringValue(folder);
+                foreach (string folder in preferences.Folders)
+                {
+                    json.WriteStringValue(folder);
+                }
+
                 json.WriteEndArray();
 
                 json.WriteEndObject();
@@ -2371,7 +2741,10 @@ internal static class Store
         lock (Gate)
         {
             _pending = bytes;
-            if (!_writer.IsCompleted) return;
+            if (!_writer.IsCompleted)
+            {
+                return;
+            }
 
             _writer = Task.Run(Drain);
         }
@@ -2383,7 +2756,10 @@ internal static class Store
         Save(preferences, player, library);
 
         Task writer;
-        lock (Gate) writer = _writer;
+        lock (Gate)
+        {
+            writer = _writer;
+        }
 
         try
         {
@@ -2407,7 +2783,10 @@ internal static class Store
                 _pending = null;
             }
 
-            if (bytes is null) return;
+            if (bytes is null)
+            {
+                return;
+            }
 
             try
             {
@@ -2425,25 +2804,35 @@ internal static class Store
     {
         try
         {
-            if (!File.Exists(LibraryPath)) return [];
+            if (!File.Exists(LibraryPath))
+            {
+                return [];
+            }
 
-            using var json = JsonDocument.Parse(File.ReadAllBytes(LibraryPath));
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(LibraryPath));
 
             // Version 2 added the tag details; a cache from before that has to be
             // scanned again rather than shown with half its metadata missing.
-            if (!json.RootElement.TryGetProperty("v", out var version) || version.GetInt32() < 2)
-                return [];
-
-            if (!json.RootElement.TryGetProperty("tracks", out var list) || list.ValueKind != JsonValueKind.Array)
-                return [];
-
-            var tracks = new List<Track>(list.GetArrayLength());
-
-            foreach (var item in list.EnumerateArray())
+            if (!json.RootElement.TryGetProperty("v", out JsonElement version) || version.GetInt32() < 2)
             {
-                if (item.ValueKind != JsonValueKind.Array || item.GetArrayLength() < 7) continue;
+                return [];
+            }
 
-                var details = item.GetArrayLength() >= 12
+            if (!json.RootElement.TryGetProperty("tracks", out JsonElement list) || list.ValueKind != JsonValueKind.Array)
+            {
+                return [];
+            }
+
+            List<Track> tracks = new(list.GetArrayLength());
+
+            foreach (JsonElement item in list.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Array || item.GetArrayLength() < 7)
+                {
+                    continue;
+                }
+
+                Details details = item.GetArrayLength() >= 12
                     ? new Details(
                         Text(item[7]),
                         Text(item[8]),
@@ -2478,14 +2867,14 @@ internal static class Store
         {
             Directory.CreateDirectory(Folder);
 
-            using var buffer = new MemoryStream();
-            using (var json = new Utf8JsonWriter(buffer))
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter json = new(buffer))
             {
                 json.WriteStartObject();
                 json.WriteNumber("v", 2);
 
                 json.WriteStartArray("tracks");
-                foreach (var track in tracks)
+                foreach (Track track in tracks)
                 {
                     json.WriteStartArray();
                     json.WriteStringValue(track.Path);
@@ -2516,7 +2905,7 @@ internal static class Store
     }
 
     private static float ReadNumber(JsonElement root, string name, float fallback) =>
-        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+        root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number
             ? (float)value.GetDouble()
             : fallback;
 
@@ -2525,7 +2914,7 @@ internal static class Store
 
     private static void Write(string path, byte[] bytes)
     {
-        var temporary = path + "." + Environment.ProcessId + ".tmp";
+        string temporary = path + "." + Environment.ProcessId + ".tmp";
         File.WriteAllBytes(temporary, bytes);
 
         try
@@ -2536,7 +2925,10 @@ internal static class Store
         {
             try
             {
-                if (File.Exists(temporary)) File.Delete(temporary);
+                if (File.Exists(temporary))
+                {
+                    File.Delete(temporary);
+                }
             }
             catch
             {
@@ -2590,12 +2982,12 @@ internal sealed class Sound
 
     static Sound()
     {
-        for (var length = 2; length <= Window; length <<= 1)
+        for (int length = 2; length <= Window; length <<= 1)
         {
-            var half = length / 2;
-            var angle = -Tau / length;
+            int half = length / 2;
+            float angle = -Tau / length;
 
-            for (var k = 0; k < half; k++)
+            for (int k = 0; k < half; k++)
             {
                 TwiddleRe[half + k] = MathF.Cos(angle * k);
                 TwiddleIm[half + k] = MathF.Sin(angle * k);
@@ -2626,7 +3018,10 @@ internal sealed class Sound
 
     public static bool TryGetCached(string path, out Sound? sound)
     {
-        lock (Gate) return Cache.TryGetValue(path, out sound);
+        lock (Gate)
+        {
+            return Cache.TryGetValue(path, out sound);
+        }
     }
 
     /// <summary>
@@ -2638,8 +3033,15 @@ internal sealed class Sound
     public static Sound? Load(
         string path, double duration, double startAt, Action<Sound> publish, CancellationToken token)
     {
-        if (path.Length == 0 || duration > MaxSeconds) return null;
-        if (TryGetCached(path, out var cached)) return cached;
+        if (path.Length == 0 || duration > MaxSeconds)
+        {
+            return null;
+        }
+
+        if (TryGetCached(path, out Sound? cached))
+        {
+            return cached;
+        }
 
         Sound? sound;
 
@@ -2663,7 +3065,10 @@ internal sealed class Sound
             Order.Enqueue(path);
 
             // Two tracks is enough to make skipping back and forth instant.
-            while (Order.Count > Keep) Cache.Remove(Order.Dequeue());
+            while (Order.Count > Keep)
+            {
+                Cache.Remove(Order.Dequeue());
+            }
         }
 
         return sound;
@@ -2676,19 +3081,19 @@ internal sealed class Sound
     /// </summary>
     public void Read(double position, double duration, Span<float> bands, out float level, out float attack)
     {
-        var at = duration > 0 ? (float)(position / duration) : 0f;
-        var row = Math.Clamp(at * (_rows - 1), 0f, _rows - 1f);
-        var index = (int)row;
-        var next = Math.Min(index + 1, _rows - 1);
-        var blend = row - index;
+        float at = duration > 0 ? (float)(position / duration) : 0f;
+        float row = Math.Clamp(at * (_rows - 1), 0f, _rows - 1f);
+        int index = (int)row;
+        int next = Math.Min(index + 1, _rows - 1);
+        float blend = row - index;
 
-        var now = index * Bands;
-        var later = next * Bands;
+        int now = index * Bands;
+        int later = next * Bands;
 
-        for (var band = 0; band < Bands; band++)
+        for (int band = 0; band < Bands; band++)
         {
-            var value = _cells[now + band] + (_cells[later + band] - _cells[now + band]) * blend;
-            var peak = _peak[band];
+            float value = _cells[now + band] + (_cells[later + band] - _cells[now + band]) * blend;
+            float peak = _peak[band];
 
             // Each band scales to its own peak: on one shared scale the bass
             // would flatten the treble into the floor and half the bars would
@@ -2697,7 +3102,7 @@ internal sealed class Sound
             bands[band] = peak > 0f ? MathF.Sqrt(MathF.Max(0f, value) / peak) : 0f;
         }
 
-        var loudness = _level[index] + (_level[next] - _level[index]) * blend;
+        float loudness = _level[index] + (_level[next] - _level[index]) * blend;
         level = _loudest > 0f ? MathF.Sqrt(MathF.Max(0f, loudness) / _loudest) : 0f;
 
         attack = _attack[index] + (_attack[next] - _attack[index]) * blend;
@@ -2706,12 +3111,14 @@ internal sealed class Sound
     /// <summary>The loudest row behind one bar of the seek bar, 0..1.</summary>
     public float Shape(int index, int count)
     {
-        var from = (int)((long)index * _rows / count);
-        var to = Math.Max(from + 1, (int)((long)(index + 1) * _rows / count));
-        var peak = 0f;
+        int from = (int)((long)index * _rows / count);
+        int to = Math.Max(from + 1, (int)((long)(index + 1) * _rows / count));
+        float peak = 0f;
 
-        for (var row = from; row < to && row < _rows; row++)
+        for (int row = from; row < to && row < _rows; row++)
+        {
             peak = MathF.Max(peak, _level[row]);
+        }
 
         return _loudest > 0f ? MathF.Sqrt(peak / _loudest) : 0f;
     }
@@ -2719,43 +3126,62 @@ internal sealed class Sound
     private static Sound? MeasureFile(
         string path, double duration, double startAt, Action<Sound> publish, CancellationToken token)
     {
-        using var decoder = new MaDecoder();
-        var config = decoder.GetConfig(ma_format.f32, 1, 0);
+        using MaDecoder decoder = new();
+        ma_decoder_config config = decoder.GetConfig(ma_format.f32, 1, 0);
 
         // The wide call matters here: the MiniAudioEx decoder helper opens paths
         // in the ANSI code page on Windows, so a tagged album folder in Chinese
         // would fail to open even though the player itself opens it fine.
-        var opened = OperatingSystem.IsWindows()
+        ma_result opened = OperatingSystem.IsWindows()
             ? decoder.InitializeFromFileW(path, config)
             : decoder.InitializeFromFile(path, config);
 
-        if (opened != ma_result.success) return null;
-        if (decoder.GetDataFormat(out _, out _, out var rateValue, default, 0) != ma_result.success || rateValue == 0)
+        if (opened != ma_result.success)
+        {
             return null;
-        if (decoder.GetLengthInPCMFrames(out var frames) != ma_result.success || frames == 0)
+        }
+
+        if (decoder.GetDataFormat(out _, out _, out uint rateValue, default, 0) != ma_result.success || rateValue == 0)
+        {
             return null;
+        }
 
-        var rate = (int)rateValue;
+        if (decoder.GetLengthInPCMFrames(out ulong frames) != ma_result.success || frames == 0)
+        {
+            return null;
+        }
 
-        var seconds = frames / (double)rate;
-        if (seconds > MaxSeconds) return null;
-        if (duration <= 0) duration = seconds;
+        int rate = (int)rateValue;
+
+        double seconds = frames / (double)rate;
+        if (seconds > MaxSeconds)
+        {
+            return null;
+        }
+
+        if (duration <= 0)
+        {
+            duration = seconds;
+        }
 
         // Taking every Nth sample is far cheaper than making the decoder resample
         // the track, and 8 kHz is already more than a bar chart can show.
-        var factor = Math.Max(1, rate / TargetRate);
-        var decRate = rate / factor;
-        var decTotal = (long)frames / factor;
-        if (decTotal < Window) return null;
+        int factor = Math.Max(1, rate / TargetRate);
+        int decRate = rate / factor;
+        long decTotal = (long)frames / factor;
+        if (decTotal < Window)
+        {
+            return null;
+        }
 
-        var rows = (int)Math.Min(FrameCap, Math.Max(1, seconds * RowsPerSecond));
-        var hop = (int)Math.Max(1, (decTotal - Window) / rows);
+        int rows = (int)Math.Min(FrameCap, Math.Max(1, seconds * RowsPerSecond));
+        int hop = (int)Math.Max(1, (decTotal - Window) / rows);
         rows = (int)((decTotal - Window) / hop + 1);
 
-        var sound = new Sound(rows, hop, decRate);
-        var raw = new float[ChunkFrames * factor];
-        var buffer = new float[Window + ChunkFrames];
-        var pinned = GCHandle.Alloc(raw, GCHandleType.Pinned);
+        Sound sound = new(rows, hop, decRate);
+        float[] raw = new float[ChunkFrames * factor];
+        float[] buffer = new float[Window + ChunkFrames];
+        GCHandle pinned = GCHandle.Alloc(raw, GCHandleType.Pinned);
 
         try
         {
@@ -2763,8 +3189,8 @@ internal sealed class Sound
             // the bars move on the first frame instead of waiting for the scan.
             if (startAt >= PreviewSeconds)
             {
-                var from = (long)(startAt * rate);
-                var until = Math.Min((long)frames, from + (long)(PreviewSeconds * rate));
+                long from = (long)(startAt * rate);
+                long until = Math.Min((long)frames, from + (long)(PreviewSeconds * rate));
                 sound.Decode(decoder, pinned, raw, buffer, factor, from, until, publish, token);
             }
 
@@ -2787,50 +3213,66 @@ internal sealed class Sound
         MaDecoder decoder, GCHandle pinned, float[] raw, float[] buffer, int factor,
         long fromFrame, long untilFrame, Action<Sound> publish, CancellationToken token)
     {
-        if (decoder.SeekToPCMFrame((ulong)fromFrame) != ma_result.success) return;
+        if (decoder.SeekToPCMFrame((ulong)fromFrame) != ma_result.success)
+        {
+            return;
+        }
 
-        var frame = fromFrame;
-        var produced = fromFrame / factor;
-        var bufferStart = produced;
-        var nextRow = (int)Math.Min(_rows, (bufferStart + _hop - 1) / _hop);
-        var fill = 0;
+        long frame = fromFrame;
+        long produced = fromFrame / factor;
+        long bufferStart = produced;
+        int nextRow = (int)Math.Min(_rows, (bufferStart + _hop - 1) / _hop);
+        int fill = 0;
 
         while (true)
         {
             token.ThrowIfCancellationRequested();
 
-            var remaining = untilFrame - frame;
-            if (remaining <= 0) break;
+            long remaining = untilFrame - frame;
+            if (remaining <= 0)
+            {
+                break;
+            }
 
-            var want = (int)Math.Min(raw.Length, remaining) / factor * factor;
-            if (want <= 0) break;
+            int want = (int)Math.Min(raw.Length, remaining) / factor * factor;
+            if (want <= 0)
+            {
+                break;
+            }
 
-            var result = MiniAudioNative.ma_decoder_read_pcm_frames(
+            ma_result result = MiniAudioNative.ma_decoder_read_pcm_frames(
                 decoder.Handle, pinned.AddrOfPinnedObject(), (ulong)want, IntPtr.Zero);
 
-            decoder.GetCursorInPCMFrames(out var cursor);
-            var frames = (long)cursor - frame;
+            decoder.GetCursorInPCMFrames(out ulong cursor);
+            long frames = (long)cursor - frame;
             frame = (long)cursor;
 
-            if (frames <= 0) break;
+            if (frames <= 0)
+            {
+                break;
+            }
 
             // A partial final group of samples is dropped; the phase shift is a
             // handful of samples and this table only feeds a spectrum drawing.
-            var count = (int)(frames / factor);
-            for (var sample = 0; sample < count; sample++)
+            int count = (int)(frames / factor);
+            for (int sample = 0; sample < count; sample++)
             {
-                var from = sample * factor;
-                var sum = 0f;
+                int from = sample * factor;
+                float sum = 0f;
 
-                for (var k = 0; k < factor; k++) sum += raw[from + k];
+                for (int k = 0; k < factor; k++)
+                {
+                    sum += raw[from + k];
+                }
+
                 buffer[fill + sample] = sum / factor;
             }
 
             fill += count;
             produced += count;
 
-            var last = (int)Math.Min(_rows - 1, (produced - Window) / _hop);
-            var first = Math.Max(nextRow, (int)((bufferStart + _hop - 1) / _hop));
+            int last = (int)Math.Min(_rows - 1, (produced - Window) / _hop);
+            int first = Math.Max(nextRow, (int)((bufferStart + _hop - 1) / _hop));
 
             if (last >= first)
             {
@@ -2839,10 +3281,17 @@ internal sealed class Sound
                 publish(this);
             }
 
-            if (result != ma_result.success || frames < want) break;
+            if (result != ma_result.success || frames < want)
+            {
+                break;
+            }
 
-            var keep = Math.Min(fill, Window - 1);
-            if (keep > 0) Array.Copy(buffer, fill - keep, buffer, 0, keep);
+            int keep = Math.Min(fill, Window - 1);
+            if (keep > 0)
+            {
+                Array.Copy(buffer, fill - keep, buffer, 0, keep);
+            }
+
             fill = keep;
             bufferStart = produced - keep;
         }
@@ -2851,7 +3300,7 @@ internal sealed class Sound
     /// <summary>Measures rows <paramref name="first"/>..<paramref name="last"/>, inclusive.</summary>
     private void Measure(float[] buffer, long bufferStart, int first, int last)
     {
-        var options = new ParallelOptions
+        ParallelOptions options = new()
         {
             MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1),
         };
@@ -2862,25 +3311,30 @@ internal sealed class Sound
             return scratch;
         }, _ => { });
 
-        for (var row = first; row <= last; row++)
+        for (int row = first; row <= last; row++)
         {
-            var cell = row * Bands;
-            var low = 0f;
+            int cell = row * Bands;
+            float low = 0f;
 
-            for (var band = 0; band < Bands; band++)
+            for (int band = 0; band < Bands; band++)
+            {
                 _peak[band] = MathF.Max(_peak[band], _cells[cell + band]);
+            }
 
-            for (var band = 0; band < LowBands; band++) low += _cells[cell + band];
+            for (int band = 0; band < LowBands; band++)
+            {
+                low += _cells[cell + band];
+            }
 
             _low[row] = low / LowBands;
             _loudest = MathF.Max(_loudest, _level[row]);
         }
 
-        for (var row = first; row <= last; row++)
+        for (int row = first; row <= last; row++)
         {
-            var before = row >= OnsetGap && row - OnsetGap >= 0 ? _low[row - OnsetGap] : _low[row];
-            var onset = MathF.Min(1f, MathF.Max(0f, _low[row] - before) * 5f);
-            var previous = row > 0 ? _attack[row - 1] : 0f;
+            float before = row >= OnsetGap && row - OnsetGap >= 0 ? _low[row - OnsetGap] : _low[row];
+            float onset = MathF.Min(1f, MathF.Max(0f, _low[row] - before) * 5f);
+            float previous = row > 0 ? _attack[row - 1] : 0f;
 
             _attack[row] = MathF.Max(onset, previous * OnsetDecay);
         }
@@ -2888,13 +3342,13 @@ internal sealed class Sound
 
     private void MeasureRow(int row, float[] buffer, int at, Scratch scratch)
     {
-        var re = scratch.Re;
-        var im = scratch.Im;
-        var energy = 0f;
+        float[] re = scratch.Re;
+        float[] im = scratch.Im;
+        float energy = 0f;
 
-        for (var i = 0; i < Window; i++)
+        for (int i = 0; i < Window; i++)
         {
-            var sample = buffer[at + i];
+            float sample = buffer[at + i];
 
             re[i] = sample * Hann[i];
             im[i] = 0f;
@@ -2904,15 +3358,17 @@ internal sealed class Sound
         _level[row] = MathF.Sqrt(energy / Window);
         Transform(re, im);
 
-        var cell = row * Bands;
-        for (var band = 0; band < Bands; band++)
+        int cell = row * Bands;
+        for (int band = 0; band < Bands; band++)
         {
-            var start = _edges[band];
-            var end = Math.Max(start + 1, _edges[band + 1]);
-            var sum = 0f;
+            int start = _edges[band];
+            int end = Math.Max(start + 1, _edges[band + 1]);
+            float sum = 0f;
 
-            for (var bin = start; bin < end; bin++)
+            for (int bin = start; bin < end; bin++)
+            {
                 sum += MathF.Sqrt(re[bin] * re[bin] + im[bin] * im[bin]);
+            }
 
             _cells[cell + band] = sum / (end - start);
         }
@@ -2921,16 +3377,16 @@ internal sealed class Sound
     /// <summary>Log-spaced band edges in FFT bins, so a bass octave gets as many bars as a treble one.</summary>
     private static int[] BandEdges(int rate)
     {
-        var edges = new int[Bands + 1];
+        int[] edges = new int[Bands + 1];
 
         // Decimating puts the ceiling near 4 kHz; never ask for a bin past
         // Nyquist just because the visualizer's name says 7 kHz.
-        var top = MathF.Max(MinHz * 1.1f, MathF.Min(MaxHz, rate * 0.45f));
+        float top = MathF.Max(MinHz * 1.1f, MathF.Min(MaxHz, rate * 0.45f));
 
-        for (var band = 0; band <= Bands; band++)
+        for (int band = 0; band <= Bands; band++)
         {
-            var hz = MinHz * MathF.Pow(top / MinHz, band / (float)Bands);
-            var bin = Math.Clamp((int)MathF.Round(hz * Window / rate), 1, Window / 2 - 1);
+            float hz = MinHz * MathF.Pow(top / MinHz, band / (float)Bands);
+            int bin = Math.Clamp((int)MathF.Round(hz * Window / rate), 1, Window / 2 - 1);
 
             // Below the window's first few bins several bands share one; the
             // average then reads that bin once, instead of inventing detail.
@@ -2942,22 +3398,28 @@ internal sealed class Sound
 
     private static float[] BuildHann()
     {
-        var window = new float[Window];
+        float[] window = new float[Window];
 
-        for (var i = 0; i < Window; i++)
+        for (int i = 0; i < Window; i++)
+        {
             window[i] = 0.5f - 0.5f * MathF.Cos(Tau * i / (Window - 1));
+        }
 
         return window;
     }
 
     private static int[] BuildReversal()
     {
-        var reversed = new int[Window];
+        int[] reversed = new int[Window];
 
         for (int i = 1, j = 0; i < Window; i++)
         {
-            var bit = Window >> 1;
-            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            int bit = Window >> 1;
+            for (; (j & bit) != 0; bit >>= 1)
+            {
+                j ^= bit;
+            }
+
             j ^= bit;
             reversed[i] = j;
         }
@@ -2968,34 +3430,37 @@ internal sealed class Sound
     /// <summary>An in-place radix-2 FFT over precomputed tables: no allocation per row.</summary>
     private static void Transform(float[] re, float[] im)
     {
-        for (var i = 1; i < Window; i++)
+        for (int i = 1; i < Window; i++)
         {
-            var j = Reversed[i];
-            if (i >= j) continue;
+            int j = Reversed[i];
+            if (i >= j)
+            {
+                continue;
+            }
 
             (re[i], re[j]) = (re[j], re[i]);
             (im[i], im[j]) = (im[j], im[i]);
         }
 
-        for (var length = 2; length <= Window; length <<= 1)
+        for (int length = 2; length <= Window; length <<= 1)
         {
-            var half = length / 2;
+            int half = length / 2;
 
-            for (var start = 0; start < Window; start += length)
+            for (int start = 0; start < Window; start += length)
             {
-                for (var k = 0; k < half; k++)
+                for (int k = 0; k < half; k++)
                 {
-                    var at = start + k;
-                    var mirror = at + half;
+                    int at = start + k;
+                    int mirror = at + half;
 
-                    var turnRe = TwiddleRe[half + k];
-                    var turnIm = TwiddleIm[half + k];
+                    float turnRe = TwiddleRe[half + k];
+                    float turnIm = TwiddleIm[half + k];
 
-                    var vRe = re[mirror] * turnRe - im[mirror] * turnIm;
-                    var vIm = re[mirror] * turnIm + im[mirror] * turnRe;
+                    float vRe = re[mirror] * turnRe - im[mirror] * turnIm;
+                    float vIm = re[mirror] * turnIm + im[mirror] * turnRe;
 
-                    var uRe = re[at];
-                    var uIm = im[at];
+                    float uRe = re[at];
+                    float uIm = im[at];
 
                     re[at] = uRe + vRe;
                     im[at] = uIm + vIm;
@@ -3039,43 +3504,46 @@ internal sealed class SeekBar
 
     public void Draw(Ui ui, UiText id, Size width, float height)
     {
-        var canvas = ui.Canvas(id, width, Size.Px(height), _paint);
+        CanvasResult canvas = ui.Canvas(id, width, Size.Px(height), _paint);
 
         if (canvas.Pressed && _player.Duration > 0)
         {
-            var fraction = Math.Clamp(canvas.MouseX / MathF.Max(1f, canvas.Rect.W), 0f, 1f);
+            float fraction = Math.Clamp(canvas.MouseX / MathF.Max(1f, canvas.Rect.W), 0f, 1f);
             _player.Seek(fraction * _player.Duration);
         }
     }
 
     private void Paint(Ui ui, RectF rect)
     {
-        if (rect.W < 24 || rect.H < 6) return;
-
-        var count = Math.Clamp((int)(rect.W / 5f), 24, Bins);
-        var step = rect.W / count;
-        var width = MathF.Max(1.5f, step - 1.2f);
-        var bottom = rect.Y + rect.H;
-        var span = rect.H - 2f;
-
-        var duration = _player.Duration;
-        var progress = duration > 0 ? (float)Math.Clamp(_player.Position / duration, 0d, 1d) : 0f;
-        var played = rect.X + rect.W * progress;
-
-        for (var i = 0; i < count; i++)
+        if (rect.W < 24 || rect.H < 6)
         {
-            var value = Sound?.Shape(i, count) ?? 0f;
-            var height = MathF.Max(2f, value * span);
-            var x = rect.X + i * step;
+            return;
+        }
 
-            var color = x + width <= played + 0.5f
+        int count = Math.Clamp((int)(rect.W / 5f), 24, Bins);
+        float step = rect.W / count;
+        float width = MathF.Max(1.5f, step - 1.2f);
+        float bottom = rect.Y + rect.H;
+        float span = rect.H - 2f;
+
+        double duration = _player.Duration;
+        float progress = duration > 0 ? (float)Math.Clamp(_player.Position / duration, 0d, 1d) : 0f;
+        float played = rect.X + rect.W * progress;
+
+        for (int i = 0; i < count; i++)
+        {
+            float value = Sound?.Shape(i, count) ?? 0f;
+            float height = MathF.Max(2f, value * span);
+            float x = rect.X + i * step;
+
+            Color color = x + width <= played + 0.5f
                 ? Color.Oklch(0.74f, 0.16f, Hue + i * 0.5f)
                 : Color.Oklch(0.44f, 0.02f, Hue).WithAlpha(0.8f);
 
             ui.DrawRect(new RectF(x, bottom - height, width, height), color, MathF.Min(2f, width / 2f));
         }
 
-        var head = Math.Clamp(played, rect.X + 1f, rect.X + rect.W - 1f);
+        float head = Math.Clamp(played, rect.X + 1f, rect.X + rect.W - 1f);
         ui.DrawRect(new RectF(head - 1f, rect.Y, 2f, rect.H), Color.Foreground, 1f);
     }
 }
@@ -3145,28 +3613,34 @@ internal sealed class Visualizer
         _time += playing ? delta : 0f;
 
         Span<float> target = stackalloc float[Bands];
-        var level = 0f;
-        var attack = 0f;
+        float level = 0f;
+        float attack = 0f;
 
         sound?.Read(position, duration, target, out level, out attack);
 
-        for (var band = 0; band < Bands; band++)
+        for (int band = 0; band < Bands; band++)
         {
             // A meter jumps to a hit and falls back; the spectrum is measured,
             // the fall is the only part that is taste.
-            var rate = target[band] > _bands[band] ? 28f : 6f;
+            float rate = target[band] > _bands[band] ? 28f : 6f;
             _bands[band] += (target[band] - _bands[band]) * MathF.Min(1f, delta * rate);
         }
 
         Level = level;
         _beat = MathF.Max(attack, _beat * MathF.Exp(-delta * 6f));
 
-        for (var ring = 0; ring < _rings.Length; ring++)
+        for (int ring = 0; ring < _rings.Length; ring++)
         {
-            if (_rings[ring] < 0f) continue;
+            if (_rings[ring] < 0f)
+            {
+                continue;
+            }
 
             _rings[ring] += delta;
-            if (_rings[ring] > RingLife) _rings[ring] = -1f;
+            if (_rings[ring] > RingLife)
+            {
+                _rings[ring] = -1f;
+            }
         }
 
         _sinceRing += delta;
@@ -3187,25 +3661,33 @@ internal sealed class Visualizer
     /// </summary>
     public void DrawHeat(Ui ui, UiText id, float width, float height)
     {
-        if (width < 8 || height < 8) return;
-
-        var cols = Math.Clamp((int)MathF.Ceiling(width / 24f), 6, 30);
-        var rows = Math.Clamp((int)MathF.Ceiling(height / 24f), 4, 18);
-        var cell = MathF.Min(width / cols, height / rows);
-
-        var count = cols * rows;
-        if (_heat.Length < count) _heat = new float[count];
-
-        for (var c = 0; c < cols; c++)
+        if (width < 8 || height < 8)
         {
-            var level = (0.18f + _bands[c * Bands / cols] * 0.82f) * rows;
-
-            for (var r = 0; r < rows; r++)
-                _heat[r * cols + c] = Math.Clamp(level - (rows - r) + 1f, 0f, 1f);
+            return;
         }
 
-        var gridWidth = cols * cell;
-        var gridHeight = rows * cell;
+        int cols = Math.Clamp((int)MathF.Ceiling(width / 24f), 6, 30);
+        int rows = Math.Clamp((int)MathF.Ceiling(height / 24f), 4, 18);
+        float cell = MathF.Min(width / cols, height / rows);
+
+        int count = cols * rows;
+        if (_heat.Length < count)
+        {
+            _heat = new float[count];
+        }
+
+        for (int c = 0; c < cols; c++)
+        {
+            float level = (0.18f + _bands[c * Bands / cols] * 0.82f) * rows;
+
+            for (int r = 0; r < rows; r++)
+            {
+                _heat[r * cols + c] = Math.Clamp(level - (rows - r) + 1f, 0f, 1f);
+            }
+        }
+
+        float gridWidth = cols * cell;
+        float gridHeight = rows * cell;
 
         using (ui.Box(new Box
         {
@@ -3231,34 +3713,58 @@ internal sealed class Visualizer
     /// <summary>Where a dust mote sits in the field: a fixed scatter, not a signal.</summary>
     private static float Scatter(int index)
     {
-        var hash = (uint)index * 2654435761u;
+        uint hash = (uint)index * 2654435761u;
         hash ^= hash >> 13;
         return (hash & 0xFFFF) / 65535f;
     }
 
     private void Paint(Ui ui, RectF rect, bool background)
     {
-        if (rect.W < 8 || rect.H < 8) return;
+        if (rect.W < 8 || rect.H < 8)
+        {
+            return;
+        }
 
         ui.DrawRectGradient(rect, Color.Oklch(0.26f, 0.05f, Hue), Color.Oklch(0.15f, 0.02f, Hue), 10f);
 
-        if (Art != 0 && ArtWidth > 0 && ArtHeight > 0) Cover(ui, rect, background);
+        if (Art != 0 && ArtWidth > 0 && ArtHeight > 0)
+        {
+            Cover(ui, rect, background);
+        }
 
         switch (_mode)
         {
-            case 0: Bars(ui, rect); break;
-            case 1: Wave(ui, rect); break;
-            case 2: Ring(ui, rect); break;
-            case 3: Orbs(ui, rect); break;
-            case 4: Aurora(ui, rect); break;
-            case 5: Pulse(ui, rect); break;
-            case 6: Grid(ui, rect); break;
-            default: Nebula(ui, rect); break;
+            case 0:
+                Bars(ui, rect);
+                break;
+            case 1:
+                Wave(ui, rect);
+                break;
+            case 2:
+                Ring(ui, rect);
+                break;
+            case 3:
+                Orbs(ui, rect);
+                break;
+            case 4:
+                Aurora(ui, rect);
+                break;
+            case 5:
+                Pulse(ui, rect);
+                break;
+            case 6:
+                Grid(ui, rect);
+                break;
+            default:
+                Nebula(ui, rect);
+                break;
         }
 
         // The mini player puts text on top; keep the moving parts behind it quiet.
         if (background)
+        {
             ui.DrawRect(rect, new Color(0, 0, 0, 16), 0f);
+        }
     }
 
     /// <summary>
@@ -3276,9 +3782,9 @@ internal sealed class Visualizer
             return;
         }
 
-        var scale = MathF.Min(rect.W / ArtWidth, rect.H / ArtHeight);
-        var width = ArtWidth * scale;
-        var height = ArtHeight * scale;
+        float scale = MathF.Min(rect.W / ArtWidth, rect.H / ArtHeight);
+        float width = ArtWidth * scale;
+        float height = ArtHeight * scale;
 
         if (Frost != 0 && (rect.W - width > 2f || rect.H - height > 2f))
         {
@@ -3286,7 +3792,7 @@ internal sealed class Visualizer
             ui.DrawRect(rect, Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.58f), 10f);
         }
 
-        var box = new RectF(
+        RectF box = new(
             rect.X + (rect.W - width) / 2f,
             rect.Y + (rect.H - height) / 2f,
             width,
@@ -3302,49 +3808,51 @@ internal sealed class Visualizer
 
     private void Bars(Ui ui, RectF rect)
     {
-        var count = Math.Clamp((int)(rect.W / 9f), 12, Bands);
-        var gap = MathF.Max(2f, rect.W / count * 0.22f);
-        var width = (rect.W - gap * (count - 1) - 24f) / count;
-        var left = rect.X + 12f;
-        var floor = rect.Y + rect.H - 12f;
-        var span = rect.H - 28f;
+        int count = Math.Clamp((int)(rect.W / 9f), 12, Bands);
+        float gap = MathF.Max(2f, rect.W / count * 0.22f);
+        float width = (rect.W - gap * (count - 1) - 24f) / count;
+        float left = rect.X + 12f;
+        float floor = rect.Y + rect.H - 12f;
+        float span = rect.H - 28f;
 
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var value = _bands[i * Bands / count];
-            var height = MathF.Max(3f, value * span);
-            var x = left + i * (width + gap);
+            float value = _bands[i * Bands / count];
+            float height = MathF.Max(3f, value * span);
+            float x = left + i * (width + gap);
 
             // The hue walks across the field, so the wall of bars reads as a rainbow.
-            var color = Color.Oklch(0.56f + value * 0.30f, 0.21f, Hue + i * 3.2f);
+            Color color = Color.Oklch(0.56f + value * 0.30f, 0.21f, Hue + i * 3.2f);
 
             ui.DrawRect(new RectF(x, floor - height, width, height), color, MathF.Min(3f, width / 2f));
 
             if (value > 0.55f)
+            {
                 ui.DrawRect(new RectF(x, floor - height - 2f, width, 2f), color.WithAlpha(0.85f), 1f);
+            }
         }
     }
 
     private void Wave(Ui ui, RectF rect)
     {
-        var count = Math.Clamp((int)(rect.W / 4f), 24, Bands);
-        var step = rect.W / (count - 1);
-        var middle = rect.Y + rect.H * 0.5f;
-        var amplitude = rect.H * 0.28f;
+        int count = Math.Clamp((int)(rect.W / 4f), 24, Bands);
+        float step = rect.W / (count - 1);
+        float middle = rect.Y + rect.H * 0.5f;
+        float amplitude = rect.H * 0.28f;
 
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var f = i / (float)(count - 1);
-            var band = _bands[i * Bands / count];
+            float f = i / (float)(count - 1);
+            float band = _bands[i * Bands / count];
 
-            var y = middle
+            float y = middle
                 + MathF.Sin(f * 18f + _time * 3.2f) * amplitude * (0.25f + band)
                 + MathF.Sin(f * 41f - _time * 5.1f) * amplitude * 0.16f;
 
             _points[i] = (rect.X + i * step, y);
         }
 
-        var bottom = rect.Y + rect.H - 8f;
+        float bottom = rect.Y + rect.H - 8f;
         _points[count] = (rect.X + rect.W, bottom);
         _points[count + 1] = (rect.X, bottom);
 
@@ -3352,12 +3860,12 @@ internal sealed class Visualizer
         ui.DrawPolyline(_points.AsSpan(0, count), 2.4f, Color.Oklch(0.86f, 0.16f, Hue + 18f));
 
         // A second line, half a beat behind and a hue away, gives the wave depth.
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var f = i / (float)(count - 1);
-            var band = _bands[i * Bands / count];
+            float f = i / (float)(count - 1);
+            float band = _bands[i * Bands / count];
 
-            var y = middle
+            float y = middle
                 + MathF.Sin(f * 13f - _time * 2.1f + 1.7f) * amplitude * (0.18f + band * 0.8f)
                 + MathF.Sin(f * 29f + _time * 3.7f) * amplitude * 0.12f;
 
@@ -3369,20 +3877,20 @@ internal sealed class Visualizer
 
     private void Ring(Ui ui, RectF rect)
     {
-        var cx = rect.X + rect.W * 0.5f;
-        var cy = rect.Y + rect.H * 0.5f;
-        var radius = MathF.Min(rect.W, rect.H) * 0.26f;
-        var count = 56;
+        float cx = rect.X + rect.W * 0.5f;
+        float cy = rect.Y + rect.H * 0.5f;
+        float radius = MathF.Min(rect.W, rect.H) * 0.26f;
+        int count = 56;
 
         ui.DrawCircle(cx, cy, radius * (0.96f + _beat * 0.10f), Color.Oklch(0.40f, 0.14f, Hue + 30f).WithAlpha(0.55f));
 
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var value = _bands[i * Bands / count];
-            var angle = Tau * i / count - MathF.PI / 2f + _time * 0.15f;
-            var length = radius * (0.10f + value * 1.15f);
-            var cos = MathF.Cos(angle);
-            var sin = MathF.Sin(angle);
+            float value = _bands[i * Bands / count];
+            float angle = Tau * i / count - MathF.PI / 2f + _time * 0.15f;
+            float length = radius * (0.10f + value * 1.15f);
+            float cos = MathF.Cos(angle);
+            float sin = MathF.Sin(angle);
 
             ui.DrawLine(
                 cx + cos * radius, cy + sin * radius,
@@ -3392,13 +3900,13 @@ internal sealed class Visualizer
         }
 
         // A counter-rotating inner ring, dimmer, so the middle is not dead.
-        for (var i = 0; i < 24; i++)
+        for (int i = 0; i < 24; i++)
         {
-            var angle = Tau * i / 24f + _time * 0.4f;
-            var inner = radius * 0.62f;
-            var reach = 4f + _beat * 6f;
-            var cos = MathF.Cos(angle);
-            var sin = MathF.Sin(angle);
+            float angle = Tau * i / 24f + _time * 0.4f;
+            float inner = radius * 0.62f;
+            float reach = 4f + _beat * 6f;
+            float cos = MathF.Cos(angle);
+            float sin = MathF.Sin(angle);
 
             ui.DrawLine(
                 cx + cos * inner, cy + sin * inner,
@@ -3410,19 +3918,19 @@ internal sealed class Visualizer
 
     private void Orbs(Ui ui, RectF rect)
     {
-        var cx = rect.X + rect.W * 0.5f;
-        var cy = rect.Y + rect.H * 0.5f;
-        var orbit = MathF.Min(rect.W, rect.H) * 0.30f;
+        float cx = rect.X + rect.W * 0.5f;
+        float cy = rect.Y + rect.H * 0.5f;
+        float orbit = MathF.Min(rect.W, rect.H) * 0.30f;
 
-        for (var i = 0; i < 9; i++)
+        for (int i = 0; i < 9; i++)
         {
-            var value = _bands[i * Bands / 9];
-            var angle = Tau * i / 9f + _time * (0.35f + i * 0.03f);
-            var distance = orbit * (0.55f + value * 0.9f);
-            var x = cx + MathF.Cos(angle) * distance;
-            var y = cy + MathF.Sin(angle) * distance * 0.82f;
-            var radius = 6f + value * 22f;
-            var hue = Hue + i * 36f;
+            float value = _bands[i * Bands / 9];
+            float angle = Tau * i / 9f + _time * (0.35f + i * 0.03f);
+            float distance = orbit * (0.55f + value * 0.9f);
+            float x = cx + MathF.Cos(angle) * distance;
+            float y = cy + MathF.Sin(angle) * distance * 0.82f;
+            float radius = 6f + value * 22f;
+            float hue = Hue + i * 36f;
 
             ui.DrawCircle(x, y, radius * 1.9f, Color.Oklch(0.70f, 0.22f, hue).WithAlpha(0.10f + value * 0.16f));
             ui.DrawCircle(x, y, radius, Color.Oklch(0.72f, 0.20f, hue).WithAlpha(0.35f + value * 0.5f));
@@ -3434,23 +3942,23 @@ internal sealed class Visualizer
     /// <summary>Three ribbons of light drifting across the panel, each a hue apart.</summary>
     private void Aurora(Ui ui, RectF rect)
     {
-        var count = Math.Clamp((int)(rect.W / 6f), 24, Bands);
-        var step = rect.W / (count - 1);
-        var thickness = rect.H * 0.16f;
+        int count = Math.Clamp((int)(rect.W / 6f), 24, Bands);
+        float step = rect.W / (count - 1);
+        float thickness = rect.H * 0.16f;
 
-        for (var ribbon = 0; ribbon < 3; ribbon++)
+        for (int ribbon = 0; ribbon < 3; ribbon++)
         {
-            var offset = ribbon * 1.9f;
-            var baseY = rect.Y + rect.H * (0.30f + ribbon * 0.14f);
-            var amplitude = rect.H * (0.14f - ribbon * 0.025f);
-            var hue = Hue + ribbon * 34f;
+            float offset = ribbon * 1.9f;
+            float baseY = rect.Y + rect.H * (0.30f + ribbon * 0.14f);
+            float amplitude = rect.H * (0.14f - ribbon * 0.025f);
+            float hue = Hue + ribbon * 34f;
 
-            for (var i = 0; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var f = i / (float)(count - 1);
-                var band = _bands[i * Bands / count];
+                float f = i / (float)(count - 1);
+                float band = _bands[i * Bands / count];
 
-                var top = baseY
+                float top = baseY
                     + MathF.Sin(f * 5.6f + _time * (0.55f + ribbon * 0.18f) + offset) * amplitude
                     + MathF.Sin(f * 13.3f - _time * 1.1f + offset) * amplitude * 0.4f
                     - band * amplitude * 1.1f;
@@ -3459,10 +3967,10 @@ internal sealed class Visualizer
             }
 
             // The underside trails the crest, and swells where the band is loud.
-            for (var i = 0; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var j = count - 1 - i;
-                var band = _bands[j * Bands / count];
+                int j = count - 1 - i;
+                float band = _bands[j * Bands / count];
 
                 _points[count + i] = (_points[j].X, _points[j].Y + thickness + band * amplitude * 0.8f);
             }
@@ -3475,26 +3983,29 @@ internal sealed class Visualizer
     /// <summary>Rings of light opening outwards from each real onset.</summary>
     private void Pulse(Ui ui, RectF rect)
     {
-        var cx = rect.X + rect.W * 0.5f;
-        var cy = rect.Y + rect.H * 0.5f;
-        var reach = MathF.Min(rect.W, rect.H) * 0.48f;
-        var segments = 44;
+        float cx = rect.X + rect.W * 0.5f;
+        float cy = rect.Y + rect.H * 0.5f;
+        float reach = MathF.Min(rect.W, rect.H) * 0.48f;
+        int segments = 44;
 
-        for (var ring = 0; ring < _rings.Length; ring++)
+        for (int ring = 0; ring < _rings.Length; ring++)
         {
-            var age = _rings[ring];
-            if (age < 0f) continue;
+            float age = _rings[ring];
+            if (age < 0f)
+            {
+                continue;
+            }
 
-            var life = Math.Clamp(age / RingLife, 0f, 1f);
-            var radius = reach * (0.12f + life * 0.88f);
+            float life = Math.Clamp(age / RingLife, 0f, 1f);
+            float radius = reach * (0.12f + life * 0.88f);
 
-            var color = Color.Oklch(0.72f, 0.19f, Hue + ring * 34f + life * 60f)
+            Color color = Color.Oklch(0.72f, 0.19f, Hue + ring * 34f + life * 60f)
                 .WithAlpha((1f - life) * (0.35f + _beat * 0.30f));
 
-            for (var i = 0; i < segments; i++)
+            for (int i = 0; i < segments; i++)
             {
-                var a = Tau * i / segments;
-                var b = Tau * (i + 1) / segments;
+                float a = Tau * i / segments;
+                float b = Tau * (i + 1) / segments;
 
                 ui.DrawLine(
                     cx + MathF.Cos(a) * radius, cy + MathF.Sin(a) * radius,
@@ -3510,22 +4021,22 @@ internal sealed class Visualizer
     /// <summary>An LED matrix: each column rises like a level meter, hue walking left to right.</summary>
     private void Grid(Ui ui, RectF rect)
     {
-        var cols = Math.Clamp((int)(rect.W / 20f), 8, 26);
-        var rows = Math.Clamp((int)(rect.H / 20f), 4, 14);
-        var cell = MathF.Min(rect.W / cols, rect.H / rows);
-        var size = cell * 0.78f;
-        var left = rect.X + (rect.W - cell * cols) / 2f;
-        var top = rect.Y + (rect.H - cell * rows) / 2f;
+        int cols = Math.Clamp((int)(rect.W / 20f), 8, 26);
+        int rows = Math.Clamp((int)(rect.H / 20f), 4, 14);
+        float cell = MathF.Min(rect.W / cols, rect.H / rows);
+        float size = cell * 0.78f;
+        float left = rect.X + (rect.W - cell * cols) / 2f;
+        float top = rect.Y + (rect.H - cell * rows) / 2f;
 
-        for (var c = 0; c < cols; c++)
+        for (int c = 0; c < cols; c++)
         {
-            var level = (0.18f + _bands[c * Bands / cols] * 0.82f) * rows;
+            float level = (0.18f + _bands[c * Bands / cols] * 0.82f) * rows;
 
-            for (var r = 0; r < rows; r++)
+            for (int r = 0; r < rows; r++)
             {
-                var lit = Math.Clamp(level - (rows - r) + 1f, 0f, 1f);
+                float lit = Math.Clamp(level - (rows - r) + 1f, 0f, 1f);
 
-                var color = lit > 0.01f
+                Color color = lit > 0.01f
                     ? Color.Oklch(0.50f + lit * 0.34f, 0.22f, Hue + c * 5f + lit * 24f)
                         .WithAlpha(0.30f + lit * 0.65f)
                     : Color.Oklch(0.34f, 0.02f, Hue).WithAlpha(0.45f);
@@ -3545,22 +4056,22 @@ internal sealed class Visualizer
     /// <summary>Dust drifting in slow orbits, brightening where the music pushes.</summary>
     private void Nebula(Ui ui, RectF rect)
     {
-        var cx = rect.X + rect.W * 0.5f;
-        var cy = rect.Y + rect.H * 0.5f;
-        var span = MathF.Min(rect.W, rect.H) * 0.42f;
-        var count = 44;
+        float cx = rect.X + rect.W * 0.5f;
+        float cy = rect.Y + rect.H * 0.5f;
+        float span = MathF.Min(rect.W, rect.H) * 0.42f;
+        int count = 44;
 
-        for (var i = 0; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var seed = Scatter(i * 7 + 3);
-            var band = _bands[i * Bands / count];
-            var angle = seed * Tau + _time * (0.10f + seed * 0.22f);
-            var distance = span * (0.15f + seed * 0.95f);
+            float seed = Scatter(i * 7 + 3);
+            float band = _bands[i * Bands / count];
+            float angle = seed * Tau + _time * (0.10f + seed * 0.22f);
+            float distance = span * (0.15f + seed * 0.95f);
 
-            var x = cx + MathF.Cos(angle) * distance;
-            var y = cy + MathF.Sin(angle * 1.3f) * distance * 0.8f;
-            var radius = 1.6f + band * 7f + seed * 2f;
-            var hue = Hue + seed * 180f;
+            float x = cx + MathF.Cos(angle) * distance;
+            float y = cy + MathF.Sin(angle * 1.3f) * distance * 0.8f;
+            float radius = 1.6f + band * 7f + seed * 2f;
+            float hue = Hue + seed * 180f;
 
             ui.DrawCircle(x, y, radius * 2.6f, Color.Oklch(0.62f, 0.20f, hue).WithAlpha(0.10f + band * 0.12f));
             ui.DrawCircle(x, y, radius, Color.Oklch(0.80f, 0.16f, hue).WithAlpha(0.35f + band * 0.5f));
@@ -3576,12 +4087,15 @@ internal static class Format
 {
     public static string Time(double seconds)
     {
-        if (double.IsNaN(seconds) || seconds < 0) seconds = 0;
+        if (double.IsNaN(seconds) || seconds < 0)
+        {
+            seconds = 0;
+        }
 
-        var total = (int)seconds;
-        var hours = total / 3600;
-        var minutes = total / 60 % 60;
-        var rest = total % 60;
+        int total = (int)seconds;
+        int hours = total / 3600;
+        int minutes = total / 60 % 60;
+        int rest = total % 60;
 
         return hours > 0
             ? string.Create(CultureInfo.InvariantCulture, $"{hours}:{minutes:00}:{rest:00}")
@@ -3605,16 +4119,27 @@ internal static class Format
     /// <summary>"1992 · Rock · 320 kbps · Track 4", skipping whatever the tags left out.</summary>
     public static string Meta(Details details)
     {
-        var parts = new List<string>(4);
+        List<string> parts = new(4);
 
-        if (details.Year > 0) parts.Add(details.Year.ToString(CultureInfo.InvariantCulture));
-        if (details.Genre.Length > 0) parts.Add(details.Genre);
+        if (details.Year > 0)
+        {
+            parts.Add(details.Year.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (details.Genre.Length > 0)
+        {
+            parts.Add(details.Genre);
+        }
 
         if (details.Bitrate > 0)
+        {
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"{details.Bitrate / 1000} kbps"));
+        }
 
         if (details.TrackNumber > 0)
+        {
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"Track {details.TrackNumber}"));
+        }
 
         return string.Join(" · ", parts);
     }
@@ -3625,9 +4150,9 @@ internal static class Palette
     /// <summary>A stable hue per file, so a track keeps its colour between runs.</summary>
     public static float HueOf(string path)
     {
-        var hash = 2166136261u;
+        uint hash = 2166136261u;
 
-        foreach (var c in path)
+        foreach (char c in path)
         {
             hash ^= c;
             hash *= 16777619;

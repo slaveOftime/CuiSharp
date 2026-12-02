@@ -23,14 +23,17 @@ public class ApiPagesTests
     {
         using JsonDocument document = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "bindings", "docs-plan.json")));
-        var pages = new List<(string File, string Title, List<string> Widgets)>();
+        List<(string File, string Title, List<string> Widgets)> pages = new();
         foreach (JsonElement page in document.RootElement.GetProperty("pages").EnumerateArray())
         {
             string file = page.GetProperty("file").GetString()!;
             string title = page.GetProperty("title").GetString()!;
-            var widgets = new List<string>();
+            List<string> widgets = new();
             foreach (JsonElement widget in page.GetProperty("widgets").EnumerateArray())
+            {
                 widgets.Add(widget.GetProperty("name").GetString()!);
+            }
+
             pages.Add((file, title, widgets));
         }
 
@@ -48,7 +51,7 @@ public class ApiPagesTests
 
             string text = File.ReadAllText(path);
             Assert.StartsWith("# " + title, text.TrimStart(), StringComparison.Ordinal);
-            var missing = widgets.Where(w => !text.Contains($"## `{w}`", StringComparison.Ordinal)).ToList();
+            List<string> missing = widgets.Where(w => !text.Contains($"## `{w}`", StringComparison.Ordinal)).ToList();
             Assert.True(missing.Count == 0, $"{file}.md is missing sections for: {string.Join(", ", missing)}");
         }
     }
@@ -72,23 +75,38 @@ public class ApiPagesTests
             string[] lines = File.ReadAllLines(Path.Combine(ApiDir, file));
             for (int i = 0; i < lines.Length; i++)
             {
-                if (!lines[i].StartsWith("## `", StringComparison.Ordinal)) continue;
+                if (!lines[i].StartsWith("## `", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 string name = lines[i]["## `".Length..].TrimEnd('`');
 
                 // The signatures of one section, then the summary line under each.
-                var blocks = new List<(string Signature, string Summary)>();
+                List<(string Signature, string Summary)> blocks = new();
                 for (int j = i + 1; j < lines.Length && !lines[j].StartsWith("## `", StringComparison.Ordinal); j++)
                 {
-                    if (lines[j] != "```csharp") continue;
+                    if (lines[j] != "```csharp")
+                    {
+                        continue;
+                    }
+
                     int close = Array.FindIndex(lines, j + 1, l => l == "```");
                     Assert.True(close > j, $"{file}: section {name} has an unterminated signature block");
                     string signature = lines[j + 1];
                     string summary = "";
                     int at = close + 1;
-                    while (at < lines.Length && lines[at].Length == 0) at++;
+                    while (at < lines.Length && lines[at].Length == 0)
+                    {
+                        at++;
+                    }
+
                     if (at < lines.Length && !lines[at].StartsWith("## `", StringComparison.Ordinal)
                         && !lines[at].StartsWith("```", StringComparison.Ordinal))
+                    {
                         summary = lines[at];
+                    }
+
                     blocks.Add((signature, summary));
                     i = close;
                 }
@@ -112,7 +130,9 @@ public class ApiPagesTests
                     }
 
                     if (member.Summary != summary)
+                    {
                         problems.Add($"{file}: {name} summary is \"{summary}\" but the catalog carries \"{member.Summary}\"");
+                    }
                 }
             }
         }
@@ -128,17 +148,25 @@ public class ApiPagesTests
     [Fact]
     public void EveryMemberOfUiAppearsOnAGeneratedPage()
     {
-        var shown = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> shown = new(StringComparer.Ordinal);
         foreach (string file in Directory.EnumerateFiles(ApiDir, "*.md"))
         {
-            if (Path.GetFileName(file) is "Options.md" or "Records.md") continue;
+            if (Path.GetFileName(file) is "Options.md" or "Records.md")
+            {
+                continue;
+            }
+
             foreach (string line in File.ReadLines(file))
+            {
                 if (line.StartsWith("```csharp", StringComparison.Ordinal) == false && line.StartsWith("public ", StringComparison.Ordinal))
+                {
                     shown.Add(line["public ".Length..]);
+                }
+            }
         }
 
         CatalogType ui = Catalog.Value.Types.Single(t => t.Name == "CuiSharp.Ui");
-        var missing = ui.Members
+        List<string> missing = ui.Members
             .Where(m => m.Kind is "extension" or "method" or "property")
             .Where(m => !shown.Contains(m.Signature) && !shown.Contains(m.Signature["public ".Length..]))
             .Select(m => m.Signature)

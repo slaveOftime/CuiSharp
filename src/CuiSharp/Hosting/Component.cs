@@ -58,7 +58,10 @@ public abstract class Component : IDisposable
             Initialize();
             Draw(ui);
             // A draw can make the page live, so sample this after it runs.
-            if (WantsFrames) ui.FrameState.WantsFrames = true;
+            if (WantsFrames)
+            {
+                ui.FrameState.WantsFrames = true;
+            }
         }
         catch (Exception error)
         {
@@ -69,7 +72,11 @@ public abstract class Component : IDisposable
     /// <summary>Runs <see cref="OnInitialized"/> once, on the first frame that draws it.</summary>
     internal void Initialize()
     {
-        if (_initialized) return;
+        if (_initialized)
+        {
+            return;
+        }
+
         _initialized = true;
         OnInitialized();
     }
@@ -94,7 +101,11 @@ public abstract class Component : IDisposable
     {
         // Idempotent on purpose: the container disposes the root component, and an
         // app that resolves components itself may dispose them too.
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
 
         Dispose(disposing: true);
@@ -104,8 +115,16 @@ public abstract class Component : IDisposable
     /// <summary>Releases the component's state and cancels its background work.</summary>
     protected virtual void Dispose(bool disposing)
     {
-        if (!disposing) return;
-        if (_token is null) return;
+        if (!disposing)
+        {
+            return;
+        }
+
+        if (_token is null)
+        {
+            return;
+        }
+
         _token.Cancel();
         _token.Dispose();
         _token = null;
@@ -134,7 +153,9 @@ public static class ComponentExtensions
         {
             ArgumentNullException.ThrowIfNull(mutation);
             if (!DrawActionButton(ui, label, mutation.IsRunning, mutation.Error, opts, loadingLabel, retryLabel))
+            {
                 return false;
+            }
 
             mutation.Run();
             return true;
@@ -154,7 +175,9 @@ public static class ComponentExtensions
         {
             ArgumentNullException.ThrowIfNull(mutation);
             if (!DrawActionButton(ui, label, mutation.IsRunning, mutation.Error, opts, loadingLabel, retryLabel))
+            {
                 return false;
+            }
 
             mutation.Run();
             return true;
@@ -175,7 +198,9 @@ public static class ComponentExtensions
         {
             ArgumentNullException.ThrowIfNull(progressive);
             if (!DrawActionButton(ui, label, progressive.IsRunning, progressive.Error, opts, loadingLabel, retryLabel))
+            {
                 return false;
+            }
 
             progressive.Run();
             return true;

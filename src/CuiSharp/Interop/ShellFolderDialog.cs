@@ -83,7 +83,11 @@ internal static unsafe partial class ShellFolderDialog
         try
         {
             int hr = ((delegate* unmanaged[Stdcall]<nint, nint, int>)(*(nint**)dialog)[ShowSlot])(dialog, owner);
-            if (hr == HrCancelled) return null;
+            if (hr == HrCancelled)
+            {
+                return null;
+            }
+
             Check(hr);
 
             Check(((delegate* unmanaged[Stdcall]<nint, nint*, int>)(*(nint**)dialog)[GetResultSlot])(dialog, &item));
@@ -92,7 +96,11 @@ internal static unsafe partial class ShellFolderDialog
         }
         finally
         {
-            if (path != 0) CoTaskMemFree(path);
+            if (path != 0)
+            {
+                CoTaskMemFree(path);
+            }
+
             Release(item);
             Release(dialog);
         }
@@ -131,14 +139,21 @@ internal static unsafe partial class ShellFolderDialog
 
     private static void Release(nint unknown)
     {
-        if (unknown == 0) return;
+        if (unknown == 0)
+        {
+            return;
+        }
+
         _ = ((delegate* unmanaged[Stdcall]<nint, uint>)(*(nint**)unknown)[ReleaseSlot])(unknown);
     }
 
     /// <summary>A COM failure as the exception its HRESULT names, so the provider has a message.</summary>
     private static void Check(int hr)
     {
-        if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+        if (hr < 0)
+        {
+            Marshal.ThrowExceptionForHR(hr);
+        }
     }
 
     /// <summary>
@@ -165,7 +180,7 @@ internal static unsafe partial class ShellFolderDialog
 
         T? result = default;
         Exception? failure = null;
-        var thread = new Thread(() =>
+        Thread thread = new(() =>
         {
             int initialized = CoInitializeEx(0, CoinitApartmentThreaded);
             try
@@ -178,14 +193,21 @@ internal static unsafe partial class ShellFolderDialog
             }
             finally
             {
-                if (initialized is 0 or SFalse) CoUninitialize();
+                if (initialized is 0 or SFalse)
+                {
+                    CoUninitialize();
+                }
             }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
 
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
         return result!;
     }
 

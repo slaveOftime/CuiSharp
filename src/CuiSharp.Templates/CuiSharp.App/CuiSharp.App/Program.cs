@@ -12,7 +12,7 @@ if (args.Contains("--check"))
     return 0;
 }
 
-var builder = CuiApplication.CreateBuilder(args);
+CuiApplicationBuilder builder = CuiApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<TodoService>();
 builder.Services.AddSingleton<TodoPage>();
@@ -44,5 +44,5 @@ builder.Window.WindowCreated = window => Console.WriteLine(CuiDiagnostics.Report
 // LiveAttach enables that listener; it does not open another window.
 builder.Window.LiveAttach = true;
 
-using var app = builder.Build();
+using CuiApplication app = builder.Build();
 return app.Run(app.Services.GetRequiredService<App>());

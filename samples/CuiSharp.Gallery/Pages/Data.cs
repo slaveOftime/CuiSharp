@@ -20,20 +20,28 @@ internal sealed partial class GalleryApp
             while (j >= 0)
             {
                 int c = string.CompareOrdinal(Key(People[order[j]]), Key(People[v]));
-                if (_sort.Descending ? c < 0 : c > 0) { order[j + 1] = order[j]; j--; }
-                else break;
+                if (_sort.Descending ? c < 0 : c > 0)
+                { order[j + 1] = order[j]; j--; }
+                else
+                {
+                    break;
+                }
             }
             order[j + 1] = v;
         }
 
-        using (var table = ui.Table("people", PeopleColumns, ref _sort, new TableOpts { Selectable = true }))
+        using (OpenScope table = ui.Table("people", PeopleColumns, ref _sort, new TableOpts { Selectable = true }))
         {
             if (table.Open)
             {
                 for (int k = 0; k < 5; k++)
                 {
-                    var r = People[order[k]];
-                    if (ui.TableRow(_selectedRow == order[k])) _selectedRow = order[k];
+                    PersonRow r = People[order[k]];
+                    if (ui.TableRow(_selectedRow == order[k]))
+                    {
+                        _selectedRow = order[k];
+                    }
+
                     ui.TableCell();
                     ui.Avatar(r.Name, new AvatarOpts { Size = 26 });
                     ui.Text(r.Name, new TextOpts { Font = Font.Medium, NoWrap = true });
@@ -60,11 +68,11 @@ internal sealed partial class GalleryApp
             {
                 Section(ui, "Tree view", null);
                 using (ui.Card(new Card { Pad = 10, Gap = 1 }))
-                using (var src = ui.Tree("src", ref _treeSrc))
+                using (OpenScope src = ui.Tree("src", ref _treeSrc))
                 {
                     if (src.Open)
                     {
-                        using (var comps = ui.Tree("components", ref _treeUi))
+                        using (OpenScope comps = ui.Tree("components", ref _treeUi))
                         {
                             if (comps.Open)
                             {
@@ -76,22 +84,27 @@ internal sealed partial class GalleryApp
                                         Selected = _selectedFile == i,
                                     }))
                                     {
-                                        if (ui.TreeClicked()) _selectedFile = i;
+                                        if (ui.TreeClicked())
+                                        {
+                                            _selectedFile = i;
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        using (var assets = ui.Tree("assets", ref _treeAssets))
+                        using (OpenScope assets = ui.Tree("assets", ref _treeAssets))
                         {
                             if (assets.Open)
                             {
                                 using (ui.Tree("logo.png", ref _leafOpen,
-                                           new TreeOpts { Leaf = true, Icon = Icons.Image })) { }
+                                           new TreeOpts { Leaf = true, Icon = Icons.Image }))
+                                { }
                             }
                         }
 
-                        using (ui.Tree("main.c", ref _leafOpen, new TreeOpts { Leaf = true })) { }
+                        using (ui.Tree("main.c", ref _leafOpen, new TreeOpts { Leaf = true }))
+                        { }
                     }
                 }
             }
@@ -143,13 +156,16 @@ internal sealed partial class GalleryApp
                     ui.Badge(TaskLabels[t], new BadgeOpts { Tone = TaskTones[t] });
                 }
             }
-            if (ui.ReorderEnd()) ui.Toast("Order saved");
+            if (ui.ReorderEnd())
+            {
+                ui.Toast("Order saved");
+            }
         }
 
         Section(ui, "Accordion", null);
         using (ui.Card(new Card { PadY = 4, Gap = 0 }))
         {
-            using (var a = ui.Accordion("Is it really dependency free?", ref _acc0))
+            using (OpenScope a = ui.Accordion("Is it really dependency free?", ref _acc0))
             {
                 if (a.Open)
                 {
@@ -157,7 +173,7 @@ internal sealed partial class GalleryApp
                                  "Fonts and icons are embedded.");
                 }
             }
-            using (var a = ui.Accordion("Can I use my own renderer?", ref _acc1))
+            using (OpenScope a = ui.Accordion("Can I use my own renderer?", ref _acc1))
             {
                 if (a.Open)
                 {
@@ -165,7 +181,7 @@ internal sealed partial class GalleryApp
                                  "Direct3D and you are done.");
                 }
             }
-            using (var a = ui.Accordion("Does it respect reduced motion?", ref _acc2))
+            using (OpenScope a = ui.Accordion("Does it respect reduced motion?", ref _acc2))
             {
                 if (a.Open)
                 {
@@ -253,7 +269,7 @@ internal sealed partial class GalleryApp
             draw.TreeTableName(_nodeNames[node], _nodeKinds[node] == "folder" ? Icons.Folder : Icons.File);
             draw.DataGridCellText(_nodeKinds[node]);
         };
-        var events = ui.TreeTable("files", TreeColumns, _nodes, _treeRow, ref _treeSort, ref _treeCursor,
+        TreeTableEvents events = ui.TreeTable("files", TreeColumns, _nodes, _treeRow, ref _treeSort, ref _treeCursor,
             new TreeTableOpts { Height = 240, Guides = true, Draggable = true, Root = _treeRoot }, _treeLabel, _treeCanDrop);
 
         foreach (int node in events.Load)
@@ -275,16 +291,24 @@ internal sealed partial class GalleryApp
                 ? $"Moved {_nodeNames[events.Dropped[0]]}"
                 : $"Moved {events.Dropped.Length} nodes";
         }
-        else if (events.Activated >= 0) _treeStatus = $"Activated {_nodeNames[events.Activated]}";
-        else if (events.SelectionChanged) _treeStatus = DescribeSelection();
+        else if (events.Activated >= 0)
+        {
+            _treeStatus = $"Activated {_nodeNames[events.Activated]}";
+        }
+        else if (events.SelectionChanged)
+        {
+            _treeStatus = DescribeSelection();
+        }
 
         // The context menu for the row under the pointer: a right click opens it, Shift+F10
         // opens it for the keyboard's row.
-        using (var menu = ui.TreeTableMenu("files", ref _menuNode))
+        using (OpenScope menu = ui.TreeTableMenu("files", ref _menuNode))
         {
             if (menu && (uint)_menuNode < (uint)_nodeNames.Length &&
                 ui.MenuItem("Inspect", new MenuItemOpts { Icon = Icons.Search }))
+            {
                 _treeStatus = $"{_nodeNames[_menuNode]}: {_nodeKinds[_menuNode]}";
+            }
         }
 
         ui.Muted(_treeStatus);
@@ -292,7 +316,11 @@ internal sealed partial class GalleryApp
 
     private void SeedTree()
     {
-        for (int i = 0; i < _nodes.Length; i++) _nodes[i] = TreeNode.Detached;
+        for (int i = 0; i < _nodes.Length; i++)
+        {
+            _nodes[i] = TreeNode.Detached;
+        }
+
         _nodes[0].Flags = TreeNodeFlags.Open;
         _nodes[0].FirstChild = 1;
         _nodes[1].Parent = 0;
@@ -313,10 +341,26 @@ internal sealed partial class GalleryApp
         int first = -1, last = -1;
         for (int i = 0; i < _nodes.Length; i++)
         {
-            if (_nodes[i].Parent != parent || i == parent || i == 0) continue;
-            if (_nodes[i].NextSibling >= 0 && _nodes[i].Parent == parent && parent == i) continue;
-            if (first < 0) first = i;
-            if (last >= 0) _nodes[last].NextSibling = i;
+            if (_nodes[i].Parent != parent || i == parent || i == 0)
+            {
+                continue;
+            }
+
+            if (_nodes[i].NextSibling >= 0 && _nodes[i].Parent == parent && parent == i)
+            {
+                continue;
+            }
+
+            if (first < 0)
+            {
+                first = i;
+            }
+
+            if (last >= 0)
+            {
+                _nodes[last].NextSibling = i;
+            }
+
             last = i;
         }
 
@@ -331,7 +375,11 @@ internal sealed partial class GalleryApp
         int count = 0, last = -1;
         for (int i = 0; i < _nodes.Length; i++)
         {
-            if (!_nodes[i].IsSelected) continue;
+            if (!_nodes[i].IsSelected)
+            {
+                continue;
+            }
+
             count++;
             last = i;
         }

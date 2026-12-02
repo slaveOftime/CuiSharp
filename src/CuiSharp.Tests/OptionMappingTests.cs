@@ -12,7 +12,7 @@ public class OptionMappingTests
     [Fact]
     public void ColorTokensUseCuisMarkerEncoding()
     {
-        var accent = Color.Accent;
+        Color accent = Color.Accent;
 
         Assert.True(accent.IsToken);
         Assert.Equal((byte)Token.Accent, accent.R);
@@ -24,7 +24,7 @@ public class OptionMappingTests
     [Fact]
     public void LiteralColorsAreNotMistakenForTokens()
     {
-        var violet = Color.Rgb(0x7747ff);
+        Color violet = Color.Rgb(0x7747ff);
 
         Assert.False(violet.IsToken);
         Assert.Equal((byte)0x77, violet.R);
@@ -46,7 +46,7 @@ public class OptionMappingTests
     [Fact]
     public void BoolFieldsConvertToOneByteFlags()
     {
-        var native = new Box
+        NativeBox native = new Box
         {
             Wrap = true,
             ScrollX = true,
@@ -63,7 +63,7 @@ public class OptionMappingTests
     [Fact]
     public void DefaultOptionsCarryNoFlags()
     {
-        var native = new ButtonOpts().ToNative();
+        NativeButtonOpts native = new ButtonOpts().ToNative();
 
         Assert.Equal(0, native.Disabled);
         Assert.Equal(0, native.Loading);
@@ -76,13 +76,13 @@ public class OptionMappingTests
     public void SizeFactoriesMapToKinds()
     {
         Assert.Equal(SizeKind.Grow, new Box { Width = Size.Fill }.ToNative().Width.Kind);
-        var px = new Box { Width = Size.Px(240) }.ToNative();
+        NativeBox px = new Box { Width = Size.Px(240) }.ToNative();
         Assert.Equal(SizeKind.Fixed, px.Width.Kind);
         Assert.Equal(240f, px.Width.Value);
         Assert.Equal(SizeKind.Percent, new Box { Width = Size.Percent(70) }.ToNative().Width.Kind);
 
         // The struct default is FIT, which is what a zeroed C struct means.
-        var empty = new Box().ToNative();
+        NativeBox empty = new Box().ToNative();
         Assert.Equal(SizeKind.Fit, empty.Width.Kind);
         Assert.Equal(0f, empty.Width.Value);
     }
@@ -91,7 +91,7 @@ public class OptionMappingTests
     public void ChartOptionsKeepLabelCountInSync()
     {
         string[] labels = ["Jan", "Feb", "Mar"];
-        var native = new ChartOpts { Labels = labels, Height = 200 }.ToNative();
+        NativeChartOpts native = new ChartOpts { Labels = labels, Height = 200 }.ToNative();
 
         Assert.Equal(3, native.LabelCount);
         Assert.Equal(200f, native.Height);

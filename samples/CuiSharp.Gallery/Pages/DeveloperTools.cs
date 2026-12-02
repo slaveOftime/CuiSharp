@@ -142,7 +142,10 @@ internal sealed partial class GalleryApp
 
     private void PageDeveloperTools(Ui ui)
     {
-        if (_queryText.Length == 0) _queryText = CuiQuery.Text(QueryFields, _queryNodes);
+        if (_queryText.Length == 0)
+        {
+            _queryText = CuiQuery.Text(QueryFields, _queryNodes);
+        }
 
         Section(ui, "Trace viewer", "Wheel zooms, drag pans, Shift+drag measures, a lane's name folds it.");
         using (ui.Card(new Card()))
@@ -153,9 +156,12 @@ internal sealed partial class GalleryApp
         Section(ui, "Network waterfall", "Hover a bar for its timing; Up and Down move the selection.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Waterfall("waterfall", Requests, ref _waterfallSelected,
+            WaterfallResult result = ui.Waterfall("waterfall", Requests, ref _waterfallSelected,
                 new WaterfallOpts { Height = 200, DomLoaded = 0.12, Loaded = 0.24 });
-            if (result.Clicked >= 0) _log.WriteLine($"$ open {Requests[result.Clicked].Name}");
+            if (result.Clicked >= 0)
+            {
+                _log.WriteLine($"$ open {Requests[result.Clicked].Name}");
+            }
         }
 
         Section(ui, "Dependency graph", "Hover a node to light up its neighbours; wheel zooms, F fits.");
@@ -173,15 +179,21 @@ internal sealed partial class GalleryApp
         Section(ui, "Pipeline", "Stages of jobs; a stage sums up its jobs.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Pipeline("ci", Stages, Jobs, ref _pipelineSelected);
-            if (result.Clicked >= 0) _log.WriteLine($"$ show log: {Jobs[result.Clicked].Name}");
+            PipelineResult result = ui.Pipeline("ci", Stages, Jobs, ref _pipelineSelected);
+            if (result.Clicked >= 0)
+            {
+                _log.WriteLine($"$ show log: {Jobs[result.Clicked].Name}");
+            }
         }
 
         Section(ui, "Problems", "Grouped by file; filter by severity or text, Enter opens.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Problems("problems", Problems, new ProblemsOpts { Height = 220 });
-            if (result.Activated >= 0) _log.WriteLine($"open {Problems[result.Activated].File}");
+            ProblemsResult result = ui.Problems("problems", Problems, new ProblemsOpts { Height = 220 });
+            if (result.Activated >= 0)
+            {
+                _log.WriteLine($"open {Problems[result.Activated].File}");
+            }
         }
 
         Section(ui, "Key-value editor", "The checkbox turns a pair on or off, typing in the empty row adds one, the x removes one.");
@@ -206,8 +218,8 @@ internal sealed partial class GalleryApp
         Section(ui, "Schedule picker", "Every N minutes, hourly, daily, weekly, monthly, or a custom expression.");
         using (ui.Card(new Card()))
         {
-            var result = ui.SchedulePicker("schedule", ref _cron, o: new ScheduleOpts { NextCount = 3 });
-            if (CuiCron.TryNext(_cron, DateTimeOffset.UtcNow, out var next))
+            ScheduleResult result = ui.SchedulePicker("schedule", ref _cron, o: new ScheduleOpts { NextCount = 3 });
+            if (CuiCron.TryNext(_cron, DateTimeOffset.UtcNow, out DateTimeOffset next))
             {
                 ui.Secondary($"Next run: {next:yyyy-MM-dd HH:mm} ({(result.Valid ? "valid" : "invalid")})");
             }
@@ -216,9 +228,12 @@ internal sealed partial class GalleryApp
         Section(ui, "Keymap", "Each bound key shows its action and the colour of its category; keys bound twice are marked.");
         using (ui.Card(new Card()))
         {
-            var result = ui.Keymap("keymap", Bindings, ref _keymapMods,
+            KeymapResult result = ui.Keymap("keymap", Bindings, ref _keymapMods,
                 new KeymapOpts { Categories = KeymapCategories });
-            if (result.Conflicts > 0) ui.Secondary($"{result.Conflicts} keys are bound twice.");
+            if (result.Conflicts > 0)
+            {
+                ui.Secondary($"{result.Conflicts} keys are bound twice.");
+            }
         }
     }
 

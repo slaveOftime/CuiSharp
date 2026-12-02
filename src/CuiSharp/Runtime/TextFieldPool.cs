@@ -39,16 +39,28 @@ internal sealed unsafe class TextFieldPool
     internal void BeginFrame()
     {
         _frame++;
-        if (_slots.Count == 0 || _frame % 60 != 0) return;
+        if (_slots.Count == 0 || _frame % 60 != 0)
+        {
+            return;
+        }
 
         List<uint>? stale = null;
-        foreach (var (id, slot) in _slots)
+        foreach ((uint id, Slot? slot) in _slots)
         {
-            if (_frame - slot.LastSeen > IdleFrames) (stale ??= []).Add(id);
+            if (_frame - slot.LastSeen > IdleFrames)
+            {
+                (stale ??= []).Add(id);
+            }
         }
-        if (stale is null) return;
+        if (stale is null)
+        {
+            return;
+        }
 
-        foreach (uint id in stale) Remove(id);
+        foreach (uint id in stale)
+        {
+            Remove(id);
+        }
     }
 
     /// <summary>
@@ -57,7 +69,7 @@ internal sealed unsafe class TextFieldPool
     /// </summary>
     internal Slot Rent(uint id, string? value, int capacityHint)
     {
-        if (!_slots.TryGetValue(id, out var slot))
+        if (!_slots.TryGetValue(id, out Slot? slot))
         {
             slot = new Slot { Capacity = Math.Max(capacityHint, 64) };
             slot.Buffer = (byte*)NativeMemory.AllocZeroed((nuint)slot.Capacity);
@@ -75,7 +87,11 @@ internal sealed unsafe class TextFieldPool
         }
 
         slot.LastSeen = _frame;
-        if (!ReferenceEquals(slot.Encoded, value)) Write(slot, value);
+        if (!ReferenceEquals(slot.Encoded, value))
+        {
+            Write(slot, value);
+        }
+
         return slot;
     }
 
@@ -83,7 +99,11 @@ internal sealed unsafe class TextFieldPool
     internal static string Decode(Slot slot)
     {
         int length = 0;
-        while (slot.Buffer[length] != 0) length++;
+        while (slot.Buffer[length] != 0)
+        {
+            length++;
+        }
+
         string value = length == 0 ? string.Empty : Encoding.UTF8.GetString(slot.Buffer, length);
         slot.Encoded = value;
         return value;
@@ -97,22 +117,34 @@ internal sealed unsafe class TextFieldPool
     internal static bool Changed(Slot slot)
     {
         ReadOnlySpan<char> text = slot.Encoded.AsSpan();
-        var bytes = new ReadOnlySpan<byte>(slot.Buffer, slot.Capacity);
+        ReadOnlySpan<byte> bytes = new(slot.Buffer, slot.Capacity);
         while (!text.IsEmpty)
         {
-            if (bytes.IsEmpty || bytes[0] == 0) return true;
+            if (bytes.IsEmpty || bytes[0] == 0)
+            {
+                return true;
+            }
+
             if (bytes[0] < 0x80)
             {
-                if (bytes[0] != text[0]) return true;
+                if (bytes[0] != text[0])
+                {
+                    return true;
+                }
+
                 bytes = bytes[1..];
                 text = text[1..];
                 continue;
             }
 
             // A scalar may take different numbers of bytes and UTF-16 code units.
-            if (Rune.DecodeFromUtf8(bytes, out var actual, out int consumedBytes) != OperationStatus.Done
-                || Rune.DecodeFromUtf16(text, out var expected, out int consumedChars) != OperationStatus.Done
-                || actual != expected) return true;
+            if (Rune.DecodeFromUtf8(bytes, out Rune actual, out int consumedBytes) != OperationStatus.Done
+                || Rune.DecodeFromUtf16(text, out Rune expected, out int consumedChars) != OperationStatus.Done
+                || actual != expected)
+            {
+                return true;
+            }
+
             bytes = bytes[consumedBytes..];
             text = text[consumedChars..];
         }
@@ -144,7 +176,11 @@ internal sealed unsafe class TextFieldPool
 
     private void Remove(uint id)
     {
-        if (!_slots.Remove(id, out var slot)) return;
+        if (!_slots.Remove(id, out Slot? slot))
+        {
+            return;
+        }
+
         NativeMemory.Free(slot.Buffer);
         slot.Buffer = null;
     }
@@ -152,7 +188,7 @@ internal sealed unsafe class TextFieldPool
     /// <summary>Frees every buffer. For tests and shutdown.</summary>
     internal void Clear()
     {
-        foreach (var (_, slot) in _slots)
+        foreach ((uint _, Slot? slot) in _slots)
         {
             NativeMemory.Free(slot.Buffer);
             slot.Buffer = null;

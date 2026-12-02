@@ -10,13 +10,17 @@ public class GeneratedWrapperTests
     [InlineData("Chip")]
     public void NativeKeyboardChangesAreWrittenBackThroughRefBool(string widget)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         bool value = false;
         bool Frame()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             bool changed;
             using (ui.Column(new() { Pad = 8 }))
             {
@@ -47,15 +51,25 @@ public class GeneratedWrapperTests
     [InlineData("Tabs")]
     public void IconArraysAreCheckedAgainstTheDerivedItemCount(string widget)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var error = Assert.Throws<ArgumentException>(() =>
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
         {
             int selected = 0;
-            if (widget == "Segmented") surface.Ui.Segmented("s", ["one", "two"], ref selected,
+            if (widget == "Segmented")
+            {
+                surface.Ui.Segmented("s", ["one", "two"], ref selected,
                 new SegmentedOpts { Icons = [Icons.Plus] });
-            else surface.Ui.Tabs("t", ["one", "two"], ref selected, new TabsOpts { Icons = [Icons.Plus] });
+            }
+            else
+            {
+                surface.Ui.Tabs("t", ["one", "two"], ref selected, new TabsOpts { Icons = [Icons.Plus] });
+            }
         });
         Assert.Equal("o", error.ParamName);
         surface.EndFrame();
@@ -64,19 +78,26 @@ public class GeneratedWrapperTests
     [Fact]
     public void StringSpansAreCopiedBeforeDeferredPaint()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         static byte[] Render(bool overwrite)
         {
-            using var surface = CuiSurface.Create(320, 200);
+            using CuiSurface surface = CuiSurface.Create(320, 200);
             string[] labels = ["unused", "one", "two", "unused"];
-            var pixels = new byte[320 * 200 * 4];
+            byte[] pixels = new byte[320 * 200 * 4];
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             using (ui.Column(new() { Pad = 8 }))
             {
                 int selected = 0;
                 ui.Segmented("span", labels.AsSpan(1, 2), ref selected);
-                if (overwrite) Array.Fill(labels, "corrupted");
+                if (overwrite)
+                {
+                    Array.Fill(labels, "corrupted");
+                }
             }
             surface.EndFrame();
             surface.Render(pixels);
@@ -88,10 +109,14 @@ public class GeneratedWrapperTests
     [Fact]
     public void GeneratedOpenCallbackBalancesIdsOnExceptions()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         using (ui.Column())
         {
             uint before = ui.MakeId("sentinel");
@@ -118,20 +143,28 @@ public class GeneratedWrapperTests
     [Fact]
     public void RecordArraysAreCopiedBeforeNativeReadsThem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         static byte[] Render(bool overwrite)
         {
-            using var surface = CuiSurface.Create(320, 200);
+            using CuiSurface surface = CuiSurface.Create(320, 200);
             TableColumn[] columns = [new("Name", Size.Px(120)), new("Role", Size.Fill)];
-            var pixels = new byte[320 * 200 * 4];
+            byte[] pixels = new byte[320 * 200 * 4];
             surface.BeginFrame();
-            var ui = surface.Ui;
-            var sort = new TableSort();
-            using (var table = ui.Table("records", columns, ref sort))
+            Ui ui = surface.Ui;
+            TableSort sort = new();
+            using (OpenScope table = ui.Table("records", columns, ref sort))
             {
                 // The wrapper converts the span into the frame arena, so a later
                 // mutation of the caller's array must not change the drawn table.
-                if (overwrite) Array.Fill(columns, new TableColumn("changed"));
+                if (overwrite)
+                {
+                    Array.Fill(columns, new TableColumn("changed"));
+                }
+
                 if (table)
                 {
                     ui.TableRow(false);
@@ -151,14 +184,18 @@ public class GeneratedWrapperTests
     [Fact]
     public void RetainedSplitRatioUsesStableFrameStorage()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         static byte[] Render(bool collect)
         {
-            using var surface = CuiSurface.Create(320, 200);
-            var pixels = new byte[320 * 200 * 4];
-            var state = new SplitState();
+            using CuiSurface surface = CuiSurface.Create(320, 200);
+            byte[] pixels = new byte[320 * 200 * 4];
+            SplitState state = new();
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             using (ui.Split("split", ref state.Ratio, new() { MinFirst = 8, MinSecond = 8 }))
             {
                 ui.Text("first");

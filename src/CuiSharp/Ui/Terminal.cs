@@ -46,15 +46,26 @@ public sealed unsafe class Terminal : IDisposable
     /// <summary>Appends UTF-8 text, interpreting \n, \r, \t, \b and ANSI SGR colours.</summary>
     public void Write(ReadOnlySpan<byte> utf8)
     {
-        if (utf8.IsEmpty) return;
+        if (utf8.IsEmpty)
+        {
+            return;
+        }
+
         ObjectDisposedException.ThrowIf(_text == null, this);
-        fixed (byte* p = utf8) Native.TerminalWrite(ref _buffer, (nint)p, utf8.Length);
+        fixed (byte* p = utf8)
+        {
+            Native.TerminalWrite(ref _buffer, (nint)p, utf8.Length);
+        }
     }
 
     /// <summary>Appends text, interpreting \n, \r, \t, \b and ANSI SGR colours.</summary>
     public void Write(string? text)
     {
-        if (string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
         Write(System.Text.Encoding.UTF8.GetBytes(text));
     }
 

@@ -12,7 +12,10 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void NormalizedSeriesDrawsPixelIdenticalToTheSameSeriesNormalizedByHand()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // [200,250,300,400] rebased to its first value is [100,125,150,200] exactly;
         // the two charts occupy equal boxes in one frame, so identical pixels is the
@@ -28,7 +31,10 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void PercentOnAFixedRangeDrawsPixelIdenticalToItsHandNormalizedTwin()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // The same fixed y range is interpreted in normalized units on both charts,
         // because Min/Max reach native untouched: that is the documented contract, and
@@ -57,17 +63,20 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void EachSeriesScalesAgainstItsOwnBaseline()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // A $0.06T cap and a $5.1T cap on one chart: rebased independently, both are
         // [100,150], so the normalized pair must draw exactly like the hand-normalized
         // pair - same shapes, same palette, one y axis.
-        var source = new Series[]
+        Series[] source = new Series[]
         {
             new() { Values = [100f, 150f] },
             new() { Values = [1000f, 1500f] },
         };
-        var handNormalized = new Series[]
+        Series[] handNormalized = new Series[]
         {
             new() { Values = [100f, 150f] },
             new() { Values = [100f, 150f] },
@@ -81,17 +90,21 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void TheBaselineComesFromTheCountWindowNotTheWholeArray()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(640, 240);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(640, 240);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // The window Count keeps is [0,0,0]; the nonzero values live beyond it. A baseline
         // read off the whole array would normalize happily - which would draw numbers the
         // Count window never contained - so the frame must fail instead.
-        var series = new Series[] { new() { Values = [0f, 0f, 0f, 100f, 125f], Count = 3 } };
+        Series[] series = new Series[] { new() { Values = [0f, 0f, 0f, 100f, 125f], Count = 3 } };
 
         surface.BeginFrame();
-        var outer = Assert.Throws<ArgumentException>(() =>
+        ArgumentException outer = Assert.Throws<ArgumentException>(() =>
             surface.Ui.LineChart("window", series, new ChartOpts { Normalize = NormalizeMode.Index100 }));
         surface.EndFrame();
         surface.Render(pixels);
@@ -101,13 +114,16 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ACountWindowDrawsItsOwnNormalizedWindow()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // [0,100,125] against its baseline 100 is [0,100,125]: three points, identity.
         // The twin draws those three raw; a whole-array (four-point) normalization could
         // not match it pixel for pixel.
-        var source = new Series[] { new() { Values = [0f, 100f, 125f, 150f], Count = 3 } };
-        var handNormalized = new Series[] { new() { Values = [0f, 100f, 125f] } };
+        Series[] source = new Series[] { new() { Values = [0f, 100f, 125f, 150f], Count = 3 } };
+        Series[] handNormalized = new Series[] { new() { Values = [0f, 100f, 125f] } };
 
         DrawSameSlotTwice(
             ui => ui.LineChart("twin", handNormalized, Chart(NormalizeMode.None)),
@@ -117,18 +133,26 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ANaNNTheDecimatorWouldHaveHiddenStillFailsTheFrame()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
 
         // One NaN among a thousand samples, with MaxPoints 8: the min/max pairs drop it
         // and the chart would draw a clean line over a hole. Validation sees the source,
         // not the decimated residue, so the hole cannot be laundered by decimation.
-        var feed = new float[1000];
-        for (int i = 0; i < feed.Length; i++) feed[i] = 100f + i * 0.1f;
+        float[] feed = new float[1000];
+        for (int i = 0; i < feed.Length; i++)
+        {
+            feed[i] = 100f + i * 0.1f;
+        }
+
         feed[500] = float.NaN;
 
         surface.BeginFrame();
-        var outer = Assert.Throws<ArgumentException>(() => surface.Ui.LineChart("feed", feed, new ChartOpts
+        ArgumentException outer = Assert.Throws<ArgumentException>(() => surface.Ui.LineChart("feed", feed, new ChartOpts
         {
             Height = 120,
             MaxPoints = 8,
@@ -141,8 +165,12 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void AResultBeyondTheFloatRangeFailsTheFrame()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
 
         float[] source = [1e-30f, float.MaxValue];
         surface.BeginFrame();
@@ -157,8 +185,12 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void AnUnknownModeFailsTheFrameEvenOnAnEmptySeries()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
 
         // The enum is int-backed and arrives through an option struct; an unset or future
         // value must not take the "draws nothing" shortcut nor any other mode's math.
@@ -176,16 +208,24 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void NormalizingALiveFeedStillAllocatesNothingPerFrame()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // The same million-sample shape the unnormalized 0 B benchmark draws, normalized:
         // validation runs over the source and the scale over the few hundred retained
         // points, both in the arena, so the steady state must stay 0 B.
-        var feed = new float[1_000_000];
-        for (int i = 0; i < feed.Length; i++) feed[i] = 1f + MathF.Sin(i * 0.001f);
-        var series = new Series[] { new() { Values = feed } };
+        float[] feed = new float[1_000_000];
+        for (int i = 0; i < feed.Length; i++)
+        {
+            feed[i] = 1f + MathF.Sin(i * 0.001f);
+        }
+
+        Series[] series = new Series[] { new() { Values = feed } };
 
         void Frame()
         {
@@ -195,15 +235,22 @@ public class ChartNormalizeIntegrationTests
             surface.Render(pixels);
         }
 
-        for (int i = 0; i < 10; i++) Frame();
+        for (int i = 0; i < 10; i++)
+        {
+            Frame();
+        }
 
         // Several batches, median asserted: a one-off runtime allocation is not a frame cost,
         // while a real per-frame allocation moves every batch.
-        var perFrame = new long[5];
+        long[] perFrame = new long[5];
         for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 5; i++) Frame();
+            for (int i = 0; i < 5; i++)
+            {
+                Frame();
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 5;
         }
 
@@ -213,7 +260,10 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void FiveSamplesAtAnOddMaxPointsOfFiveDrawTheirTrueValues()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // count == MaxPoints takes the pass-through path, which once reserved only
         // RequiredCapacity(maxPoints / 2) = 4 floats and then copied 5, scribbling the
@@ -229,11 +279,14 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void FiveSeriesSamplesAtAnOddMaxPointsOfFiveDrawTheirTrueValues()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // The Series[] path shared the reservation bug; the same parity claim through
         // the multi-series marshalling the app writes most.
-        var samples = new Series[] { new() { Values = [100f, 140f, 120f, 180f, 160f] } };
+        Series[] samples = new Series[] { new() { Values = [100f, 140f, 120f, 180f, 160f] } };
 
         DrawSameSlotTwice(
             ui => ui.LineChart("twin", samples, new ChartOpts { Height = 160, Width = Size.Px(280), MaxPoints = 5 }),
@@ -243,7 +296,10 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ADecimatedFeedDrawsIdenticallyToTheSameFeedRebasedByHand()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
         // Three thousand samples into a 64-point budget: the decimator keeps a min/max
         // pair per bucket and the scale then runs over those retained points only, while
@@ -254,15 +310,20 @@ public class ChartNormalizeIntegrationTests
         const int Samples = 3000;
         const int MaxPoints = 64;
 
-        var source = new float[Samples];
+        float[] source = new float[Samples];
         for (int i = 0; i < Samples; i++)
+        {
             source[i] = 256f + (i * 37 % 256) - (i % 5) * 24;
-        var untouched = (float[])source.Clone();
+        }
+
+        float[] untouched = (float[])source.Clone();
 
         // The baseline is source[0] = 256, so the rebased series is v / 256 * 100.
-        var rebased = new float[Samples];
+        float[] rebased = new float[Samples];
         for (int i = 0; i < Samples; i++)
+        {
             rebased[i] = source[i] / 256f * 100f;
+        }
 
         // Two twins that were the same numbers would make pixel identity meaningless,
         // and a budget above the count would quietly test the pass-through instead.
@@ -286,14 +347,18 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ADonutRefusesANormalizeItWouldSilentlyIgnore()
     {
-        if (!NeedsNative) return;
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        if (!NeedsNative)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // Slices are the values; rebasing them against a baseline is meaningless, so the
         // shared option must fail at the call rather than draw an ignored-mode donut.
         surface.BeginFrame();
-        var outer = Assert.Throws<ArgumentException>(() => surface.Ui.DonutChart(
+        ArgumentException outer = Assert.Throws<ArgumentException>(() => surface.Ui.DonutChart(
             "share", [3f, 2f, 1f], null, new ChartOpts { Normalize = NormalizeMode.Index100 }));
         surface.EndFrame();
         Assert.Contains("LineChart or BarChart", outer.Message, StringComparison.Ordinal);
@@ -318,27 +383,43 @@ public class ChartNormalizeIntegrationTests
     /// check that what it compared was actually a drawing.</summary>
     private static byte[] DrawSameSlotTwice(Action<Ui> first, Action<Ui> second)
     {
-        using var surface = CuiSurface.Create(480, 260);
-        var pa = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var pb = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(480, 260);
+        byte[] pa = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pb = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         void Frame(Action<Ui> draw, byte[] into)
         {
             surface.BeginFrame();
             using (surface.Ui.Column(new Box { Pad = 8 }))
+            {
                 draw(surface.Ui);
+            }
+
             surface.EndFrame();
             surface.Render(into);
         }
 
         // 12 frames each: the intro spring is at rest long before the sampled frame,
         // so only the values can make the two buffers disagree.
-        for (int i = 0; i < 12; i++) Frame(first, pa);
-        for (int i = 0; i < 12; i++) Frame(second, pb);
+        for (int i = 0; i < 12; i++)
+        {
+            Frame(first, pa);
+        }
+
+        for (int i = 0; i < 12; i++)
+        {
+            Frame(second, pb);
+        }
 
         int count = 0;
         for (int i = 0; i < pa.Length; i++)
-            if (pa[i] != pb[i]) count++;
+        {
+            if (pa[i] != pb[i])
+            {
+                count++;
+            }
+        }
+
         Assert.True(count == 0, $"{count} of {pa.Length} bytes differ between raw and normalized renders");
         return pa;
     }
@@ -347,7 +428,13 @@ public class ChartNormalizeIntegrationTests
     private static bool HasInk(byte[] pixels)
     {
         for (int i = 4; i < pixels.Length; i++)
-            if (pixels[i] != pixels[i % 4]) return true;
+        {
+            if (pixels[i] != pixels[i % 4])
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 }

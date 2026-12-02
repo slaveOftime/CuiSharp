@@ -29,8 +29,19 @@ using StreamWriter? redirectedOut = Console.IsOutputRedirected
 using StreamWriter? redirectedErr = Console.IsErrorRedirected
     ? new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true }
     : null;
-if (redirectedIn is not null) input = redirectedIn;
-if (redirectedOut is not null) output = redirectedOut;
-if (redirectedErr is not null) error = redirectedErr;
+if (redirectedIn is not null)
+{
+    input = redirectedIn;
+}
+
+if (redirectedOut is not null)
+{
+    output = redirectedOut;
+}
+
+if (redirectedErr is not null)
+{
+    error = redirectedErr;
+}
 
 return Cli.Run(args, output, error, input);

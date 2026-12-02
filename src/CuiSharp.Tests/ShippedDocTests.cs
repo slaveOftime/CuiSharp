@@ -33,7 +33,7 @@ public class ShippedDocTests
     /// </summary>
     private static string Render(XElement summary)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new();
         foreach (XNode node in summary.Nodes())
         {
             switch (node)
@@ -49,7 +49,11 @@ public class ShippedDocTests
                     // name, without the parameter list, is what a reader would have seen inline.
                     string named = reference.Attribute("cref")?.Value ?? reference.Value;
                     int parameters = named.IndexOf('(', StringComparison.Ordinal);
-                    if (parameters >= 0) named = named[..parameters];
+                    if (parameters >= 0)
+                    {
+                        named = named[..parameters];
+                    }
+
                     text.Append(named[(named.LastIndexOf('.') + 1)..]);
                     break;
                 default:

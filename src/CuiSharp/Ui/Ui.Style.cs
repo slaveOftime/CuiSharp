@@ -306,19 +306,25 @@ public unsafe ref struct ThemeStyle
     private static void Level(int level)
     {
         if ((uint)(level - 1) >= 4)
+        {
             throw new ArgumentOutOfRangeException(nameof(level), level, "a heading level is 1 to 4");
+        }
     }
 
     private static void Check(Token token)
     {
         if (token == Token.None || (uint)token >= (uint)Token.Count)
+        {
             throw new ArgumentOutOfRangeException(nameof(token), token, "not a theme colour");
+        }
     }
 
     private NativeShadow* Layer(Elevation elevation, int layer)
     {
         if ((uint)layer >= 2)
+        {
             throw new ArgumentOutOfRangeException(nameof(layer), layer, "a theme elevation has two shadow layers");
+        }
 
         NativeShadow* first = elevation switch
         {

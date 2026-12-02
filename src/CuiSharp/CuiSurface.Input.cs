@@ -76,7 +76,7 @@ public sealed partial class CuiSurface
     /// <summary>The path of a dropped file, or null when the index is out of range.</summary>
     public string? DroppedFile(int index)
     {
-        var path = Native.DroppedFile(Handle, index);
+        nint path = Native.DroppedFile(Handle, index);
         return path == 0 ? null : System.Runtime.InteropServices.Marshal.PtrToStringUTF8(path);
     }
 

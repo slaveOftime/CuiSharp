@@ -63,11 +63,14 @@ internal sealed partial class GalleryApp
 
     private void PageGrid(Ui ui)
     {
-        if (!_gridSeeded) SeedPeople();
+        if (!_gridSeeded)
+        {
+            SeedPeople();
+        }
 
         // The grid publishes its sort into the state; the order array follows it,
         // and only on the frames the sort actually moved.
-        var sort = _personGrid.Sort;
+        TableSort sort = _personGrid.Sort;
         if (sort.Column != _personSortShown.Column || sort.Descending != _personSortShown.Descending)
         {
             SortPeople(sort);
@@ -79,9 +82,12 @@ internal sealed partial class GalleryApp
 
         Section(ui, "Data grid", "2,000 rows, virtualized. Sort, resize columns, select with Shift and Ctrl, edit names with a double click.");
         int selected = 0;
-        for (int k = 0; k < PeopleCount; k++) selected += _personGrid.Selected[k] ? 1 : 0;
+        for (int k = 0; k < PeopleCount; k++)
+        {
+            selected += _personGrid.Selected[k] ? 1 : 0;
+        }
 
-        using (var grid = ui.DataGrid("people", PersonGridColumns, PeopleCount, _personGrid, new GridOpts
+        using (GridScope grid = ui.DataGrid("people", PersonGridColumns, PeopleCount, _personGrid, new GridOpts
         {
             Height = Size.Px(420),
         }))
@@ -90,7 +96,7 @@ internal sealed partial class GalleryApp
             {
                 for (int r = _personGrid.First; r < _personGrid.Last; r++)
                 {
-                    var p = _people[_personOrder[r]];
+                    GridPerson p = _people[_personOrder[r]];
                     ui.DataGridRow(r);
                     ui.DataGridCell();
                     ui.Avatar(p.Name, new AvatarOpts { Size = 24 });
@@ -116,7 +122,7 @@ internal sealed partial class GalleryApp
             : "Click a row, Shift+click to select a range, Ctrl+A for all.");
 
         Section(ui, "Tree table", "Tree cells inside a table: disclosure, indentation, totals.");
-        using (var table = ui.Table("tree", FileColumns))
+        using (OpenScope table = ui.Table("tree", FileColumns))
         {
             if (table.Open)
             {
@@ -182,8 +188,8 @@ internal sealed partial class GalleryApp
 
     private void SortPeople(TableSort sort)
     {
-        var order = _personOrder;
-        var people = _people;
+        int[] order = _personOrder;
+        GridPerson[] people = _people;
         Array.Sort(order, (a, b) =>
         {
             int r = sort.Column switch

@@ -15,18 +15,34 @@ public static unsafe class CuiMath
     /// </summary>
     public static float EvaluateCurve(ReadOnlySpan<CurveKey> keys, float x)
     {
-        if (keys.IsEmpty) return 0;
-        var native = stackalloc NativeCurveKey[keys.Length];
-        for (int i = 0; i < keys.Length; i++) native[i] = keys[i].ToNative();
+        if (keys.IsEmpty)
+        {
+            return 0;
+        }
+
+        NativeCurveKey* native = stackalloc NativeCurveKey[keys.Length];
+        for (int i = 0; i < keys.Length; i++)
+        {
+            native[i] = keys[i].ToNative();
+        }
+
         return Native.CurveEval((nint)native, keys.Length, x);
     }
 
     /// <summary>The colour of a gradient at <paramref name="t"/> (0..1), interpolated in CUI's own space.</summary>
     public static Color EvaluateGradient(ReadOnlySpan<GradientStop> stops, float t)
     {
-        if (stops.IsEmpty) return Color.Transparent;
-        var native = stackalloc NativeGradientStop[stops.Length];
-        for (int i = 0; i < stops.Length; i++) native[i] = stops[i].ToNative();
+        if (stops.IsEmpty)
+        {
+            return Color.Transparent;
+        }
+
+        NativeGradientStop* native = stackalloc NativeGradientStop[stops.Length];
+        for (int i = 0; i < stops.Length; i++)
+        {
+            native[i] = stops[i].ToNative();
+        }
+
         return UiMarshal.FromNative(Native.GradientEval((nint)native, stops.Length, t));
     }
 
@@ -40,25 +56,32 @@ public static unsafe class CuiMath
     /// </returns>
     public static (DiffRange[] Old, DiffRange[] New)? DiffWords(string? oldLine, string? newLine, int capacity = 64)
     {
-        var oldBytes = System.Text.Encoding.UTF8.GetBytes(oldLine ?? "");
-        var newBytes = System.Text.Encoding.UTF8.GetBytes(newLine ?? "");
-        var oldRanges = stackalloc NativeDiffRange[capacity];
-        var newRanges = stackalloc NativeDiffRange[capacity];
+        byte[] oldBytes = System.Text.Encoding.UTF8.GetBytes(oldLine ?? "");
+        byte[] newBytes = System.Text.Encoding.UTF8.GetBytes(newLine ?? "");
+        NativeDiffRange* oldRanges = stackalloc NativeDiffRange[capacity];
+        NativeDiffRange* newRanges = stackalloc NativeDiffRange[capacity];
         int oldCount = 0, newCount = 0;
         fixed (byte* oldPtr = oldBytes)
         fixed (byte* newPtr = newBytes)
         {
             bool useful = Native.DiffWords((nint)oldPtr, oldBytes.Length, (nint)newPtr, newBytes.Length,
                 (nint)oldRanges, ref oldCount, (nint)newRanges, ref newCount, capacity) != 0;
-            if (!useful) return null;
+            if (!useful)
+            {
+                return null;
+            }
         }
 
         return (Copy(oldRanges, oldCount), Copy(newRanges, newCount));
 
         static DiffRange[] Copy(NativeDiffRange* ranges, int count)
         {
-            var result = new DiffRange[count];
-            for (int i = 0; i < count; i++) result[i] = new DiffRange(ranges[i].Start, ranges[i].Length);
+            DiffRange[] result = new DiffRange[count];
+            for (int i = 0; i < count; i++)
+            {
+                result[i] = new DiffRange(ranges[i].Start, ranges[i].Length);
+            }
+
             return result;
         }
     }
@@ -75,9 +98,9 @@ public static unsafe class CuiMath
     public static (DiffHunk[] Hunks, DiffStats Stats) DiffLines(string? oldText, string? newText, bool ignoreLineEndings = false, int maxHunks = 512)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxHunks, 1);
-        var oldBytes = System.Text.Encoding.UTF8.GetBytes(oldText ?? "");
-        var newBytes = System.Text.Encoding.UTF8.GetBytes(newText ?? "");
-        var hunks = stackalloc NativeDiffHunk[maxHunks];
+        byte[] oldBytes = System.Text.Encoding.UTF8.GetBytes(oldText ?? "");
+        byte[] newBytes = System.Text.Encoding.UTF8.GetBytes(newText ?? "");
+        NativeDiffHunk* hunks = stackalloc NativeDiffHunk[maxHunks];
         NativeDiffStats stats = default;
         int count;
         fixed (byte* oldPtr = oldBytes)
@@ -87,9 +110,12 @@ public static unsafe class CuiMath
                 ignoreLineEndings ? 1u : 0u, (nint)hunks, maxHunks, (nint)(&stats));
         }
 
-        var result = new DiffHunk[Math.Min(count, maxHunks)];
+        DiffHunk[] result = new DiffHunk[Math.Min(count, maxHunks)];
         for (int i = 0; i < result.Length; i++)
+        {
             result[i] = new DiffHunk(hunks[i].OldStart, hunks[i].OldCount, hunks[i].NewStart, hunks[i].NewCount);
+        }
+
         return (result, new DiffStats(stats.Added, stats.Removed, stats.Hunks, stats.OldLines, stats.NewLines, stats.Approximate != 0));
     }
 
@@ -99,7 +125,11 @@ public static unsafe class CuiMath
     /// </summary>
     public static bool PathMatches(string? path, string? filter)
     {
-        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(filter)) return true;
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(filter))
+        {
+            return true;
+        }
+
         return Native.PathHasExtension(Utf8.Get(path), Utf8.Get(filter)) != 0;
     }
 }
@@ -122,12 +152,19 @@ public static unsafe class MarkdownText
     /// </remarks>
     public static bool ToggleTask(ref string text, int taskOffset, MarkdownResult result)
     {
-        if (string.IsNullOrEmpty(text) || taskOffset < 0) return false;
-        var bytes = System.Text.Encoding.UTF8.GetBytes(text);
-        var native = result.ToNative();
+        if (string.IsNullOrEmpty(text) || taskOffset < 0)
+        {
+            return false;
+        }
+
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+        NativeMarkdownResult native = result.ToNative();
         fixed (byte* p = bytes)
         {
-            if (Native.MarkdownApplyTask((nint)p, in native) == 0) return false;
+            if (Native.MarkdownApplyTask((nint)p, in native) == 0)
+            {
+                return false;
+            }
         }
 
         text = System.Text.Encoding.UTF8.GetString(bytes);

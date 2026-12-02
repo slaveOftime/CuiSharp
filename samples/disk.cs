@@ -34,18 +34,18 @@ using CuiSharp.Hosting;
 // Below: the window, its sections, the scan, and the model it fills.
 // ---------------------------------------------------------------------------
 
-var targets = Arguments.Existing(args);
+string[] targets = Arguments.Existing(args);
 
-var start = targets.Length switch
+Location start = targets.Length switch
 {
     0 => Location.Folder(Environment.CurrentDirectory),
     1 when Directory.Exists(targets[0]) => Location.Folder(targets[0]),
     _ => Location.Group(targets),
 };
 
-using var scanner = new DiskScanner();
-var browser = new Browser(scanner, start);
-var app = new DiskApp(browser, scanner);
+using DiskScanner scanner = new();
+Browser browser = new(scanner, start);
+DiskApp app = new(browser, scanner);
 app.Options.WindowCreated += app.OnWindowCreated;
 
 return CuiApp.Run(app.Options, app.Draw);
@@ -93,25 +93,34 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         // bundled faces are Latin, and a missing glyph draws nothing. Cached after the first call.
         ui.UseSystemFontFallbacks();
 
-        var theme = ui.Style;
+        ThemeStyle theme = ui.Style;
         theme[Token.Surface] = new Color(18, 18, 18, 50);
 
         // Esc closes the window, except while the folder dialog is open: there it cancels
         // the dialog, which the dialog reads for itself later in this frame.
-        if (!_picker.IsOpen && ui.KeyPressed(Key.Escape)) _window?.RequestClose();
+        if (!_picker.IsOpen && ui.KeyPressed(Key.Escape))
+        {
+            _window?.RequestClose();
+        }
 
-        var result = scanner.Current;
-        var (width, height) = ui.ViewportSize();
+        ScanResult? result = scanner.Current;
+        (float width, float height) = ui.ViewportSize();
 
-        if (width >= WideBreakpoint) DrawWide(ui, result, width, height);
-        else DrawNarrow(ui, result, height);
+        if (width >= WideBreakpoint)
+        {
+            DrawWide(ui, result, width, height);
+        }
+        else
+        {
+            DrawNarrow(ui, result, height);
+        }
 
         _picker.Draw(ui, browser);
     }
 
     private static void SquareCorners(Ui ui)
     {
-        var theme = ui.Style;
+        ThemeStyle theme = ui.Style;
         theme.RadiusPanel = 0;
         theme.RadiusControl = 0;
         theme.RadiusSurface = 0;
@@ -119,8 +128,8 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
 
     private void DrawWide(Ui ui, ScanResult? result, float width, float height)
     {
-        var listWidth = Math.Clamp(width * 0.28f, 320, 420);
-        var mapHeight = Math.Max(280, height - 380);
+        float listWidth = Math.Clamp(width * 0.28f, 320, 420);
+        float mapHeight = Math.Max(280, height - 380);
 
         using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8, Height = Size.Fill }))
         {
@@ -140,7 +149,7 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
 
     private void DrawNarrow(Ui ui, ScanResult? result, float height)
     {
-        var mapHeight = Math.Clamp(height * 0.40f, 240, 420);
+        float mapHeight = Math.Clamp(height * 0.40f, 240, 420);
 
         using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8 }))
         {
@@ -184,7 +193,10 @@ internal sealed class Browser
 
     public void Back()
     {
-        if (_history.Count == 0) return;
+        if (_history.Count == 0)
+        {
+            return;
+        }
 
         Current = _history.Pop();
         _scanner.Scan(Current);
@@ -192,15 +204,24 @@ internal sealed class Browser
 
     public void Up()
     {
-        if (Current.Parent() is { } parent) Open(parent);
+        if (Current.Parent() is { } parent)
+        {
+            Open(parent);
+        }
     }
 
     public void Refresh() => _scanner.Scan(Current);
 
     public void OpenPath(string path)
     {
-        if (Directory.Exists(path)) Open(Location.Folder(path));
-        else if (File.Exists(path)) Open(Location.Group([path]));
+        if (Directory.Exists(path))
+        {
+            Open(Location.Folder(path));
+        }
+        else if (File.Exists(path))
+        {
+            Open(Location.Group([path]));
+        }
     }
 }
 
@@ -236,7 +257,9 @@ internal static class HeaderView
                     }
 
                     using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
+                    {
                         DrawControls(ui, browser, picker, result);
+                    }
                 }
                 ui.TitleBarButton(WindowButton.Close);
             }
@@ -275,7 +298,7 @@ internal static class HeaderView
 
     private static void DrawControls(Ui ui, Browser browser, FolderPicker picker, ScanResult? result)
     {
-        var busy = result is { Complete: false };
+        bool busy = result is { Complete: false };
 
         if (ui.Button("Back", new ButtonOpts
         {
@@ -340,16 +363,22 @@ internal sealed class FolderPicker
 
     public void Draw(Ui ui, Browser browser)
     {
-        if (!_open) return;
+        if (!_open)
+        {
+            return;
+        }
 
-        var confirmed = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
+        bool confirmed = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
         {
             Folders = true,
             Title = "Choose a folder",
             Start = Start(browser.Current),
         });
 
-        if (confirmed) browser.OpenPath(_path);
+        if (confirmed)
+        {
+            browser.OpenPath(_path);
+        }
     }
 
     /// <summary>A group of paths has no folder of its own; start where its first path lives.</summary>
@@ -366,7 +395,7 @@ internal static class PathView
 {
     public static void Draw(Ui ui, Browser browser)
     {
-        var location = browser.Current;
+        Location location = browser.Current;
 
         if (location.IsGroup)
         {
@@ -374,9 +403,9 @@ internal static class PathView
             return;
         }
 
-        var (labels, paths) = PathText.Segments(location.Paths[0]);
+        (string[]? labels, string[]? paths) = PathText.Segments(location.Paths[0]);
 
-        var bar = ui.PathBar("path", labels, new PathBarOpts
+        PathBarResult bar = ui.PathBar("path", labels, new PathBarOpts
         {
             Size = ControlSize.Sm,
             Icon = Icons.Folder,
@@ -384,9 +413,13 @@ internal static class PathView
         });
 
         if (bar.Clicked >= 0 && bar.Clicked < paths.Length)
+        {
             browser.Open(Location.Folder(paths[bar.Clicked]));
+        }
         else if (bar.Submitted is { Length: > 0 } typed)
+        {
             browser.OpenPath(typed);
+        }
     }
 }
 
@@ -398,10 +431,19 @@ internal static class SummaryView
 {
     public static void Draw(Ui ui, ScanResult? result, bool wide)
     {
-        if (result is null) return;
+        if (result is null)
+        {
+            return;
+        }
 
-        if (wide) DrawRow(ui, result);
-        else DrawGrid(ui, result);
+        if (wide)
+        {
+            DrawRow(ui, result);
+        }
+        else
+        {
+            DrawGrid(ui, result);
+        }
     }
 
     private static void DrawRow(Ui ui, ScanResult result)
@@ -455,11 +497,14 @@ internal static class SummaryView
 
     private static VolumeInfo? Volume(ScanResult result)
     {
-        if (result.Location.IsGroup) return null;
+        if (result.Location.IsGroup)
+        {
+            return null;
+        }
 
         try
         {
-            var drive = new DriveInfo(Path.GetPathRoot(result.Location.Paths[0]) ?? "");
+            DriveInfo drive = new(Path.GetPathRoot(result.Location.Paths[0]) ?? "");
             return drive.IsReady ? new(drive.AvailableFreeSpace, drive.TotalSize) : null;
         }
         catch
@@ -507,11 +552,14 @@ internal sealed class MapPanel
 
             Fill(result);
 
-            var clicked = ui.Treemap("map", _items, new TreemapOpts { Height = height, Format = _format });
+            int clicked = ui.Treemap("map", _items, new TreemapOpts { Height = height, Format = _format });
             if (clicked >= 0 && clicked < result.Entries.Length)
             {
-                var entry = result.Entries[clicked];
-                if (entry.IsDirectory) browser.Open(Location.Folder(entry.Path));
+                DiskEntry entry = result.Entries[clicked];
+                if (entry.IsDirectory)
+                {
+                    browser.Open(Location.Folder(entry.Path));
+                }
             }
 
             DrawCaption(ui, result, wide);
@@ -562,16 +610,19 @@ internal sealed class MapPanel
 
     private void Fill(ScanResult result)
     {
-        var largest = Math.Max(result.Entries[0].Size, result.OtherBytes);
-        var (divisor, format) = UnitFor(largest);
+        long largest = Math.Max(result.Entries[0].Size, result.OtherBytes);
+        (float divisor, string? format) = UnitFor(largest);
         _format = format;
 
-        var count = result.Entries.Length + (result.OtherCount > 0 ? 1 : 0);
-        if (_items.Length != count) _items = new VizItem[count];
-
-        for (var i = 0; i < result.Entries.Length; i++)
+        int count = result.Entries.Length + (result.OtherCount > 0 ? 1 : 0);
+        if (_items.Length != count)
         {
-            var entry = result.Entries[i];
+            _items = new VizItem[count];
+        }
+
+        for (int i = 0; i < result.Entries.Length; i++)
+        {
+            DiskEntry entry = result.Entries[i];
             _items[i] = new VizItem(Label(entry), entry.Size / divisor, Palette.ColorOf(i, entry.IsDirectory));
         }
 
@@ -602,8 +653,8 @@ internal sealed class MapPanel
 
     private static void DrawCaption(Ui ui, ScanResult result, bool wide)
     {
-        var left = $"{Format.Count(result.Count)} items · {Format.Size(result.Total)}";
-        var right = result.Complete ? "scan complete" : "sizes still arriving";
+        string left = $"{Format.Count(result.Count)} items · {Format.Size(result.Total)}";
+        string right = result.Complete ? "scan complete" : "sizes still arriving";
 
         if (wide)
         {
@@ -658,13 +709,15 @@ internal static class RankingPanel
             using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Width = Size.Fill, Pad = 0, Gap = 0 }))
             using (ui.Column(new Box { Gap = 4, Width = Size.Fill }))
             {
-                for (var i = 0; i < result.Entries.Length; i++)
+                for (int i = 0; i < result.Entries.Length; i++)
                 {
-                    var entry = result.Entries[i];
-                    var share = result.Total > 0 ? entry.Size * 100f / result.Total : 0;
+                    DiskEntry entry = result.Entries[i];
+                    float share = result.Total > 0 ? entry.Size * 100f / result.Total : 0;
 
                     if (ui.SizeRow(i + 1, entry, Palette.ColorOf(i, entry.IsDirectory), share) && entry.IsDirectory)
+                    {
                         browser.Open(Location.Folder(entry.Path));
+                    }
                 }
             }
         }
@@ -690,8 +743,8 @@ internal static class FooterView
 {
     public static void Draw(Ui ui, ScanResult? result, bool wide)
     {
-        var left = result is null ? "" : Describe(result.Location);
-        var right = result switch
+        string left = result is null ? "" : Describe(result.Location);
+        string right = result switch
         {
             null => "",
             { Error: { } error } => error,
@@ -705,7 +758,10 @@ internal static class FooterView
             {
                 ui.Muted(left);
                 ui.Spacer();
-                if (right.Length > 0) ui.FooterTime(right);
+                if (right.Length > 0)
+                {
+                    ui.FooterTime(right);
+                }
             }
         }
         else
@@ -713,7 +769,10 @@ internal static class FooterView
             using (ui.Column(new Box { Gap = 3 }))
             {
                 ui.Muted(left);
-                if (right.Length > 0) ui.FooterTime(right);
+                if (right.Length > 0)
+                {
+                    ui.FooterTime(right);
+                }
             }
         }
     }
@@ -733,14 +792,18 @@ internal static class UiExtensions
     public static void Stat(this Ui ui, string label, string value, string detail)
     {
         using (ui.Column(new Box { Width = Size.Fill, PadX = 14, Gap = 2 }))
+        {
             ui.StatText(label, value, detail);
+        }
     }
 
     public static void StatCard(this Ui ui, string label, string value, string detail)
     {
         using (ui.Card(new Card { MinWidth = 190, PadX = 14, PadY = 10 }))
         using (ui.Column(new Box { Gap = 2 }))
+        {
             ui.StatText(label, value, detail);
+        }
     }
 
     public static void VLine(this Ui ui)
@@ -750,7 +813,8 @@ internal static class UiExtensions
             Width = Size.Px(1),
             Height = Size.Px(42),
             Bg = Color.Border,
-        })) { }
+        }))
+        { }
     }
 
     public static void FooterTime(this Ui ui, string text)
@@ -775,7 +839,7 @@ internal static class UiExtensions
             Dir = Dir.Row,
             Gap = 9,
             Align = Align.Center,
-        }, out var clicked))
+        }, out bool clicked))
         {
             ui.Text(rank.ToString(CultureInfo.InvariantCulture), new TextOpts
             {
@@ -792,7 +856,8 @@ internal static class UiExtensions
                 Height = Size.Px(8),
                 Radius = 4,
                 Bg = color,
-            })) { }
+            }))
+            { }
 
             using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 1 }))
             {
@@ -881,7 +946,7 @@ internal static class Palette
     /// <summary>Folders a shade brighter than files, so the two read apart in one map.</summary>
     public static Color ColorOf(int index, bool folder)
     {
-        var hue = (22f + index * 137.50776f) % 360f;
+        float hue = (22f + index * 137.50776f) % 360f;
         return folder
             ? Color.Oklch(0.74f, 0.16f, hue)
             : Color.Oklch(0.62f, 0.10f, hue);
@@ -901,8 +966,8 @@ internal sealed class Location
 
     public static Location Folder(string path)
     {
-        var full = Path.GetFullPath(path);
-        var name = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        string full = Path.GetFullPath(path);
+        string name = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         return new()
         {
@@ -921,9 +986,12 @@ internal sealed class Location
 
     public Location? Parent()
     {
-        if (IsGroup) return null;
+        if (IsGroup)
+        {
+            return null;
+        }
 
-        var parent = Directory.GetParent(Paths[0]);
+        DirectoryInfo? parent = Directory.GetParent(Paths[0]);
         return parent is null ? null : Folder(parent.FullName);
     }
 }
@@ -999,24 +1067,30 @@ internal sealed class DiskScanner : IDisposable
 
     private void Run(Location location, CancellationToken token, Action<ScanResult> publish)
     {
-        var clock = Stopwatch.StartNew();
-        var entries = new List<DiskEntry>(256);
+        Stopwatch clock = Stopwatch.StartNew();
+        List<DiskEntry> entries = new(256);
 
         Interlocked.Exchange(ref _publishedAt, 0);
 
         try
         {
-            foreach (var path in location.Paths)
+            foreach (string path in location.Paths)
             {
                 token.ThrowIfCancellationRequested();
 
-                if (Directory.Exists(path)) entries.AddRange(ReadChildren(path));
-                else if (File.Exists(path)) entries.Add(ReadFile(new(path)));
+                if (Directory.Exists(path))
+                {
+                    entries.AddRange(ReadChildren(path));
+                }
+                else if (File.Exists(path))
+                {
+                    entries.Add(ReadFile(new(path)));
+                }
             }
 
             Publish(location, entries, clock.Elapsed, complete: false, error: null, publish);
 
-            var options = new ParallelOptions
+            ParallelOptions options = new()
             {
                 MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount),
                 CancellationToken = token,
@@ -1024,7 +1098,7 @@ internal sealed class DiskScanner : IDisposable
 
             Parallel.ForEach(entries.Where(static entry => entry.IsDirectory), options, entry =>
             {
-                var measured = Measure(entry.Path, token);
+                Measurement measured = Measure(entry.Path, token);
                 entry.Size = measured.Size;
                 entry.Files = measured.Files;
                 entry.Folders = measured.Folders;
@@ -1046,12 +1120,18 @@ internal sealed class DiskScanner : IDisposable
 
     private static List<DiskEntry> ReadChildren(string folder)
     {
-        var children = new List<DiskEntry>();
+        List<DiskEntry> children = new();
 
-        foreach (var info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
+        foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
         {
-            if (info is FileInfo file) children.Add(ReadFile(file));
-            else if (info is DirectoryInfo directory) children.Add(ReadDirectory(directory));
+            if (info is FileInfo file)
+            {
+                children.Add(ReadFile(file));
+            }
+            else if (info is DirectoryInfo directory)
+            {
+                children.Add(ReadDirectory(directory));
+            }
         }
 
         return children;
@@ -1075,13 +1155,13 @@ internal sealed class DiskScanner : IDisposable
 
     private static Measurement Measure(string folder, CancellationToken token)
     {
-        var size = 0L;
-        var files = 0;
-        var folders = 0;
+        long size = 0L;
+        int files = 0;
+        int folders = 0;
 
         try
         {
-            foreach (var info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
+            foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
             {
                 token.ThrowIfCancellationRequested();
 
@@ -1092,7 +1172,7 @@ internal sealed class DiskScanner : IDisposable
                 }
                 else if (info is DirectoryInfo directory)
                 {
-                    var inner = Measure(directory.FullName, token);
+                    Measurement inner = Measure(directory.FullName, token);
                     size += inner.Size;
                     files += inner.Files;
                     folders += inner.Folders + 1;
@@ -1125,11 +1205,18 @@ internal sealed class DiskScanner : IDisposable
 
     private void PublishThrottled(Location location, List<DiskEntry> entries, TimeSpan elapsed, Action<ScanResult> publish)
     {
-        var now = Stopwatch.GetTimestamp();
-        var last = Volatile.Read(ref _publishedAt);
+        long now = Stopwatch.GetTimestamp();
+        long last = Volatile.Read(ref _publishedAt);
 
-        if (now - last < PublishEvery) return;
-        if (Interlocked.CompareExchange(ref _publishedAt, now, last) != last) return;
+        if (now - last < PublishEvery)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _publishedAt, now, last) != last)
+        {
+            return;
+        }
 
         Publish(location, entries, elapsed, complete: false, error: null, publish);
     }
@@ -1142,25 +1229,34 @@ internal sealed class DiskScanner : IDisposable
         string? error,
         Action<ScanResult> publish)
     {
-        var sorted = entries.ToArray();
+        DiskEntry[] sorted = entries.ToArray();
         Array.Sort(sorted, static (a, b) => b.Size.CompareTo(a.Size));
 
-        var total = 0L;
-        var files = 0;
-        var folders = 0;
+        long total = 0L;
+        int files = 0;
+        int folders = 0;
 
-        foreach (var entry in sorted)
+        foreach (DiskEntry entry in sorted)
         {
             total += entry.Size;
 
-            if (entry.IsDirectory) folders += entry.Folders + 1;
-            else files += entry.Files;
+            if (entry.IsDirectory)
+            {
+                folders += entry.Folders + 1;
+            }
+            else
+            {
+                files += entry.Files;
+            }
         }
 
-        var shown = Math.Min(sorted.Length, MapEntries);
-        var otherBytes = 0L;
+        int shown = Math.Min(sorted.Length, MapEntries);
+        long otherBytes = 0L;
 
-        for (var i = shown; i < sorted.Length; i++) otherBytes += sorted[i].Size;
+        for (int i = shown; i < sorted.Length; i++)
+        {
+            otherBytes += sorted[i].Size;
+        }
 
         publish(new ScanResult
         {
@@ -1187,14 +1283,25 @@ internal static class Arguments
     /// <summary>The paths that exist, made absolute and de-duplicated.</summary>
     public static string[] Existing(string[] args)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var paths = new List<string>(args.Length);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        List<string> paths = new(args.Length);
 
-        foreach (var argument in args)
+        foreach (string argument in args)
         {
-            if (AbsolutePath(argument) is not { } full) continue;
-            if (!Directory.Exists(full) && !File.Exists(full)) continue;
-            if (seen.Add(full)) paths.Add(full);
+            if (AbsolutePath(argument) is not { } full)
+            {
+                continue;
+            }
+
+            if (!Directory.Exists(full) && !File.Exists(full))
+            {
+                continue;
+            }
+
+            if (seen.Add(full))
+            {
+                paths.Add(full);
+            }
         }
 
         return [.. paths];
@@ -1218,15 +1325,17 @@ internal static class PathText
     /// <summary>One label and one full path per segment, so a click can jump to it.</summary>
     public static (string[] Labels, string[] Paths) Segments(string path)
     {
-        var normal = path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-        var root = Path.GetPathRoot(normal) ?? normal;
+        string normal = path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+        string root = Path.GetPathRoot(normal) ?? normal;
 
-        var labels = new List<string> { Trim(root) };
-        var paths = new List<string> { root };
+        List<string> labels = new()
+        { Trim(root) };
+        List<string> paths = new()
+        { root };
 
-        var current = root;
+        string current = root;
 
-        foreach (var part in normal[root.Length..].Split(
+        foreach (string part in normal[root.Length..].Split(
                      Path.DirectorySeparatorChar,
                      StringSplitOptions.RemoveEmptyEntries))
         {
@@ -1240,7 +1349,7 @@ internal static class PathText
 
     private static string Trim(string root)
     {
-        var trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         return trimmed.Length > 0 ? trimmed : root;
     }
 }

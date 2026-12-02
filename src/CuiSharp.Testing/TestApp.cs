@@ -32,7 +32,7 @@ public sealed class TestApp : HeadlessApp
         Accent accent = Accent.Neutral)
     {
         ArgumentNullException.ThrowIfNull(draw);
-        var app = new TestApp(
+        TestApp app = new(
             CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root: null, draw);
         app.Frame();
         return app;
@@ -48,7 +48,7 @@ public sealed class TestApp : HeadlessApp
         Accent accent = Accent.Neutral)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var app = new TestApp(
+        TestApp app = new(
             CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root);
         app.Frame();
         return app;

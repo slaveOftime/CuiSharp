@@ -23,9 +23,16 @@ internal sealed class ComposedTitleBar : IComposedTitleBar
 
     public void FinishFrame(nint context)
     {
-        if (_dragIds.Count == 0 && MaximizeId == 0 && !HasTargets) return;
+        if (_dragIds.Count == 0 && MaximizeId == 0 && !HasTargets)
+        {
+            return;
+        }
+
         ulong frame = Native.FrameCount(context);
-        if (frame == _finishedFrame) return; // A screenshot can have already completed this frame.
+        if (frame == _finishedFrame)
+        {
+            return; // A screenshot can have already completed this frame.
+        }
 
         // A dialog or resize can pump messages during draw or paint. Leave the old hit targets
         // intact until CUI has laid out the new frame. Its later EndFrame is then a no-op.
@@ -33,8 +40,11 @@ internal sealed class ComposedTitleBar : IComposedTitleBar
         _dragRects.Clear();
         foreach (uint id in _dragIds)
         {
-            var rect = Native.GetRect(context, id);
-            if (rect.W > 0 && rect.H > 0) _dragRects.Add(rect);
+            NativeRect rect = Native.GetRect(context, id);
+            if (rect.W > 0 && rect.H > 0)
+            {
+                _dragRects.Add(rect);
+            }
         }
         _maximizeRect = MaximizeId != 0 ? Native.GetRect(context, MaximizeId) : default;
         _dragIds.Clear();
@@ -44,20 +54,37 @@ internal sealed class ComposedTitleBar : IComposedTitleBar
 
     public int HitTest(nint hwnd, nint screenPoint)
     {
-        if (!HasTargets || Win32.GetCapture() != 0) return Win32.HtClient;
-        var point = new Win32.Point
+        if (!HasTargets || Win32.GetCapture() != 0)
+        {
+            return Win32.HtClient;
+        }
+
+        Win32.Point point = new()
         {
             X = unchecked((short)screenPoint),
             Y = unchecked((short)(screenPoint >> 16)),
         };
         uint dpi = Win32.GetDpiForWindow(hwnd);
-        if (dpi == 0 || Win32.ScreenToClient(hwnd, ref point) == 0) return Win32.HtClient;
+        if (dpi == 0 || Win32.ScreenToClient(hwnd, ref point) == 0)
+        {
+            return Win32.HtClient;
+        }
 
         float scale = 96f / dpi;
         float x = point.X * scale, y = point.Y * scale;
-        if (Contains(_maximizeRect, x, y)) return Win32.HtMaxButton;
-        foreach (var rect in _dragRects)
-            if (Contains(rect, x, y)) return Win32.HtCaption;
+        if (Contains(_maximizeRect, x, y))
+        {
+            return Win32.HtMaxButton;
+        }
+
+        foreach (NativeRect rect in _dragRects)
+        {
+            if (Contains(rect, x, y))
+            {
+                return Win32.HtCaption;
+            }
+        }
+
         return Win32.HtClient;
     }
 

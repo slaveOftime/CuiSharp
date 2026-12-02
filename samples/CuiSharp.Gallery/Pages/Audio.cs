@@ -49,7 +49,10 @@ internal sealed partial class GalleryApp
         _masterLevels[0] = _stripLevels[0][0] * 1.4f;
         _masterLevels[1] = _stripLevels[4][1] * 1.3f;
 
-        if (ui.Button("Take the tour", new ButtonOpts { Icon = Icons.Sparkles, Variant = ButtonVariant.Outline })) _audioTour = 0;
+        if (ui.Button("Take the tour", new ButtonOpts { Icon = Icons.Sparkles, Variant = ButtonVariant.Outline }))
+        {
+            _audioTour = 0;
+        }
 
         using (ui.Row(new Box { Gap = 16, Wrap = true, Align = Align.Start }))
         {
@@ -91,7 +94,10 @@ internal sealed partial class GalleryApp
                             Ticks = k == 0 ? FaderMarks : null,
                             Meter = _stripLevels[k],
                         });
-                        if (k == 2) _audioSteps[2].Target = ui.LastId;
+                        if (k == 2)
+                        {
+                            _audioSteps[2].Target = ui.LastId;
+                        }
                     }
                 }
             }

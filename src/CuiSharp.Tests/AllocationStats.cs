@@ -37,7 +37,7 @@ internal static class AllocationStats
     /// <summary>The middle value: one noisy batch cannot move it.</summary>
     internal static long Median(this long[] samples)
     {
-        var sorted = (long[])samples.Clone();
+        long[] sorted = (long[])samples.Clone();
         Array.Sort(sorted);
         return sorted[sorted.Length / 2];
     }

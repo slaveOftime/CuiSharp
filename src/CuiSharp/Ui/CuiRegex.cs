@@ -69,7 +69,7 @@ public static unsafe class CuiRegex
             return false;
         }
 
-        var groups = new RegexGroup[native.Groups + 1];
+        RegexGroup[] groups = new RegexGroup[native.Groups + 1];
         byte* names = (byte*)Unsafe.AsPointer(ref native.GroupName);
         for (int g = 0; g <= native.Groups; g++)
         {
@@ -104,11 +104,17 @@ public static unsafe class CuiRegex
     public static string Slice(string text, int start, int end)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (start < 0 || end <= start) return "";
+        if (start < 0 || end <= start)
+        {
+            return "";
+        }
 
         // ASCII is one byte and one char per element, so the offsets are already the indices and
         // there is nothing to walk. This is the common case and the one a loop over groups hits.
-        if (Ascii.IsValid(text)) return text[start..Math.Min(end, text.Length)];
+        if (Ascii.IsValid(text))
+        {
+            return text[start..Math.Min(end, text.Length)];
+        }
 
         (int first, int last) = CharRange(text, start, end);
         return first < last ? text[first..last] : "";
@@ -121,8 +127,13 @@ public static unsafe class CuiRegex
         int bytes = 0, at = 0, first = -1, last = -1;
         while (at < chars.Length)
         {
-            if (bytes == start && first < 0) first = at;
-            if (bytes >= end) { last = at; break; }
+            if (bytes == start && first < 0)
+            {
+                first = at;
+            }
+
+            if (bytes >= end)
+            { last = at; break; }
             if (Rune.DecodeFromUtf16(chars[at..], out Rune rune, out int consumed) != OperationStatus.Done)
             {
                 bytes += 1;
@@ -134,8 +145,16 @@ public static unsafe class CuiRegex
             at += consumed;
         }
 
-        if (first < 0) first = at;
-        if (last < 0) last = at;
+        if (first < 0)
+        {
+            first = at;
+        }
+
+        if (last < 0)
+        {
+            last = at;
+        }
+
         return (first, last);
     }
 }

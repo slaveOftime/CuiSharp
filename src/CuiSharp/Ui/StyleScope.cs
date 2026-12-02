@@ -53,91 +53,91 @@ public readonly unsafe ref struct StyleScope : IDisposable
     public float RadiusControl
     {
         get => Read().RadiusControl;
-        set { var style = Write(); style.RadiusControl = value; }
+        set { ThemeStyle style = Write(); style.RadiusControl = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.RadiusPanel"/>
     public float RadiusPanel
     {
         get => Read().RadiusPanel;
-        set { var style = Write(); style.RadiusPanel = value; }
+        set { ThemeStyle style = Write(); style.RadiusPanel = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.RadiusSurface"/>
     public float RadiusSurface
     {
         get => Read().RadiusSurface;
-        set { var style = Write(); style.RadiusSurface = value; }
+        set { ThemeStyle style = Write(); style.RadiusSurface = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ControlSm"/>
     public float ControlSm
     {
         get => Read().ControlSm;
-        set { var style = Write(); style.ControlSm = value; }
+        set { ThemeStyle style = Write(); style.ControlSm = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ControlMd"/>
     public float ControlMd
     {
         get => Read().ControlMd;
-        set { var style = Write(); style.ControlMd = value; }
+        set { ThemeStyle style = Write(); style.ControlMd = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ControlLg"/>
     public float ControlLg
     {
         get => Read().ControlLg;
-        set { var style = Write(); style.ControlLg = value; }
+        set { ThemeStyle style = Write(); style.ControlLg = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.TextXs"/>
     public float TextXs
     {
         get => Read().TextXs;
-        set { var style = Write(); style.TextXs = value; }
+        set { ThemeStyle style = Write(); style.TextXs = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.TextSm"/>
     public float TextSm
     {
         get => Read().TextSm;
-        set { var style = Write(); style.TextSm = value; }
+        set { ThemeStyle style = Write(); style.TextSm = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.TextBody"/>
     public float TextBody
     {
         get => Read().TextBody;
-        set { var style = Write(); style.TextBody = value; }
+        set { ThemeStyle style = Write(); style.TextBody = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.TextLg"/>
     public float TextLg
     {
         get => Read().TextLg;
-        set { var style = Write(); style.TextLg = value; }
+        set { ThemeStyle style = Write(); style.TextLg = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.FontScale"/>
     public float FontScale
     {
         get => Read().FontScale;
-        set { var style = Write(); style.FontScale = value; }
+        set { ThemeStyle style = Write(); style.FontScale = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.Motion"/>
     public float Motion
     {
         get => Read().Motion;
-        set { var style = Write(); style.Motion = value; }
+        set { ThemeStyle style = Write(); style.Motion = value; }
     }
 
     /// <summary>Reads or overrides a semantic colour for widgets built in the scope.</summary>
     public Color this[Token token]
     {
         get => Read()[token];
-        set { var style = Write(); style[token] = value; }
+        set { ThemeStyle style = Write(); style[token] = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.GetHeading"/>
@@ -150,28 +150,28 @@ public readonly unsafe ref struct StyleScope : IDisposable
     public Color ToneInfo
     {
         get => Read().ToneInfo;
-        set { var style = Write(); style.ToneInfo = value; }
+        set { ThemeStyle style = Write(); style.ToneInfo = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ToneTeal"/>
     public Color ToneTeal
     {
         get => Read().ToneTeal;
-        set { var style = Write(); style.ToneTeal = value; }
+        set { ThemeStyle style = Write(); style.ToneTeal = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ToneViolet"/>
     public Color ToneViolet
     {
         get => Read().ToneViolet;
-        set { var style = Write(); style.ToneViolet = value; }
+        set { ThemeStyle style = Write(); style.ToneViolet = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.ToneRose"/>
     public Color ToneRose
     {
         get => Read().ToneRose;
-        set { var style = Write(); style.ToneRose = value; }
+        set { ThemeStyle style = Write(); style.ToneRose = value; }
     }
 
     /// <inheritdoc cref="ThemeStyle.GetShadow"/>

@@ -161,11 +161,14 @@ public sealed unsafe partial class CuiSurface : IDisposable
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
         nint sw = Native.SwCreate();
-        if (sw == 0) throw new InvalidOperationException("cui_sw_create failed.");
+        if (sw == 0)
+        {
+            throw new InvalidOperationException("cui_sw_create failed.");
+        }
 
         Native.SwSetThreads(sw, threads);
 
-        var desc = new NativeCtxDesc
+        NativeCtxDesc desc = new()
         {
             Renderer = Native.SwIface(sw),
             Theme = theme,
@@ -207,7 +210,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
                 "a GPU surface needs texture create, update and destroy callbacks", nameof(textures));
         }
 
-        var desc = new NativeCtxDesc
+        NativeCtxDesc desc = new()
         {
             Renderer = textures,
             Theme = theme,
@@ -215,7 +218,10 @@ public sealed unsafe partial class CuiSurface : IDisposable
         };
 
         nint ctx = Native.Create(in desc);
-        if (ctx == 0) throw new InvalidOperationException("cui_create failed.");
+        if (ctx == 0)
+        {
+            throw new InvalidOperationException("cui_create failed.");
+        }
 
         Native.SetViewport(ctx, width, height, scale);
         return new CuiSurface(0, ctx, width, height, scale, RendererKind.Gpu);
@@ -274,7 +280,10 @@ public sealed unsafe partial class CuiSurface : IDisposable
             LastFrame = FrameStats.End(_frameAllocated, _frame.IsLive);
             _drawScope.Dispose();
             _drawScope = default;
-            using (_frame.EnterPaint()) Native.EndFrame(_ctx);
+            using (_frame.EnterPaint())
+            {
+                Native.EndFrame(_ctx);
+            }
         }
         finally
         {
@@ -293,7 +302,10 @@ public sealed unsafe partial class CuiSurface : IDisposable
     {
         _width = width;
         _height = height;
-        if (scale.HasValue) _scale = scale.Value;
+        if (scale.HasValue)
+        {
+            _scale = scale.Value;
+        }
     }
 
     /// <summary>
@@ -304,7 +316,10 @@ public sealed unsafe partial class CuiSurface : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pixels);
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
-        if (_sw == 0) throw new InvalidOperationException("a GPU surface has no pixel buffer; draw the draw data instead.");
+        if (_sw == 0)
+        {
+            throw new InvalidOperationException("a GPU surface has no pixel buffer; draw the draw data instead.");
+        }
 
         int w = PixelWidth, h = PixelHeight;
         if (pixels.Length < w * h * 4)
@@ -312,7 +327,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
             throw new ArgumentException($"buffer too small: need {w * h * 4} bytes", nameof(pixels));
         }
 
-        var drawData = Native.GetDrawData(_ctx);
+        nint drawData = Native.GetDrawData(_ctx);
         fixed (byte* p = pixels)
         {
             Native.SwRender(_sw, in *(NativeDrawData*)drawData, (nint)p, w, h, w * 4, (SwFormat)format);
@@ -332,9 +347,21 @@ public sealed unsafe partial class CuiSurface : IDisposable
         get => _incremental;
         set
         {
-            if (_ctx == 0) return;
-            if (_sw == 0) throw new InvalidOperationException("incremental rendering is a software-renderer feature.");
-            if (_incremental == value) return;
+            if (_ctx == 0)
+            {
+                return;
+            }
+
+            if (_sw == 0)
+            {
+                throw new InvalidOperationException("incremental rendering is a software-renderer feature.");
+            }
+
+            if (_incremental == value)
+            {
+                return;
+            }
+
             _incremental = value;
             Native.SwSetIncremental(_sw, (byte)(value ? 1 : 0));
         }
@@ -345,7 +372,11 @@ public sealed unsafe partial class CuiSurface : IDisposable
     {
         get
         {
-            if (_ctx == 0 || _sw == 0) return null;
+            if (_ctx == 0 || _sw == 0)
+            {
+                return null;
+            }
+
             int x = 0, y = 0, w = 0, h = 0;
             return Native.SwLastDamage(_sw, ref x, ref y, ref w, ref h) == 0 ? null : new RectF(x, y, w, h);
         }
@@ -396,7 +427,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
         get
         {
             ObjectDisposedException.ThrowIf(_ctx == 0, this);
-            var dd = (NativeDrawData*)Native.GetDrawData(_ctx);
+            NativeDrawData* dd = (NativeDrawData*)Native.GetDrawData(_ctx);
             return dd == null ? 0 : dd->CommandCount;
         }
     }

@@ -57,7 +57,7 @@ public class UiCompilerTests
     [Fact]
     public void SupportedDrawingShapesCompileWithCSharp14()
     {
-        var errors = Compile("""
+        Diagnostic[] errors = Compile("""
             class Good
             {
                 int count;
@@ -117,7 +117,7 @@ public class UiCompilerTests
         // An unrelated namespace on purpose: inside CuiSharp's own hierarchy the enclosing
         // namespace finds CuiSharp.TaskStatus before any using, so it hides the ambiguity
         // instead of reporting it - a consumer is where the collision was observable.
-        var errors = Compile("""
+        Diagnostic[] errors = Compile("""
             namespace Consumer
             {
                 class Page
@@ -185,11 +185,17 @@ public class UiCompilerTests
         string[] lines = Lines(guide);
         int found = Where(lines, marker);
         int start = found;
-        while (start > 0 && !IsFence(lines[start])) start--;
+        while (start > 0 && !IsFence(lines[start]))
+        {
+            start--;
+        }
 
         string[] block = lines[(start + 1)..Closing(lines, found)];
         int last = Array.FindLastIndex(block, line => line.Trim() == "}");
-        if (last >= 0) block = block[..(last + 1)];
+        if (last >= 0)
+        {
+            block = block[..(last + 1)];
+        }
 
         return string.Join("\n", block);
     }
@@ -208,24 +214,28 @@ public class UiCompilerTests
     private static int Closing(string[] lines, int from)
     {
         int end = from;
-        while (end < lines.Length && !IsFence(lines[end])) end++;
+        while (end < lines.Length && !IsFence(lines[end]))
+        {
+            end++;
+        }
+
         return end;
     }
 
     private static void AssertError(string source, string id)
     {
-        var errors = Compile(source);
+        Diagnostic[] errors = Compile(source);
         Assert.Contains(errors, error => error.Id == id);
     }
 
     private static Diagnostic[] Compile(string source)
     {
-        var tree = CSharpSyntaxTree.ParseText(
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(
             "using System; using System.Threading.Tasks; using CuiSharp;\n" + source,
             new CSharpParseOptions(LanguageVersion.CSharp14));
-        var compilation = CSharpCompilation.Create("Consumer", [tree], References,
+        CSharpCompilation compilation = CSharpCompilation.Create("Consumer", [tree], References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        using var output = new MemoryStream();
+        using MemoryStream output = new();
         return compilation.Emit(output).Diagnostics
             .Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
     }

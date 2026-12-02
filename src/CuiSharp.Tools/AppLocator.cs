@@ -80,16 +80,25 @@ internal static class AppLocator
         }
 
         string? project = FindProject(directory);
-        if (project is null) return null;
+        if (project is null)
+        {
+            return null;
+        }
 
-        if (!noBuild) Build(project, request, log);
+        if (!noBuild)
+        {
+            Build(project, request, log);
+        }
 
         // --no-build must stay honest: Describe only evaluates, so on a .cs app it reads the
         // TargetPath the SDK *would* use without building anything, and a missing file below is
         // the real "never built" answer rather than a secretly rebuilt one.
         BuildTarget target = Describe(project, request);
         if (target.TargetPath.Length == 0)
+        {
             throw new ToolException($"`{Path.GetFileName(project)}` did not say what it builds (`TargetPath` is empty).");
+        }
+
         if (!File.Exists(target.TargetPath))
         {
             throw new ToolException(
@@ -116,7 +125,11 @@ internal static class AppLocator
     /// </summary>
     internal static string? FindProject(string path)
     {
-        if (File.Exists(path)) return ExplicitProject(path);
+        if (File.Exists(path))
+        {
+            return ExplicitProject(path);
+        }
+
         if (!Directory.Exists(path))
         {
             throw new ToolException(
@@ -127,7 +140,11 @@ internal static class AppLocator
         // A project wins over loose sources: a folder with a .csproj *is* a project, whatever .cs
         // files sit beside it.
         string[] projects = ListFiles(path, "*.csproj");
-        if (projects.Length == 1) return projects[0];
+        if (projects.Length == 1)
+        {
+            return projects[0];
+        }
+
         if (projects.Length > 1)
         {
             // More than one project: a test project is never the app, and the name is all this has
@@ -138,7 +155,11 @@ internal static class AppLocator
                 .. projects.Where(p => !Path.GetFileNameWithoutExtension(p)
                     .Contains("Tests", StringComparison.OrdinalIgnoreCase)),
             ];
-            if (candidates.Length == 1) return candidates[0];
+            if (candidates.Length == 1)
+            {
+                return candidates[0];
+            }
+
             if (candidates.Length > 1)
             {
                 throw new ToolException(
@@ -155,10 +176,17 @@ internal static class AppLocator
         // `#:property`), or — in a folder kept to one source — the only .cs there. Anything
         // looser is a question, not a guess.
         string[] sources = ListFiles(path, "*.cs");
-        if (sources.Length == 0) return null;
+        if (sources.Length == 0)
+        {
+            return null;
+        }
+
         string[] withDirectives = [.. sources.Where(IsFileBasedApp)];
         string[] appCandidates = withDirectives.Length > 0 ? withDirectives : sources;
-        if (appCandidates.Length == 1) return appCandidates[0];
+        if (appCandidates.Length == 1)
+        {
+            return appCandidates[0];
+        }
 
         throw new ToolException(
             $"More than one C# file could be the app: {string.Join(", ", appCandidates.Select(Path.GetFileName))}. " +
@@ -170,7 +198,9 @@ internal static class AppLocator
     {
         if (path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        {
             return path;
+        }
 
         throw new ToolException(
             $"`{Path.GetFileName(path)}` is not something the tool can run. Name a .csproj, a " +
@@ -224,7 +254,11 @@ internal static class AppLocator
                 if (insideBlockComment)
                 {
                     int closed = text.IndexOf("*/", StringComparison.Ordinal);
-                    if (closed < 0) break;          // the whole line is still comment
+                    if (closed < 0)
+                    {
+                        break;          // the whole line is still comment
+                    }
+
                     text = text[(closed + 2)..];
                     insideBlockComment = false;
                     continue;
@@ -284,8 +318,15 @@ internal static class AppLocator
             "-getProperty:TargetFrameworks",
             "-getProperty:RuntimeIdentifier",
         ]);
-        if (request.Framework is not null) arguments.Add($"-p:TargetFramework={request.Framework}");
-        if (request.BaseOutputPath is not null) arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
+        if (request.Framework is not null)
+        {
+            arguments.Add($"-p:TargetFramework={request.Framework}");
+        }
+
+        if (request.BaseOutputPath is not null)
+        {
+            arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
+        }
 
         (int exit, string report, string complaints) = Run("dotnet", arguments, SourceDirectory(project));
         if (exit != 0)
@@ -328,9 +369,20 @@ internal static class AppLocator
             "-getItem:PackageReference",
             "-getItem:ProjectReference",
         ]);
-        if (request.Framework is not null) arguments.Add($"-p:TargetFramework={request.Framework}");
-        if (request.BaseOutputPath is not null) arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
-        if (!string.IsNullOrEmpty(runtimeIdentifier)) arguments.Add($"-p:RuntimeIdentifier={runtimeIdentifier}");
+        if (request.Framework is not null)
+        {
+            arguments.Add($"-p:TargetFramework={request.Framework}");
+        }
+
+        if (request.BaseOutputPath is not null)
+        {
+            arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
+        }
+
+        if (!string.IsNullOrEmpty(runtimeIdentifier))
+        {
+            arguments.Add($"-p:RuntimeIdentifier={runtimeIdentifier}");
+        }
 
         (int exit, string report, string complaints) = Run("dotnet", arguments, SourceDirectory(project));
         if (exit != 0)
@@ -422,14 +474,18 @@ internal static class AppLocator
 
     private static Dictionary<string, string> ReadProperties(JsonElement root, string text)
     {
-        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> properties = new(StringComparer.Ordinal);
         if (root.ValueKind != JsonValueKind.Object)
         {
             throw new ToolException(UnreadableAnswer(
                 text, $"the answer is {root.ValueKind}, not an object"));
         }
 
-        if (!root.TryGetProperty("Properties", out JsonElement found)) return properties;
+        if (!root.TryGetProperty("Properties", out JsonElement found))
+        {
+            return properties;
+        }
+
         if (found.ValueKind != JsonValueKind.Object)
         {
             throw new ToolException(UnreadableAnswer(
@@ -457,15 +513,23 @@ internal static class AppLocator
     /// </summary>
     private static List<IReadOnlyDictionary<string, string>> ReadItems(JsonElement root, string name, string text)
     {
-        var items = new List<IReadOnlyDictionary<string, string>>();
-        if (!root.TryGetProperty("Items", out JsonElement all) || all.ValueKind == JsonValueKind.Null) return items;
+        List<IReadOnlyDictionary<string, string>> items = new();
+        if (!root.TryGetProperty("Items", out JsonElement all) || all.ValueKind == JsonValueKind.Null)
+        {
+            return items;
+        }
+
         if (all.ValueKind != JsonValueKind.Object)
         {
             throw new ToolException(UnreadableAnswer(
                 text, $"`Items` is {all.ValueKind}, not an object of item lists"));
         }
 
-        if (!all.TryGetProperty(name, out JsonElement found) || found.ValueKind == JsonValueKind.Null) return items;
+        if (!all.TryGetProperty(name, out JsonElement found) || found.ValueKind == JsonValueKind.Null)
+        {
+            return items;
+        }
+
         if (found.ValueKind != JsonValueKind.Array)
         {
             throw new ToolException(UnreadableAnswer(
@@ -480,13 +544,17 @@ internal static class AppLocator
                     text, $"an item in `Items.{name}` is {item.ValueKind}, not an object"));
             }
 
-            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, string> values = new(StringComparer.Ordinal);
             foreach (JsonProperty metadata in item.EnumerateObject())
             {
                 if (metadata.Value.ValueKind == JsonValueKind.String)
+                {
                     values[metadata.Name] = metadata.Value.GetString() ?? "";
+                }
                 else if (metadata.Value.ValueKind == JsonValueKind.Null)
+                {
                     values[metadata.Name] = "";
+                }
             }
 
             items.Add(values);
@@ -538,8 +606,15 @@ internal static class AppLocator
     {
         List<string> arguments =
             ["build", project, "-c", request.Configuration, "--nologo", "-v", "quiet"];
-        if (request.Framework is not null) arguments.AddRange(["-f", request.Framework]);
-        if (request.BaseOutputPath is not null) arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
+        if (request.Framework is not null)
+        {
+            arguments.AddRange(["-f", request.Framework]);
+        }
+
+        if (request.BaseOutputPath is not null)
+        {
+            arguments.Add($"-p:BaseOutputPath={request.BaseOutputPath}");
+        }
 
         // The package compiles the headless channel out of anything it publishes (docs/SIZE.md).
         // This build is the one place that must have it, and saying so here means the tool keeps
@@ -575,7 +650,11 @@ internal static class AppLocator
             "publish", project, "-c", request.Configuration, "-r", runtimeIdentifier,
             "-o", output, "--nologo", "-v", "minimal",
         ];
-        if (request.Framework is not null) arguments.AddRange(["-f", request.Framework]);
+        if (request.Framework is not null)
+        {
+            arguments.AddRange(["-f", request.Framework]);
+        }
+
         return Run("dotnet", arguments, SourceDirectory(project));
     }
 
@@ -590,7 +669,7 @@ internal static class AppLocator
     /// </summary>
     private static (int Exit, string Out, string Error) Run(string host, IReadOnlyList<string> arguments, string? workingDirectory = null)
     {
-        var info = new ProcessStartInfo(host)
+        ProcessStartInfo info = new(host)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -598,9 +677,16 @@ internal static class AppLocator
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        if (workingDirectory is not null) info.WorkingDirectory = workingDirectory;
+        if (workingDirectory is not null)
+        {
+            info.WorkingDirectory = workingDirectory;
+        }
+
         info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
-        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        foreach (string argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
 
         // A helper that cannot start or whose pipes break is a diagnosis the user can act on —
         // "dotnet is not on the PATH", a deleted folder — not a stack trace. Only the IO-shaped
@@ -632,7 +718,10 @@ internal static class AppLocator
                 // than instead of it — the failure that started this is the one to act on.
                 Exception? cleanup = StopHelper(process);
 
-                if (DrainFailure(host, arguments, failure, cleanup) is { } broken) throw broken;
+                if (DrainFailure(host, arguments, failure, cleanup) is { } broken)
+                {
+                    throw broken;
+                }
 
                 // Not the child's doing, and nothing left over: this tool's own bug, rethrown so
                 // the stack that says where survives.
@@ -708,7 +797,9 @@ internal static class AppLocator
             ? [.. aggregate.Flatten().InnerExceptions]
             : [failure];
         if (inners.Length == 0 || inners.Any(e => e is not (IOException or InvalidOperationException)))
+        {
             return null;
+        }
 
         return $"`{host} {string.Join(' ', arguments)}` broke while its output was read: " +
             $"{ShortText(inners[0].Message)}";

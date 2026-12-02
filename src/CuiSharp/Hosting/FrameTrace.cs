@@ -20,10 +20,16 @@ internal static class FrameTrace
 
     internal static void Frame()
     {
-        if (Writer is not { } writer) return;
+        if (Writer is not { } writer)
+        {
+            return;
+        }
 
         // The first frame included, so a page that then sleeps still reports once.
-        if (++_frames is not 1 && _frames % Every != 0) return;
+        if (++_frames is not 1 && _frames % Every != 0)
+        {
+            return;
+        }
 
         writer.WriteLine(
             $"frame {FrameStats.FrameMs:0.0} ms  draw {FrameStats.DrawMs:0.00} ms  " +
@@ -34,8 +40,11 @@ internal static class FrameTrace
 
     private static StreamWriter? Open()
     {
-        var path = Environment.GetEnvironmentVariable("CUI_TRACE");
-        if (string.IsNullOrWhiteSpace(path)) return null;
+        string? path = Environment.GetEnvironmentVariable("CUI_TRACE");
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
 
         try
         {

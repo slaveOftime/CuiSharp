@@ -45,15 +45,17 @@ public unsafe ref partial struct Ui
         // The clamped length is the one native is told about too, so the block it may read and the
         // number it was given can never disagree.
         int samples = Math.Max(1, count);
-        var native = (NativeDotSeries*)Arena(Math.Max(1, series.Length) * sizeof(NativeDotSeries));
+        NativeDotSeries* native = (NativeDotSeries*)Arena(Math.Max(1, series.Length) * sizeof(NativeDotSeries));
         for (int i = 0; i < series.Length; i++)
         {
             DotSeries s = series[i];
             float* block = Utf8.AllocFrame<float>(samples);
-            var values = new Span<float>(block, samples);
+            Span<float> values = new(block, samples);
             values.Clear();
             if (s.Values is { Length: > 0 } backing)
+            {
                 backing.AsSpan(0, Math.Min(samples, backing.Length)).CopyTo(values);
+            }
 
             native[i] = new NativeDotSeries
             {
@@ -63,9 +65,9 @@ public unsafe ref partial struct Ui
             };
         }
 
-        var opts = o.ToNative();
+        NativeDotChartOpts opts = o.ToNative();
         o.BindCallbacks(FrameState, ref opts);
-        var result = Native.DotChart(Handle, Utf8.Get(id), (nint)native, series.Length, samples, in opts);
+        NativeDotChartResult result = Native.DotChart(Handle, Utf8.Get(id), (nint)native, series.Length, samples, in opts);
         WidgetRecorder.Note(Handle, "DotChart", id);
         return DotChartResult.FromNative(result);
     }

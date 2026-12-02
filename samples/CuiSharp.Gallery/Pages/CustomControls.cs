@@ -15,10 +15,13 @@ internal static class CustomControls
         /// <remarks>The array is read during paint; do not mutate it until the frame ends.</remarks>
         public void Spark(UiText id, float[] values, Color color, float width, float height)
         {
-            var result = ui.Canvas(id, Size.Px(width), Size.Px(height), (paint, box) =>
+            CanvasResult result = ui.Canvas(id, Size.Px(width), Size.Px(height), (paint, box) =>
                 DrawSpark(paint, box, values, color));
 
-            if (!result.Hovered || values.Length < 2) return;
+            if (!result.Hovered || values.Length < 2)
+            {
+                return;
+            }
 
             float step = width / (values.Length - 1);
             int index = Math.Clamp((int)(result.MouseX / (step <= 0 ? 1 : step)), 0, values.Length - 1);
@@ -47,19 +50,32 @@ internal static class CustomControls
 
     private static void DrawSpark(Ui ui, RectF box, float[] values, Color color)
     {
-        if (values.Length < 2) return;
+        if (values.Length < 2)
+        {
+            return;
+        }
 
         float min = float.MaxValue, max = float.MinValue;
         foreach (float v in values)
         {
-            if (v < min) min = v;
-            if (v > max) max = v;
+            if (v < min)
+            {
+                min = v;
+            }
+
+            if (v > max)
+            {
+                max = v;
+            }
         }
         float span = max - min;
-        if (span <= 0) span = 1;
+        if (span <= 0)
+        {
+            span = 1;
+        }
 
         float step = box.W / (values.Length - 1);
-        var points = new (float X, float Y)[values.Length];
+        (float X, float Y)[] points = new (float X, float Y)[values.Length];
         for (int i = 0; i < values.Length; i++)
         {
             float y = box.Y + box.H - (values[i] - min) / span * box.H;

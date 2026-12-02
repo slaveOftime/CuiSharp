@@ -55,16 +55,20 @@ public unsafe ref partial struct Ui
     private InputResult TextField(UiText id, ref string value, InputOpts o, TextFieldKind kind, int capacity)
     {
         uint key = Native.MakeId(Handle, Utf8.Get(id));
-        var slot = _frame.Text.Rent(key, value, capacity);
-        var n = o.ToNative();
+        TextFieldPool.Slot slot = _frame.Text.Rent(key, value, capacity);
+        NativeInputOpts n = o.ToNative();
         int result = kind switch
         {
             TextFieldKind.Input => Native.Input(Handle, Utf8.Get(id), (nint)slot.Buffer, (nuint)slot.Capacity, in n),
             TextFieldKind.Area => Native.Textarea(Handle, Utf8.Get(id), (nint)slot.Buffer, (nuint)slot.Capacity, in n),
             _ => Native.Search(Handle, Utf8.Get(id), (nint)slot.Buffer, (nuint)slot.Capacity, in n),
         };
-        var parsed = new InputResult(result);
-        if (parsed.Changed) value = TextFieldPool.Decode(slot);
+        InputResult parsed = new(result);
+        if (parsed.Changed)
+        {
+            value = TextFieldPool.Decode(slot);
+        }
+
         SemanticState state = (parsed.Focused ? SemanticState.Focused : SemanticState.None)
             | (o.ReadOnly ? SemanticState.ReadOnly : SemanticState.None);
         WidgetRecorder.NoteValue(Handle, kind switch
@@ -78,7 +82,7 @@ public unsafe ref partial struct Ui
 
     public bool Number(UiText id, ref double value, double min, double max, NumberOpts o = default)
     {
-        var n = o.ToNative();
+        NativeNumberOpts n = o.ToNative();
         bool changed = Native.Number(Handle, Utf8.Get(id), ref value, min, max, in n) != 0;
         WidgetRecorder.NoteValue(Handle, "Number", id, value);
         return changed;
@@ -108,11 +112,17 @@ public unsafe ref partial struct Ui
     {
         // An invalid mode is a caller error, not an empty-feed state: check it before the
         // empty shortcut so a bogus mode cannot ride the "draws nothing" path.
-        if (o.Normalize != NormalizeMode.None) ChartNormalizer.ValidateMode(o.Normalize);
+        if (o.Normalize != NormalizeMode.None)
+        {
+            ChartNormalizer.ValidateMode(o.Normalize);
+        }
 
         // An empty span is a normal state (a feed that has not arrived yet) and it
         // must draw nothing: passing it on would give the chart a zero-length series.
-        if (values.IsEmpty) return;
+        if (values.IsEmpty)
+        {
+            return;
+        }
 
         // Normalization validates and measures the whole clipped source before decimation
         // (a decimated-away NaN must not evade validation) and scales the retained arena
@@ -132,16 +142,20 @@ public unsafe ref partial struct Ui
         int count;
         float* block = Utf8.AllocFrame<float>(Math.Max(1, decimate ? capacity : values.Length));
         if (decimate)
+        {
             count = SeriesDecimator.Decimate(values, new Span<float>(block, capacity), buckets);
+        }
         else
         {
             count = values.Length;
             values.CopyTo(new Span<float>(block, count));
         }
         if (o.Normalize != NormalizeMode.None)
+        {
             ChartNormalizer.Scale(new Span<float>(block, count), baseline, o.Normalize);
+        }
 
-        var native = (NativeSeries*)Arena(sizeof(NativeSeries));
+        NativeSeries* native = (NativeSeries*)Arena(sizeof(NativeSeries));
         native[0] = new NativeSeries
         {
             // A default color is "unset", and CUI then uses the chart's own series color.
@@ -151,32 +165,43 @@ public unsafe ref partial struct Ui
         };
 
         // One unnamed series needs no legend: there is nothing to tell apart.
-        var opts = o.ToNative();
+        NativeChartOpts opts = o.ToNative();
         opts.NoLegend = 1;
-        if (line) Native.LineChart(Handle, Utf8.Get(id), (nint)native, 1, in opts);
-        else Native.BarChart(Handle, Utf8.Get(id), (nint)native, 1, in opts);
+        if (line)
+        {
+            Native.LineChart(Handle, Utf8.Get(id), (nint)native, 1, in opts);
+        }
+        else
+        {
+            Native.BarChart(Handle, Utf8.Get(id), (nint)native, 1, in opts);
+        }
+
         WidgetRecorder.Note(Handle, line ? "LineChart" : "BarChart", id);
     }
 
     private void Chart(UiText id, Series[] series, ChartOpts o, bool line)
     {
         // Same rule as ChartOne: an invalid mode fails even when every series is empty.
-        if (o.Normalize != NormalizeMode.None) ChartNormalizer.ValidateMode(o.Normalize);
+        if (o.Normalize != NormalizeMode.None)
+        {
+            ChartNormalizer.ValidateMode(o.Normalize);
+        }
 
         int maxPoints = o.MaxPoints > 0 ? o.MaxPoints : Math.Max(64, (int)(ViewportSize().X * 2));
         int buckets = Math.Max(1, maxPoints / 2);
         int capacity = SeriesDecimator.RequiredCapacity(buckets);
-        var native = (NativeSeries*)Arena(Math.Max(1, series.Length) * sizeof(NativeSeries));
+        NativeSeries* native = (NativeSeries*)Arena(Math.Max(1, series.Length) * sizeof(NativeSeries));
         for (int i = 0; i < series.Length; i++)
         {
-            var s = series[i];
+            Series s = series[i];
 
             // Count 0 means "draw the whole array"; a set Count clips it. A series with
             // no samples draws nothing rather than a zero-length line.
             ReadOnlySpan<float> values = s.Values is { Length: > 0 } backing
                 ? backing.AsSpan(0, s.Count > 0 ? Math.Min(s.Count, backing.Length) : backing.Length)
                 : default;
-            if (values.IsEmpty) { native[i] = default; continue; }
+            if (values.IsEmpty)
+            { native[i] = default; continue; }
 
             // Baseline and validation see the Count-clipped source, before decimation
             // hides anything; the scale below sees only the retained arena points.
@@ -190,11 +215,18 @@ public unsafe ref partial struct Ui
             bool decimate = count > maxPoints;
             float* block = Utf8.AllocFrame<float>(Math.Max(1, decimate ? capacity : count));
             if (decimate)
+            {
                 count = SeriesDecimator.Decimate(values, new Span<float>(block, capacity), buckets);
+            }
             else
+            {
                 values.CopyTo(new Span<float>(block, count));
+            }
+
             if (o.Normalize != NormalizeMode.None)
+            {
                 ChartNormalizer.Scale(new Span<float>(block, count), baseline, o.Normalize);
+            }
 
             native[i] = new NativeSeries
             {
@@ -204,9 +236,16 @@ public unsafe ref partial struct Ui
                 Color = UiMarshal.ToNative(s.Color),
             };
         }
-        var opts = o.ToNative();
-        if (line) Native.LineChart(Handle, Utf8.Get(id), (nint)native, series.Length, in opts);
-        else Native.BarChart(Handle, Utf8.Get(id), (nint)native, series.Length, in opts);
+        NativeChartOpts opts = o.ToNative();
+        if (line)
+        {
+            Native.LineChart(Handle, Utf8.Get(id), (nint)native, series.Length, in opts);
+        }
+        else
+        {
+            Native.BarChart(Handle, Utf8.Get(id), (nint)native, series.Length, in opts);
+        }
+
         WidgetRecorder.Note(Handle, line ? "LineChart" : "BarChart", id);
     }
 
@@ -216,12 +255,14 @@ public unsafe ref partial struct Ui
         // normalization could mean. Fail loudly rather than draw an unnormalized donut
         // that the caller believes is rebased.
         if (o.Normalize != NormalizeMode.None)
+        {
             throw new ArgumentException(
                 "Normalize scales line and bar series against a baseline; a donut's slices are its values - use it with LineChart or BarChart only",
                 nameof(o));
+        }
 
         o.Labels = labels;
-        var opts = o.ToNative();
+        NativeChartOpts opts = o.ToNative();
         Native.DonutChart(Handle, Utf8.Get(id), (nint)FloatBlock(values), opts.Labels, values.Length, in opts);
         WidgetRecorder.Note(Handle, "DonutChart", id);
     }

@@ -25,7 +25,7 @@ public sealed class TodoPage(TodoService todos) : Component
             Header(ui);
             if (_composer.Draw(ui) is { } request)
             {
-                var accepted = todos.Add(request.Title) is not null;
+                bool accepted = todos.Add(request.Title) is not null;
                 _composer.ResolveSubmission(accepted);
                 if (accepted)
                 {
@@ -65,13 +65,13 @@ public sealed class TodoPage(TodoService todos) : Component
 
     private void Items(Ui ui)
     {
-        var shown = 0;
+        int shown = 0;
 
         using (ui.Scroll(new() { Id = "items", Height = Size.Fill, Gap = 4, Pad = 2 }))
         {
             // ui.Keyed indexes IReadOnlyList<T> without boxing an enumerator and scopes each
             // row's widget state to item.Id so duplicate titles never collide.
-            foreach (var item in ui.Keyed(todos.Items, static item => item.Id))
+            foreach (TodoItem? item in ui.Keyed(todos.Items, static item => item.Id))
             {
                 if (IsHidden(item))
                 {
@@ -82,7 +82,7 @@ public sealed class TodoPage(TodoService todos) : Component
 
                 using (ui.Row(new() { Gap = 10, Align = Align.Center, PadY = 5 }))
                 {
-                    var done = item.Done;
+                    bool done = item.Done;
                     if (ui.Checkbox(item.Title, ref done))
                     {
                         todos.Toggle(item.Id);
@@ -117,7 +117,7 @@ public sealed class TodoPage(TodoService todos) : Component
 
     private void ClearCompleted(Ui ui)
     {
-        using var row = ui.Row(new() { Justify = Justify.End });
+        using LayoutScope row = ui.Row(new() { Justify = Justify.End });
         if (ui.Button("Clear completed", new() { Variant = ButtonVariant.Ghost, Disabled = todos.DoneCount is 0 }))
         {
             todos.ClearCompleted();

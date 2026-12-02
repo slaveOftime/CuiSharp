@@ -12,7 +12,7 @@ public class GeneratedRecordTests
     {
         // FeatureFlag keeps its switches in a `bool[CUI_FLAG_ENVS]` and its rollouts in an
         // int[8], so the record's own storage carries them in and back out.
-        var flag = new FeatureFlag("new-renderer", "Batched rasterizer", [true, false], [100, 25]);
+        FeatureFlag flag = new("new-renderer", "Batched rasterizer", [true, false], [100, 25]);
 
         FeatureFlag copy = FeatureFlag.FromNative(flag.ToNative());
 
@@ -24,7 +24,7 @@ public class GeneratedRecordTests
         Assert.Equal("new-renderer", copy.Key);
 
         // A shorter array leaves the rest of the C array zeroed, never garbage from the caller.
-        var narrow = new FeatureFlag("x", null, [true], null);
+        FeatureFlag narrow = new("x", null, [true], null);
         FeatureFlag narrowCopy = FeatureFlag.FromNative(narrow.ToNative());
         Assert.False(narrowCopy.On![1]);
         Assert.Equal(0, narrowCopy.Rollout![0]);
@@ -34,7 +34,7 @@ public class GeneratedRecordTests
     public void ARecordTextHeldInAFixedCArrayRoundTrips()
     {
         // KeyValue keeps key and value in `char[64]` and `char[256]`.
-        var pair = new KeyValue("Authorization", "Bearer 123", Enabled: true, Secret: true);
+        KeyValue pair = new("Authorization", "Bearer 123", Enabled: true, Secret: true);
 
         KeyValue copy = KeyValue.FromNative(pair.ToNative());
 
@@ -47,10 +47,13 @@ public class GeneratedRecordTests
     [Fact]
     public void ARecordArrayDrawsEveryItem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(560, 320);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(560, 320);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         VizItem[] items =
         [
             new("Search", 42, Color.Accent),
@@ -75,10 +78,13 @@ public class GeneratedRecordTests
     [Fact]
     public void ATypedResultIsConvertedNotReturnedAsNativeMemory()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(640, 320);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(640, 320);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         PathBarResult result = default;
 
         surface.Draw(ui =>

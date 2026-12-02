@@ -17,10 +17,10 @@ public class AnalyzerTests
 
     private static MetadataReference[] BuildReferences()
     {
-        var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+        IEnumerable<string> paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
-        var references = new List<MetadataReference>();
+        List<MetadataReference> references = new();
         foreach (string path in paths)
         {
             try
@@ -40,19 +40,21 @@ public class AnalyzerTests
 
     private static async Task<string[]> AnalyzeAsync(string source, bool requireValidCompilation = false)
     {
-        var compilation = CSharpCompilation.Create(
+        CSharpCompilation compilation = CSharpCompilation.Create(
             "AnalyzerProbe",
             [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp14))],
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         if (requireValidCompilation)
+        {
             Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        }
 
-        var analyzers = ImmutableArray.Create<DiagnosticAnalyzer>(
+        ImmutableArray<DiagnosticAnalyzer> analyzers = ImmutableArray.Create<DiagnosticAnalyzer>(
             new FrameAnalyzer(), new ScopeAnalyzer(), new WidgetIdAnalyzer());
 
-        var diagnostics = await compilation.WithAnalyzers(analyzers).GetAnalyzerDiagnosticsAsync();
+        ImmutableArray<Diagnostic> diagnostics = await compilation.WithAnalyzers(analyzers).GetAnalyzerDiagnosticsAsync();
         return [.. diagnostics
             .Where(d => d.Id.StartsWith("CUI", StringComparison.Ordinal))
             .OrderBy(d => d.Id, StringComparer.Ordinal)

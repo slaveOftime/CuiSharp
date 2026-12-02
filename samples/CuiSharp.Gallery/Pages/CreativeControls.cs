@@ -47,14 +47,22 @@ internal sealed partial class GalleryApp
         {
             foreach (TagStatus state in TagStates)
             {
-                if (state == TagStatus.Custom) continue;
+                if (state == TagStatus.Custom)
+                {
+                    continue;
+                }
                 // One id per state: a constant id inside a loop gives every tag the same state.
                 using (ui.Id((int)state))
+                {
                     ui.StatusTag(null, state);
+                }
             }
 
             if (ui.StatusTag("In progress", TagStatus.InProgress, new StatusTagOpts { Removable = true }))
+            {
                 _lastTag = "removable tag clicked";
+            }
+
             ui.StatusTag("Custom", TagStatus.Custom, new StatusTagOpts
             {
                 Icon = Icons.Tag,
@@ -97,12 +105,14 @@ internal sealed partial class GalleryApp
         Section(ui, "Step slider", "A few discrete stops marked with dots; the thumb snaps to each " +
             "and glides between them.");
         using (ui.Card(new Card()))
+        {
             ui.StepSlider("Variations", ref _steps, 1, 4, new StepSliderOpts
             {
                 Labels = StopNames,
                 Tool = Icons.RefreshCw,
                 ToolTooltip = "Generate",
             });
+        }
 
         Section(ui, "Palette strip", "A joined row of swatches: a click locks one, the shuffle " +
             "recolors the unlocked ones from a seed the caller keeps.");
@@ -111,44 +121,59 @@ internal sealed partial class GalleryApp
             WellEvents changed = ui.PaletteStrip("Color palette", ref _seed, _paletteColors, _paletteLocked,
                 new PaletteStripOpts { Value = "Click a swatch to lock it" });
             int locked = 0;
-            foreach (bool flag in _paletteLocked) if (flag) locked++;
+            foreach (bool flag in _paletteLocked)
+            {
+                if (flag)
+                {
+                    locked++;
+                }
+            }
+
             ui.Secondary($"{locked} locked, seed {_seed}; changed {(changed & WellEvents.Changed) != 0}, action {(changed & WellEvents.Action) != 0}");
         }
 
         Section(ui, "Aspect picker", "Each choice drawn as a rectangle of its own proportions, with " +
             "the size in pixels at the right of the label.");
         using (ui.Card(new Card()))
+        {
             ui.AspectPicker("Aspect ratio", ref _aspect, new AspectPickerOpts
             {
                 Ratios = AspectChoices,
                 Custom = true,
             });
+        }
 
         Section(ui, "Option with an action", "A compact segmented choice and the button of the " +
             "action it feeds, for a value that saves, exports or downloads.");
         using (ui.Card(new Card()))
+        {
             ui.OptionAction("Save as", Formats, ref _format, Icons.Download, new OptionActionOpts
             {
                 Tooltip = "Download",
             });
+        }
 
         Section(ui, "Seed field", "A seed in the monospaced font: the dice rolls a new one and the " +
             "lock keeps it fixed.");
         using (ui.Card(new Card()))
+        {
             ui.SeedField("Seed", ref _seed, ref _seedLocked, new SeedFieldOpts
             {
                 Value = _seedLocked ? "Same image every run" : "Random each run",
             });
+        }
 
         Section(ui, "Pattern meter", "A whole bar of parts, told apart by dot density as well as " +
             "color, with a legend that says how much each one holds.");
         using (ui.Card(new Card()))
+        {
             ui.PatternMeter("storage", Storage, new PatternMeterOpts
             {
                 Label = "Storage",
                 Unit = "GB",
                 Total = 160,
             });
+        }
 
         Section(ui, "Skeleton group", "Placeholders for content that is loading, drawn inside one " +
             "group that shares a single shine.");

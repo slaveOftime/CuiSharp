@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using CuiSharp.Hosting;
 using CuiSharp.Interop;
 
 namespace CuiSharp;
@@ -55,11 +56,14 @@ public unsafe ref partial struct Ui
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void PaintThunk(nint ui, NativeRect rect, void* user)
     {
-        var frame = UiFrameState.Painting;
+        UiFrameState? frame = UiFrameState.Painting;
         int slot = (int)(nint)user;
-        if (frame is null || (uint)slot >= (uint)frame.Painters.Count) return;
+        if (frame is null || (uint)slot >= (uint)frame.Painters.Count)
+        {
+            return;
+        }
 
-        var live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
+        LiveSession? live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
         live?.EnterCallback();
         bool wasPainting = frame.InCanvasPainter;
         frame.InCanvasPainter = true;
@@ -101,11 +105,14 @@ public unsafe ref partial struct Ui
         int slot = _frame.Painters.Count;
         _frame.Painters.Add(paint);
 
-        var nativeOpts = o.ToNative();
+        NativeCanvasOpts nativeOpts = o.ToNative();
         // CUI ignores component_input unless focusable is also set; make ComponentInput imply it.
-        if (nativeOpts.ComponentInput != 0) nativeOpts.Focusable = 1;
+        if (nativeOpts.ComponentInput != 0)
+        {
+            nativeOpts.Focusable = 1;
+        }
 
-        var result = Native.CanvasEx(Handle, Utf8.Get(id), new NativeSize { Kind = width.Kind, Value = width.Value }, new NativeSize { Kind = height.Kind, Value = height.Value }, (nint)(delegate* unmanaged[Cdecl]<nint, NativeRect, void*, void>)&PaintThunk, (nint)slot, 0, in nativeOpts);
+        NativeCanvasResult result = Native.CanvasEx(Handle, Utf8.Get(id), new NativeSize { Kind = width.Kind, Value = width.Value }, new NativeSize { Kind = height.Kind, Value = height.Value }, (nint)(delegate* unmanaged[Cdecl]<nint, NativeRect, void*, void>)&PaintThunk, (nint)slot, 0, in nativeOpts);
         WidgetRecorder.Note(Handle, "Canvas", id);
         return new CanvasResult(result);
     }
@@ -202,9 +209,12 @@ public unsafe ref partial struct Ui
 
         if (rawPoints != 0 && !points.IsEmpty && totalPoints > 0)
         {
-            var src = (NativeVec2*)rawPoints;
+            NativeVec2* src = (NativeVec2*)rawPoints;
             int copy = Math.Min(totalPoints, points.Length);
-            for (int i = 0; i < copy; i++) points[i] = (src[i].X, src[i].Y);
+            for (int i = 0; i < copy; i++)
+            {
+                points[i] = (src[i].X, src[i].Y);
+            }
         }
 
         if (rawEnds != 0 && !strokeEnds.IsEmpty && strokes > 0)
@@ -222,7 +232,7 @@ public unsafe ref partial struct Ui
     /// </summary>
     public Span<T> State<T>(UiText id) where T : unmanaged
     {
-        var slot = (T*)Native.State(Handle, Native.MakeId(Handle, Utf8.Get(id)), (nuint)sizeof(T));
+        T* slot = (T*)Native.State(Handle, Native.MakeId(Handle, Utf8.Get(id)), (nuint)sizeof(T));
         return new Span<T>(slot, 1);
     }
 
@@ -244,7 +254,7 @@ public unsafe ref partial struct Ui
         ArgumentNullException.ThrowIfNull(onFree);
         uint idHash = Native.MakeId(Handle, Utf8.Get(id));
         nuint size = (nuint)(sizeof(nint) + sizeof(T));
-        var block = (byte*)Native.State(Handle, idHash, size);
+        byte* block = (byte*)Native.State(Handle, idHash, size);
         nint* header = (nint*)block;
         if (*header == 0)
         {
@@ -294,20 +304,34 @@ public unsafe ref partial struct Ui
     /// <summary>A polyline through the given x/y pairs.</summary>
     public void DrawPolyline(ReadOnlySpan<(float X, float Y)> points, float thickness, Color color, bool closed = false)
     {
-        if (points.Length < 2) return;
+        if (points.Length < 2)
+        {
+            return;
+        }
 
-        var buffer = Utf8.AllocFrame<NativeVec2>(points.Length);
-        for (int i = 0; i < points.Length; i++) buffer[i] = new NativeVec2 { X = points[i].X, Y = points[i].Y };
+        NativeVec2* buffer = Utf8.AllocFrame<NativeVec2>(points.Length);
+        for (int i = 0; i < points.Length; i++)
+        {
+            buffer[i] = new NativeVec2 { X = points[i].X, Y = points[i].Y };
+        }
+
         Native.DrawPolyline(Handle, (nint)buffer, points.Length, thickness, Nc(color), (byte)(closed ? 1 : 0));
     }
 
     /// <summary>A convex polygon through the given x/y pairs.</summary>
     public void DrawPolygon(ReadOnlySpan<(float X, float Y)> points, Color color)
     {
-        if (points.Length < 3) return;
+        if (points.Length < 3)
+        {
+            return;
+        }
 
-        var buffer = Utf8.AllocFrame<NativeVec2>(points.Length);
-        for (int i = 0; i < points.Length; i++) buffer[i] = new NativeVec2 { X = points[i].X, Y = points[i].Y };
+        NativeVec2* buffer = Utf8.AllocFrame<NativeVec2>(points.Length);
+        for (int i = 0; i < points.Length; i++)
+        {
+            buffer[i] = new NativeVec2 { X = points[i].X, Y = points[i].Y };
+        }
+
         Native.DrawPolygon(Handle, (nint)buffer, points.Length, Nc(color));
     }
 
@@ -323,7 +347,11 @@ public unsafe ref partial struct Ui
     public void DrawText(UiText text, float x, float y, Color color, float size = 12, Font font = Font.Body)
     {
         nint utf8 = text.GetPointer(out int len);
-        if (len == 0) return;
+        if (len == 0)
+        {
+            return;
+        }
+
         Native.DrawText(Handle, font, size, new NativeVec2 { X = x, Y = y }, Nc(color), utf8, len);
     }
 
@@ -377,7 +405,11 @@ public ref struct ClipScope : IDisposable
     public void Dispose()
     {
         nint ui = _ui;
-        if (ui == 0) return;
+        if (ui == 0)
+        {
+            return;
+        }
+
         _ui = 0;
         Native.PopClip(ui);
     }

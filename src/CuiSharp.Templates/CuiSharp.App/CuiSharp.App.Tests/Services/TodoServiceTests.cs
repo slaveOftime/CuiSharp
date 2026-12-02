@@ -10,7 +10,7 @@ public class TodoServiceTests
     [Fact]
     public void AddIgnoresBlankTitles()
     {
-        var todos = new TodoService();
+        TodoService todos = new();
 
         Assert.Null(todos.Add("   "));
         Assert.Null(todos.Add(""));
@@ -20,9 +20,9 @@ public class TodoServiceTests
     [Fact]
     public void AddTrimsTitleAndAppendsOpenItem()
     {
-        var todos = new TodoService();
+        TodoService todos = new();
 
-        var item = todos.Add("  write tests  ");
+        TodoItem? item = todos.Add("  write tests  ");
 
         Assert.NotNull(item);
         Assert.Equal("write tests", item.Title);
@@ -33,8 +33,8 @@ public class TodoServiceTests
     [Fact]
     public void ToggleFlipsItemStateAndReturnsNullWhenUnknown()
     {
-        var todos = new TodoService();
-        var first = todos.Items[0];
+        TodoService todos = new();
+        TodoItem first = todos.Items[0];
 
         Assert.True(todos.Toggle(first.Id));
         Assert.True(todos.Items[0].Done);
@@ -48,12 +48,12 @@ public class TodoServiceTests
     [Fact]
     public void ItemsStaysConsistentWhenModifiedDuringIndexedIteration()
     {
-        var todos = new TodoService();
-        var seen = new List<int>();
+        TodoService todos = new();
+        List<int> seen = new();
 
-        for (var i = 0; i < todos.Items.Count; i++)
+        for (int i = 0; i < todos.Items.Count; i++)
         {
-            var item = todos.Items[i];
+            TodoItem item = todos.Items[i];
             seen.Add(item.Id);
 
             if (seen.Count is 1)
@@ -75,10 +75,10 @@ public class TodoServiceTests
     [Fact]
     public void OpenAndDoneCountsTrackItemState()
     {
-        var todos = new TodoService();
-        var before = todos.OpenCount;
+        TodoService todos = new();
+        int before = todos.OpenCount;
 
-        var added = todos.Add("count me");
+        TodoItem? added = todos.Add("count me");
 
         Assert.Equal(before + 1, todos.OpenCount);
         Assert.Equal(0, todos.DoneCount);
@@ -97,8 +97,8 @@ public class TodoServiceTests
     [Fact]
     public void ClearCompletedRemovesOnlyDoneItems()
     {
-        var todos = new TodoService();
-        var total = todos.Items.Count;
+        TodoService todos = new();
+        int total = todos.Items.Count;
 
         todos.Toggle(todos.Items[0].Id);
 

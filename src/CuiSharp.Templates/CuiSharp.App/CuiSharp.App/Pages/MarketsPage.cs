@@ -44,7 +44,11 @@ public sealed class MarketsPage(MarketFeed feed) : Component
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _load.Dispose();
+        if (disposing)
+        {
+            _load.Dispose();
+        }
+
         base.Dispose(disposing);
     }
 
@@ -109,23 +113,23 @@ public sealed class MarketsPage(MarketFeed feed) : Component
 
     private void SymbolTable(Ui ui)
     {
-        using (var table = ui.Table("symbols", _columns, new() { Selectable = true, Compact = true, Height = 430 }))
+        using (OpenScope table = ui.Table("symbols", _columns, new() { Selectable = true, Compact = true, Height = 430 }))
         {
             if (!table)
             {
                 return;
             }
 
-            for (var row = 0; row < PriceFeed.Symbols.Count; row++)
+            for (int row = 0; row < PriceFeed.Symbols.Count; row++)
             {
-                var symbol = PriceFeed.Symbols[row];
+                Symbol symbol = PriceFeed.Symbols[row];
                 if (ui.TableRow(_selected == row))
                 {
                     _selected = row;
                 }
 
-                var change = feed.History.Change(row);
-                var tone = change > 0.0005f ? Tone.Success : change < -0.0005f ? Tone.Danger : Tone.Neutral;
+                float change = feed.History.Change(row);
+                Tone tone = change > 0.0005f ? Tone.Success : change < -0.0005f ? Tone.Danger : Tone.Neutral;
 
                 ui.TableCellText(symbol.Ticker);
                 ui.TableCellText($"{feed.History.Last(row):0.00}");
@@ -135,7 +139,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
 
                 // Sparkline copies the span into the frame arena, so _spark is reused across rows.
                 ui.TableCell();
-                var samples = feed.History.CopyTail(row, _spark);
+                int samples = feed.History.CopyTail(row, _spark);
                 ui.Sparkline(_spark.AsSpan(0, samples), Size.Fill, 34, Color.For(tone));
             }
         }
@@ -144,8 +148,8 @@ public sealed class MarketsPage(MarketFeed feed) : Component
     private void Chart(Ui ui)
     {
         // SymbolTable can change the selection in this frame. Read the name and samples together.
-        var symbol = PriceFeed.Symbols[_selected];
-        var windowLength = feed.History.CopyTail(_selected, _window);
+        Symbol symbol = PriceFeed.Symbols[_selected];
+        int windowLength = feed.History.CopyTail(_selected, _window);
 
         using (ui.Card(new() { Gap = 10 }))
         {

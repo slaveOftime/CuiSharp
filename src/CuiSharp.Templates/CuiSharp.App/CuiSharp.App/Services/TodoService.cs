@@ -29,8 +29,8 @@ public sealed class TodoService
     {
         get
         {
-            var open = 0;
-            for (var i = 0; i < _items.Count; i++)
+            int open = 0;
+            for (int i = 0; i < _items.Count; i++)
             {
                 if (!_items[i].Done)
                 {
@@ -45,13 +45,13 @@ public sealed class TodoService
     /// <summary>Adds an item. Blank titles are ignored and return null.</summary>
     public TodoItem? Add(string title)
     {
-        var trimmed = title?.Trim();
+        string? trimmed = title?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
             return null;
         }
 
-        var item = new TodoItem(_nextId++, trimmed, Done: false);
+        TodoItem item = new(_nextId++, trimmed, Done: false);
         _items.Add(item);
         return item;
     }
@@ -59,14 +59,14 @@ public sealed class TodoService
     /// <summary>Flips an item and returns its new state, or null when the id is unknown.</summary>
     public bool? Toggle(int id)
     {
-        for (var i = 0; i < _items.Count; i++)
+        for (int i = 0; i < _items.Count; i++)
         {
             if (_items[i].Id != id)
             {
                 continue;
             }
 
-            var updated = _items[i] with { Done = !_items[i].Done };
+            TodoItem updated = _items[i] with { Done = !_items[i].Done };
             _items[i] = updated;
             return updated.Done;
         }

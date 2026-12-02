@@ -135,10 +135,22 @@ internal sealed class KnownTypes
     /// </summary>
     internal bool IsUiMethod(IMethodSymbol method, SyntaxNode invocation, SemanticModel model, CancellationToken token)
     {
-        if (method.ContainingType is not null && SymbolEquals(method.ContainingType, Ui)) return true;
-        if (method.IsExtensionMethod && method.ReceiverType is { } receiver && SymbolEquals(receiver, Ui)) return true;
+        if (method.ContainingType is not null && SymbolEquals(method.ContainingType, Ui))
+        {
+            return true;
+        }
+
+        if (method.IsExtensionMethod && method.ReceiverType is { } receiver && SymbolEquals(receiver, Ui))
+        {
+            return true;
+        }
+
         if (invocation is not InvocationExpressionSyntax call ||
-            call.Expression is not MemberAccessExpressionSyntax { Expression: { } target }) return false;
+            call.Expression is not MemberAccessExpressionSyntax { Expression: { } target })
+        {
+            return false;
+        }
+
         return model.GetTypeInfo(target, token).Type is { } receiverType && SymbolEquals(receiverType, Ui);
     }
 
@@ -148,9 +160,12 @@ internal sealed class KnownTypes
     /// <summary>True inside a component, which is what the hosting rules are about.</summary>
     internal bool IsComponent(INamedTypeSymbol? type)
     {
-        for (var current = type; current is not null; current = current.BaseType)
+        for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
         {
-            if (SymbolEquals(current, Component)) return true;
+            if (SymbolEquals(current, Component))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -167,7 +182,7 @@ internal static class SyntaxHelpers
     /// <summary>True when this invocation's result is thrown away by an expression statement.</summary>
     internal static bool ResultDiscarded(SyntaxNode invocation)
     {
-        var parent = invocation.Parent;
+        SyntaxNode? parent = invocation.Parent;
         // ui.Button("x");        -> discarded
         // var s = using ...;     -> kept
         return parent is Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionStatementSyntax;

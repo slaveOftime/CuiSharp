@@ -15,9 +15,9 @@ public class ProtocolBoundsTests
     public void AHeaderThatClaimsMoreBytesThanTheProtocolCarriesIsRefused()
     {
         // The old parser took the announced length on trust and allocated it.
-        var tooBig = $"CUI-OK {HeadlessClient.MaxPayloadBytes + 1}";
+        string tooBig = $"CUI-OK {HeadlessClient.MaxPayloadBytes + 1}";
 
-        var error = Assert.Throws<ToolException>(() => HeadlessClient.TryParseHeader(tooBig, out _, out _));
+        ToolException error = Assert.Throws<ToolException>(() => HeadlessClient.TryParseHeader(tooBig, out _, out _));
         Assert.Contains("bytes", error.Message, StringComparison.Ordinal);
     }
 
@@ -41,13 +41,13 @@ public class ProtocolBoundsTests
     public void ALineWithNoNewlineIsCutInsteadOfAccumulated()
     {
         // A logger that forgets its newline must not become the tool's memory.
-        var stream = new Feed(
+        Feed stream = new(
             Encoding.UTF8.GetBytes("CUI-READY 800 600\n"),
             new byte[HeadlessClient.MaxLineBytes * 4],
             Encoding.UTF8.GetBytes("\nCUI-OK 2\nok\n"));
 
-        var relayed = new List<string>();
-        using var client = HeadlessClient.Attach(stream, new MemoryStream(), relayed.Add);
+        List<string> relayed = new();
+        using HeadlessClient client = HeadlessClient.Attach(stream, new MemoryStream(), relayed.Add);
 
         Answer answer = client.Send("tree");
 
@@ -63,11 +63,11 @@ public class ProtocolBoundsTests
         // The regression: Send took the "is this a header" answer as the status, so every CUI-ERR
         // became Ok with the error text as its payload — the tool printed it to stdout and exited
         // 0, which a script cannot tell from a good run.
-        var stream = new Feed(
+        Feed stream = new(
             Encoding.UTF8.GetBytes("CUI-READY 800 600" + (char)10),
             Encoding.UTF8.GetBytes("CUI-ERR 21" + (char)10 + "Unknown command \"dance\"" + (char)10));
 
-        using var client = HeadlessClient.Attach(stream, new MemoryStream());
+        using HeadlessClient client = HeadlessClient.Attach(stream, new MemoryStream());
         Answer answer = client.Send("dance");
 
         Assert.False(answer.Ok);
@@ -77,9 +77,9 @@ public class ProtocolBoundsTests
     [Fact]
     public void AnAppThatIsAllNoiseBeforeItsBannerIsGivenUpOn()
     {
-        var stream = new Feed(Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("noise, no banner " + (char)10, 1000))));
+        Feed stream = new(Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("noise, no banner " + (char)10, 1000))));
 
-        var error = Assert.Throws<ToolException>(() => HeadlessClient.Attach(stream, new MemoryStream()));
+        ToolException error = Assert.Throws<ToolException>(() => HeadlessClient.Attach(stream, new MemoryStream()));
         Assert.Contains("never started in headless mode", error.Message, StringComparison.Ordinal);
     }
 
@@ -89,9 +89,9 @@ public class ProtocolBoundsTests
         // The package trims the channel out of a self-contained publish, so the likeliest cause of
         // silence is a published exe that never had it. A message that only says "it waited" sends
         // the reader looking in the app instead of at the publish command.
-        using var silence = new Feed();
+        using Feed silence = new();
 
-        var error = Assert.Throws<ToolException>(() => HeadlessClient.Attach(
+        ToolException error = Assert.Throws<ToolException>(() => HeadlessClient.Attach(
             silence, new MemoryStream(), readyTimeout: TimeSpan.FromMilliseconds(100)));
 
         Assert.Contains("never printed CUI-READY", error.Message, StringComparison.Ordinal);
@@ -103,11 +103,11 @@ public class ProtocolBoundsTests
     {
         // The regression: every read reported the readiness message, so a command that hung after
         // the app was ready looked like an app that never started.
-        var stream = new Feed(Encoding.UTF8.GetBytes("CUI-READY 800 600" + (char)10));
-        using var client = HeadlessClient.Attach(
+        Feed stream = new(Encoding.UTF8.GetBytes("CUI-READY 800 600" + (char)10));
+        using HeadlessClient client = HeadlessClient.Attach(
             stream, new MemoryStream(), answerTimeout: TimeSpan.FromMilliseconds(150));
 
-        var error = Assert.Throws<ToolException>(() => client.Send("tree"));
+        ToolException error = Assert.Throws<ToolException>(() => client.Send("tree"));
         Assert.Contains("did not answer", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("not ready", error.Message, StringComparison.Ordinal);
     }
@@ -115,19 +115,22 @@ public class ProtocolBoundsTests
     [Fact]
     public void CancellingACommandStopsTheWait()
     {
-        var stream = new Feed(Encoding.UTF8.GetBytes("CUI-READY 800 600\n"));
-        using var client = HeadlessClient.Attach(stream, new MemoryStream());
-        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        Feed stream = new(Encoding.UTF8.GetBytes("CUI-READY 800 600\n"));
+        using HeadlessClient client = HeadlessClient.Attach(stream, new MemoryStream());
+        using CancellationTokenSource cancel = new(TimeSpan.FromMilliseconds(100));
 
-        var error = Assert.Throws<ToolException>(() => client.Send("tree", cancel.Token));
+        ToolException error = Assert.Throws<ToolException>(() => client.Send("tree", cancel.Token));
         Assert.Contains("did not answer", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RetainedStderrKeepsOnlyItsTail()
     {
-        var tail = new TailBuffer(capacity: 4096);
-        for (var i = 0; i < 100; i++) tail.Append(new string('x', 100) + i);
+        TailBuffer tail = new(capacity: 4096);
+        for (int i = 0; i < 100; i++)
+        {
+            tail.Append(new string('x', 100) + i);
+        }
 
         Assert.True(tail.Length <= 4096);
         Assert.StartsWith("[earlier output dropped]", tail.ToString(), StringComparison.Ordinal);
@@ -137,16 +140,16 @@ public class ProtocolBoundsTests
     [Fact]
     public void ACommandWithoutANewlineIsRefusedRatherThanRead()
     {
-        var source = new StringReader(new string('t', HeadlessLoop.MaxCommandChars + 10));
+        StringReader source = new(new string('t', HeadlessLoop.MaxCommandChars + 10));
 
-        var error = Assert.Throws<ArgumentException>(() => HeadlessLoop.ReadCommand(source));
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HeadlessLoop.ReadCommand(source));
         Assert.Contains("newline", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AnAnswerPastTheProtocolLimitIsAnErrorThatSaysSo()
     {
-        var sink = new StringWriter();
+        StringWriter sink = new();
 
         HeadlessLoop.Answer(sink, ok: true, "a tree that is far too large for this pipe", limit: 16);
 
@@ -169,9 +172,9 @@ public class ProtocolBoundsTests
     [Fact]
     public async Task TheAsyncCommandReaderCanCancelInTheMiddleOfALine()
     {
-        using var stream = new Feed(Encoding.UTF8.GetBytes("type partial"));
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        using Feed stream = new(Encoding.UTF8.GetBytes("type partial"));
+        using StreamReader reader = new(stream, Encoding.UTF8);
+        using CancellationTokenSource cancel = new(TimeSpan.FromMilliseconds(100));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             HeadlessLoop.ReadCommandAsync(reader, cancel.Token).WaitAsync(TimeSpan.FromSeconds(3)));
     }
@@ -182,10 +185,10 @@ public class ProtocolBoundsTests
     public async Task AsyncAnswersRoundTripMultilineUnicodeByTheirByteCount(bool ok)
     {
         const string text = "Save 中文\n↳ another line";
-        var sink = new StringWriter();
+        StringWriter sink = new();
         await HeadlessLoop.AnswerAsync(sink, ok, text, CancellationToken.None);
-        using var stream = new Feed(Encoding.UTF8.GetBytes("CUI-READY 800 600\n" + sink));
-        using var client = HeadlessClient.Attach(stream, new MemoryStream());
+        using Feed stream = new(Encoding.UTF8.GetBytes("CUI-READY 800 600\n" + sink));
+        using HeadlessClient client = HeadlessClient.Attach(stream, new MemoryStream());
         Answer answer = client.Send("tree");
         Assert.Equal(ok, answer.Ok);
         Assert.Equal(text, answer.Payload);

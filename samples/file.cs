@@ -1,4 +1,4 @@
-#:package CuiSharp@0.6.0-preview.4
+#:package CuiSharp@0.6.0-preview.*
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and
@@ -95,19 +95,22 @@ using System.Text.Unicode;
 using CuiSharp;
 using CuiSharp.Hosting;
 
-using var app = new FileApp(PickPaths(args));
+using FileApp app = new(PickPaths(args));
 return CuiApp.Run(app.Options, app.Draw);
 
 /// Every argument, made absolute and de-duplicated. A path that is missing or
 /// a folder is kept: the info page says so, which beats a silent drop.
 static string[] PickPaths(string[] args)
 {
-    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    var paths = new List<string>(args.Length);
+    HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+    List<string> paths = new(args.Length);
 
-    foreach (var argument in args)
+    foreach (string argument in args)
     {
-        if (string.IsNullOrWhiteSpace(argument)) continue;
+        if (string.IsNullOrWhiteSpace(argument))
+        {
+            continue;
+        }
 
         string full;
         try
@@ -119,7 +122,10 @@ static string[] PickPaths(string[] args)
             continue;
         }
 
-        if (seen.Add(full)) paths.Add(full);
+        if (seen.Add(full))
+        {
+            paths.Add(full);
+        }
     }
 
     return [.. paths];
@@ -253,7 +259,7 @@ internal sealed class FileApp : IDisposable
             CustomTitleBar = true,
             LiveAttach = true,
             Renderer = Renderer.Software,
-            Backdrop = Backdrop.Window,
+            Backdrop = Backdrop.BlurAlways,
         };
         Options.WindowCreated += OnWindowCreated;
     }
@@ -281,9 +287,13 @@ internal sealed class FileApp : IDisposable
             _started = true;
             if (_paths.Length == 2 && FileFacts.ForPath(_paths[0]).CanReadBytes
                 && FileFacts.ForPath(_paths[1]).CanReadBytes)
+            {
                 OpenPair();
+            }
             else
+            {
                 LoadFor(0);
+            }
         }
 
         // Names outside the bundled faces draw nothing; install the OS faces
@@ -292,12 +302,21 @@ internal sealed class FileApp : IDisposable
 
         // The mouse's Back button, and Esc, both mean the same thing: leave
         // this page. With nothing to go back to, Esc closes the window.
-        if (OperatingSystem.IsWindows() && Native.TakeBack() && CanGoBack) GoBack();
+        if (OperatingSystem.IsWindows() && Native.TakeBack() && CanGoBack)
+        {
+            GoBack();
+        }
 
         if (ui.KeyPressed(Key.Escape))
         {
-            if (CanGoBack) GoBack();
-            else if (_window is { NativeWindow: not 0 } window) window.RequestClose();
+            if (CanGoBack)
+            {
+                GoBack();
+            }
+            else if (_window is { NativeWindow: not 0 } window)
+            {
+                window.RequestClose();
+            }
         }
 
         // Read the key directly rather than ui.Shortcut: the code editor owns
@@ -328,7 +347,7 @@ internal sealed class FileApp : IDisposable
         PollBlame();
         PollHistory();
 
-        var theme = ui.Style;
+        ThemeStyle theme = ui.Style;
         theme.RadiusControl = 0;
         theme.RadiusSurface = 0;
         theme[Token.Surface] = new Color(18, 18, 18, 50);
@@ -348,24 +367,33 @@ internal sealed class FileApp : IDisposable
 
         // Centering is three Win32 calls: CUI hands out the handle but has no
         // position API, and the other backends have no window this could move.
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var hwnd = window.NativeWindow;
-        if (hwnd == 0) return;
+        nint hwnd = window.NativeWindow;
+        if (hwnd == 0)
+        {
+            return;
+        }
 
         Native.HookBackButton(hwnd);
-        if (Native.GetWindowRect(hwnd, out var rect) == 0) return;
+        if (Native.GetWindowRect(hwnd, out Native.Rect rect) == 0)
+        {
+            return;
+        }
 
-        var workW = Native.GetSystemMetrics(Native.SmCxWorkarea);
-        var workH = Native.GetSystemMetrics(Native.SmCyWorkarea);
+        int workW = Native.GetSystemMetrics(Native.SmCxWorkarea);
+        int workH = Native.GetSystemMetrics(Native.SmCyWorkarea);
         if (workW == 0 || workH == 0)
         {
             workW = Native.GetSystemMetrics(Native.SmCxScreen);
             workH = Native.GetSystemMetrics(Native.SmCyScreen);
         }
 
-        var x = Math.Max(0, (workW - (rect.Right - rect.Left)) / 2);
-        var y = Math.Max(0, (workH - (rect.Bottom - rect.Top)) / 2);
+        int x = Math.Max(0, (workW - (rect.Right - rect.Left)) / 2);
+        int y = Math.Max(0, (workH - (rect.Bottom - rect.Top)) / 2);
         Native.SetWindowPos(hwnd, 0 /* HWND_TOP */, x, y, 0, 0,
             Native.SwpNosize | Native.SwpNoactivate);
     }
@@ -384,28 +412,38 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        var (x, y) = ui.MousePosition;
+        (float x, float y) = ui.MousePosition;
 
         if (!_draggingWindow)
         {
-            if (y < 0 || y >= ChromeHeight || ui.WantsMouse) return;
+            if (y < 0 || y >= ChromeHeight || ui.WantsMouse)
+            {
+                return;
+            }
+
             _draggingWindow = true;
             _dragPointer = (x, y);
             return;
         }
 
-        if (window.IsMaximized || !window.TryGetPlacement(out var placement)) return;
+        if (window.IsMaximized || !window.TryGetPlacement(out WindowPlacement placement))
+        {
+            return;
+        }
 
         // MousePosition is in points while a placement is in physical pixels.
-        var (viewWidth, _) = ui.ViewportSize();
-        var (pixelWidth, _) = window.PixelSize;
-        var scale = viewWidth > 0 && pixelWidth > 0 ? pixelWidth / viewWidth : 1f;
+        (float viewWidth, float _) = ui.ViewportSize();
+        (int pixelWidth, int _) = window.PixelSize;
+        float scale = viewWidth > 0 && pixelWidth > 0 ? pixelWidth / viewWidth : 1f;
 
         // MousePosition is relative to the client, which moves with the window;
         // adding the delta to the current placement tracks the pointer exactly.
-        var dx = (int)((x - _dragPointer.X) * scale);
-        var dy = (int)((y - _dragPointer.Y) * scale);
-        if (dx != 0 || dy != 0) window.SetPosition(placement.X + dx, placement.Y + dy);
+        int dx = (int)((x - _dragPointer.X) * scale);
+        int dy = (int)((y - _dragPointer.Y) * scale);
+        if (dx != 0 || dy != 0)
+        {
+            window.SetPosition(placement.X + dx, placement.Y + dy);
+        }
     }
 
     // ---- loading ----------------------------------------------------------
@@ -421,7 +459,10 @@ internal sealed class FileApp : IDisposable
     /// out of whatever was on screen.
     private void LoadFor(int index)
     {
-        if ((uint)index >= (uint)_paths.Length) return;
+        if ((uint)index >= (uint)_paths.Length)
+        {
+            return;
+        }
 
         _index = index;
         Navigate(_paths[index], null);
@@ -431,7 +472,11 @@ internal sealed class FileApp : IDisposable
     /// return to it. A link, and the arrows in the header, both come here.
     private void Navigate(string path, ViewMode? mode)
     {
-        if (_path is { } current) Remember(new Page(current, _mode));
+        if (_path is { } current)
+        {
+            Remember(new Page(current, _mode));
+        }
+
         Open(path, mode);
     }
 
@@ -439,18 +484,31 @@ internal sealed class FileApp : IDisposable
     /// same file costs nothing — its text and its parsed pictures are still here.
     private void GoBack()
     {
-        if (_history.Count == 0) return;
+        if (_history.Count == 0)
+        {
+            return;
+        }
 
-        var page = _history[^1];
+        Page page = _history[^1];
         _history.RemoveAt(_history.Count - 1);
 
-        if (string.Equals(page.Path, _path, StringComparison.OrdinalIgnoreCase)) Show(page.Mode);
-        else Open(page.Path, page.Mode);
+        if (string.Equals(page.Path, _path, StringComparison.OrdinalIgnoreCase))
+        {
+            Show(page.Mode);
+        }
+        else
+        {
+            Open(page.Path, page.Mode);
+        }
     }
 
     private void Remember(Page page)
     {
-        if (_history.Count >= MaxHistory) _history.RemoveAt(0);
+        if (_history.Count >= MaxHistory)
+        {
+            _history.RemoveAt(0);
+        }
+
         _history.Add(page);
     }
 
@@ -559,18 +617,31 @@ internal sealed class FileApp : IDisposable
 
         // A picture the viewer holds belongs to the file being left. When the
         // new file is a picture too, Load frees it as it decodes the new one.
-        if (_kind is FileKind.Image) _imgPath = path;
-        else _releaseViewer = true;
-        if (!startLoad) return;
+        if (_kind is FileKind.Image)
+        {
+            _imgPath = path;
+        }
+        else
+        {
+            _releaseViewer = true;
+        }
 
-        var kind = _kind;
+        if (!startLoad)
+        {
+            return;
+        }
+
+        FileKind kind = _kind;
         _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token));
         _load.Run();
     }
 
     private void PollLoad()
     {
-        if (_load is not { } load) return;
+        if (_load is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } content)
         {
@@ -588,7 +659,11 @@ internal sealed class FileApp : IDisposable
 
     private void OpenPair()
     {
-        if (_paths.Length != 2) return;
+        if (_paths.Length != 2)
+        {
+            return;
+        }
+
         Open(_paths[0], ViewMode.Compare, startLoad: false);
         _comparePath = _paths[1];
         Options.Title = $"Compare - {NameOf(_paths[0])} vs {NameOf(_paths[1])}";
@@ -598,7 +673,11 @@ internal sealed class FileApp : IDisposable
 
     private void PollPair()
     {
-        if (_pairLoad is not { } load) return;
+        if (_pairLoad is not { } load)
+        {
+            return;
+        }
+
         if (load.Latest is { } pair)
         {
             _pairLoad = null;
@@ -630,7 +709,10 @@ internal sealed class FileApp : IDisposable
 
     private void PollGit()
     {
-        if (_gitLoad is not { } load) return;
+        if (_gitLoad is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } git)
         {
@@ -648,7 +730,10 @@ internal sealed class FileApp : IDisposable
 
     private void PollHead()
     {
-        if (_headLoad is not { } load) return;
+        if (_headLoad is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } head)
         {
@@ -667,7 +752,10 @@ internal sealed class FileApp : IDisposable
 
     private void PollTable()
     {
-        if (_tableLoad is not { } load) return;
+        if (_tableLoad is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } table)
         {
@@ -686,7 +774,10 @@ internal sealed class FileApp : IDisposable
 
     private void PollHex()
     {
-        if (_hexLoad is not { } load) return;
+        if (_hexLoad is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } page)
         {
@@ -706,7 +797,10 @@ internal sealed class FileApp : IDisposable
 
     private void PollStrings()
     {
-        if (_stringsLoad is not { } load) return;
+        if (_stringsLoad is not { } load)
+        {
+            return;
+        }
 
         if (load.Latest is { } page)
         {
@@ -724,7 +818,11 @@ internal sealed class FileApp : IDisposable
 
     private void PollBlame()
     {
-        if (_blameLoad is not { } load) return;
+        if (_blameLoad is not { } load)
+        {
+            return;
+        }
+
         if (load.Latest is { } blame)
         {
             _blame = blame;
@@ -743,7 +841,11 @@ internal sealed class FileApp : IDisposable
 
     private void PollHistory()
     {
-        if (_historyLoad is not { } load) return;
+        if (_historyLoad is not { } load)
+        {
+            return;
+        }
+
         if (load.Latest is { } history)
         {
             _commitHistory = history;
@@ -762,23 +864,38 @@ internal sealed class FileApp : IDisposable
 
     private void EnsureBlame()
     {
-        if (_blame is not null || _blameLoad is not null || _path is not { } path || !_gitInfo.Tracked) return;
+        if (_blame is not null || _blameLoad is not null || _path is not { } path || !_gitInfo.Tracked)
+        {
+            return;
+        }
+
         _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token));
         _blameLoad.Run();
     }
 
     private void EnsureHistory()
     {
-        if (_commitHistory is not null || _historyLoad is not null || _path is not { } path || !_gitInfo.Tracked) return;
+        if (_commitHistory is not null || _historyLoad is not null || _path is not { } path || !_gitInfo.Tracked)
+        {
+            return;
+        }
+
         _historyLoad = new Mutation<CommitHistory>(token => Git.ReadHistoryAsync(path, token));
         _historyLoad.Run();
     }
 
     private void LoadStringsPage(int index)
     {
-        if (_inspection is not { } inspection) return;
+        if (_inspection is not { } inspection)
+        {
+            return;
+        }
+
         index = Math.Clamp(index, 0, Math.Max(0, inspection.StringPageCount - 1));
-        if (_stringsPage?.Index == index) return;
+        if (_stringsPage?.Index == index)
+        {
+            return;
+        }
 
         _stringsLoad?.Dispose();
         _stringsLoad = new Mutation<StringsPage>(_ => Task.FromResult(
@@ -802,7 +919,10 @@ internal sealed class FileApp : IDisposable
 
     private void LoadHexPage(long offset)
     {
-        if (_path is not { } path || _facts is not { CanReadBytes: true }) return;
+        if (_path is not { } path || _facts is not { CanReadBytes: true })
+        {
+            return;
+        }
 
         _hexLoad?.Dispose();
         _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token));
@@ -811,15 +931,27 @@ internal sealed class FileApp : IDisposable
 
     private void GoToHex(ulong offset, bool selectByte)
     {
-        var length = _facts?.Length ?? 0;
-        if (length == 0) return;
+        long length = _facts?.Length ?? 0;
+        if (length == 0)
+        {
+            return;
+        }
 
-        var absolute = (long)Math.Min(offset, (ulong)(length - 1));
-        var page = absolute / HexPage.Size * HexPage.Size;
-        if (selectByte) _hexGoto = absolute;
-        else _hexGoto = null;
+        long absolute = (long)Math.Min(offset, (ulong)(length - 1));
+        long page = absolute / HexPage.Size * HexPage.Size;
+        if (selectByte)
+        {
+            _hexGoto = absolute;
+        }
+        else
+        {
+            _hexGoto = null;
+        }
 
-        if (page != _hexOffset || _hexBytes.Length == 0) LoadHexPage(page);
+        if (page != _hexOffset || _hexBytes.Length == 0)
+        {
+            LoadHexPage(page);
+        }
     }
 
     /// Parses the CSV on the pool, once per version of the text. A table that
@@ -827,7 +959,10 @@ internal sealed class FileApp : IDisposable
     private void EnsureTable()
     {
         if (_csv is not null || _tableLoad is not null || _tableFailed
-            || _kind is not FileKind.Csv || _text is not { } text) return;
+            || _kind is not FileKind.Csv || _text is not { } text)
+        {
+            return;
+        }
 
         _tableLoad = new Mutation<CsvTable>(token => Task.FromResult(CsvTable.Parse(text, token)));
         _tableLoad.Run();
@@ -844,7 +979,10 @@ internal sealed class FileApp : IDisposable
         _csvGrid = new GridState(table.RowCount) { Sort = _csvSort };
 
         _csvOrder = new int[table.RowCount];
-        for (var row = 0; row < _csvOrder.Length; row++) _csvOrder[row] = row;
+        for (int row = 0; row < _csvOrder.Length; row++)
+        {
+            _csvOrder[row] = row;
+        }
 
         _error = null;
         _tableFailed = false;
@@ -877,7 +1015,10 @@ internal sealed class FileApp : IDisposable
         if (content.Kind != _kind)
         {
             _kind = content.Kind;
-            if (_kind is FileKind.Binary && _mode is ViewMode.Text) _mode = ViewMode.Inspect;
+            if (_kind is FileKind.Binary && _mode is ViewMode.Text)
+            {
+                _mode = ViewMode.Inspect;
+            }
         }
 
         if (content.Inspection is { } inspection)
@@ -892,7 +1033,10 @@ internal sealed class FileApp : IDisposable
         {
             if (_kind is FileKind.Binary)
             {
-                if (_mode is not (ViewMode.Info or ViewMode.Inspect)) _mode = ViewMode.Inspect;
+                if (_mode is not (ViewMode.Info or ViewMode.Inspect))
+                {
+                    _mode = ViewMode.Inspect;
+                }
             }
             else if (_kind is not FileKind.Image && _mode is not (ViewMode.Info or ViewMode.Inspect))
             {
@@ -918,7 +1062,10 @@ internal sealed class FileApp : IDisposable
     /// dropped when Code closes the diff, so a huge file is not kept twice.
     private void EnsureHead()
     {
-        if (_head is not null || _headLoad is not null || _path is not { } path) return;
+        if (_head is not null || _headLoad is not null || _path is not { } path)
+        {
+            return;
+        }
 
         _headLoad = new Mutation<string>(async token => await Git.ReadHeadAsync(path, token) ?? string.Empty);
         _headLoad.Run();
@@ -926,7 +1073,10 @@ internal sealed class FileApp : IDisposable
 
     private void RefreshGit()
     {
-        if (_path is not { } path || _kind is FileKind.Image or FileKind.Video or FileKind.Binary) return;
+        if (_path is not { } path || _kind is FileKind.Image or FileKind.Video or FileKind.Binary)
+        {
+            return;
+        }
 
         _gitLoad?.Dispose();
         _gitLoad = new Mutation<GitInfo>(token => Git.ReadAsync(path, token));
@@ -968,7 +1118,7 @@ internal sealed class FileApp : IDisposable
             {
                 // A movie's name is often a paragraph. Leave room for the arrows,
                 // badges and buttons, and let the path ellipsize in what is left.
-                var title = _mode is ViewMode.Compare && _comparePath is { } right
+                string title = _mode is ViewMode.Compare && _comparePath is { } right
                     ? $"{NameOf(_path ?? "File")} vs {NameOf(right)}"
                     : _path ?? "File Preview";
                 ui.Text(title, new TextOpts
@@ -979,15 +1129,30 @@ internal sealed class FileApp : IDisposable
                 });
             }
 
-            if (_mode is ViewMode.Compare) ui.Badge("compare", new() { Tone = Tone.Info });
-            if (_gitInfo.Tracked) ui.Badge("tracked", new() { Tone = Tone.Success });
-            if (_dirty) ui.Badge("unsaved changes", new() { Tone = Tone.Warning });
+            if (_mode is ViewMode.Compare)
+            {
+                ui.Badge("compare", new() { Tone = Tone.Info });
+            }
+
+            if (_gitInfo.Tracked)
+            {
+                ui.Badge("tracked", new() { Tone = Tone.Success });
+            }
+
+            if (_dirty)
+            {
+                ui.Badge("unsaved changes", new() { Tone = Tone.Warning });
+            }
+
             if (_notice is { } notice)
             {
                 ui.Badge(notice, new() { Tone = notice == "Saved" ? Tone.Success : Tone.Neutral });
                 _notice = null;
             }
-            if (_error is { } error) ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
+            if (_error is { } error)
+            {
+                ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
+            }
 
             using (ui.Row(new Box { Gap = 0, Align = Align.Center, Wrap = false, Height = Size.Fit }))
             {
@@ -999,22 +1164,32 @@ internal sealed class FileApp : IDisposable
                         Tooltip = "Back",
                         Shortcut = "Esc",
                     }))
+                {
                     GoBack();
+                }
 
                 if (_mode is ViewMode.Inspect
                     && ui.Button("Details", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                {
                     ShowDetails();
+                }
                 else if (_mode is not ViewMode.Inspect && _path is not null
                     && ui.Button("Inspect", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                {
                     ShowInspect();
+                }
 
                 if (_mode is ViewMode.Markdown or ViewMode.Csv
                     && ui.IconButton(Icons.Pencil, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                {
                     ShowText();
+                }
 
                 if (_mode is ViewMode.Text && (_kind is FileKind.Markdown or FileKind.Csv)
                     && ui.IconButton(Icons.Eye, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                {
                     ShowPreview();
+                }
 
                 if (_mode is ViewMode.Text or ViewMode.Csv
                     && (_kind is FileKind.Text or FileKind.Csv) && _gitInfo.Tracked
@@ -1037,7 +1212,10 @@ internal sealed class FileApp : IDisposable
                         Size = ControlSize.Sm,
                         Variant = ButtonVariant.Ghost,
                         Tooltip = "Blame",
-                    })) ShowBlame();
+                    }))
+                {
+                    ShowBlame();
+                }
 
                 if (_gitInfo.Tracked && _text is not null
                     && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History
@@ -1046,7 +1224,10 @@ internal sealed class FileApp : IDisposable
                         Size = ControlSize.Sm,
                         Variant = ButtonVariant.Ghost,
                         Tooltip = "Commit history",
-                    })) ShowHistory();
+                    }))
+                {
+                    ShowHistory();
+                }
 
                 if (_mode is ViewMode.Diff
                     && ui.IconButton(_kind is FileKind.Csv ? Icons.Grid3x3 : Icons.Code, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
@@ -1172,24 +1353,48 @@ internal sealed class FileApp : IDisposable
                 });
                 ui.Secondary(facts.Format);
 
-                var hasDetails = facts.Length is not null || facts.Duration is not null
+                bool hasDetails = facts.Length is not null || facts.Duration is not null
                     || facts.Width > 0 || facts.Created is not null || facts.Modified is not null
                     || facts.NodeKind is not FileNodeKind.File;
-                if (hasDetails) ui.Separator();
+                if (hasDetails)
+                {
+                    ui.Separator();
+                }
 
                 InfoRow(ui, "Type", facts.NodeKind.ToString());
-                if (facts.Length is { } length) InfoRow(ui, "Size", HumanSize(length));
+                if (facts.Length is { } length)
+                {
+                    InfoRow(ui, "Size", HumanSize(length));
+                }
+
                 if (facts.Width > 0 && facts.Height > 0)
+                {
                     InfoRow(ui, "Resolution", $"{facts.Width} x {facts.Height}");
+                }
+
                 if (facts.Duration is { } duration)
                 {
                     InfoRow(ui, "Duration", FormatDuration(duration));
                     if (facts.Length is { } bytes && duration.TotalSeconds > 0)
+                    {
                         InfoRow(ui, "Bit rate", $"{bytes * 8 / duration.TotalSeconds / 1_000_000:0.#} Mbps");
+                    }
                 }
-                if (facts.Created is { } created) InfoRow(ui, "Created", created.ToString("g"));
-                if (facts.Modified is { } modified) InfoRow(ui, "Modified", modified.ToString("g"));
-                if (_path is { } path) InfoRow(ui, "Location", FolderOf(path));
+                if (facts.Created is { } created)
+                {
+                    InfoRow(ui, "Created", created.ToString("g"));
+                }
+
+                if (facts.Modified is { } modified)
+                {
+                    InfoRow(ui, "Modified", modified.ToString("g"));
+                }
+
+                if (_path is { } path)
+                {
+                    InfoRow(ui, "Location", FolderOf(path));
+                }
+
                 DrawNodeRows(ui, facts);
 
                 if ((note ?? facts.Note) is { } reason)
@@ -1197,7 +1402,10 @@ internal sealed class FileApp : IDisposable
                     ui.Separator();
                     ui.Secondary(reason);
                 }
-                if (_error is { } error) ui.Secondary(error);
+                if (_error is { } error)
+                {
+                    ui.Secondary(error);
+                }
             }
 
             // The sample has no player, but the file is one click from the app
@@ -1217,7 +1425,7 @@ internal sealed class FileApp : IDisposable
 
     private static void InfoRow(Ui ui, string label, string value)
     {
-        var narrow = ui.ViewportSize().X < 620;
+        bool narrow = ui.ViewportSize().X < 620;
         using (ui.Row(new Box { Gap = narrow ? 8 : 12, Align = Align.Center, Height = Size.Fit }))
         {
             ui.Text(label, new TextOpts
@@ -1246,11 +1454,19 @@ internal sealed class FileApp : IDisposable
     private void DrawNodeRows(Ui ui, FileFacts facts)
     {
         if (facts.Attributes != FileAttributes.None)
+        {
             InfoRow(ui, "Attributes", facts.Attributes.ToString());
+        }
+
         if (facts.Permissions is { } permissions)
+        {
             InfoRow(ui, "Permissions", permissions);
+        }
+
         if (facts.LinkTarget is { } target)
+        {
             InfoRow(ui, "Link target", target);
+        }
     }
 
     private static string IconFor(FileFacts facts) => facts.NodeKind switch
@@ -1333,16 +1549,22 @@ internal sealed class FileApp : IDisposable
             if (facts.IsDirectory)
             {
                 ui.Secondary("Double-click an entry to inspect it. Hidden entries are included.");
-                var result = ui.FileBrowser("inspect-files", ref _browsePath, 4096, new FileBrowserOpts
+                FileBrowserResult result = ui.FileBrowser("inspect-files", ref _browsePath, 4096, new FileBrowserOpts
                 {
                     Width = Size.Fill,
                     Height = Size.Fill,
                     Hidden = true,
                     NoPlaces = true,
                 });
-                if (result.Picked is { } picked) Navigate(picked, null);
+                if (result.Picked is { } picked)
+                {
+                    Navigate(picked, null);
+                }
                 else if (result.Navigated && !string.Equals(_browsePath, _path, StringComparison.OrdinalIgnoreCase))
+                {
                     Navigate(_browsePath, null);
+                }
+
                 return;
             }
 
@@ -1390,7 +1612,10 @@ internal sealed class FileApp : IDisposable
 
     private void DrawInspectOverview(Ui ui)
     {
-        if (_inspection is not { } inspection) return;
+        if (_inspection is not { } inspection)
+        {
+            return;
+        }
 
         using (ui.Scroll(new ScrollOpts
         {
@@ -1401,13 +1626,19 @@ internal sealed class FileApp : IDisposable
         }))
         using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
         {
-            foreach (var fact in inspection.Facts) InfoRow(ui, fact.Label, fact.Value);
+            foreach (InspectionFact fact in inspection.Facts)
+            {
+                InfoRow(ui, fact.Label, fact.Value);
+            }
+
             if (_facts is { } facts)
             {
                 DrawNodeRows(ui, facts);
                 if (facts.LinkTarget is { } target
                     && ui.Button("Open link target", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                {
                     Navigate(target, null);
+                }
             }
         }
     }
@@ -1422,7 +1653,10 @@ internal sealed class FileApp : IDisposable
                 Variant = ButtonVariant.Ghost,
                 Tooltip = "First page",
                 Disabled = loading || page <= 1,
-            })) return PageMove.First;
+            }))
+            {
+                return PageMove.First;
+            }
 
             if (ui.IconButton(Icons.ArrowLeft, new()
             {
@@ -1430,7 +1664,10 @@ internal sealed class FileApp : IDisposable
                 Variant = ButtonVariant.Ghost,
                 Tooltip = "Previous page",
                 Disabled = loading || page <= 1,
-            })) return PageMove.Previous;
+            }))
+            {
+                return PageMove.Previous;
+            }
 
             if (ui.IconButton(Icons.ArrowRight, new()
             {
@@ -1438,7 +1675,10 @@ internal sealed class FileApp : IDisposable
                 Variant = ButtonVariant.Ghost,
                 Tooltip = "Next page",
                 Disabled = loading || page >= pageCount,
-            })) return PageMove.Next;
+            }))
+            {
+                return PageMove.Next;
+            }
 
             if (ui.IconButton(Icons.SkipForward, new()
             {
@@ -1446,30 +1686,41 @@ internal sealed class FileApp : IDisposable
                 Variant = ButtonVariant.Ghost,
                 Tooltip = "Last page",
                 Disabled = loading || pageCount == 0 || page >= pageCount,
-            })) return PageMove.Last;
+            }))
+            {
+                return PageMove.Last;
+            }
         }
         return PageMove.None;
     }
 
     private void DrawHex(Ui ui)
     {
-        var length = _facts?.Length ?? 0;
-        var loading = _hexLoad is { IsRunning: true };
+        long length = _facts?.Length ?? 0;
+        bool loading = _hexLoad is { IsRunning: true };
 
         using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
         {
-            var pageCount = length == 0 ? 0 : (length - 1) / HexPage.Size + 1;
-            var pageNumber = _hexOffset / HexPage.Size + 1;
-            var pageEnd = length == 0 ? 0 : _hexOffset + Math.Min(_hexBytes.Length, length - _hexOffset);
+            long pageCount = length == 0 ? 0 : (length - 1) / HexPage.Size + 1;
+            long pageNumber = _hexOffset / HexPage.Size + 1;
+            long pageEnd = length == 0 ? 0 : _hexOffset + Math.Min(_hexBytes.Length, length - _hexOffset);
 
             using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
             {
                 switch (DrawPageControls(ui, pageNumber, pageCount, loading))
                 {
-                    case PageMove.First: GoToHex(0, false); break;
-                    case PageMove.Previous: GoToHex((ulong)Math.Max(0, _hexOffset - HexPage.Size), false); break;
-                    case PageMove.Next: GoToHex((ulong)(_hexOffset + HexPage.Size), false); break;
-                    case PageMove.Last: GoToHex((ulong)(length - 1), false); break;
+                    case PageMove.First:
+                        GoToHex(0, false);
+                        break;
+                    case PageMove.Previous:
+                        GoToHex((ulong)Math.Max(0, _hexOffset - HexPage.Size), false);
+                        break;
+                    case PageMove.Next:
+                        GoToHex((ulong)(_hexOffset + HexPage.Size), false);
+                        break;
+                    case PageMove.Last:
+                        GoToHex((ulong)(length - 1), false);
+                        break;
                 }
                 ui.Spacer();
                 using (ui.Row(new Box { Gap = 4, Align = Align.Center, Wrap = false, Height = Size.Fit }))
@@ -1489,7 +1740,7 @@ internal sealed class FileApp : IDisposable
                         Disabled = loading || length == 0,
                     }))
                     {
-                        if (TryParseHexOffset(_hexAddress, out var offset))
+                        if (TryParseHexOffset(_hexAddress, out ulong offset))
                         {
                             _error = null;
                             GoToHex(offset, true);
@@ -1524,12 +1775,12 @@ internal sealed class FileApp : IDisposable
 
             if (_hexGoto is { } absolute)
             {
-                var local = Math.Clamp(absolute - _hexOffset, 0L, Math.Max(0L, _hexBytes.Length - 1L));
+                long local = Math.Clamp(absolute - _hexOffset, 0L, Math.Max(0L, _hexBytes.Length - 1L));
                 ui.HexViewGoto(_hexViewId, (ulong)local);
                 _hexGoto = null;
             }
 
-            var result = ui.HexView(_hexViewId, _hexBytes.AsSpan(), ref _hexSelection, new HexViewOpts
+            HexResult result = ui.HexView(_hexViewId, _hexBytes.AsSpan(), ref _hexSelection, new HexViewOpts
             {
                 Width = Size.Fill,
                 Height = -1,
@@ -1550,10 +1801,10 @@ internal sealed class FileApp : IDisposable
 
     private void DrawStrings(Ui ui)
     {
-        var page = _stringsPage;
-        var loading = _stringsLoad is { IsRunning: true };
-        var pageCount = page is null ? 0 : (page.Total + FileInspection.StringsPerPage - 1) / FileInspection.StringsPerPage;
-        var pageNumber = page is null ? 1 : page.Index + 1;
+        StringsPage? page = _stringsPage;
+        bool loading = _stringsLoad is { IsRunning: true };
+        int pageCount = page is null ? 0 : (page.Total + FileInspection.StringsPerPage - 1) / FileInspection.StringsPerPage;
+        int pageNumber = page is null ? 1 : page.Index + 1;
 
         using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
         {
@@ -1561,10 +1812,18 @@ internal sealed class FileApp : IDisposable
             {
                 switch (DrawPageControls(ui, pageNumber, pageCount, loading))
                 {
-                    case PageMove.First: LoadStringsPage(0); break;
-                    case PageMove.Previous: LoadStringsPage(pageNumber - 2); break;
-                    case PageMove.Next: LoadStringsPage(pageNumber); break;
-                    case PageMove.Last: LoadStringsPage(pageCount - 1); break;
+                    case PageMove.First:
+                        LoadStringsPage(0);
+                        break;
+                    case PageMove.Previous:
+                        LoadStringsPage(pageNumber - 2);
+                        break;
+                    case PageMove.Next:
+                        LoadStringsPage(pageNumber);
+                        break;
+                    case PageMove.Last:
+                        LoadStringsPage(pageCount - 1);
+                        break;
                 }
                 ui.Spacer();
                 ui.Secondary("Printable ASCII · 4+ bytes");
@@ -1595,12 +1854,14 @@ internal sealed class FileApp : IDisposable
                 return;
             }
 
-            using (ui.VirtualList($"inspect-strings:{_path}:{page.Index}", page.Items.Length, 14, Size.Fill, out var first, out var last))
+            using (ui.VirtualList($"inspect-strings:{_path}:{page.Index}", page.Items.Length, 14, Size.Fill, out int first, out int last))
             {
-                for (var i = first; i < last; i++)
+                for (int i = first; i < last; i++)
                 {
                     using (ui.Id($"string:{i}"))
+                    {
                         ui.Text($"0x{page.Items[i].Offset:X8}  {page.Items[i].Text}", new TextOpts { Size = 12, NoWrap = true });
+                    }
                 }
             }
         }
@@ -1609,8 +1870,12 @@ internal sealed class FileApp : IDisposable
     private static bool TryParseHexOffset(string text, out ulong offset)
     {
         offset = 0;
-        var value = text.AsSpan().Trim();
-        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) value = value[2..];
+        ReadOnlySpan<char> value = text.AsSpan().Trim();
+        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        {
+            value = value[2..];
+        }
+
         return !value.IsEmpty && ulong.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out offset);
     }
 
@@ -1634,18 +1899,21 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        using (var scope = ui.DataGrid(_csvId, _csvColumns, table.RowCount, grid, new GridOpts
+        using (GridScope scope = ui.DataGrid(_csvId, _csvColumns, table.RowCount, grid, new GridOpts
         {
             RowHeight = 28,
             Striped = true,
             HideCheckboxes = true,
         }))
         {
-            if (!scope.Open) return;
+            if (!scope.Open)
+            {
+                return;
+            }
 
             // DataGridBegin has already applied this frame's header click, so
             // the rows are re-ordered in the same frame the arrow turns.
-            var sort = grid.Sort;
+            TableSort sort = grid.Sort;
             if (sort.Column != _csvSort.Column || sort.Descending != _csvSort.Descending)
             {
                 table.Sort(order, sort);
@@ -1654,13 +1922,15 @@ internal sealed class FileApp : IDisposable
 
             // Only the rows the grid says are on screen are built; the order
             // array is what the sort moved, so a row shows its source record.
-            for (var row = grid.First; row < grid.Last; row++)
+            for (int row = grid.First; row < grid.Last; row++)
             {
                 ui.DataGridRow(row);
 
-                var source = order[row];
-                for (var column = 0; column < table.Columns; column++)
+                int source = order[row];
+                for (int column = 0; column < table.Columns; column++)
+                {
                     ui.DataGridCellText(table.Cell(source, column));
+                }
             }
         }
     }
@@ -1704,7 +1974,7 @@ internal sealed class FileApp : IDisposable
 
         // The rect is last frame's, which is what a size decision needs: the
         // scroll is laid out at the end of the frame that opened it.
-        var viewport = ui.RectOf(_scrollId);
+        RectF viewport = ui.RectOf(_scrollId);
         _markdown.SetViewport(viewport);
 
         string? open;
@@ -1720,8 +1990,15 @@ internal sealed class FileApp : IDisposable
             open = _markdown.Draw(ui);
         }
 
-        if (_markdown.LoadVisible(ui, viewport)) ui.RequestRedraw();
-        if (open is not null) OpenLink(open);
+        if (_markdown.LoadVisible(ui, viewport))
+        {
+            ui.RequestRedraw();
+        }
+
+        if (open is not null)
+        {
+            OpenLink(open);
+        }
     }
 
     private void DrawImage(Ui ui)
@@ -1733,10 +2010,13 @@ internal sealed class FileApp : IDisposable
         }
 
         _viewer.Poll(ui);
-        var decoded = _viewer.Loaded;
+        bool decoded = _viewer.Loaded;
         _viewer.Load(ui, _imgPath);
         _viewer.Poll(ui);
-        if (_viewer.Loaded && !decoded) _footer = null;   // the size is part of it now
+        if (_viewer.Loaded && !decoded)
+        {
+            _footer = null;   // the size is part of it now
+        }
 
         if (_viewer.Loaded)
         {
@@ -1825,7 +2105,7 @@ internal sealed class FileApp : IDisposable
         {
             if (_blameSelected >= 0 && _blameSelected < blame.Commits.Length)
             {
-                var commit = blame.Commits[_blameSelected];
+                BlameCommit commit = blame.Commits[_blameSelected];
                 using (ui.Card(new Card { Width = Size.Fill, Pad = 10, Gap = 4 }))
                 {
                     ui.Text($"{ShortHash(commit.Hash)} · {commit.Author}", new TextOpts { Size = 13, NoWrap = true });
@@ -1836,7 +2116,7 @@ internal sealed class FileApp : IDisposable
                 }
             }
 
-            var result = ui.Blame("blame", blame.Lines, blame.LineCommit, blame.Commits,
+            BlameResult result = ui.Blame("blame", blame.Lines, blame.LineCommit, blame.Commits,
                 new BlameOpts
                 {
                     Width = Size.Fill,
@@ -1867,25 +2147,33 @@ internal sealed class FileApp : IDisposable
 
         using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
         {
-            var result = ui.CommitGraph("history", history.Commits, ref _historySelected,
+            CommitGraphResult result = ui.CommitGraph("history", history.Commits, ref _historySelected,
                 new CommitGraphOpts
                 {
                     Width = Size.Fill,
                     Height = MathF.Max(220f, ui.ViewportSize().Y - (_historySelected >= 0 ? 220f : 120f)),
                 });
             if (result.Clicked >= 0 && result.Clicked < history.Commits.Length)
+            {
                 _historySelected = result.Clicked;
+            }
+
             if (result.Activated >= 0 && result.Activated < history.Commits.Length)
+            {
                 _historySelected = result.Activated;
+            }
 
             if (_historySelected >= 0 && _historySelected < history.Commits.Length)
             {
-                var commit = history.Commits[_historySelected];
+                Commit commit = history.Commits[_historySelected];
                 using (ui.Card(new Card { Width = Size.Fill, Pad = 10, Gap = 4 }))
                 {
                     ui.Text(commit.Message, new TextOpts { Size = 13 });
                     ui.Secondary($"{commit.Author} · {commit.Date} · {ShortHash(commit.Hash)}");
-                    if (commit.Refs is { Length: > 0 } refs) ui.Muted(refs);
+                    if (commit.Refs is { Length: > 0 } refs)
+                    {
+                        ui.Muted(refs);
+                    }
                 }
             }
         }
@@ -1928,12 +2216,18 @@ internal sealed class FileApp : IDisposable
         {
             ui.Secondary(_footer);
             if (_mode is ViewMode.Text && _editor.Line > 0)
+            {
                 ui.Secondary($"Ln {_editor.Line}, Col {_editor.Column}");
+            }
             else if ((_mode is ViewMode.Diff && _head is not null)
                 || (_mode is ViewMode.Compare && _compareText is not null))
+            {
                 ui.Secondary($"+{_diff.Added} -{_diff.Removed}");
+            }
             else if (_mode is ViewMode.Inspect && _inspectTab == 1 && _hexSelection.Length > 0)
+            {
                 ui.Secondary($"Hex 0x{_hexOffset + (long)_hexSelection.Start:X8} +{_hexSelection.Length}");
+            }
         }
     }
 
@@ -1943,43 +2237,80 @@ internal sealed class FileApp : IDisposable
         // should read like one.
         if (_mode is ViewMode.Info || (_mode is ViewMode.Image && _viewer.Failed))
         {
-            if (_facts is not { } facts) return "No file";
-            if (facts.NodeKind is FileNodeKind.Missing) return $"Not found - {facts.Format}";
-            if (facts.Length is null) return $"{facts.NodeKind} - {facts.Format}";
+            if (_facts is not { } facts)
+            {
+                return "No file";
+            }
 
-            var parts = new List<string>(3);
-            if (facts.Length is { } length) parts.Add(HumanSize(length));
-            if (facts.Modified is { } modifiedAt) parts.Add(modifiedAt.ToString());
+            if (facts.NodeKind is FileNodeKind.Missing)
+            {
+                return $"Not found - {facts.Format}";
+            }
+
+            if (facts.Length is null)
+            {
+                return $"{facts.NodeKind} - {facts.Format}";
+            }
+
+            List<string> parts = new(3);
+            if (facts.Length is { } length)
+            {
+                parts.Add(HumanSize(length));
+            }
+
+            if (facts.Modified is { } modifiedAt)
+            {
+                parts.Add(modifiedAt.ToString());
+            }
+
             parts.Add(facts.Format);
             return string.Join(" - ", parts);
         }
 
         if (_mode is ViewMode.Compare)
         {
-            var left = _path is { } leftPath && File.Exists(leftPath) ? new FileInfo(leftPath).Length : 0;
-            var right = _comparePath is { } rightPath && File.Exists(rightPath) ? new FileInfo(rightPath).Length : 0;
+            long left = _path is { } leftPath && File.Exists(leftPath) ? new FileInfo(leftPath).Length : 0;
+            long right = _comparePath is { } rightPath && File.Exists(rightPath) ? new FileInfo(rightPath).Length : 0;
             return $"{HumanSize(left)} vs {HumanSize(right)} - comparison";
         }
         if (_mode is ViewMode.Blame)
+        {
             return _blame is { } blame ? $"{blame.Lines.Length:N0} lines · {blame.Commits.Length:N0} commits" : "Loading blame...";
+        }
+
         if (_mode is ViewMode.History)
+        {
             return _commitHistory is { } history ? $"{history.Commits.Length:N0} commits" : "Loading history...";
+        }
 
         if (_mode is ViewMode.Inspect)
         {
-            if (_facts is not { } facts) return "No file";
+            if (_facts is not { } facts)
+            {
+                return "No file";
+            }
+
             if (_inspection is { } inspection && facts.Length is { } size)
+            {
                 return $"{HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
+            }
+
             return $"{facts.NodeKind} - {facts.Format}";
         }
 
-        var shown = _mode is ViewMode.Image ? _imgPath ?? _path : _path;
-        if (shown is null) return "No file";
+        string? shown = _mode is ViewMode.Image ? _imgPath ?? _path : _path;
+        if (shown is null)
+        {
+            return "No file";
+        }
 
-        var info = new FileInfo(shown);
-        if (!info.Exists) return $"{shown} - not found";
+        FileInfo info = new(shown);
+        if (!info.Exists)
+        {
+            return $"{shown} - not found";
+        }
 
-        var modified = info.LastWriteTimeUtc.ToLocalTime().ToString();
+        string modified = info.LastWriteTimeUtc.ToLocalTime().ToString();
 
         return _mode switch
         {
@@ -1997,7 +2328,7 @@ internal sealed class FileApp : IDisposable
 
     private string ImageSuffix()
     {
-        var count = _markdown.ImageCount;
+        int count = _markdown.ImageCount;
         return count switch
         {
             0 => string.Empty,
@@ -2012,7 +2343,10 @@ internal sealed class FileApp : IDisposable
 
     private void Save()
     {
-        if (_path is not { } path || _text is not { } text) return;
+        if (_path is not { } path || _text is not { } text)
+        {
+            return;
+        }
 
         try
         {
@@ -2036,7 +2370,10 @@ internal sealed class FileApp : IDisposable
 
     private void Reload()
     {
-        if (_path is not { } path) return;
+        if (_path is not { } path)
+        {
+            return;
+        }
 
         // From the viewer, Reload re-decodes the picture. Reloading the file the
         // viewer was opened from would drop the picture and go back to the page.
@@ -2058,7 +2395,7 @@ internal sealed class FileApp : IDisposable
 
         // The same page, so the same view, and no history entry: a reload is
         // not somewhere Back should go.
-        var mode = _mode switch
+        ViewMode? mode = _mode switch
         {
             ViewMode.Text when _kind is not FileKind.Image => ViewMode.Text,
             ViewMode.Diff when _kind is FileKind.Text or FileKind.Csv => ViewMode.Diff,
@@ -2075,8 +2412,16 @@ internal sealed class FileApp : IDisposable
 
     private void ShowInspect()
     {
-        if (_mode is ViewMode.Inspect) return;
-        if (_path is { } path) Remember(new Page(path, _mode));
+        if (_mode is ViewMode.Inspect)
+        {
+            return;
+        }
+
+        if (_path is { } path)
+        {
+            Remember(new Page(path, _mode));
+        }
+
         _mode = ViewMode.Inspect;
         _footer = null;
     }
@@ -2085,15 +2430,27 @@ internal sealed class FileApp : IDisposable
     {
         if (_history.Count > 0 && _path is { } path
             && string.Equals(_history[^1].Path, path, StringComparison.OrdinalIgnoreCase))
+        {
             GoBack();
+        }
         else
+        {
             Show(ViewMode.Info);
+        }
     }
 
     private void ShowBlame()
     {
-        if (_mode is ViewMode.Blame) return;
-        if (_path is { } path) Remember(new Page(path, _mode));
+        if (_mode is ViewMode.Blame)
+        {
+            return;
+        }
+
+        if (_path is { } path)
+        {
+            Remember(new Page(path, _mode));
+        }
+
         _mode = ViewMode.Blame;
         _footer = null;
         EnsureBlame();
@@ -2101,8 +2458,16 @@ internal sealed class FileApp : IDisposable
 
     private void ShowHistory()
     {
-        if (_mode is ViewMode.History) return;
-        if (_path is { } path) Remember(new Page(path, _mode));
+        if (_mode is ViewMode.History)
+        {
+            return;
+        }
+
+        if (_path is { } path)
+        {
+            Remember(new Page(path, _mode));
+        }
+
         _mode = ViewMode.History;
         _footer = null;
         EnsureHistory();
@@ -2137,31 +2502,55 @@ internal sealed class FileApp : IDisposable
     /// web address goes to the browser.
     private void OpenLink(string link)
     {
-        if (_mode is ViewMode.Image) return;
-
-        var url = link.Trim();
-        if (url.Length == 0 || url[0] == '#') return;   // a heading in this page
-
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.IsFile)
+        if (_mode is ViewMode.Image)
         {
-            if (uri.Scheme is "http" or "https" or "mailto") OpenExternally(url);
             return;
         }
 
-        if (!ImageFiles.TryResolvePath(url, _dir, out var full)) return;
+        string url = link.Trim();
+        if (url.Length == 0 || url[0] == '#')
+        {
+            return;   // a heading in this page
+        }
 
-        if (ImageFiles.IsPreviewable(full)) OpenImage(full);
-        else Navigate(full, null);
+        if (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && !uri.IsFile)
+        {
+            if (uri.Scheme is "http" or "https" or "mailto")
+            {
+                OpenExternally(url);
+            }
+
+            return;
+        }
+
+        if (!ImageFiles.TryResolvePath(url, _dir, out string? full))
+        {
+            return;
+        }
+
+        if (ImageFiles.IsPreviewable(full))
+        {
+            OpenImage(full);
+        }
+        else
+        {
+            Navigate(full, null);
+        }
     }
 
     private void OpenImage(string path)
     {
         if (!string.Equals(_imgPath, path, StringComparison.OrdinalIgnoreCase))
+        {
             _view = default;
+        }
 
         // The page is not on screen while the picture is, so it goes on the
         // history: Back parses and draws it again, at the line it was left on.
-        if (_mode is not ViewMode.Image && _path is { } current) Remember(new Page(current, _mode));
+        if (_mode is not ViewMode.Image && _path is { } current)
+        {
+            Remember(new Page(current, _mode));
+        }
 
         _mode = ViewMode.Image;
         _imgPath = path;
@@ -2184,7 +2573,7 @@ internal sealed class FileApp : IDisposable
 
     private static bool IsCsv(string path)
     {
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".csv", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".tsv", StringComparison.OrdinalIgnoreCase);
     }
@@ -2211,33 +2600,76 @@ internal sealed class FileApp : IDisposable
     /// </para>
     private static string LangOf(string path)
     {
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
 
         if (ext.Equals(".c", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".h", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".cs", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".csx", StringComparison.OrdinalIgnoreCase)) return "c";
+            || ext.Equals(".csx", StringComparison.OrdinalIgnoreCase))
+        {
+            return "c";
+        }
+
         if (ext.Equals(".cpp", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".hpp", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".cc", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".cxx", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".hh", StringComparison.OrdinalIgnoreCase)) return "cpp";
+            || ext.Equals(".hh", StringComparison.OrdinalIgnoreCase))
+        {
+            return "cpp";
+        }
+
         if (ext.Equals(".js", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".mjs", StringComparison.OrdinalIgnoreCase)) return "js";
+            || ext.Equals(".mjs", StringComparison.OrdinalIgnoreCase))
+        {
+            return "js";
+        }
+
         if (ext.Equals(".ts", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".tsx", StringComparison.OrdinalIgnoreCase)) return "ts";
+            || ext.Equals(".tsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return "ts";
+        }
+
         if (ext.Equals(".fs", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".fsi", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".fsx", StringComparison.OrdinalIgnoreCase)) return "js";
+            || ext.Equals(".fsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return "js";
+        }
+
         if (ext.Equals(".py", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".pyw", StringComparison.OrdinalIgnoreCase)) return "python";
-        if (ext.Equals(".rs", StringComparison.OrdinalIgnoreCase)) return "rust";
-        if (ext.Equals(".go", StringComparison.OrdinalIgnoreCase)) return "go";
+            || ext.Equals(".pyw", StringComparison.OrdinalIgnoreCase))
+        {
+            return "python";
+        }
+
+        if (ext.Equals(".rs", StringComparison.OrdinalIgnoreCase))
+        {
+            return "rust";
+        }
+
+        if (ext.Equals(".go", StringComparison.OrdinalIgnoreCase))
+        {
+            return "go";
+        }
+
         if (ext.Equals(".json", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".jsonc", StringComparison.OrdinalIgnoreCase)) return "json";
+            || ext.Equals(".jsonc", StringComparison.OrdinalIgnoreCase))
+        {
+            return "json";
+        }
+
         if (ext.Equals(".sh", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".bash", StringComparison.OrdinalIgnoreCase)) return "shell";
-        if (ext.Equals(".sql", StringComparison.OrdinalIgnoreCase)) return "sql";
+            || ext.Equals(".bash", StringComparison.OrdinalIgnoreCase))
+        {
+            return "shell";
+        }
+
+        if (ext.Equals(".sql", StringComparison.OrdinalIgnoreCase))
+        {
+            return "sql";
+        }
 
         return "text";
     }
@@ -2273,13 +2705,17 @@ internal sealed class FileApp : IDisposable
 
     private static string Trim(string text, int max)
     {
-        if (text.Length <= max) return text;
+        if (text.Length <= max)
+        {
+            return text;
+        }
+
         return text[..(max - 3)] + "...";
     }
 
     private static string Describe(Exception error)
     {
-        var cause = error.GetBaseException();
+        Exception cause = error.GetBaseException();
         return string.IsNullOrWhiteSpace(cause.Message) ? cause.GetType().Name : cause.Message;
     }
 }
@@ -2323,7 +2759,10 @@ internal sealed class MarkdownPreview
     /// parsed: a frame that draws the same page costs a reference compare.
     public void EnsureParsed(string text, string dir)
     {
-        if (!ReferenceEquals(_source, text)) SetText(text, dir);
+        if (!ReferenceEquals(_source, text))
+        {
+            SetText(text, dir);
+        }
     }
 
     public void SetText(string text, string dir)
@@ -2331,32 +2770,38 @@ internal sealed class MarkdownPreview
         Reset();
         _source = text;
 
-        var textStart = 0;
-        var position = 0;
-        var fenced = false;
-        var fence = '\0';
-        var fenceWidth = 3;     // a longer fence may hold a shorter one
-        var lifted = false;
+        int textStart = 0;
+        int position = 0;
+        bool fenced = false;
+        char fence = '\0';
+        int fenceWidth = 3;     // a longer fence may hold a shorter one
+        bool lifted = false;
 
         while (position < text.Length)
         {
-            var lineEnd = text.IndexOf('\n', position);
-            if (lineEnd < 0) lineEnd = text.Length;
+            int lineEnd = text.IndexOf('\n', position);
+            if (lineEnd < 0)
+            {
+                lineEnd = text.Length;
+            }
 
-            var line = text.AsSpan(position, lineEnd - position).TrimEnd('\r');
-            var trimmed = line.TrimStart();
-            var next = lineEnd + 1;
+            ReadOnlySpan<char> line = text.AsSpan(position, lineEnd - position).TrimEnd('\r');
+            ReadOnlySpan<char> trimmed = line.TrimStart();
+            int next = lineEnd + 1;
 
             if (fenced)
             {
-                if (FenceRun(trimmed, fence) >= fenceWidth) fenced = false;
+                if (FenceRun(trimmed, fence) >= fenceWidth)
+                {
+                    fenced = false;
+                }
             }
             else if (StartsFence(trimmed, '`') || StartsFence(trimmed, '~'))
             {
-                var mark = trimmed[0];
-                var width = FenceRun(trimmed, mark);
-                var fenceEnd = lineEnd;
-                var diagram = IsMermaidFence(trimmed)
+                char mark = trimmed[0];
+                int width = FenceRun(trimmed, mark);
+                int fenceEnd = lineEnd;
+                MermaidDiagram? diagram = IsMermaidFence(trimmed)
                     ? ReadDiagram(text, lineEnd, mark, width, out fenceEnd)
                     : null;
 
@@ -2376,7 +2821,7 @@ internal sealed class MarkdownPreview
                 }
             }
             else if (!IsIndented(line) && IsTableRow(trimmed)
-                && ReadImageTable(text, dir, position, out var tableEnd) is { } table)
+                && ReadImageTable(text, dir, position, out int tableEnd) is { } table)
             {
                 AddText(text[textStart..position]);
                 _blocks.Add(table);
@@ -2385,8 +2830,8 @@ internal sealed class MarkdownPreview
                 lifted = true;
             }
             else if (!IsIndented(line)
-                && TryParseImageLine(line, out var alt, out var url)
-                && ImageFiles.TryResolve(url, dir, out var full)
+                && TryParseImageLine(line, out string? alt, out string? url)
+                && ImageFiles.TryResolve(url, dir, out string? full)
                 && ImageFiles.IsPreviewable(full))
             {
                 AddText(text[textStart..position]);
@@ -2401,8 +2846,14 @@ internal sealed class MarkdownPreview
         // With nothing lifted out the renderer takes the text as it is; a copy
         // would be the whole document again, which for a big README is the
         // largest allocation the preview makes.
-        if (!lifted) AddText(text);
-        else if (textStart < text.Length) AddText(text[textStart..]);
+        if (!lifted)
+        {
+            AddText(text);
+        }
+        else if (textStart < text.Length)
+        {
+            AddText(text[textStart..]);
+        }
     }
 
     /// Drops the parsed blocks and unlinks the decoded pictures, queueing their
@@ -2410,7 +2861,10 @@ internal sealed class MarkdownPreview
     /// drew them is still being built.
     public void Reset()
     {
-        foreach (var texture in _images.Values) _stale.Add(texture);
+        foreach (ImageTexture texture in _images.Values)
+        {
+            _stale.Add(texture);
+        }
 
         _images.Clear();
         _blocks.Clear();
@@ -2424,23 +2878,33 @@ internal sealed class MarkdownPreview
     /// been flushed by then, so no draw list refers to them any more.
     public void Collect(Ui ui)
     {
-        if (_stale.Count == 0) return;
+        if (_stale.Count == 0)
+        {
+            return;
+        }
 
-        foreach (var texture in _stale) texture.Release(ui);
+        foreach (ImageTexture texture in _stale)
+        {
+            texture.Release(ui);
+        }
+
         _stale.Clear();
     }
 
     public string? Draw(Ui ui)
     {
         string? open = null;
-        var previousImage = false;
+        bool previousImage = false;
 
-        foreach (var block in _blocks)
+        foreach (Block block in _blocks)
         {
             if (block is TextBlock text)
             {
-                var result = ui.Markdown(text.Id, text.Text, _options);
-                if (result.Link is { } link) open ??= link;
+                MarkdownResult result = ui.Markdown(text.Id, text.Text, _options);
+                if (result.Link is { } link)
+                {
+                    open ??= link;
+                }
             }
             else if (block is ImageBlock image)
             {
@@ -2448,11 +2912,14 @@ internal sealed class MarkdownPreview
                 // chunk, so the cards would otherwise touch.
                 if (previousImage)
                 {
-                    using (ui.Box(new Box { Width = Size.Fill, Height = Size.Px(8) })) { }
+                    using (ui.Box(new Box { Width = Size.Fill, Height = Size.Px(8) }))
+                    { }
                 }
 
                 if (DrawCard(ui, image.Id, image.Path, ref image.Texture, image.Alt, _contentWidth))
+                {
                     open ??= image.Path;
+                }
             }
             else if (block is TableBlock table)
             {
@@ -2479,7 +2946,7 @@ internal sealed class MarkdownPreview
     /// </summary>
     private static void DrawDiagram(Ui ui, MermaidBlock block)
     {
-        var diagram = block.Diagram;
+        MermaidDiagram diagram = block.Diagram;
 
         if (diagram.Kind is MermaidKind.Pie)
         {
@@ -2497,7 +2964,10 @@ internal sealed class MarkdownPreview
 
     public void SetViewport(RectF viewport)
     {
-        if (viewport.W > 0) _contentWidth = MathF.Max(120f, viewport.W - 24f);
+        if (viewport.W > 0)
+        {
+            _contentWidth = MathF.Max(120f, viewport.W - 24f);
+        }
     }
 
     /// Decodes the images that are on screen, one per frame. Returns true when
@@ -2505,20 +2975,30 @@ internal sealed class MarkdownPreview
     /// waiting), because a sleeping window is not woken by a texture.
     public bool LoadVisible(Ui ui, RectF viewport)
     {
-        var pending = false;
-        var decoded = 0;
+        bool pending = false;
+        int decoded = 0;
 
-        foreach (var block in _blocks)
+        foreach (Block block in _blocks)
         {
             if (block is ImageBlock image)
             {
-                if (Decode(ui, viewport, image.Id, image.Path, ref image.Texture, ref decoded)) pending = true;
+                if (Decode(ui, viewport, image.Id, image.Path, ref image.Texture, ref decoded))
+                {
+                    pending = true;
+                }
             }
             else if (block is TableBlock table)
             {
-                foreach (var row in table.Rows)
-                    foreach (var cell in row)
-                        if (Decode(ui, viewport, cell.Id, cell.Path, ref cell.Texture, ref decoded)) pending = true;
+                foreach (List<TableCell> row in table.Rows)
+                {
+                    foreach (TableCell cell in row)
+                    {
+                        if (Decode(ui, viewport, cell.Id, cell.Path, ref cell.Texture, ref decoded))
+                        {
+                            pending = true;
+                        }
+                    }
+                }
             }
         }
 
@@ -2531,8 +3011,8 @@ internal sealed class MarkdownPreview
     {
         string? open = null;
 
-        var columns = Math.Max(1, table.Columns);
-        var cellWidth = MathF.Max(96f, (_contentWidth - CardGap * (columns - 1)) / columns);
+        int columns = Math.Max(1, table.Columns);
+        float cellWidth = MathF.Max(96f, (_contentWidth - CardGap * (columns - 1)) / columns);
 
         using (ui.Box(new Box
         {
@@ -2543,10 +3023,16 @@ internal sealed class MarkdownPreview
             Width = Size.Fill,
         }))
         {
-            foreach (var row in table.Rows)
-                foreach (var cell in row)
+            foreach (List<TableCell> row in table.Rows)
+            {
+                foreach (TableCell cell in row)
+                {
                     if (DrawCard(ui, cell.Id, cell.Path, ref cell.Texture, cell.Label, cellWidth - CardPad * 2))
+                    {
                         open ??= cell.Path;
+                    }
+                }
+            }
         }
 
         return open;
@@ -2556,9 +3042,9 @@ internal sealed class MarkdownPreview
     /// caption, and a click that opens it. Returns true when it was clicked.
     private bool DrawCard(Ui ui, string id, string path, ref ImageTexture? slot, string caption, float maxWidth)
     {
-        var texture = EnsureTexture(path, ref slot);
+        ImageTexture texture = EnsureTexture(path, ref slot);
         texture.Poll(ui);
-        var size = texture.Loaded ? Fit(texture.Width, texture.Height, maxWidth) : default;
+        (float Width, float Height) size = texture.Loaded ? Fit(texture.Width, texture.Height, maxWidth) : default;
 
         bool clicked;
         using (ui.Card(new Card
@@ -2586,7 +3072,10 @@ internal sealed class MarkdownPreview
                 DrawPlaceholder(ui, path, texture);
             }
 
-            if (caption.Length > 0) ui.Secondary(caption);
+            if (caption.Length > 0)
+            {
+                ui.Secondary(caption);
+            }
         }
 
         return clicked && texture.Loaded;
@@ -2597,8 +3086,15 @@ internal sealed class MarkdownPreview
     /// for another frame.
     private bool Decode(Ui ui, RectF viewport, string id, string path, ref ImageTexture? slot, ref int decoded)
     {
-        if (slot is not { } texture || texture.Loaded || texture.Failed) return false;
-        if (!IsVisible(ui.RectOf(id), viewport)) return false;
+        if (slot is not { } texture || texture.Loaded || texture.Failed)
+        {
+            return false;
+        }
+
+        if (!IsVisible(ui.RectOf(id), viewport))
+        {
+            return false;
+        }
 
         if (decoded < 1)
         {
@@ -2611,9 +3107,12 @@ internal sealed class MarkdownPreview
 
     private ImageTexture EnsureTexture(string path, ref ImageTexture? slot)
     {
-        if (slot is { } existing) return existing;
+        if (slot is { } existing)
+        {
+            return existing;
+        }
 
-        if (!_images.TryGetValue(path, out var texture))
+        if (!_images.TryGetValue(path, out ImageTexture? texture))
         {
             texture = new ImageTexture();
             _images[path] = texture;
@@ -2625,9 +3124,12 @@ internal sealed class MarkdownPreview
 
     private (float Width, float Height) Fit(int width, int height, float maxWidth)
     {
-        if (width <= 0 || height <= 0) return (0, 0);
+        if (width <= 0 || height <= 0)
+        {
+            return (0, 0);
+        }
 
-        var scale = MathF.Min(1f, MathF.Min(maxWidth / width, MaxImageHeight / height));
+        float scale = MathF.Min(1f, MathF.Min(maxWidth / width, MaxImageHeight / height));
         return (MathF.Max(1f, width * scale), MathF.Max(1f, height * scale));
     }
 
@@ -2641,8 +3143,14 @@ internal sealed class MarkdownPreview
             Justify = Justify.Center,
         }))
         {
-            if (texture.Failed) ui.Secondary($"Couldn't load {Path.GetFileName(path)}");
-            else ui.Spinner(24);
+            if (texture.Failed)
+            {
+                ui.Secondary($"Couldn't load {Path.GetFileName(path)}");
+            }
+            else
+            {
+                ui.Spinner(24);
+            }
         }
     }
 
@@ -2650,8 +3158,15 @@ internal sealed class MarkdownPreview
     {
         // A block whose rectangle the layout has not published yet is decoded
         // rather than hidden forever; the per-frame limit still bounds the work.
-        if (rect.W <= 0 || rect.H <= 0) return true;
-        if (viewport.W <= 0 || viewport.H <= 0) return true;
+        if (rect.W <= 0 || rect.H <= 0)
+        {
+            return true;
+        }
+
+        if (viewport.W <= 0 || viewport.H <= 0)
+        {
+            return true;
+        }
 
         const float margin = 200f;
         return rect.Y < viewport.Y + viewport.H + margin
@@ -2662,7 +3177,11 @@ internal sealed class MarkdownPreview
 
     private void AddText(string text)
     {
-        if (text.AsSpan().Trim().IsEmpty) return;
+        if (text.AsSpan().Trim().IsEmpty)
+        {
+            return;
+        }
+
         _blocks.Add(new TextBlock($"md-text-{_blocks.Count}", text));
     }
 
@@ -2683,15 +3202,21 @@ internal sealed class MarkdownPreview
         url = string.Empty;
 
         line = line.Trim();
-        if (line.Length < 5) return false;
+        if (line.Length < 5)
+        {
+            return false;
+        }
 
         if (line.StartsWith("[![") && line[^1] == ')')
         {
-            var outer = LastIndexOfPair(line, ']', '(');
-            if (outer > 2) line = line[1..outer];
+            int outer = LastIndexOfPair(line, ']', '(');
+            if (outer > 2)
+            {
+                line = line[1..outer];
+            }
         }
 
-        return TryParseImage(line, out alt, out url, out var used) && used == line.Length;
+        return TryParseImage(line, out alt, out url, out int used) && used == line.Length;
     }
 
     /// One picture anywhere in <paramref name="span"/>, starting at <c>![</c>.
@@ -2703,31 +3228,53 @@ internal sealed class MarkdownPreview
         url = string.Empty;
         used = 0;
 
-        if (!span.StartsWith("![")) return false;
+        if (!span.StartsWith("!["))
+        {
+            return false;
+        }
 
-        var close = span.IndexOf(']');
-        if (close < 0 || close + 1 >= span.Length || span[close + 1] != '(') return false;
+        int close = span.IndexOf(']');
+        if (close < 0 || close + 1 >= span.Length || span[close + 1] != '(')
+        {
+            return false;
+        }
 
-        var rest = span[(close + 1)..];
-        var end = FindClosingParen(rest);
-        if (end < 0) return false;
+        ReadOnlySpan<char> rest = span[(close + 1)..];
+        int end = FindClosingParen(rest);
+        if (end < 0)
+        {
+            return false;
+        }
 
-        var destination = rest[1..end].Trim();
-        if (destination.Length == 0) return false;
+        ReadOnlySpan<char> destination = rest[1..end].Trim();
+        if (destination.Length == 0)
+        {
+            return false;
+        }
 
         if (destination[0] == '<')
         {
-            var closeAngle = destination.IndexOf('>');
-            if (closeAngle < 0) return false;
+            int closeAngle = destination.IndexOf('>');
+            if (closeAngle < 0)
+            {
+                return false;
+            }
+
             destination = destination[1..closeAngle];
         }
         else
         {
-            var title = destination.IndexOfAny(' ', '\t');
-            if (title > 0) destination = destination[..title];
+            int title = destination.IndexOfAny(' ', '\t');
+            if (title > 0)
+            {
+                destination = destination[..title];
+            }
         }
 
-        if (destination.Length == 0) return false;
+        if (destination.Length == 0)
+        {
+            return false;
+        }
 
         alt = span[2..close].ToString();
         url = destination.ToString();
@@ -2742,22 +3289,32 @@ internal sealed class MarkdownPreview
     {
         end = position;
 
-        var id = $"md-table-{_blocks.Count}";
-        var rows = new List<List<TableCell>>();
-        var lineStart = position;
+        string id = $"md-table-{_blocks.Count}";
+        List<List<TableCell>> rows = new();
+        int lineStart = position;
 
         while (lineStart < text.Length)
         {
-            var lineEnd = text.IndexOf('\n', lineStart);
-            if (lineEnd < 0) lineEnd = text.Length;
+            int lineEnd = text.IndexOf('\n', lineStart);
+            if (lineEnd < 0)
+            {
+                lineEnd = text.Length;
+            }
 
-            var row = text.AsSpan(lineStart, lineEnd - lineStart).TrimEnd('\r').Trim();
-            if (!IsTableRow(row)) break;
+            ReadOnlySpan<char> row = text.AsSpan(lineStart, lineEnd - lineStart).TrimEnd('\r').Trim();
+            if (!IsTableRow(row))
+            {
+                break;
+            }
 
             if (!IsSeparatorRow(row) && !IsEmptyRow(row))
             {
-                var cells = new List<TableCell>();
-                if (!TryParseImageRow(row, dir, id, rows.Count, cells)) return null;
+                List<TableCell> cells = new();
+                if (!TryParseImageRow(row, dir, id, rows.Count, cells))
+                {
+                    return null;
+                }
+
                 rows.Add(cells);
             }
 
@@ -2765,12 +3322,18 @@ internal sealed class MarkdownPreview
             end = lineStart;
         }
 
-        if (rows.Count == 0) return null;
+        if (rows.Count == 0)
+        {
+            return null;
+        }
 
-        foreach (var row in rows)
+        foreach (List<TableCell> row in rows)
         {
             _imageCount += row.Count;
-            if (_firstImagePath is null && row.Count > 0) _firstImagePath = row[0].Path;
+            if (_firstImagePath is null && row.Count > 0)
+            {
+                _firstImagePath = row[0].Path;
+            }
         }
 
         return new TableBlock(id, rows);
@@ -2781,20 +3344,38 @@ internal sealed class MarkdownPreview
         ReadOnlySpan<char> row, string dir, string tableId, int index, List<TableCell> cells)
     {
         row = row.Trim();
-        if (row.Length > 0 && row[0] == '|') row = row[1..];
-        if (row.Length > 0 && row[^1] == '|') row = row[..^1];
+        if (row.Length > 0 && row[0] == '|')
+        {
+            row = row[1..];
+        }
+
+        if (row.Length > 0 && row[^1] == '|')
+        {
+            row = row[..^1];
+        }
 
         while (true)
         {
-            var bar = row.IndexOf('|');
-            var cell = bar < 0 ? row : row[..bar];
+            int bar = row.IndexOf('|');
+            ReadOnlySpan<char> cell = bar < 0 ? row : row[..bar];
 
-            if (!TryParseImageCell(cell, out var alt, out var url, out var label)) return false;
-            if (!ImageFiles.TryResolve(url, dir, out var full) || !ImageFiles.IsPreviewable(full)) return false;
+            if (!TryParseImageCell(cell, out string? alt, out string? url, out string? label))
+            {
+                return false;
+            }
+
+            if (!ImageFiles.TryResolve(url, dir, out string? full) || !ImageFiles.IsPreviewable(full))
+            {
+                return false;
+            }
 
             cells.Add(new TableCell($"{tableId}-{index}-{cells.Count}", alt, label, full));
 
-            if (bar < 0) return true;
+            if (bar < 0)
+            {
+                return true;
+            }
+
             row = row[(bar + 1)..];
         }
     }
@@ -2808,22 +3389,35 @@ internal sealed class MarkdownPreview
         label = string.Empty;
 
         cell = cell.Trim();
-        var start = cell.IndexOf("![");
-        if (start < 0) return false;
+        int start = cell.IndexOf("![");
+        if (start < 0)
+        {
+            return false;
+        }
 
-        if (!TryParseImage(cell[start..], out alt, out url, out var used)) return false;
+        if (!TryParseImage(cell[start..], out alt, out url, out int used))
+        {
+            return false;
+        }
 
-        var tail = cell[(start + used)..];
+        ReadOnlySpan<char> tail = cell[(start + used)..];
 
         // The wrapper's target: the same picture, or the full one it links to.
         if (tail.StartsWith("]("))
         {
-            var close = FindClosingParen(tail[1..]);
-            if (close >= 0) tail = tail[(close + 2)..];
+            int close = FindClosingParen(tail[1..]);
+            if (close >= 0)
+            {
+                tail = tail[(close + 2)..];
+            }
         }
 
         label = TrimEmphasis(tail);
-        if (label.Length == 0) label = alt;
+        if (label.Length == 0)
+        {
+            label = alt;
+        }
+
         return true;
     }
 
@@ -2832,8 +3426,15 @@ internal sealed class MarkdownPreview
     {
         span = span.Trim();
 
-        while (span.Length > 1 && span[0] is '*' or '_' or '`') span = span[1..];
-        while (span.Length > 0 && span[^1] is '*' or '_' or '`') span = span[..^1];
+        while (span.Length > 1 && span[0] is '*' or '_' or '`')
+        {
+            span = span[1..];
+        }
+
+        while (span.Length > 0 && span[^1] is '*' or '_' or '`')
+        {
+            span = span[..^1];
+        }
 
         return span.Trim().ToString();
     }
@@ -2841,7 +3442,10 @@ internal sealed class MarkdownPreview
     private static bool IsTableRow(ReadOnlySpan<char> row)
     {
         row = row.Trim();
-        if (row.Length < 2 || row[0] != '|') return false;
+        if (row.Length < 2 || row[0] != '|')
+        {
+            return false;
+        }
 
         return row[1..].Contains('|');
     }
@@ -2849,8 +3453,13 @@ internal sealed class MarkdownPreview
     /// <c>| | | |</c>: the header of a gallery table, which has no titles.
     private static bool IsEmptyRow(ReadOnlySpan<char> row)
     {
-        foreach (var c in row)
-            if (c != '|' && !char.IsWhiteSpace(c)) return false;
+        foreach (char c in row)
+        {
+            if (c != '|' && !char.IsWhiteSpace(c))
+            {
+                return false;
+            }
+        }
 
         return true;
     }
@@ -2859,33 +3468,52 @@ internal sealed class MarkdownPreview
     private static bool IsSeparatorRow(ReadOnlySpan<char> row)
     {
         row = row.Trim();
-        if (row.Length > 0 && row[0] == '|') row = row[1..];
-        if (row.Length > 0 && row[^1] == '|') row = row[..^1];
+        if (row.Length > 0 && row[0] == '|')
+        {
+            row = row[1..];
+        }
+
+        if (row.Length > 0 && row[^1] == '|')
+        {
+            row = row[..^1];
+        }
 
         while (true)
         {
-            var bar = row.IndexOf('|');
-            var cell = (bar < 0 ? row : row[..bar]).Trim();
+            int bar = row.IndexOf('|');
+            ReadOnlySpan<char> cell = (bar < 0 ? row : row[..bar]).Trim();
 
-            if (cell.Length == 0 || !cell.Contains('-')) return false;
+            if (cell.Length == 0 || !cell.Contains('-'))
+            {
+                return false;
+            }
 
-            foreach (var c in cell)
-                if (c is not ('-' or ':' or ' ')) return false;
+            foreach (char c in cell)
+            {
+                if (c is not ('-' or ':' or ' '))
+                {
+                    return false;
+                }
+            }
 
-            if (bar < 0) return true;
+            if (bar < 0)
+            {
+                return true;
+            }
+
             row = row[(bar + 1)..];
         }
     }
 
     private static int FindClosingParen(ReadOnlySpan<char> span)
     {
-        var depth = 0;
-        var inAngle = false;
-        var quote = '\0';
+        int depth = 0;
+        bool inAngle = false;
+        char quote = '\0';
 
-        for (var i = 1; i < span.Length; i++)
+        for (int i = 1; i < span.Length; i++)
         {
-            var c = span[i];
+            char c = span[i];
 
             if (c == '\\')
             {
@@ -2895,22 +3523,43 @@ internal sealed class MarkdownPreview
 
             if (inAngle)
             {
-                if (c == '>') inAngle = false;
+                if (c == '>')
+                {
+                    inAngle = false;
+                }
+
                 continue;
             }
 
             if (quote != '\0')
             {
-                if (c == quote) quote = '\0';
+                if (c == quote)
+                {
+                    quote = '\0';
+                }
+
                 continue;
             }
 
-            if (c == '<') inAngle = true;
-            else if (c is '"' or '\'') quote = c;
-            else if (c == '(') depth++;
+            if (c == '<')
+            {
+                inAngle = true;
+            }
+            else if (c is '"' or '\'')
+            {
+                quote = c;
+            }
+            else if (c == '(')
+            {
+                depth++;
+            }
             else if (c == ')')
             {
-                if (depth == 0) return i;
+                if (depth == 0)
+                {
+                    return i;
+                }
+
                 depth--;
             }
         }
@@ -2920,8 +3569,13 @@ internal sealed class MarkdownPreview
 
     private static int LastIndexOfPair(ReadOnlySpan<char> span, char first, char second)
     {
-        for (var i = span.Length - 2; i >= 0; i--)
-            if (span[i] == first && span[i + 1] == second) return i;
+        for (int i = span.Length - 2; i >= 0; i--)
+        {
+            if (span[i] == first && span[i + 1] == second)
+            {
+                return i;
+            }
+        }
 
         return -1;
     }
@@ -2938,8 +3592,12 @@ internal sealed class MarkdownPreview
     /// <summary>The length of the run of <paramref name="fence"/> characters a line starts with.</summary>
     private static int FenceRun(ReadOnlySpan<char> line, char fence)
     {
-        var i = 0;
-        while (i < line.Length && line[i] == fence) i++;
+        int i = 0;
+        while (i < line.Length && line[i] == fence)
+        {
+            i++;
+        }
+
         return i;
     }
 
@@ -2949,11 +3607,17 @@ internal sealed class MarkdownPreview
     /// </summary>
     private static bool IsMermaidFence(ReadOnlySpan<char> line)
     {
-        var i = FenceRun(line, line[0]);
-        while (i < line.Length && line[i] == ' ') i++;
+        int i = FenceRun(line, line[0]);
+        while (i < line.Length && line[i] == ' ')
+        {
+            i++;
+        }
 
-        var end = i;
-        while (end < line.Length && !char.IsWhiteSpace(line[end])) end++;
+        int end = i;
+        while (end < line.Length && !char.IsWhiteSpace(line[end]))
+        {
+            end++;
+        }
 
         return line[i..end].Equals("mermaid", StringComparison.OrdinalIgnoreCase);
     }
@@ -2968,18 +3632,24 @@ internal sealed class MarkdownPreview
     {
         end = lineEnd;
 
-        var bodyStart = lineEnd + 1;
-        var scan = bodyStart;
+        int bodyStart = lineEnd + 1;
+        int scan = bodyStart;
 
         while (scan < text.Length)
         {
-            var e = text.IndexOf('\n', scan);
-            if (e < 0) e = text.Length;
+            int e = text.IndexOf('\n', scan);
+            if (e < 0)
+            {
+                e = text.Length;
+            }
 
             if (FenceRun(text.AsSpan(scan, e - scan).TrimEnd('\r').TrimStart(), mark) >= width)
             {
-                var diagram = MermaidDiagram.TryParse(text[bodyStart..scan]);
-                if (diagram is null) return null;
+                MermaidDiagram? diagram = MermaidDiagram.TryParse(text[bodyStart..scan]);
+                if (diagram is null)
+                {
+                    return null;
+                }
 
                 end = e + 1;
                 return diagram;
@@ -3071,14 +3741,24 @@ internal sealed class MermaidDiagram
     /// </summary>
     public static MermaidDiagram? TryParse(string body)
     {
-        var lines = body.Split('\n');
+        string[] lines = body.Split('\n');
 
-        var header = 0;
-        while (header < lines.Length && IsNoise(lines[header])) header++;
-        if (header == lines.Length) return null;
+        int header = 0;
+        while (header < lines.Length && IsNoise(lines[header]))
+        {
+            header++;
+        }
 
-        var words = lines[header].Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (words.Length == 0) return null;
+        if (header == lines.Length)
+        {
+            return null;
+        }
+
+        string[] words = lines[header].Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0)
+        {
+            return null;
+        }
 
         return words[0].ToLowerInvariant() switch
         {
@@ -3092,7 +3772,7 @@ internal sealed class MermaidDiagram
     /// <summary>Blank lines, <c>%%</c> comments and <c>%%{init}%%</c> directives.</summary>
     private static bool IsNoise(string line)
     {
-        var text = line.Trim();
+        string text = line.Trim();
         return text.Length == 0 || text.StartsWith("%%", StringComparison.Ordinal);
     }
 
@@ -3113,47 +3793,66 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static MermaidDiagram? ParseFlow(string[] lines, int header, bool topDown)
     {
-        var nodes = new List<GraphNode>();
-        var edges = new List<GraphEdge>();
-        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        List<GraphNode> nodes = new();
+        List<GraphEdge> edges = new();
+        Dictionary<string, int> index = new(StringComparer.Ordinal);
 
-        var group = (string?)null;   // the subgraph the nodes below it belong to
-        var terminal = 0;            // a state diagram's [*]: the first starts, the rest end
+        string? group = (string?)null;   // the subgraph the nodes below it belong to
+        int terminal = 0;            // a state diagram's [*]: the first starts, the rest end
 
-        for (var i = header + 1; i < lines.Length; i++)
+        for (int i = header + 1; i < lines.Length; i++)
         {
-            var line = lines[i].Trim();
-            if (line.Length == 0 || line.StartsWith("%%", StringComparison.Ordinal)) continue;
+            string line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith("%%", StringComparison.Ordinal))
+            {
+                continue;
+            }
 
-            if (line is "end" or "}") { group = null; continue; }
+            if (line is "end" or "}")
+            { group = null; continue; }
             if (line.StartsWith("subgraph", StringComparison.Ordinal))
             {
                 group = Subgraph(line) is { Length: > 0 } title ? title : null;
                 continue;
             }
-            if (IsDirective(line)) continue;
+            if (IsDirective(line))
+            {
+                continue;
+            }
 
             // `Idle : waiting` describes a state, while `Idle --> Running :
             // start` labels a transition; only the first is dropped.
-            var colon = line.IndexOf(':');
+            int colon = line.IndexOf(':');
             if (colon > 0 && colon + 1 < line.Length && line[colon + 1] != ':'
                 && !line.AsSpan(0, colon).Contains('-') && !line.AsSpan(0, colon).Contains('='))
+            {
                 continue;
+            }
 
-            var start = 0;
+            int start = 0;
             while (start <= line.Length)
             {
-                var end = line.IndexOf(';', start);
-                if (end < 0) end = line.Length;
+                int end = line.IndexOf(';', start);
+                if (end < 0)
+                {
+                    end = line.Length;
+                }
 
                 Chain(line.AsSpan(start, end - start), nodes, edges, index, group, ref terminal);
 
-                if (end == line.Length) break;
+                if (end == line.Length)
+                {
+                    break;
+                }
+
                 start = end + 1;
             }
         }
 
-        if (nodes.Count == 0) return null;
+        if (nodes.Count == 0)
+        {
+            return null;
+        }
 
         return new MermaidDiagram
         {
@@ -3174,20 +3873,26 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static float PanelHeight(List<GraphNode> nodes, List<GraphEdge> edges, bool topDown)
     {
-        var count = nodes.Count;
-        if (count == 0) return 220f;
-
-        var layer = new int[count];
-
-        for (var pass = 0; pass < count; pass++)
+        int count = nodes.Count;
+        if (count == 0)
         {
-            var moved = false;
+            return 220f;
+        }
 
-            foreach (var edge in edges)
+        int[] layer = new int[count];
+
+        for (int pass = 0; pass < count; pass++)
+        {
+            bool moved = false;
+
+            foreach (GraphEdge edge in edges)
             {
-                if (edge.From == edge.To) continue;
+                if (edge.From == edge.To)
+                {
+                    continue;
+                }
 
-                var next = layer[edge.From] + 1;
+                int next = layer[edge.From] + 1;
                 if (next > layer[edge.To] && next < count)
                 {
                     layer[edge.To] = next;
@@ -3195,14 +3900,19 @@ internal sealed class MermaidDiagram
                 }
             }
 
-            if (!moved) break;
+            if (!moved)
+            {
+                break;
+            }
         }
 
-        var depth = layer.Max() + 1;
-        var widest = 0;
+        int depth = layer.Max() + 1;
+        int widest = 0;
 
-        for (var at = 0; at < depth; at++)
+        for (int at = 0; at < depth; at++)
+        {
             widest = Math.Max(widest, layer.Count(l => l == at));
+        }
 
         return topDown
             ? Math.Clamp(depth * 76f + 56f, 220f, 640f)
@@ -3215,8 +3925,11 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static bool IsDirective(string line)
     {
-        var end = 0;
-        while (end < line.Length && !char.IsWhiteSpace(line[end])) end++;
+        int end = 0;
+        while (end < line.Length && !char.IsWhiteSpace(line[end]))
+        {
+            end++;
+        }
 
         return line[..end] is "classDef" or "class" or "style" or "linkStyle" or "click"
             or "direction" or "accTitle" or "accDescr" or "note" or "state";
@@ -3229,13 +3942,19 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static string Subgraph(string line)
     {
-        var text = line["subgraph".Length..].Trim();
+        string text = line["subgraph".Length..].Trim();
 
-        var open = text.IndexOf('[');
-        var close = text.LastIndexOf(']');
-        if (open >= 0 && close > open) text = text[(open + 1)..close].Trim();
+        int open = text.IndexOf('[');
+        int close = text.LastIndexOf(']');
+        if (open >= 0 && close > open)
+        {
+            text = text[(open + 1)..close].Trim();
+        }
 
-        if (text.Length >= 2 && text[0] == '"' && text[^1] == '"') text = text[1..^1].Trim();
+        if (text.Length >= 2 && text[0] == '"' && text[^1] == '"')
+        {
+            text = text[1..^1].Trim();
+        }
 
         return text;
     }
@@ -3252,53 +3971,75 @@ internal sealed class MermaidDiagram
         string? group,
         ref int terminal)
     {
-        var pos = 0;
-        var sources = new List<int>(2);
+        int pos = 0;
+        List<int> sources = new(2);
 
-        var first = Node(text, ref pos, nodes, index, group, ref terminal);
-        if (first < 0) return;
+        int first = Node(text, ref pos, nodes, index, group, ref terminal);
+        if (first < 0)
+        {
+            return;
+        }
+
         sources.Add(first);
 
         while (true)
         {
-            var save = pos;
+            int save = pos;
             SkipSpace(text, ref pos);
 
             if (pos < text.Length && text[pos] == '&')
             {
                 pos++;
-                var more = Node(text, ref pos, nodes, index, group, ref terminal);
-                if (more < 0) return;
+                int more = Node(text, ref pos, nodes, index, group, ref terminal);
+                if (more < 0)
+                {
+                    return;
+                }
+
                 sources.Add(more);
                 continue;
             }
 
             pos = save;
-            if (!Link(text, ref pos, out var both)) return;
+            if (!Link(text, ref pos, out bool both))
+            {
+                return;
+            }
 
-            var targets = new List<int>(2);
+            List<int> targets = new(2);
             while (true)
             {
-                var target = Node(text, ref pos, nodes, index, group, ref terminal);
-                if (target < 0) return;
+                int target = Node(text, ref pos, nodes, index, group, ref terminal);
+                if (target < 0)
+                {
+                    return;
+                }
+
                 targets.Add(target);
 
                 save = pos;
                 SkipSpace(text, ref pos);
-                if (pos < text.Length && text[pos] == '&') { pos++; continue; }
+                if (pos < text.Length && text[pos] == '&')
+                { pos++; continue; }
 
                 pos = save;
                 break;
             }
 
-            foreach (var from in sources)
+            foreach (int from in sources)
             {
-                foreach (var to in targets)
+                foreach (int to in targets)
                 {
-                    if (from == to) continue;
+                    if (from == to)
+                    {
+                        continue;
+                    }
 
                     edges.Add(new GraphEdge(from, to));
-                    if (both) edges.Add(new GraphEdge(to, from));
+                    if (both)
+                    {
+                        edges.Add(new GraphEdge(to, from));
+                    }
                 }
             }
 
@@ -3321,35 +4062,54 @@ internal sealed class MermaidDiagram
         ref int terminal)
     {
         SkipSpace(text, ref pos);
-        if (pos >= text.Length) return -1;
+        if (pos >= text.Length)
+        {
+            return -1;
+        }
 
         // `[*]` has no name of its own: the first one opens the diagram and
         // the rest close it, which is how mermaid means it.
         if (text[pos] == '[' && text.Length > pos + 2 && text[pos + 1] == '*')
         {
-            var close = text[pos..].IndexOf(']');
-            if (close < 0) return -1;
+            int close = text[pos..].IndexOf(']');
+            if (close < 0)
+            {
+                return -1;
+            }
+
             pos += close + 1;
 
-            var mark = terminal++ == 0 ? "Start" : "End";
+            string mark = terminal++ == 0 ? "Start" : "End";
             return Add(mark, null, terminal == 1 ? Tone.Success : Tone.Danger, nodes, index, group);
         }
 
-        var start = pos;
-        while (pos < text.Length && IsId(text[pos])) pos++;
-        if (pos == start) return -1;
+        int start = pos;
+        while (pos < text.Length && IsId(text[pos]))
+        {
+            pos++;
+        }
 
-        var id = text[start..pos].ToString();
+        if (pos == start)
+        {
+            return -1;
+        }
+
+        string id = text[start..pos].ToString();
         string? label = null;
 
         if (pos < text.Length && text[pos] is '[' or '(' or '{' or '>')
+        {
             label = Shape(text, ref pos);
+        }
 
         // `:::class` styles the node; it is not part of its name.
         if (pos + 2 < text.Length && text[pos] == ':' && text[pos + 1] == ':' && text[pos + 2] == ':')
         {
             pos += 3;
-            while (pos < text.Length && IsId(text[pos])) pos++;
+            while (pos < text.Length && IsId(text[pos]))
+            {
+                pos++;
+            }
         }
 
         return Add(id, label, Tone.Neutral, nodes, index, group);
@@ -3367,10 +4127,12 @@ internal sealed class MermaidDiagram
         Dictionary<string, int> index,
         string? group)
     {
-        if (index.TryGetValue(id, out var at))
+        if (index.TryGetValue(id, out int at))
         {
             if (!string.IsNullOrEmpty(label) && nodes[at].Label == id)
+            {
                 nodes[at] = new GraphNode(label, nodes[at].Detail, nodes[at].Tone);
+            }
 
             return at;
         }
@@ -3389,22 +4151,32 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static string Shape(ReadOnlySpan<char> text, ref int pos)
     {
-        var open = text[pos];
-        var close = open switch { '(' => ')', '{' => '}', _ => ']' };
-        var start = pos + 1;
-        var depth = 1;
+        char open = text[pos];
+        char close = open switch { '(' => ')', '{' => '}', _ => ']' };
+        int start = pos + 1;
+        int depth = 1;
 
         pos++;
         while (pos < text.Length)
         {
-            if (text[pos] == open) depth++;
-            else if (text[pos] == close && --depth == 0) break;
+            if (text[pos] == open)
+            {
+                depth++;
+            }
+            else if (text[pos] == close && --depth == 0)
+            {
+                break;
+            }
+
             pos++;
         }
 
-        if (pos >= text.Length) return string.Empty;
+        if (pos >= text.Length)
+        {
+            return string.Empty;
+        }
 
-        var content = text[start..pos];
+        ReadOnlySpan<char> content = text[start..pos];
         pos++;
         return Unwrap(content);
     }
@@ -3420,7 +4192,7 @@ internal sealed class MermaidDiagram
 
         while (text.Length >= 2)
         {
-            var pair = text[0] switch
+            char pair = text[0] switch
             {
                 '(' => ')',
                 '[' => ']',
@@ -3432,15 +4204,29 @@ internal sealed class MermaidDiagram
                 _ => '\0',
             };
 
-            if (pair == '\0' || text[^1] != pair) break;
+            if (pair == '\0' || text[^1] != pair)
+            {
+                break;
+            }
+
             text = text[1..^1].Trim();
         }
 
-        while (text.Length > 1 && text[0] is '*' or '_' or '`') text = text[1..];
-        while (text.Length > 0 && text[^1] is '*' or '_' or '`') text = text[..^1];
+        while (text.Length > 1 && text[0] is '*' or '_' or '`')
+        {
+            text = text[1..];
+        }
 
-        var label = text.ToString();
-        if (label.Length == 0) return label;
+        while (text.Length > 0 && text[^1] is '*' or '_' or '`')
+        {
+            text = text[..^1];
+        }
+
+        string label = text.ToString();
+        if (label.Length == 0)
+        {
+            return label;
+        }
 
         return label
             .Replace("<br/>", " ", StringComparison.OrdinalIgnoreCase)
@@ -3460,18 +4246,28 @@ internal sealed class MermaidDiagram
         both = false;
 
         SkipSpace(text, ref pos);
-        var start = pos;
+        int start = pos;
 
         pos = ArrowEnd(text, pos);
-        if (pos == start) return false;
+        if (pos == start)
+        {
+            return false;
+        }
 
-        var run = text[start..pos];
+        ReadOnlySpan<char> run = text[start..pos];
 
         // `A -- yes --> B`: the first run is only the head of a labelled link.
         if (run is "--" or "-." or "==")
         {
-            while (pos < text.Length && !IsArrowChar(text[pos])) pos++;
-            if (pos >= text.Length) return false;
+            while (pos < text.Length && !IsArrowChar(text[pos]))
+            {
+                pos++;
+            }
+
+            if (pos >= text.Length)
+            {
+                return false;
+            }
 
             start = pos;
             pos = ArrowEnd(text, pos);
@@ -3481,8 +4277,12 @@ internal sealed class MermaidDiagram
         // `-->|yes| B`: the label sits between two bars after the arrowhead.
         if (pos < text.Length && text[pos] == '|')
         {
-            var close = text[(pos + 1)..].IndexOf('|');
-            if (close < 0) return false;
+            int close = text[(pos + 1)..].IndexOf('|');
+            if (close < 0)
+            {
+                return false;
+            }
+
             pos += close + 2;
         }
 
@@ -3497,12 +4297,17 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static int ArrowEnd(ReadOnlySpan<char> text, int pos)
     {
-        var start = pos;
+        int start = pos;
 
-        while (pos < text.Length && IsArrowChar(text[pos])) pos++;
+        while (pos < text.Length && IsArrowChar(text[pos]))
+        {
+            pos++;
+        }
 
         if (pos > start && text[pos - 1] is '-' or '=' && pos < text.Length && text[pos] is 'x' or 'o')
+        {
             pos++;
+        }
 
         return pos;
     }
@@ -3513,7 +4318,10 @@ internal sealed class MermaidDiagram
 
     private static void SkipSpace(ReadOnlySpan<char> text, ref int pos)
     {
-        while (pos < text.Length && char.IsWhiteSpace(text[pos])) pos++;
+        while (pos < text.Length && char.IsWhiteSpace(text[pos]))
+        {
+            pos++;
+        }
     }
 
     /// <summary>
@@ -3522,30 +4330,47 @@ internal sealed class MermaidDiagram
     /// </summary>
     private static MermaidDiagram? ParsePie(string[] lines, int header)
     {
-        var values = new List<float>();
-        var labels = new List<string>();
+        List<float> values = new();
+        List<string> labels = new();
 
-        for (var i = header + 1; i < lines.Length; i++)
+        for (int i = header + 1; i < lines.Length; i++)
         {
-            var line = lines[i].Trim();
-            if (line.Length == 0 || line.StartsWith("%%", StringComparison.Ordinal)) continue;
-
-            var colon = line.LastIndexOf(':');
-            if (colon <= 0) continue;
-
-            var label = Unwrap(line.AsSpan(0, colon));
-            if (label.Length == 0) continue;
-
-            if (!float.TryParse(line.AsSpan(colon + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+            string line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith("%%", StringComparison.Ordinal))
+            {
                 continue;
+            }
 
-            if (value <= 0) continue;
+            int colon = line.LastIndexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+
+            string label = Unwrap(line.AsSpan(0, colon));
+            if (label.Length == 0)
+            {
+                continue;
+            }
+
+            if (!float.TryParse(line.AsSpan(colon + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            {
+                continue;
+            }
+
+            if (value <= 0)
+            {
+                continue;
+            }
 
             labels.Add(label);
             values.Add(value);
         }
 
-        if (values.Count == 0) return null;
+        if (values.Count == 0)
+        {
+            return null;
+        }
 
         return new MermaidDiagram
         {
@@ -3574,7 +4399,10 @@ internal sealed class ImageTexture
 
     public void Load(Ui ui, string path)
     {
-        if (Source == path && (Loaded || Failed || _iconLoad is { IsRunning: true })) return;
+        if (Source == path && (Loaded || Failed || _iconLoad is { IsRunning: true }))
+        {
+            return;
+        }
 
         Release(ui);
         Source = path;
@@ -3586,7 +4414,7 @@ internal sealed class ImageTexture
             return;
         }
 
-        if (ui.LoadImage(path, out var texture, out var width, out var height))
+        if (ui.LoadImage(path, out ulong texture, out int width, out int height))
         {
             Handle = texture;
             Width = width;
@@ -3600,7 +4428,11 @@ internal sealed class ImageTexture
 
     public void Poll(Ui ui)
     {
-        if (_iconLoad is not { } load) return;
+        if (_iconLoad is not { } load)
+        {
+            return;
+        }
+
         if (load.Latest is { } icon)
         {
             _iconLoad = null;
@@ -3614,7 +4446,10 @@ internal sealed class ImageTexture
                     Handle = ui.CreateImage(Width, Height, rgba);
                 }
                 else if (icon.TempPath is { } temp)
+                {
                     ui.LoadImage(temp, out Handle, out Width, out Height);
+                }
+
                 Failed = Handle == 0;
             }
             finally
@@ -3632,10 +4467,13 @@ internal sealed class ImageTexture
 
     public void Dispose()
     {
-        var load = _iconLoad;
+        Mutation<IconImage?>? load = _iconLoad;
         _iconLoad = null;
         load?.Dispose();
-        if (load?.Latest is { } icon) icon.Dispose();
+        if (load?.Latest is { } icon)
+        {
+            icon.Dispose();
+        }
     }
 
     /// Destroys the handle. Only call it from a frame that has not drawn this
@@ -3643,7 +4481,10 @@ internal sealed class ImageTexture
     public void Release(Ui ui)
     {
         Dispose();
-        if (Handle != 0) ui.DestroyImage(Handle);
+        if (Handle != 0)
+        {
+            ui.DestroyImage(Handle);
+        }
 
         Handle = 0;
         Width = 0;
@@ -3704,10 +4545,13 @@ internal sealed class CsvTable
     /// <summary>What the footer says about the table.</summary>
     public string Describe()
     {
-        var rows = RowCount == 1 ? "1 row" : $"{RowCount:N0} rows";
-        if (Truncated) rows = "first " + rows;
+        string rows = RowCount == 1 ? "1 row" : $"{RowCount:N0} rows";
+        if (Truncated)
+        {
+            rows = "first " + rows;
+        }
 
-        var columns = ExtraColumns > 0
+        string columns = ExtraColumns > 0
             ? $"{Columns} of {Columns + ExtraColumns} columns"
             : Columns == 1 ? "1 column" : $"{Columns} columns";
 
@@ -3717,8 +4561,8 @@ internal sealed class CsvTable
     /// <summary>The grid's columns: content-sized, sortable, numbers on the right.</summary>
     public GridColumn[] ToGridColumns()
     {
-        var columns = new GridColumn[Columns];
-        for (var column = 0; column < columns.Length; column++)
+        GridColumn[] columns = new GridColumn[Columns];
+        for (int column = 0; column < columns.Length; column++)
         {
             columns[column] = new GridColumn(_headers[column], Measure(column),
                 _numeric[column] ? TextAlign.Right : TextAlign.Left,
@@ -3737,13 +4581,17 @@ internal sealed class CsvTable
     {
         if ((uint)sort.Column >= (uint)Columns)
         {
-            for (var row = 0; row < order.Length; row++) order[row] = row;
+            for (int row = 0; row < order.Length; row++)
+            {
+                order[row] = row;
+            }
+
             return;
         }
 
-        var column = sort.Column;
-        var descending = sort.Descending;
-        var numbers = _numeric[column] ? Numbers(column) : null;
+        int column = sort.Column;
+        bool descending = sort.Descending;
+        double[]? numbers = _numeric[column] ? Numbers(column) : null;
 
         Array.Sort(order, (left, right) =>
         {
@@ -3751,28 +4599,36 @@ internal sealed class CsvTable
 
             if (numbers is null)
             {
-                var a = _cells[left * Columns + column];
-                var b = _cells[right * Columns + column];
+                string a = _cells[left * Columns + column];
+                string b = _cells[right * Columns + column];
 
                 // Decided before the direction flips: a blank cell is missing
                 // data, not the smallest value, so it stays at the bottom.
                 if (a.Length == 0 || b.Length == 0)
+                {
                     return a.Length == b.Length ? left.CompareTo(right) : a.Length == 0 ? 1 : -1;
+                }
 
                 result = string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
             }
             else
             {
-                var a = numbers[left];
-                var b = numbers[right];
+                double a = numbers[left];
+                double b = numbers[right];
 
                 if (double.IsNaN(a) || double.IsNaN(b))
+                {
                     return double.IsNaN(a) == double.IsNaN(b) ? left.CompareTo(right) : double.IsNaN(a) ? 1 : -1;
+                }
 
                 result = a.CompareTo(b);
             }
 
-            if (result == 0) return left.CompareTo(right);
+            if (result == 0)
+            {
+                return left.CompareTo(right);
+            }
+
             return descending ? -result : result;
         });
     }
@@ -3781,20 +4637,23 @@ internal sealed class CsvTable
 
     public static CsvTable Parse(string text, CancellationToken token)
     {
-        var delimiter = DetectDelimiter(text);
-        var rows = new List<string[]>(Math.Min(1024, text.Length / 32 + 1));
-        var fields = new List<string>(16);
-        var position = 0;
-        var totalColumns = 0;
-        var truncated = false;
+        char delimiter = DetectDelimiter(text);
+        List<string[]> rows = new(Math.Min(1024, text.Length / 32 + 1));
+        List<string> fields = new(16);
+        int position = 0;
+        int totalColumns = 0;
+        bool truncated = false;
 
         // A byte-order mark is not part of the first header name.
-        if (text.Length > 0 && text[0] == '\uFEFF') position = 1;
+        if (text.Length > 0 && text[0] == '\uFEFF')
+        {
+            position = 1;
+        }
 
         while (position < text.Length)
         {
             // Blank lines are spacing, not records.
-            var c = text[position];
+            char c = text[position];
             if (c is '\r' or '\n')
             {
                 position += c == '\r' && position + 1 < text.Length && text[position + 1] == '\n' ? 2 : 1;
@@ -3811,36 +4670,45 @@ internal sealed class CsvTable
             token.ThrowIfCancellationRequested();
             ParseRecord(text, ref position, delimiter, fields);
 
-            if (fields.Count > totalColumns) totalColumns = fields.Count;
+            if (fields.Count > totalColumns)
+            {
+                totalColumns = fields.Count;
+            }
 
             // A cell past the grid's limit cannot be shown, so it is not kept.
-            var width = Math.Min(fields.Count, MaxColumns);
-            var row = new string[width];
-            for (var i = 0; i < width; i++) row[i] = fields[i];
+            int width = Math.Min(fields.Count, MaxColumns);
+            string[] row = new string[width];
+            for (int i = 0; i < width; i++)
+            {
+                row[i] = fields[i];
+            }
+
             rows.Add(row);
         }
 
-        var columns = Math.Min(totalColumns, MaxColumns);
-        var dataRows = Math.Max(0, rows.Count - 1);
+        int columns = Math.Min(totalColumns, MaxColumns);
+        int dataRows = Math.Max(0, rows.Count - 1);
 
-        var headers = new string[columns];
-        for (var column = 0; column < columns; column++)
+        string[] headers = new string[columns];
+        for (int column = 0; column < columns; column++)
         {
-            var name = rows.Count > 0 && column < rows[0].Length ? rows[0][column] : string.Empty;
+            string name = rows.Count > 0 && column < rows[0].Length ? rows[0][column] : string.Empty;
             headers[column] = name.Length > 0 ? name : $"Column {column + 1}";
         }
 
         // Ragged rows are padded, so a cell is one multiplication away.
-        var cells = new string[dataRows * columns];
-        for (var row = 0; row < dataRows; row++)
+        string[] cells = new string[dataRows * columns];
+        for (int row = 0; row < dataRows; row++)
         {
-            var source = rows[row + 1];
-            var start = row * columns;
-            for (var column = 0; column < columns; column++)
+            string[] source = rows[row + 1];
+            int start = row * columns;
+            for (int column = 0; column < columns; column++)
+            {
                 cells[start + column] = column < source.Length ? source[column] : string.Empty;
+            }
         }
 
-        var extra = Math.Max(0, totalColumns - MaxColumns);
+        int extra = Math.Max(0, totalColumns - MaxColumns);
         return new CsvTable(headers, cells, DetectNumeric(cells, dataRows, columns),
             dataRows, extra, truncated);
     }
@@ -3862,7 +4730,7 @@ internal sealed class CsvTable
             if (position < text.Length && text[position] == '"')
             {
                 position++;
-                var start = position;
+                int start = position;
                 StringBuilder? escaped = null;
 
                 while (position < text.Length)
@@ -3889,22 +4757,34 @@ internal sealed class CsvTable
                     ? text[start..position]
                     : escaped.Append(text, start, position - start).ToString();
 
-                if (position < text.Length) position++;   // the closing quote
-                while (position < text.Length && text[position] == ' ') position++;
+                if (position < text.Length)
+                {
+                    position++;   // the closing quote
+                }
+
+                while (position < text.Length && text[position] == ' ')
+                {
+                    position++;
+                }
             }
             else
             {
-                var start = position;
+                int start = position;
                 while (position < text.Length
                     && text[position] != delimiter && text[position] is not ('\r' or '\n'))
+                {
                     position++;
+                }
 
                 field = text[start..position].Trim();
             }
 
             fields.Add(field);
 
-            if (position >= text.Length) return;
+            if (position >= text.Length)
+            {
+                return;
+            }
 
             if (text[position] == delimiter)
             {
@@ -3913,8 +4793,16 @@ internal sealed class CsvTable
             }
 
             // The record ends at the line break, which belongs to it.
-            if (text[position] == '\r') position++;
-            if (position < text.Length && text[position] == '\n') position++;
+            if (text[position] == '\r')
+            {
+                position++;
+            }
+
+            if (position < text.Length && text[position] == '\n')
+            {
+                position++;
+            }
+
             return;
         }
     }
@@ -3927,29 +4815,50 @@ internal sealed class CsvTable
     private static char DetectDelimiter(string text)
     {
         int commas = 0, semicolons = 0, tabs = 0;
-        var quoted = false;
+        bool quoted = false;
 
-        for (var i = 0; i < text.Length; i++)
+        for (int i = 0; i < text.Length; i++)
         {
-            var c = text[i];
+            char c = text[i];
             if (c == '"')
             {
                 quoted = !quoted;
                 continue;
             }
-            if (quoted) continue;
-            if (c is '\r' or '\n') break;
+            if (quoted)
+            {
+                continue;
+            }
+
+            if (c is '\r' or '\n')
+            {
+                break;
+            }
 
             switch (c)
             {
-                case ',': commas++; break;
-                case ';': semicolons++; break;
-                case '\t': tabs++; break;
+                case ',':
+                    commas++;
+                    break;
+                case ';':
+                    semicolons++;
+                    break;
+                case '\t':
+                    tabs++;
+                    break;
             }
         }
 
-        if (tabs > commas && tabs >= semicolons) return '\t';
-        if (semicolons > commas) return ';';
+        if (tabs > commas && tabs >= semicolons)
+        {
+            return '\t';
+        }
+
+        if (semicolons > commas)
+        {
+            return ';';
+        }
+
         return ',';
     }
 
@@ -3961,18 +4870,21 @@ internal sealed class CsvTable
     /// </summary>
     private static bool[] DetectNumeric(string[] cells, int rows, int columns)
     {
-        var numeric = new bool[columns];
-        var sample = Math.Min(rows, NumericSample);
+        bool[] numeric = new bool[columns];
+        int sample = Math.Min(rows, NumericSample);
 
-        for (var column = 0; column < columns; column++)
+        for (int column = 0; column < columns; column++)
         {
-            var any = false;
-            var ok = true;
+            bool any = false;
+            bool ok = true;
 
-            for (var row = 0; row < sample && ok; row++)
+            for (int row = 0; row < sample && ok; row++)
             {
-                var cell = cells[row * columns + column];
-                if (cell.Length == 0) continue;
+                string cell = cells[row * columns + column];
+                if (cell.Length == 0)
+                {
+                    continue;
+                }
 
                 any = true;
                 ok = double.TryParse(cell, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
@@ -3986,12 +4898,12 @@ internal sealed class CsvTable
 
     private double[] Numbers(int column)
     {
-        var numbers = new double[RowCount];
-        for (var row = 0; row < RowCount; row++)
+        double[] numbers = new double[RowCount];
+        for (int row = 0; row < RowCount; row++)
         {
-            var cell = _cells[row * Columns + column];
+            string cell = _cells[row * Columns + column];
             numbers[row] = cell.Length > 0
-                && double.TryParse(cell, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                && double.TryParse(cell, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
                     ? value
                     : double.NaN;
         }
@@ -4000,16 +4912,22 @@ internal sealed class CsvTable
 
     private float Measure(int column)
     {
-        var width = TextWidth(_headers[column]);
-        var sample = Math.Min(RowCount, WidthSample);
+        float width = TextWidth(_headers[column]);
+        int sample = Math.Min(RowCount, WidthSample);
 
-        for (var row = 0; row < sample; row++)
+        for (int row = 0; row < sample; row++)
         {
-            var cell = _cells[row * Columns + column];
-            if (cell.Length > WidthLimit) continue;
+            string cell = _cells[row * Columns + column];
+            if (cell.Length > WidthLimit)
+            {
+                continue;
+            }
 
-            var candidate = TextWidth(cell);
-            if (candidate > width) width = candidate;
+            float candidate = TextWidth(cell);
+            if (candidate > width)
+            {
+                width = candidate;
+            }
         }
 
         // Points: 7.2 for an ASCII glyph, a double for CJK, plus the cell pads
@@ -4019,9 +4937,12 @@ internal sealed class CsvTable
 
     private static float TextWidth(string text)
     {
-        var width = 0f;
-        for (var i = 0; i < text.Length && i < WidthLimit; i++)
+        float width = 0f;
+        for (int i = 0; i < text.Length && i < WidthLimit; i++)
+        {
             width += char.IsAscii(text[i]) ? 7.2f : 13.5f;
+        }
+
         return width;
     }
 }
@@ -4048,39 +4969,53 @@ internal sealed record FileContent(
 
     public static async Task<FileContent> LoadAsync(string path, FileKind kind, CancellationToken token)
     {
-        var facts = FileFacts.ForPath(path);
-        if (!facts.CanReadBytes) return new FileContent(kind, null, GitInfo.None, null, facts);
+        FileFacts facts = FileFacts.ForPath(path);
+        if (!facts.CanReadBytes)
+        {
+            return new FileContent(kind, null, GitInfo.None, null, facts);
+        }
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
 
-        var head = new byte[InspectBytes];
-        var read = 0;
+        byte[] head = new byte[InspectBytes];
+        int read = 0;
         while (read < head.Length)
         {
-            var count = await stream.ReadAsync(head.AsMemory(read), token);
-            if (count == 0) break;
+            int count = await stream.ReadAsync(head.AsMemory(read), token);
+            if (count == 0)
+            {
+                break;
+            }
+
             read += count;
         }
-        if (read != head.Length) Array.Resize(ref head, read);
+        if (read != head.Length)
+        {
+            Array.Resize(ref head, read);
+        }
 
-        var inspection = FileInspection.Analyze(path, head, facts.Length ?? head.Length);
-        var span = head.AsSpan();
-        var signature = FileFormats.FromSignature(span);
+        FileInspection inspection = FileInspection.Analyze(path, head, facts.Length ?? head.Length);
+        Span<byte> span = head.AsSpan();
+        string? signature = FileFormats.FromSignature(span);
         if (signature is not null && FileFormats.FromExtension(path) is null)
+        {
             facts = facts with { Format = signature };
+        }
 
         // Video and image files still get their bounded analysis, but never a
         // text buffer.
         if (kind is FileKind.Video)
         {
-            var video = facts with { Note = "Playback is not built in; open it in your player." };
+            FileFacts video = facts with { Note = "Playback is not built in; open it in your player." };
             return new FileContent(kind, null, GitInfo.None, null,
                 await MediaFacts.ReadAsync(path, video, token), inspection);
         }
 
         if (kind is FileKind.Image)
+        {
             return new FileContent(kind, null, await Git.ReadAsync(path, token), null, facts, inspection);
+        }
 
         // The bytes decide before the size does: a 190 MB installer is binary,
         // not a text file that happens to be too large to edit.
@@ -4097,13 +5032,15 @@ internal sealed record FileContent(
         }
 
         stream.Position = 0;
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var text = await reader.ReadToEndAsync(token);
+        using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        string text = await reader.ReadToEndAsync(token);
 
-        var git = await Git.ReadAsync(path, token);
+        GitInfo git = await Git.ReadAsync(path, token);
         string? headText = null;
         if (kind is FileKind.Text && git.Tracked && git.Changed)
+        {
             headText = await Git.ReadHeadAsync(path, token);
+        }
 
         return new FileContent(kind, text, git, headText, facts, inspection);
     }
@@ -4114,29 +5051,41 @@ internal sealed record FileContent(
     /// </summary>
     public static async Task<FileContent> LoadTextOnlyAsync(string path, FileKind kind, CancellationToken token)
     {
-        var facts = FileFacts.ForPath(path);
-        if (!facts.CanReadBytes) return new FileContent(kind, null, GitInfo.None, null, facts);
+        FileFacts facts = FileFacts.ForPath(path);
+        if (!facts.CanReadBytes)
+        {
+            return new FileContent(kind, null, GitInfo.None, null, facts);
+        }
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        var head = new byte[8 * 1024];
-        var read = 0;
+        byte[] head = new byte[8 * 1024];
+        int read = 0;
         while (read < head.Length)
         {
-            var count = await stream.ReadAsync(head.AsMemory(read), token);
-            if (count == 0) break;
+            int count = await stream.ReadAsync(head.AsMemory(read), token);
+            if (count == 0)
+            {
+                break;
+            }
+
             read += count;
         }
 
         if (FileFormats.LooksBinary(head.AsSpan(0, read)))
+        {
             return new FileContent(FileKind.Binary, null, GitInfo.None, null, facts);
+        }
+
         if (facts.Length > MaxTextBytes)
+        {
             return new FileContent(kind, null, GitInfo.None, null,
                 facts with { Note = "This file is too large to compare here." });
+        }
 
         stream.Position = 0;
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var text = await reader.ReadToEndAsync(token);
+        using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        string text = await reader.ReadToEndAsync(token);
         return new FileContent(kind, text, GitInfo.None, null, facts);
     }
 }
@@ -4149,8 +5098,8 @@ internal sealed record FilePair(FileContent Left, FileContent Right)
 
     public static async Task<FilePair> LoadAsync(string left, string right, CancellationToken token)
     {
-        var leftTask = FileContent.LoadTextOnlyAsync(left, FileApp.Classify(left), token);
-        var rightTask = FileContent.LoadTextOnlyAsync(right, FileApp.Classify(right), token);
+        Task<FileContent> leftTask = FileContent.LoadTextOnlyAsync(left, FileApp.Classify(left), token);
+        Task<FileContent> rightTask = FileContent.LoadTextOnlyAsync(right, FileApp.Classify(right), token);
         await Task.WhenAll(leftTask, rightTask);
         return new FilePair(await leftTask, await rightTask);
     }
@@ -4203,7 +5152,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
 
     public static FileFacts ForFolder(string path)
     {
-        var info = new DirectoryInfo(path);
+        DirectoryInfo info = new(path);
         return new FileFacts("Folder", null, info.CreationTimeUtc.ToLocalTime(),
             info.LastWriteTimeUtc.ToLocalTime())
         {
@@ -4229,11 +5178,17 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
     /// </summary>
     public static FileFacts ForPath(string path)
     {
-        if (IsNamedPipePath(path)) return ForNamedPipe(path);
-        if (OperatingSystem.IsWindows() && path.StartsWith(@"\\.\", StringComparison.OrdinalIgnoreCase))
-            return ForDevice(path);
+        if (IsNamedPipePath(path))
+        {
+            return ForNamedPipe(path);
+        }
 
-        var hasStat = TryStatMode(path, out var statMode);
+        if (OperatingSystem.IsWindows() && path.StartsWith(@"\\.\", StringComparison.OrdinalIgnoreCase))
+        {
+            return ForDevice(path);
+        }
+
+        bool hasStat = TryStatMode(path, out uint statMode);
         FileAttributes attributes;
         try
         {
@@ -4262,16 +5217,22 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
 
         FileSystemInfo? link = null;
         FileSystemInfo? finalTarget = null;
-        try { link = File.ResolveLinkTarget(path, returnFinalTarget: false); } catch { }
-        try { finalTarget = File.ResolveLinkTarget(path, returnFinalTarget: true); } catch { }
+        try
+        { link = File.ResolveLinkTarget(path, returnFinalTarget: false); }
+        catch { }
+        try
+        { finalTarget = File.ResolveLinkTarget(path, returnFinalTarget: true); }
+        catch { }
 
-        var permissions = UnixFileMode.None;
+        UnixFileMode permissions = UnixFileMode.None;
         if (!OperatingSystem.IsWindows())
         {
-            try { permissions = File.GetUnixFileMode(path); } catch { }
+            try
+            { permissions = File.GetUnixFileMode(path); }
+            catch { }
         }
 
-        var node = FileNodeKind.File;
+        FileNodeKind node = FileNodeKind.File;
         if (hasStat)
         {
             node = (statMode & 0xf000) switch
@@ -4286,15 +5247,23 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
                 _ => FileNodeKind.Unknown,
             };
         }
-        else if (attributes.HasFlag(FileAttributes.Device)) node = FileNodeKind.Device;
+        else if (attributes.HasFlag(FileAttributes.Device))
+        {
+            node = FileNodeKind.Device;
+        }
         else if (attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
             node = link is null ? FileNodeKind.ReparsePoint : FileNodeKind.SymbolicLink;
+        }
 
-        var directory = attributes.HasFlag(FileAttributes.Directory) || finalTarget is DirectoryInfo
+        bool directory = attributes.HasFlag(FileAttributes.Directory) || finalTarget is DirectoryInfo
             || (hasStat && (statMode & 0xf000) == 0x4000);
-        if (directory && node is FileNodeKind.File) node = FileNodeKind.Directory;
+        if (directory && node is FileNodeKind.File)
+        {
+            node = FileNodeKind.Directory;
+        }
 
-        var readable = !directory && node is FileNodeKind.File && !attributes.HasFlag(FileAttributes.Device);
+        bool readable = !directory && node is FileNodeKind.File && !attributes.HasFlag(FileAttributes.Device);
         if (node is FileNodeKind.SymbolicLink)
         {
             // Exists only says the link resolves. A link may lead to a FIFO,
@@ -4326,7 +5295,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
             catch { readable = false; }
         }
 
-        var target = link?.FullName;
+        string? target = link?.FullName;
         string? note = node switch
         {
             FileNodeKind.Directory => "Inspect opens this folder in a file browser.",
@@ -4379,12 +5348,19 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
     private static unsafe bool TryStatMode(string path, out uint mode)
     {
         mode = 0;
-        if (OperatingSystem.IsWindows()) return false;
+        if (OperatingSystem.IsWindows())
+        {
+            return false;
+        }
 
         byte* buffer = stackalloc byte[256];
-        if (lstat(path, buffer) != 0) return false;
-        var offset = OperatingSystem.IsMacOS() ? 4 : 24;
-        var value = new ReadOnlySpan<byte>(buffer + offset, 4);
+        if (lstat(path, buffer) != 0)
+        {
+            return false;
+        }
+
+        int offset = OperatingSystem.IsMacOS() ? 4 : 24;
+        ReadOnlySpan<byte> value = new(buffer + offset, 4);
         mode = BitConverter.IsLittleEndian
             ? BinaryPrimitives.ReadUInt32LittleEndian(value)
             : BinaryPrimitives.ReadUInt32BigEndian(value);
@@ -4403,7 +5379,7 @@ internal static class MediaFiles
 {
     public static bool IsVideo(string path)
     {
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
 
         return ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".m4v", StringComparison.OrdinalIgnoreCase)
@@ -4546,14 +5522,17 @@ internal static class FileFormats
     /// the signature, because ".docx" is a better answer than the ZIP it is.
     /// </summary>
     public static string? FromExtension(string path) =>
-        ByExtension.TryGetValue(Path.GetExtension(path), out var name) ? name : null;
+        ByExtension.TryGetValue(Path.GetExtension(path), out string? name) ? name : null;
 
     /// <summary>The name to show for a path, falling back to the extension itself.</summary>
     public static string Describe(string path)
     {
-        if (FromExtension(path) is { } known) return known;
+        if (FromExtension(path) is { } known)
+        {
+            return known;
+        }
 
-        var ext = Path.GetExtension(path);
+        string ext = Path.GetExtension(path);
         return ext.Length > 1
             ? $"{ext[1..].ToUpperInvariant()} file"
             : "File";
@@ -4562,87 +5541,347 @@ internal static class FileFormats
     /// <summary>The format a file's first bytes announce, or null when they say nothing.</summary>
     public static string? FromSignature(ReadOnlySpan<byte> head)
     {
-        if (head.StartsWith("%PDF"u8)) return "PDF document";
-        if (head.StartsWith("MZ"u8)) return "Windows executable";
-        if (head.StartsWith("\x7fELF"u8)) return "ELF binary";
+        if (head.StartsWith("%PDF"u8))
+        {
+            return "PDF document";
+        }
+
+        if (head.StartsWith("MZ"u8))
+        {
+            return "Windows executable";
+        }
+
+        if (head.StartsWith("\x7fELF"u8))
+        {
+            return "ELF binary";
+        }
+
         if (head.Length >= 4)
         {
-            var magic = BinaryPrimitives.ReadUInt32LittleEndian(head);
-            if (magic is 0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe) return "Mach-O binary";
+            uint magic = BinaryPrimitives.ReadUInt32LittleEndian(head);
+            if (magic is 0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe)
+            {
+                return "Mach-O binary";
+            }
         }
-        if (head.StartsWith("SQLite format 3\0"u8)) return "SQLite database";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x8b])) return "Gzip archive";
-        if (head.StartsWith("BZh"u8)) return "Bzip2 archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00])) return "XZ archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x28, 0xb5, 0x2f, 0xfd])) return "Zstandard archive";
-        if (head.StartsWith("\x04\x22\x4d\x18"u8)) return "LZ4 archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x9d])) return "Compress archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c])) return "7-Zip archive";
-        if (head.StartsWith("Rar!"u8)) return "RAR archive";
-        if (head.StartsWith("MSCF"u8)) return "Windows cabinet";
-        if (head.StartsWith("!<arch>\n"u8)) return "ar archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xed, 0xab, 0xee, 0xdb])) return "RPM package";
-        if (head.StartsWith("PK"u8) && head.Length > 3 && head[2] is 3 or 5 or 7) return "ZIP archive";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xd0, 0xcf, 0x11, 0xe0])) return "Office document";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47])) return "PNG image";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff])) return "JPEG image";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0x0a])) return "JPEG XL image";
-        if (head.StartsWith("GIF8"u8)) return "GIF image";
-        if (head.StartsWith("BM"u8)) return "Bitmap image";
-        if (head.StartsWith("II*\0"u8) || head.StartsWith("MM\0*"u8)) return "TIFF image";
-        if (head.StartsWith("II+\0"u8) || head.StartsWith("MM\0+"u8)) return "BigTIFF image";
-        if (head.StartsWith("8BPS"u8)) return "Photoshop document";
-        if (head.StartsWith("gimp xcf"u8)) return "GIMP image";
-        if (head.StartsWith("qoif"u8)) return "QOI image";
-        if (head.StartsWith("\0\0\x01\0"u8)) return "Windows icon";
-        if (head.StartsWith("\0\0\x02\0"u8)) return "Windows cursor";
-        if (head.StartsWith("icns"u8)) return "macOS icon";
-        if (head.Length >= 12 && head[..12].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a])) return "JPEG 2000 image";
-        if (head.Length >= 132 && head[128..132].SequenceEqual("DICM"u8)) return "DICOM medical image";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x1a, 0x45, 0xdf, 0xa3])) return "Matroska video";
-        if (head.StartsWith("OggS"u8)) return "Ogg media";
-        if (head.StartsWith("fLaC"u8)) return "FLAC audio";
-        if (head.StartsWith("ID3"u8)) return "MP3 audio";
-        if (head.Length >= 2 && head[0] == 0xff && head[1] is 0xfb or 0xf3 or 0xf2) return "MP3 audio";
-        if (head.StartsWith("MThd"u8)) return "MIDI sequence";
+        if (head.StartsWith("SQLite format 3\0"u8))
+        {
+            return "SQLite database";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x8b]))
+        {
+            return "Gzip archive";
+        }
+
+        if (head.StartsWith("BZh"u8))
+        {
+            return "Bzip2 archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]))
+        {
+            return "XZ archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x28, 0xb5, 0x2f, 0xfd]))
+        {
+            return "Zstandard archive";
+        }
+
+        if (head.StartsWith("\x04\x22\x4d\x18"u8))
+        {
+            return "LZ4 archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x9d]))
+        {
+            return "Compress archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]))
+        {
+            return "7-Zip archive";
+        }
+
+        if (head.StartsWith("Rar!"u8))
+        {
+            return "RAR archive";
+        }
+
+        if (head.StartsWith("MSCF"u8))
+        {
+            return "Windows cabinet";
+        }
+
+        if (head.StartsWith("!<arch>\n"u8))
+        {
+            return "ar archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xed, 0xab, 0xee, 0xdb]))
+        {
+            return "RPM package";
+        }
+
+        if (head.StartsWith("PK"u8) && head.Length > 3 && head[2] is 3 or 5 or 7)
+        {
+            return "ZIP archive";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xd0, 0xcf, 0x11, 0xe0]))
+        {
+            return "Office document";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47]))
+        {
+            return "PNG image";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff]))
+        {
+            return "JPEG image";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0x0a]))
+        {
+            return "JPEG XL image";
+        }
+
+        if (head.StartsWith("GIF8"u8))
+        {
+            return "GIF image";
+        }
+
+        if (head.StartsWith("BM"u8))
+        {
+            return "Bitmap image";
+        }
+
+        if (head.StartsWith("II*\0"u8) || head.StartsWith("MM\0*"u8))
+        {
+            return "TIFF image";
+        }
+
+        if (head.StartsWith("II+\0"u8) || head.StartsWith("MM\0+"u8))
+        {
+            return "BigTIFF image";
+        }
+
+        if (head.StartsWith("8BPS"u8))
+        {
+            return "Photoshop document";
+        }
+
+        if (head.StartsWith("gimp xcf"u8))
+        {
+            return "GIMP image";
+        }
+
+        if (head.StartsWith("qoif"u8))
+        {
+            return "QOI image";
+        }
+
+        if (head.StartsWith("\0\0\x01\0"u8))
+        {
+            return "Windows icon";
+        }
+
+        if (head.StartsWith("\0\0\x02\0"u8))
+        {
+            return "Windows cursor";
+        }
+
+        if (head.StartsWith("icns"u8))
+        {
+            return "macOS icon";
+        }
+
+        if (head.Length >= 12 && head[..12].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]))
+        {
+            return "JPEG 2000 image";
+        }
+
+        if (head.Length >= 132 && head[128..132].SequenceEqual("DICM"u8))
+        {
+            return "DICOM medical image";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1a, 0x45, 0xdf, 0xa3]))
+        {
+            return "Matroska video";
+        }
+
+        if (head.StartsWith("OggS"u8))
+        {
+            return "Ogg media";
+        }
+
+        if (head.StartsWith("fLaC"u8))
+        {
+            return "FLAC audio";
+        }
+
+        if (head.StartsWith("ID3"u8))
+        {
+            return "MP3 audio";
+        }
+
+        if (head.Length >= 2 && head[0] == 0xff && head[1] is 0xfb or 0xf3 or 0xf2)
+        {
+            return "MP3 audio";
+        }
+
+        if (head.StartsWith("MThd"u8))
+        {
+            return "MIDI sequence";
+        }
+
         if (head.StartsWith("FORM"u8) && head.Length >= 12)
+        {
             return head[8..12].SequenceEqual("AIFC"u8) ? "AIFF-C audio" : "AIFF audio";
-        if (head.StartsWith("#!AMR\n"u8)) return "AMR audio";
-        if (head.StartsWith("FLV"u8)) return "Flash video";
-        if (head.Length >= 4 && head[..4].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x01, 0xba])) return "MPEG video";
+        }
+
+        if (head.StartsWith("#!AMR\n"u8))
+        {
+            return "AMR audio";
+        }
+
+        if (head.StartsWith("FLV"u8))
+        {
+            return "Flash video";
+        }
+
+        if (head.Length >= 4 && head[..4].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x00, 0x01, 0xba]))
+        {
+            return "MPEG video";
+        }
+
         if (head.Length >= 12 && head[4..8].SequenceEqual("ftyp"u8))
         {
-            var brand = head[8..12];
-            if (brand.SequenceEqual("avif"u8) || brand.SequenceEqual("avis"u8)) return "AVIF image";
+            ReadOnlySpan<byte> brand = head[8..12];
+            if (brand.SequenceEqual("avif"u8) || brand.SequenceEqual("avis"u8))
+            {
+                return "AVIF image";
+            }
+
             if (brand.SequenceEqual("heic"u8) || brand.SequenceEqual("heix"u8)
-                || brand.SequenceEqual("hevc"u8) || brand.SequenceEqual("mif1"u8)) return "HEIF image";
-            if (brand.SequenceEqual("M4A "u8) || brand.SequenceEqual("M4B "u8)) return "M4A audio";
-            if (brand.SequenceEqual("3gp"u8)) return "3GPP media";
+                || brand.SequenceEqual("hevc"u8) || brand.SequenceEqual("mif1"u8))
+            {
+                return "HEIF image";
+            }
+
+            if (brand.SequenceEqual("M4A "u8) || brand.SequenceEqual("M4B "u8))
+            {
+                return "M4A audio";
+            }
+
+            if (brand.SequenceEqual("3gp"u8))
+            {
+                return "3GPP media";
+            }
+
             return "MP4 video";
         }
         if (head.Length >= 12 && head[..4].SequenceEqual("RIFF"u8))
         {
-            if (head[8..12].SequenceEqual("AVI "u8)) return "AVI video";
-            if (head[8..12].SequenceEqual("WEBP"u8)) return "WebP image";
-            if (head[8..12].SequenceEqual("WAVE"u8)) return "WAV audio";
+            if (head[8..12].SequenceEqual("AVI "u8))
+            {
+                return "AVI video";
+            }
+
+            if (head[8..12].SequenceEqual("WEBP"u8))
+            {
+                return "WebP image";
+            }
+
+            if (head[8..12].SequenceEqual("WAVE"u8))
+            {
+                return "WAV audio";
+            }
         }
-        if (head.StartsWith("wOFF"u8)) return "Web font";
-        if (head.StartsWith("wOF2"u8)) return "Web font";
-        if (head.StartsWith("OTTO"u8) || head.StartsWith("\0\x01\0\0"u8)) return "TrueType/OpenType font";
-        if (head.StartsWith("ttcf"u8)) return "TrueType collection";
-        if (head.StartsWith("{\\rtf"u8)) return "RTF document";
-        if (head.StartsWith("%!PS"u8)) return "PostScript document";
-        if (head.StartsWith("FWS"u8) || head.StartsWith("CWS"u8) || head.StartsWith("ZWS"u8)) return "Flash document";
-        if (head.StartsWith("\0asm"u8)) return "WebAssembly module";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xca, 0xfe, 0xba, 0xbe])) return "Java class";
-        if (head.StartsWith("dex\n"u8)) return "Dalvik executable";
-        if (head.StartsWith("PAR1"u8)) return "Parquet data";
-        if (head.StartsWith("Obj\x01"u8)) return "Avro data";
-        if (head.StartsWith("ORC"u8)) return "ORC data";
-        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a])) return "HDF5 data";
+        if (head.StartsWith("wOFF"u8))
+        {
+            return "Web font";
+        }
+
+        if (head.StartsWith("wOF2"u8))
+        {
+            return "Web font";
+        }
+
+        if (head.StartsWith("OTTO"u8) || head.StartsWith("\0\x01\0\0"u8))
+        {
+            return "TrueType/OpenType font";
+        }
+
+        if (head.StartsWith("ttcf"u8))
+        {
+            return "TrueType collection";
+        }
+
+        if (head.StartsWith("{\\rtf"u8))
+        {
+            return "RTF document";
+        }
+
+        if (head.StartsWith("%!PS"u8))
+        {
+            return "PostScript document";
+        }
+
+        if (head.StartsWith("FWS"u8) || head.StartsWith("CWS"u8) || head.StartsWith("ZWS"u8))
+        {
+            return "Flash document";
+        }
+
+        if (head.StartsWith("\0asm"u8))
+        {
+            return "WebAssembly module";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xca, 0xfe, 0xba, 0xbe]))
+        {
+            return "Java class";
+        }
+
+        if (head.StartsWith("dex\n"u8))
+        {
+            return "Dalvik executable";
+        }
+
+        if (head.StartsWith("PAR1"u8))
+        {
+            return "Parquet data";
+        }
+
+        if (head.StartsWith("Obj\x01"u8))
+        {
+            return "Avro data";
+        }
+
+        if (head.StartsWith("ORC"u8))
+        {
+            return "ORC data";
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a]))
+        {
+            return "HDF5 data";
+        }
+
         if (head.StartsWith((ReadOnlySpan<byte>)[0xd4, 0xc3, 0xb2, 0xa1]) || head.StartsWith((ReadOnlySpan<byte>)[0xa1, 0xb2, 0xc3, 0xd4])
-            || head.StartsWith((ReadOnlySpan<byte>)[0x4d, 0x3c, 0xb2, 0xa1]) || head.StartsWith((ReadOnlySpan<byte>)[0xa1, 0xb2, 0x3c, 0x4d])) return "Packet capture";
-        if (head.StartsWith("\x0a\x0d\x0d\x0a"u8)) return "Packet capture";
+            || head.StartsWith((ReadOnlySpan<byte>)[0x4d, 0x3c, 0xb2, 0xa1]) || head.StartsWith((ReadOnlySpan<byte>)[0xa1, 0xb2, 0x3c, 0x4d]))
+        {
+            return "Packet capture";
+        }
+
+        if (head.StartsWith("\x0a\x0d\x0d\x0a"u8))
+        {
+            return "Packet capture";
+        }
 
         return null;
     }
@@ -4699,23 +5938,71 @@ internal static class FileFormats
             };
         }
 
-        var ext = Path.GetExtension(path);
+        string ext = Path.GetExtension(path);
         if (ext.Equals(".md", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".markdown", StringComparison.OrdinalIgnoreCase)) return "text/markdown";
-        if (ext.Equals(".csv", StringComparison.OrdinalIgnoreCase)) return "text/csv";
-        if (ext.Equals(".tsv", StringComparison.OrdinalIgnoreCase)) return "text/tab-separated-values";
+            || ext.Equals(".markdown", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/markdown";
+        }
+
+        if (ext.Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/csv";
+        }
+
+        if (ext.Equals(".tsv", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/tab-separated-values";
+        }
+
         if (ext.Equals(".json", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".jsonc", StringComparison.OrdinalIgnoreCase)) return "application/json";
-        if (ext.Equals(".xml", StringComparison.OrdinalIgnoreCase)) return "application/xml";
+            || ext.Equals(".jsonc", StringComparison.OrdinalIgnoreCase))
+        {
+            return "application/json";
+        }
+
+        if (ext.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+        {
+            return "application/xml";
+        }
+
         if (ext.Equals(".html", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".htm", StringComparison.OrdinalIgnoreCase)) return "text/html";
+            || ext.Equals(".htm", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/html";
+        }
+
         if (ext.Equals(".cs", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".csx", StringComparison.OrdinalIgnoreCase)) return "text/x-csharp";
-        if (ext.Equals(".js", StringComparison.OrdinalIgnoreCase)) return "text/javascript";
-        if (ext.Equals(".ts", StringComparison.OrdinalIgnoreCase)) return "text/typescript";
-        if (ext.Equals(".py", StringComparison.OrdinalIgnoreCase)) return "text/x-python";
-        if (ext.Equals(".sql", StringComparison.OrdinalIgnoreCase)) return "application/sql";
-        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase)) return "image/svg+xml";
+            || ext.Equals(".csx", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/x-csharp";
+        }
+
+        if (ext.Equals(".js", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/javascript";
+        }
+
+        if (ext.Equals(".ts", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/typescript";
+        }
+
+        if (ext.Equals(".py", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text/x-python";
+        }
+
+        if (ext.Equals(".sql", StringComparison.OrdinalIgnoreCase))
+        {
+            return "application/sql";
+        }
+
+        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            return "image/svg+xml";
+        }
+
         return binary ? "application/octet-stream" : "text/plain";
     }
 
@@ -4726,14 +6013,25 @@ internal static class FileFormats
     /// </summary>
     public static bool LooksBinary(ReadOnlySpan<byte> head)
     {
-        if (head.Length == 0) return false;
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe]) || head.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff])) return false;
-        if (head.IndexOf((byte)0) >= 0) return true;
+        if (head.Length == 0)
+        {
+            return false;
+        }
 
-        var chars = ArrayPool<char>.Shared.Rent(head.Length);
+        if (head.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe]) || head.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff]))
+        {
+            return false;
+        }
+
+        if (head.IndexOf((byte)0) >= 0)
+        {
+            return true;
+        }
+
+        char[] chars = ArrayPool<char>.Shared.Rent(head.Length);
         try
         {
-            var status = Utf8.ToUtf16(head, chars, out _, out _,
+            OperationStatus status = Utf8.ToUtf16(head, chars, out _, out _,
                 replaceInvalidSequences: false, isFinalBlock: false);
             return status is OperationStatus.InvalidData;
         }
@@ -4777,12 +6075,12 @@ internal sealed class FileInspection
 
     public static FileInspection Analyze(string path, byte[] bytes, long length)
     {
-        var span = bytes.AsSpan();
-        var binary = FileFormats.LooksBinary(span);
-        var detected = FileFormats.FromSignature(span) ?? (binary ? "Binary data" : "Text");
-        var mime = FileFormats.MimeFor(path, span, binary);
-        var facts = new List<InspectionFact>(24);
-        var ranges = new List<HexRange>(32);
+        Span<byte> span = bytes.AsSpan();
+        bool binary = FileFormats.LooksBinary(span);
+        string detected = FileFormats.FromSignature(span) ?? (binary ? "Binary data" : "Text");
+        string mime = FileFormats.MimeFor(path, span, binary);
+        List<InspectionFact> facts = new(24);
+        List<HexRange> ranges = new(32);
 
         facts.Add(new InspectionFact("Signature", detected));
         facts.Add(new InspectionFact("MIME type", mime));
@@ -4791,7 +6089,7 @@ internal sealed class FileInspection
         facts.Add(new InspectionFact("Signature bytes", bytes.Length == 0 ? "(empty)" : Hex(bytes.AsSpan(0, Math.Min(16, bytes.Length)))));
         facts.Add(new InspectionFact("Sample SHA-256", Convert.ToHexString(SHA256.HashData(bytes))));
 
-        var entropy = EntropyOf(span);
+        double entropy = EntropyOf(span);
         facts.Add(new InspectionFact("Shannon entropy", $"{entropy:0.000} / 8"));
         facts.Add(new InspectionFact("Byte distribution", entropy >= 7.2 ? "Very high; compressed, encrypted or random data is likely"
             : entropy >= 6 ? "High; mixed binary or compressed data"
@@ -4799,10 +6097,12 @@ internal sealed class FileInspection
             : "Low; text, padding or sparse data is likely"));
 
         if (bytes.Length > 0)
+        {
             AddRange(ranges, 0, Math.Min(16, bytes.Length), detected == "Text" ? "Text sample" : "File header");
+        }
 
         ReadStructure(span, detected, facts, ranges);
-        var stringCount = CountStrings(bytes);
+        int stringCount = CountStrings(bytes);
         facts.Add(new InspectionFact("Printable strings", stringCount.ToString("N0")));
 
         return new FileInspection
@@ -4822,20 +6122,31 @@ internal sealed class FileInspection
 
     public InspectedString[] StringPage(int index)
     {
-        if ((uint)index >= (uint)StringPageCount) return [];
+        if ((uint)index >= (uint)StringPageCount)
+        {
+            return [];
+        }
+
         return ExtractStrings(Bytes, index);
     }
 
     public HexRange[] RangesFor(long offset, int length)
     {
-        if (length <= 0 || Ranges.Length == 0) return [];
-
-        var result = new List<HexRange>(Ranges.Length);
-        foreach (var range in Ranges)
+        if (length <= 0 || Ranges.Length == 0)
         {
-            var from = Math.Max((long)range.Offset, offset);
-            var to = Math.Min((long)(range.Offset + range.Length), offset + length);
-            if (to <= from) continue;
+            return [];
+        }
+
+        List<HexRange> result = new(Ranges.Length);
+        foreach (HexRange range in Ranges)
+        {
+            long from = Math.Max((long)range.Offset, offset);
+            long to = Math.Min((long)(range.Offset + range.Length), offset + length);
+            if (to <= from)
+            {
+                continue;
+            }
+
             result.Add(new HexRange((ulong)(from - offset), (ulong)(to - from), range.Tone, range.Label));
         }
         return [.. result];
@@ -4843,25 +6154,56 @@ internal sealed class FileInspection
 
     private static string ContentOf(ReadOnlySpan<byte> bytes, bool binary)
     {
-        if (bytes.Length == 0) return "Empty";
-        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe, 0x00, 0x00]) || bytes.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0xfe, 0xff])) return "UTF-32 text";
-        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe])) return "UTF-16 LE text";
-        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff])) return "UTF-16 BE text";
-        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xef, 0xbb, 0xbf])) return "UTF-8 text (BOM)";
+        if (bytes.Length == 0)
+        {
+            return "Empty";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe, 0x00, 0x00]) || bytes.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0xfe, 0xff]))
+        {
+            return "UTF-32 text";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xff, 0xfe]))
+        {
+            return "UTF-16 LE text";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xfe, 0xff]))
+        {
+            return "UTF-16 BE text";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xef, 0xbb, 0xbf]))
+        {
+            return "UTF-8 text (BOM)";
+        }
+
         return binary ? "Binary data" : "UTF-8 text";
     }
 
     private static double EntropyOf(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length == 0) return 0;
+        if (bytes.Length == 0)
+        {
+            return 0;
+        }
 
         Span<int> counts = stackalloc int[256];
-        foreach (var value in bytes) counts[value]++;
-        var entropy = 0d;
-        foreach (var count in counts)
+        foreach (byte value in bytes)
         {
-            if (count == 0) continue;
-            var probability = (double)count / bytes.Length;
+            counts[value]++;
+        }
+
+        double entropy = 0d;
+        foreach (int count in counts)
+        {
+            if (count == 0)
+            {
+                continue;
+            }
+
+            double probability = (double)count / bytes.Length;
             entropy -= probability * Math.Log2(probability);
         }
         return entropy;
@@ -4869,39 +6211,67 @@ internal sealed class FileInspection
 
     private static int CountStrings(byte[] bytes)
     {
-        var count = 0;
-        var position = 0;
+        int count = 0;
+        int position = 0;
         while (position < bytes.Length)
         {
-            if (!IsPrintable(bytes[position])) { position++; continue; }
+            if (!IsPrintable(bytes[position]))
+            { position++; continue; }
 
-            var start = position;
-            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position])) position++;
-            if (position - start >= 4) count++;
-            while (position < bytes.Length && IsPrintable(bytes[position])) position++;
+            int start = position;
+            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position]))
+            {
+                position++;
+            }
+
+            if (position - start >= 4)
+            {
+                count++;
+            }
+
+            while (position < bytes.Length && IsPrintable(bytes[position]))
+            {
+                position++;
+            }
         }
         return count;
     }
 
     private static InspectedString[] ExtractStrings(byte[] bytes, int pageIndex)
     {
-        var strings = new List<InspectedString>(StringsPerPage);
-        var skip = pageIndex * StringsPerPage;
-        var position = 0;
+        List<InspectedString> strings = new(StringsPerPage);
+        int skip = pageIndex * StringsPerPage;
+        int position = 0;
         while (position < bytes.Length)
         {
-            if (!IsPrintable(bytes[position])) { position++; continue; }
+            if (!IsPrintable(bytes[position]))
+            { position++; continue; }
 
-            var start = position;
-            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position])) position++;
+            int start = position;
+            while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position]))
+            {
+                position++;
+            }
+
             if (position - start >= 4)
             {
-                if (skip > 0) skip--;
+                if (skip > 0)
+                {
+                    skip--;
+                }
                 else if (strings.Count < StringsPerPage)
+                {
                     strings.Add(new InspectedString(start, Encoding.ASCII.GetString(bytes, start, position - start)));
-                else break;
+                }
+                else
+                {
+                    break;
+                }
             }
-            while (position < bytes.Length && IsPrintable(bytes[position])) position++;
+            while (position < bytes.Length && IsPrintable(bytes[position]))
+            {
+                position++;
+            }
         }
         return [.. strings];
     }
@@ -4910,10 +6280,14 @@ internal sealed class FileInspection
 
     private static string Hex(ReadOnlySpan<byte> bytes)
     {
-        var text = new StringBuilder(bytes.Length * 3);
-        for (var i = 0; i < bytes.Length; i++)
+        StringBuilder text = new(bytes.Length * 3);
+        for (int i = 0; i < bytes.Length; i++)
         {
-            if (i > 0) text.Append(' ');
+            if (i > 0)
+            {
+                text.Append(' ');
+            }
+
             text.Append(bytes[i].ToString("X2"));
         }
         return text.ToString();
@@ -4921,14 +6295,22 @@ internal sealed class FileInspection
 
     private static string Ascii(ReadOnlySpan<byte> bytes)
     {
-        var end = bytes.IndexOf((byte)0);
-        if (end >= 0) bytes = bytes[..end];
+        int end = bytes.IndexOf((byte)0);
+        if (end >= 0)
+        {
+            bytes = bytes[..end];
+        }
+
         return Encoding.ASCII.GetString(bytes).Trim();
     }
 
     private static void AddRange(List<HexRange> ranges, int offset, int length, string label, Tone tone = Tone.Info)
     {
-        if (offset < 0 || length <= 0 || ranges.Count >= 256) return;
+        if (offset < 0 || length <= 0 || ranges.Count >= 256)
+        {
+            return;
+        }
+
         ranges.Add(new HexRange((ulong)offset, (ulong)length, tone, label));
     }
 
@@ -4936,45 +6318,91 @@ internal sealed class FileInspection
         ReadOnlySpan<byte> bytes, string detected, List<InspectionFact> facts, List<HexRange> ranges)
     {
         // Tar has no signature at offset zero; its magic is at 257.
-        if (bytes.Length >= 262 && bytes[257..262].SequenceEqual("ustar"u8)) { ReadTar(bytes, facts, ranges); return; }
+        if (bytes.Length >= 262 && bytes[257..262].SequenceEqual("ustar"u8))
+        { ReadTar(bytes, facts, ranges); return; }
 
         switch (detected)
         {
-            case "PNG image": ReadPng(bytes, facts, ranges); break;
-            case "JPEG image": ReadJpeg(bytes, facts, ranges); break;
-            case "GIF image": ReadGif(bytes, facts, ranges); break;
-            case "Bitmap image": ReadBmp(bytes, facts, ranges); break;
-            case "WebP image": ReadWebP(bytes, facts, ranges); break;
-            case "Windows icon" or "Windows cursor": ReadIcon(bytes, facts, ranges); break;
-            case "WAV audio" or "AVI video": ReadRiff(bytes, facts, ranges); break;
+            case "PNG image":
+                ReadPng(bytes, facts, ranges);
+                break;
+            case "JPEG image":
+                ReadJpeg(bytes, facts, ranges);
+                break;
+            case "GIF image":
+                ReadGif(bytes, facts, ranges);
+                break;
+            case "Bitmap image":
+                ReadBmp(bytes, facts, ranges);
+                break;
+            case "WebP image":
+                ReadWebP(bytes, facts, ranges);
+                break;
+            case "Windows icon" or "Windows cursor":
+                ReadIcon(bytes, facts, ranges);
+                break;
+            case "WAV audio" or "AVI video":
+                ReadRiff(bytes, facts, ranges);
+                break;
             case "MP4 video" or "QuickTime video" or "M4A audio" or "AVIF image"
                 or "HEIF image" or "3GPP media":
-                ReadMp4(bytes, facts, ranges); break;
-            case "ZIP archive": ReadZip(bytes, facts, ranges); break;
-            case "PDF document": ReadPdf(bytes, facts, ranges); break;
-            case "Gzip archive": ReadGzip(bytes, facts, ranges); break;
-            case "Windows executable": ReadPe(bytes, facts, ranges); break;
-            case "ELF binary": ReadElf(bytes, facts, ranges); break;
-            case "Mach-O binary": ReadMachO(bytes, facts, ranges); break;
-            case "SQLite database": ReadSqlite(bytes, facts, ranges); break;
-            case "TrueType/OpenType font" or "Web font" or "TrueType collection": ReadFont(bytes, facts, ranges); break;
-            case "WebAssembly module" or "Java class": ReadCodeContainer(bytes, detected, facts, ranges); break;
-            case "Photoshop document": ReadPsd(bytes, facts, ranges); break;
-            case "QOI image": ReadQoi(bytes, facts, ranges); break;
+                ReadMp4(bytes, facts, ranges);
+                break;
+            case "ZIP archive":
+                ReadZip(bytes, facts, ranges);
+                break;
+            case "PDF document":
+                ReadPdf(bytes, facts, ranges);
+                break;
+            case "Gzip archive":
+                ReadGzip(bytes, facts, ranges);
+                break;
+            case "Windows executable":
+                ReadPe(bytes, facts, ranges);
+                break;
+            case "ELF binary":
+                ReadElf(bytes, facts, ranges);
+                break;
+            case "Mach-O binary":
+                ReadMachO(bytes, facts, ranges);
+                break;
+            case "SQLite database":
+                ReadSqlite(bytes, facts, ranges);
+                break;
+            case "TrueType/OpenType font" or "Web font" or "TrueType collection":
+                ReadFont(bytes, facts, ranges);
+                break;
+            case "WebAssembly module" or "Java class":
+                ReadCodeContainer(bytes, detected, facts, ranges);
+                break;
+            case "Photoshop document":
+                ReadPsd(bytes, facts, ranges);
+                break;
+            case "QOI image":
+                ReadQoi(bytes, facts, ranges);
+                break;
         }
     }
 
     private static void ReadPng(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        var position = 8;
-        var chunks = 0;
+        int position = 8;
+        int chunks = 0;
         while (position + 12 <= bytes.Length && chunks < 64)
         {
-            var length = ReadI32Be(bytes, position);
-            if (length < 0 || length > bytes.Length - position - 12) break;
-            var type = Ascii(bytes.Slice(position + 4, 4));
+            int length = ReadI32Be(bytes, position);
+            if (length < 0 || length > bytes.Length - position - 12)
+            {
+                break;
+            }
+
+            string type = Ascii(bytes.Slice(position + 4, 4));
             AddRange(ranges, position, length + 12, $"PNG {type} chunk");
-            if (chunks < 12) facts.Add(new InspectionFact($"PNG chunk {chunks + 1}", $"{type} · {length:N0} bytes"));
+            if (chunks < 12)
+            {
+                facts.Add(new InspectionFact($"PNG chunk {chunks + 1}", $"{type} · {length:N0} bytes"));
+            }
+
             if (type == "IHDR" && length >= 13 && position + 21 <= bytes.Length)
             {
                 facts.Add(new InspectionFact("Dimensions", $"{ReadI32Be(bytes, position + 8):N0} x {ReadI32Be(bytes, position + 12):N0}"));
@@ -4988,18 +6416,43 @@ internal sealed class FileInspection
 
     private static void ReadJpeg(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        var position = 2;
+        int position = 2;
         while (position + 1 < bytes.Length)
         {
-            if (bytes[position] != 0xff) { position++; continue; }
-            while (position < bytes.Length && bytes[position] == 0xff) position++;
-            if (position >= bytes.Length) break;
-            var marker = bytes[position++];
-            if (marker == 0xd9) break;
-            if (marker is 0x01 or 0xd8 or >= 0xd0 and <= 0xd7) continue;
-            if (position + 2 > bytes.Length) break;
-            var length = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(position, 2));
-            if (length < 2 || position + length > bytes.Length) break;
+            if (bytes[position] != 0xff)
+            { position++; continue; }
+            while (position < bytes.Length && bytes[position] == 0xff)
+            {
+                position++;
+            }
+
+            if (position >= bytes.Length)
+            {
+                break;
+            }
+
+            byte marker = bytes[position++];
+            if (marker == 0xd9)
+            {
+                break;
+            }
+
+            if (marker is 0x01 or 0xd8 or >= 0xd0 and <= 0xd7)
+            {
+                continue;
+            }
+
+            if (position + 2 > bytes.Length)
+            {
+                break;
+            }
+
+            ushort length = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(position, 2));
+            if (length < 2 || position + length > bytes.Length)
+            {
+                break;
+            }
+
             AddRange(ranges, position - 2, length + 2, $"JPEG marker FF{marker:X2}");
             if (marker is 0xc0 or 0xc1 or 0xc2 or 0xc3 or 0xc5 or 0xc6 or 0xc7
                 or 0xc9 or 0xca or 0xcb or 0xcd or 0xce or 0xcf)
@@ -5013,13 +6466,20 @@ internal sealed class FileInspection
                 return;
             }
             position += length;
-            if (marker == 0xda) return;
+            if (marker == 0xda)
+            {
+                return;
+            }
         }
     }
 
     private static void ReadGif(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 10) return;
+        if (bytes.Length < 10)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, Math.Min(13, bytes.Length), "GIF header");
         facts.Add(new InspectionFact("GIF version", Ascii(bytes[..6])));
         facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(6, 2)):N0} x {BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(8, 2)):N0}"));
@@ -5027,10 +6487,14 @@ internal sealed class FileInspection
 
     private static void ReadBmp(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 34) return;
+        if (bytes.Length < 34)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, Math.Min(30, bytes.Length), "BMP header");
-        var width = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(18, 4));
-        var height = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(22, 4));
+        int width = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(18, 4));
+        int height = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(22, 4));
         facts.Add(new InspectionFact("Dimensions", $"{Math.Abs((long)width):N0} x {Math.Abs((long)height):N0}"));
         facts.Add(new InspectionFact("Bits per pixel", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(28, 2)).ToString()));
         facts.Add(new InspectionFact("Compression", BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(30, 4)).ToString()));
@@ -5038,108 +6502,161 @@ internal sealed class FileInspection
 
     private static void ReadWebP(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 20 || !bytes[..4].SequenceEqual("RIFF"u8) || !bytes[8..12].SequenceEqual("WEBP"u8)) return;
-        var chunk = Ascii(bytes.Slice(12, 4));
-        var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
-        var data = 20;
+        if (bytes.Length < 20 || !bytes[..4].SequenceEqual("RIFF"u8) || !bytes[8..12].SequenceEqual("WEBP"u8))
+        {
+            return;
+        }
+
+        string chunk = Ascii(bytes.Slice(12, 4));
+        uint size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
+        int data = 20;
         AddRange(ranges, 0, (int)Math.Min((ulong)bytes.Length, (ulong)size + 8), "WebP container");
         facts.Add(new InspectionFact("VP8 chunk", chunk));
         if (chunk == "VP8X" && bytes.Length >= data + 10)
         {
-            var width = 1 + (bytes[data] | (bytes[data + 1] << 8) | (bytes[data + 2] << 16));
-            var height = 1 + (bytes[data + 3] | (bytes[data + 4] << 8) | (bytes[data + 5] << 16));
+            int width = 1 + (bytes[data] | (bytes[data + 1] << 8) | (bytes[data + 2] << 16));
+            int height = 1 + (bytes[data + 3] | (bytes[data + 4] << 8) | (bytes[data + 5] << 16));
             facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
         }
         else if (chunk == "VP8L" && bytes.Length >= data + 5 && bytes[data] == 0x2f)
         {
-            var bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(data + 1, 4));
-            var width = 1 + (int)(bits & 0x3fff);
-            var height = 1 + (int)((bits >> 14) & 0x3fff);
+            uint bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(data + 1, 4));
+            int width = 1 + (int)(bits & 0x3fff);
+            int height = 1 + (int)((bits >> 14) & 0x3fff);
             facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
         }
         else if (chunk == "VP8 " && bytes.Length >= data + 10
             && bytes[data + 3] == 0x9d && bytes[data + 4] == 0x01 && bytes[data + 5] == 0x2a)
         {
-            var width = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 6, 2)) & 0x3fff;
-            var height = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 8, 2)) & 0x3fff;
+            int width = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 6, 2)) & 0x3fff;
+            int height = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 8, 2)) & 0x3fff;
             facts.Add(new InspectionFact("Dimensions", $"{width:N0} x {height:N0}"));
         }
     }
 
     private static void ReadIcon(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 6) return;
-        var count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(4, 2));
+        if (bytes.Length < 6)
+        {
+            return;
+        }
+
+        ushort count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(4, 2));
         AddRange(ranges, 0, Math.Min(bytes.Length, 6 + count * 16), "Icon directory");
         facts.Add(new InspectionFact("Images", count.ToString("N0")));
-        var bestArea = 0L;
-        var bestWidth = 0;
-        var bestHeight = 0;
-        for (var i = 0; i < count; i++)
+        long bestArea = 0L;
+        int bestWidth = 0;
+        int bestHeight = 0;
+        for (int i = 0; i < count; i++)
         {
-            var entry = 6 + i * 16;
-            if (entry + 16 > bytes.Length) break;
-            var width = bytes[entry] == 0 ? 256 : bytes[entry];
-            var height = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
-            var area = (long)width * height;
-            if (area <= bestArea) continue;
+            int entry = 6 + i * 16;
+            if (entry + 16 > bytes.Length)
+            {
+                break;
+            }
+
+            int width = bytes[entry] == 0 ? 256 : bytes[entry];
+            int height = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
+            long area = (long)width * height;
+            if (area <= bestArea)
+            {
+                continue;
+            }
+
             bestArea = area;
             bestWidth = width;
             bestHeight = height;
         }
-        if (bestArea > 0) facts.Add(new InspectionFact("Largest image", $"{bestWidth} x {bestHeight}"));
+        if (bestArea > 0)
+        {
+            facts.Add(new InspectionFact("Largest image", $"{bestWidth} x {bestHeight}"));
+        }
     }
 
     private static void ReadRiff(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 12) return;
-        var form = Ascii(bytes.Slice(8, 4));
+        if (bytes.Length < 12)
+        {
+            return;
+        }
+
+        string form = Ascii(bytes.Slice(8, 4));
         facts.Add(new InspectionFact("RIFF form", form));
-        var position = 12;
-        var chunks = 0;
+        int position = 12;
+        int chunks = 0;
         while (position + 8 <= bytes.Length && chunks++ < 32)
         {
-            var type = Ascii(bytes.Slice(position, 4));
-            var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(position + 4, 4));
-            if (size > bytes.Length - position - 8) break;
+            string type = Ascii(bytes.Slice(position, 4));
+            uint size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(position + 4, 4));
+            if (size > bytes.Length - position - 8)
+            {
+                break;
+            }
+
             AddRange(ranges, position, (int)size + 8, $"RIFF {type} chunk");
             if (type == "fmt " && size >= 16 && position + 24 <= bytes.Length)
             {
-                var data = position + 8;
+                int data = position + 8;
                 facts.Add(new InspectionFact("Audio encoding", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data, 2)).ToString()));
                 facts.Add(new InspectionFact("Channels", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 2, 2)).ToString()));
                 facts.Add(new InspectionFact("Sample rate", $"{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(data + 4, 4)):N0} Hz"));
                 facts.Add(new InspectionFact("Bits per sample", BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(data + 14, 2)).ToString()));
             }
-            if (type == "data") facts.Add(new InspectionFact("Data size", $"{size:N0} bytes"));
+            if (type == "data")
+            {
+                facts.Add(new InspectionFact("Data size", $"{size:N0} bytes"));
+            }
+
             position += (int)size + 8 + (int)(size & 1);
         }
     }
 
     private static void ReadMp4(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        var position = 0L;
-        var boxes = 0;
+        long position = 0L;
+        int boxes = 0;
         while (position + 8 <= bytes.Length && boxes < 64)
         {
             long size = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice((int)position, 4));
-            var header = 8L;
+            long header = 8L;
             if (size == 1)
             {
-                if (position + 16 > bytes.Length) break;
-                var large = BinaryPrimitives.ReadUInt64BigEndian(bytes.Slice((int)position + 8, 8));
-                if (large > long.MaxValue) break;
+                if (position + 16 > bytes.Length)
+                {
+                    break;
+                }
+
+                ulong large = BinaryPrimitives.ReadUInt64BigEndian(bytes.Slice((int)position + 8, 8));
+                if (large > long.MaxValue)
+                {
+                    break;
+                }
+
                 size = (long)large;
                 header = 16;
             }
-            else if (size == 0) size = bytes.Length - position;
-            if (size < header || size > bytes.Length - position) break;
+            else if (size == 0)
+            {
+                size = bytes.Length - position;
+            }
 
-            var type = Ascii(bytes.Slice((int)position + 4, 4));
+            if (size < header || size > bytes.Length - position)
+            {
+                break;
+            }
+
+            string type = Ascii(bytes.Slice((int)position + 4, 4));
             AddRange(ranges, (int)position, (int)Math.Min(size, int.MaxValue), $"MP4 {type} box");
-            if (boxes < 16) facts.Add(new InspectionFact($"MP4 box {boxes + 1}", $"{type} · {size:N0} bytes"));
+            if (boxes < 16)
+            {
+                facts.Add(new InspectionFact($"MP4 box {boxes + 1}", $"{type} · {size:N0} bytes"));
+            }
+
             if (type == "ftyp" && size >= header + 4)
+            {
                 facts.Add(new InspectionFact("Major brand", Ascii(bytes.Slice((int)position + (int)header, 4))));
+            }
+
             position += size;
             boxes++;
         }
@@ -5147,17 +6664,17 @@ internal sealed class FileInspection
 
     private static void ReadZip(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        var local = bytes.IndexOf("PK\x03\x04"u8);
+        int local = bytes.IndexOf("PK\x03\x04"u8);
         if (local >= 0 && local + 30 <= bytes.Length)
         {
-            var flags = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 6, 2));
-            var compressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 18, 4));
-            var uncompressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 22, 4));
-            var nameLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 26, 2));
-            var extraLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 28, 2));
+            ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 6, 2));
+            uint compressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 18, 4));
+            uint uncompressed = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(local + 22, 4));
+            ushort nameLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 26, 2));
+            ushort extraLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(local + 28, 2));
             if (local + 30 + nameLength <= bytes.Length)
             {
-                var name = (flags & 0x800) != 0
+                string name = (flags & 0x800) != 0
                     ? Encoding.UTF8.GetString(bytes.Slice(local + 30, nameLength))
                     : Ascii(bytes.Slice(local + 30, nameLength));
                 facts.Add(new InspectionFact("First ZIP entry", name));
@@ -5166,12 +6683,12 @@ internal sealed class FileInspection
             }
         }
 
-        var eocd = bytes.LastIndexOf("PK\x05\x06"u8);
+        int eocd = bytes.LastIndexOf("PK\x05\x06"u8);
         if (eocd >= 0 && eocd + 22 <= bytes.Length)
         {
-            var entries = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(eocd + 10, 2));
-            var directorySize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 12, 4));
-            var directoryOffset = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 16, 4));
+            ushort entries = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(eocd + 10, 2));
+            uint directorySize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 12, 4));
+            uint directoryOffset = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(eocd + 16, 4));
             facts.Add(new InspectionFact("ZIP entries", entries.ToString("N0")));
             facts.Add(new InspectionFact("Central directory", $"{directorySize:N0} bytes at 0x{directoryOffset:X}"));
             AddRange(ranges, eocd, Math.Min(22, bytes.Length - eocd), "ZIP end record");
@@ -5187,11 +6704,15 @@ internal sealed class FileInspection
 
     private static void ReadGzip(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 10) return;
+        if (bytes.Length < 10)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, Math.Min(10, bytes.Length), "gzip header");
         facts.Add(new InspectionFact("Compression method", bytes[2] == 8 ? "DEFLATE" : bytes[2].ToString()));
         facts.Add(new InspectionFact("gzip flags", $"0x{bytes[3]:X2}"));
-        var time = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4));
+        uint time = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4));
         facts.Add(new InspectionFact("Modified", time == 0 ? "Not set" : DateTimeOffset.FromUnixTimeSeconds(time).ToString("g")));
         facts.Add(new InspectionFact("Operating system", bytes[9] switch
         {
@@ -5220,8 +6741,12 @@ internal sealed class FileInspection
             // WOFF2 has a 48-byte header and variable-length UIntBase128 table
             // records. Report the count without treating those records as the
             // fixed-width sfnt directory used by WOFF1.
-            if (bytes.Length < 48) return;
-            var woff2Count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2));
+            if (bytes.Length < 48)
+            {
+                return;
+            }
+
+            ushort woff2Count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2));
             facts.Add(new InspectionFact("Flavor", Ascii(bytes.Slice(4, 4))));
             facts.Add(new InspectionFact("Font tables", woff2Count.ToString("N0")));
             AddRange(ranges, 0, 48, "WOFF2 header");
@@ -5232,51 +6757,86 @@ internal sealed class FileInspection
         int directory;
         if (bytes.StartsWith("wOFF"u8))
         {
-            if (bytes.Length < 44) return;
+            if (bytes.Length < 44)
+            {
+                return;
+            }
+
             count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2));
             directory = 44;
             facts.Add(new InspectionFact("Flavor", Ascii(bytes.Slice(4, 4))));
         }
         else if (bytes.StartsWith("ttcf"u8))
         {
-            if (bytes.Length < 12) return;
-            var fonts = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(8, 4));
-            if (fonts > (uint)((bytes.Length - 12) / 4)) return;
+            if (bytes.Length < 12)
+            {
+                return;
+            }
+
+            uint fonts = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(8, 4));
+            if (fonts > (uint)((bytes.Length - 12) / 4))
+            {
+                return;
+            }
+
             count = (int)fonts;
             directory = 12 + count * 4;
             facts.Add(new InspectionFact("Collection fonts", fonts.ToString("N0")));
         }
         else
         {
-            if (bytes.Length < 12) return;
+            if (bytes.Length < 12)
+            {
+                return;
+            }
+
             count = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(4, 2));
             directory = 12;
         }
-        if (directory > bytes.Length) count = Math.Min(count, Math.Max(0, (bytes.Length - directory) / 16));
+        if (directory > bytes.Length)
+        {
+            count = Math.Min(count, Math.Max(0, (bytes.Length - directory) / 16));
+        }
+
         facts.Add(new InspectionFact("Font tables", count.ToString("N0")));
         AddRange(ranges, 0, Math.Min(bytes.Length, directory), "Font table directory");
-        var tags = new List<string>(8);
-        for (var i = 0; i < count && tags.Count < 8; i++)
+        List<string> tags = new(8);
+        for (int i = 0; i < count && tags.Count < 8; i++)
         {
-            var at = directory + i * 16;
-            if (at + 16 > bytes.Length) break;
+            int at = directory + i * 16;
+            if (at + 16 > bytes.Length)
+            {
+                break;
+            }
+
             tags.Add(Ascii(bytes.Slice(at, 4)));
         }
-        if (tags.Count > 0) facts.Add(new InspectionFact("Table tags", string.Join(", ", tags)));
+        if (tags.Count > 0)
+        {
+            facts.Add(new InspectionFact("Table tags", string.Join(", ", tags)));
+        }
     }
 
     private static void ReadCodeContainer(ReadOnlySpan<byte> bytes, string detected, List<InspectionFact> facts, List<HexRange> ranges)
     {
         AddRange(ranges, 0, Math.Min(8, bytes.Length), "Container header");
         if (detected == "WebAssembly module" && bytes.Length >= 8)
+        {
             facts.Add(new InspectionFact("Wasm version", BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4)).ToString()));
+        }
         else if (bytes.Length >= 8)
+        {
             facts.Add(new InspectionFact("Class version", $"{BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(6, 2))}.{BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(4, 2))}"));
+        }
     }
 
     private static void ReadPsd(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 32) return;
+        if (bytes.Length < 32)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, 26, "PSD header");
         facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(28, 4)):N0} x {BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(24, 4)):N0}"));
         facts.Add(new InspectionFact("Channels", BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(12, 2)).ToString()));
@@ -5285,7 +6845,11 @@ internal sealed class FileInspection
 
     private static void ReadQoi(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 14) return;
+        if (bytes.Length < 14)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, 14, "QOI header");
         facts.Add(new InspectionFact("Dimensions", $"{BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(4, 4)):N0} x {BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(8, 4)):N0}"));
         facts.Add(new InspectionFact("Channels", bytes[12].ToString()));
@@ -5294,45 +6858,66 @@ internal sealed class FileInspection
 
     private static void ReadPe(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 64) return;
-        var pe = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(0x3c, 4));
-        if (pe < 0 || pe > bytes.Length - 24 || !bytes.Slice(pe, 4).SequenceEqual("PE\0\0"u8)) return;
+        if (bytes.Length < 64)
+        {
+            return;
+        }
+
+        int pe = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(0x3c, 4));
+        if (pe < 0 || pe > bytes.Length - 24 || !bytes.Slice(pe, 4).SequenceEqual("PE\0\0"u8))
+        {
+            return;
+        }
+
         AddRange(ranges, pe, 4, "PE signature");
-        var coff = pe + 4;
-        var machine = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff, 2));
-        var sections = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 2, 2));
-        var timestamp = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(coff + 4, 4));
-        var optionalSize = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 16, 2));
-        var optional = coff + 20;
+        int coff = pe + 4;
+        ushort machine = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff, 2));
+        ushort sections = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 2, 2));
+        uint timestamp = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(coff + 4, 4));
+        ushort optionalSize = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(coff + 16, 2));
+        int optional = coff + 20;
         facts.Add(new InspectionFact("COFF machine", MachineName(machine)));
         facts.Add(new InspectionFact("Sections", sections.ToString("N0")));
         facts.Add(new InspectionFact("PE timestamp", timestamp == 0 ? "Not set" : DateTimeOffset.FromUnixTimeSeconds(timestamp).ToString("g")));
-        if (optional + 2 > bytes.Length) return;
-        var magic = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional, 2));
-        var is64 = magic == 0x20b;
+        if (optional + 2 > bytes.Length)
+        {
+            return;
+        }
+
+        ushort magic = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional, 2));
+        bool is64 = magic == 0x20b;
         facts.Add(new InspectionFact("Optional header", magic == 0x10b ? "PE32" : is64 ? "PE32+" : $"0x{magic:X4}"));
         if (optional + 72 <= bytes.Length)
         {
             facts.Add(new InspectionFact("Entry point", $"0x{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 16, 4)):X8}"));
-            var imageBase = is64
+            ulong imageBase = is64
                 ? BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(optional + 24, 8))
                 : BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 28, 4));
             facts.Add(new InspectionFact("Image base", is64 ? $"0x{imageBase:X16}" : $"0x{imageBase:X8}"));
             facts.Add(new InspectionFact("Size of image", $"{BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(optional + 56, 4)):N0} bytes"));
         }
         if (optional + 70 <= bytes.Length)
-            facts.Add(new InspectionFact("Subsystem", SubsystemName(BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional + 68, 2)))));
-
-        var table = optional + optionalSize;
-        var names = new List<string>(8);
-        for (var i = 0; i < sections && names.Count < 8; i++)
         {
-            var at = table + i * 40;
-            if (at + 40 > bytes.Length) break;
+            facts.Add(new InspectionFact("Subsystem", SubsystemName(BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(optional + 68, 2)))));
+        }
+
+        int table = optional + optionalSize;
+        List<string> names = new(8);
+        for (int i = 0; i < sections && names.Count < 8; i++)
+        {
+            int at = table + i * 40;
+            if (at + 40 > bytes.Length)
+            {
+                break;
+            }
+
             names.Add(Ascii(bytes.Slice(at, 8)));
             AddRange(ranges, at, 40, "PE section header");
         }
-        if (names.Count > 0) facts.Add(new InspectionFact("Section names", string.Join(", ", names)));
+        if (names.Count > 0)
+        {
+            facts.Add(new InspectionFact("Section names", string.Join(", ", names)));
+        }
     }
 
     private static string MachineName(ushort machine) => machine switch
@@ -5365,9 +6950,13 @@ internal sealed class FileInspection
 
     private static void ReadElf(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 52 || !bytes.StartsWith("\x7fELF"u8)) return;
-        var is64 = bytes[4] == 2;
-        var big = bytes[5] == 2;
+        if (bytes.Length < 52 || !bytes.StartsWith("\x7fELF"u8))
+        {
+            return;
+        }
+
+        bool is64 = bytes[4] == 2;
+        bool big = bytes[5] == 2;
         AddRange(ranges, 0, is64 ? 64 : 52, "ELF header");
         facts.Add(new InspectionFact("ELF class", is64 ? "64-bit" : bytes[4] == 1 ? "32-bit" : "Unknown"));
         facts.Add(new InspectionFact("Byte order", big ? "Big endian" : "Little endian"));
@@ -5385,9 +6974,9 @@ internal sealed class FileInspection
         facts.Add(new InspectionFact("Entry point", is64 ? $"0x{Read64(bytes, 24, big):X16}" : $"0x{Read32(bytes, 24, big):X8}"));
         if (bytes.Length >= (is64 ? 64 : 52))
         {
-            var sectionOffset = is64 ? Read64(bytes, 40, big) : Read32(bytes, 32, big);
-            var sectionSize = Read16(bytes, is64 ? 58 : 46, big);
-            var sectionCount = Read16(bytes, is64 ? 60 : 48, big);
+            ulong sectionOffset = is64 ? Read64(bytes, 40, big) : Read32(bytes, 32, big);
+            ushort sectionSize = Read16(bytes, is64 ? 58 : 46, big);
+            ushort sectionCount = Read16(bytes, is64 ? 60 : 48, big);
             facts.Add(new InspectionFact("Section table", $"{sectionCount:N0} entries at 0x{sectionOffset:X}"));
             facts.Add(new InspectionFact("Section entry size", $"{sectionSize} bytes"));
         }
@@ -5395,11 +6984,19 @@ internal sealed class FileInspection
 
     private static void ReadMachO(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 28) return;
-        var magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
-        var is64 = magic is 0xfeedfacf or 0xcffaedfe;
-        var big = magic is 0xcefaedfe or 0xcffaedfe;
-        if (magic is not (0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe)) return;
+        if (bytes.Length < 28)
+        {
+            return;
+        }
+
+        uint magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+        bool is64 = magic is 0xfeedfacf or 0xcffaedfe;
+        bool big = magic is 0xcefaedfe or 0xcffaedfe;
+        if (magic is not (0xfeedface or 0xfeedfacf or 0xcefaedfe or 0xcffaedfe))
+        {
+            return;
+        }
+
         AddRange(ranges, 0, is64 ? 32 : 28, "Mach-O header");
         facts.Add(new InspectionFact("Mach-O class", is64 ? "64-bit" : "32-bit"));
         facts.Add(new InspectionFact("Byte order", big ? "Big endian" : "Little endian"));
@@ -5423,9 +7020,13 @@ internal sealed class FileInspection
 
     private static void ReadSqlite(ReadOnlySpan<byte> bytes, List<InspectionFact> facts, List<HexRange> ranges)
     {
-        if (bytes.Length < 100) return;
+        if (bytes.Length < 100)
+        {
+            return;
+        }
+
         AddRange(ranges, 0, 100, "SQLite database header");
-        var pageSize = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(16, 2));
+        ushort pageSize = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(16, 2));
         facts.Add(new InspectionFact("Page size", pageSize == 1 ? "65,536 bytes" : $"{pageSize:N0} bytes"));
         facts.Add(new InspectionFact("Payload fractions", $"{bytes[21]}% / {bytes[22]}% / {bytes[23]}%"));
         facts.Add(new InspectionFact("Change counter", BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(24, 4)).ToString("N0")));
@@ -5455,11 +7056,18 @@ internal sealed class FileInspection
     private static long ParseOctal(ReadOnlySpan<byte> bytes)
     {
         long value = 0;
-        foreach (var digit in bytes)
+        foreach (byte digit in bytes)
         {
-            if (digit is < (byte)'0' or > (byte)'7') continue;
+            if (digit is < (byte)'0' or > (byte)'7')
+            {
+                continue;
+            }
+
             value = value * 8 + digit - '0';
-            if (value > long.MaxValue / 8) return 0;
+            if (value > long.MaxValue / 8)
+            {
+                return 0;
+            }
         }
         return value;
     }
@@ -5474,21 +7082,31 @@ internal sealed record HexPage(long Offset, byte[] Bytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         if (!FileFacts.ForPath(path).CanReadBytes)
+        {
             throw new IOException("The path is no longer a readable regular file.");
+        }
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.RandomAccess);
         stream.Seek(offset, SeekOrigin.Begin);
 
-        var bytes = new byte[Size];
-        var read = 0;
+        byte[] bytes = new byte[Size];
+        int read = 0;
         while (read < bytes.Length)
         {
-            var count = await stream.ReadAsync(bytes.AsMemory(read), token);
-            if (count == 0) break;
+            int count = await stream.ReadAsync(bytes.AsMemory(read), token);
+            if (count == 0)
+            {
+                break;
+            }
+
             read += count;
         }
-        if (read != bytes.Length) Array.Resize(ref bytes, read);
+        if (read != bytes.Length)
+        {
+            Array.Resize(ref bytes, read);
+        }
+
         return new HexPage(offset, bytes);
     }
 }
@@ -5507,14 +7125,17 @@ internal static class MediaFacts
     {
         try
         {
-            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.RandomAccess);
 
-            if (await FindMovieBoxAsync(stream, token) is not { } moov) return facts;
+            if (await FindMovieBoxAsync(stream, token) is not { } moov)
+            {
+                return facts;
+            }
 
             TimeSpan? duration = null;
-            var width = 0;
-            var height = 0;
+            int width = 0;
+            int height = 0;
             ReadMovieHeader(moov, ref duration, ref width, ref height);
 
             return facts with { Duration = duration, Width = width, Height = height };
@@ -5529,24 +7150,35 @@ internal static class MediaFacts
 
     private static async Task<byte[]?> FindMovieBoxAsync(FileStream stream, CancellationToken token)
     {
-        var header = new byte[16];
-        var position = 0L;
+        byte[] header = new byte[16];
+        long position = 0L;
 
         // A sane file has a handful of top-level boxes. The cap stops a corrupt
         // size field from turning this into an endless walk.
-        for (var boxes = 0; boxes < 64 && position + 8 <= stream.Length; boxes++)
+        for (int boxes = 0; boxes < 64 && position + 8 <= stream.Length; boxes++)
         {
             stream.Position = position;
-            if (await ReadFullAsync(stream, header.AsMemory(0, 8), token) < 8) return null;
+            if (await ReadFullAsync(stream, header.AsMemory(0, 8), token) < 8)
+            {
+                return null;
+            }
 
-            var size = (long)BinaryPrimitives.ReadUInt32BigEndian(header);
-            var headerSize = 8L;
+            long size = (long)BinaryPrimitives.ReadUInt32BigEndian(header);
+            long headerSize = 8L;
 
             if (size == 1)
             {
-                if (await ReadFullAsync(stream, header.AsMemory(8, 8), token) < 8) return null;
-                var large = BinaryPrimitives.ReadUInt64BigEndian(header.AsSpan(8));
-                if (large > long.MaxValue) return null;
+                if (await ReadFullAsync(stream, header.AsMemory(8, 8), token) < 8)
+                {
+                    return null;
+                }
+
+                ulong large = BinaryPrimitives.ReadUInt64BigEndian(header.AsSpan(8));
+                if (large > long.MaxValue)
+                {
+                    return null;
+                }
+
                 size = (long)large;
                 headerSize = 16;
             }
@@ -5555,14 +7187,20 @@ internal static class MediaFacts
                 size = stream.Length - position;
             }
 
-            if (size < headerSize || position + size > stream.Length) return null;
+            if (size < headerSize || position + size > stream.Length)
+            {
+                return null;
+            }
 
             if (header.AsSpan(4, 4).SequenceEqual("moov"u8))
             {
-                var payload = size - headerSize;
-                if (payload > MaxMoovBytes) return null;
+                long payload = size - headerSize;
+                if (payload > MaxMoovBytes)
+                {
+                    return null;
+                }
 
-                var box = new byte[(int)payload];
+                byte[] box = new byte[(int)payload];
                 return await ReadFullAsync(stream, box, token) == payload ? box : null;
             }
 
@@ -5574,18 +7212,27 @@ internal static class MediaFacts
 
     private static void ReadMovieHeader(ReadOnlySpan<byte> moov, ref TimeSpan? duration, ref int width, ref int height)
     {
-        var position = 0;
+        int position = 0;
 
         while (position + 8 <= moov.Length)
         {
-            var size = (int)BinaryPrimitives.ReadUInt32BigEndian(moov[position..]);
-            if (size < 8 || position + size > moov.Length) break;
+            int size = (int)BinaryPrimitives.ReadUInt32BigEndian(moov[position..]);
+            if (size < 8 || position + size > moov.Length)
+            {
+                break;
+            }
 
-            var type = moov.Slice(position + 4, 4);
-            var payload = moov.Slice(position + 8, size - 8);
+            ReadOnlySpan<byte> type = moov.Slice(position + 4, 4);
+            ReadOnlySpan<byte> payload = moov.Slice(position + 8, size - 8);
 
-            if (type.SequenceEqual("mvhd"u8)) ReadDuration(payload, ref duration);
-            else if (type.SequenceEqual("trak"u8)) ReadTrackSize(payload, ref width, ref height);
+            if (type.SequenceEqual("mvhd"u8))
+            {
+                ReadDuration(payload, ref duration);
+            }
+            else if (type.SequenceEqual("trak"u8))
+            {
+                ReadTrackSize(payload, ref width, ref height);
+            }
 
             position += size;
         }
@@ -5593,14 +7240,21 @@ internal static class MediaFacts
 
     private static void ReadDuration(ReadOnlySpan<byte> mvhd, ref TimeSpan? duration)
     {
-        if (mvhd.Length < 20) return;
+        if (mvhd.Length < 20)
+        {
+            return;
+        }
 
         uint timescale;
         ulong length;
 
         if (mvhd[0] == 1)
         {
-            if (mvhd.Length < 32) return;
+            if (mvhd.Length < 32)
+            {
+                return;
+            }
+
             timescale = BinaryPrimitives.ReadUInt32BigEndian(mvhd[20..]);
             length = BinaryPrimitives.ReadUInt64BigEndian(mvhd[24..]);
         }
@@ -5608,10 +7262,17 @@ internal static class MediaFacts
         {
             timescale = BinaryPrimitives.ReadUInt32BigEndian(mvhd[12..]);
             length = BinaryPrimitives.ReadUInt32BigEndian(mvhd[16..]);
-            if (length == uint.MaxValue) return;   // "unknown", per the spec
+            if (length == uint.MaxValue)
+            {
+                return;   // "unknown", per the spec
+            }
         }
 
-        if (timescale == 0 || length == 0) return;
+        if (timescale == 0 || length == 0)
+        {
+            return;
+        }
+
         duration = TimeSpan.FromSeconds((double)length / timescale);
     }
 
@@ -5621,21 +7282,27 @@ internal static class MediaFacts
     /// </summary>
     private static void ReadTrackSize(ReadOnlySpan<byte> trak, ref int width, ref int height)
     {
-        var position = 0;
+        int position = 0;
 
         while (position + 8 <= trak.Length)
         {
-            var size = (int)BinaryPrimitives.ReadUInt32BigEndian(trak[position..]);
-            if (size < 8 || position + size > trak.Length) break;
+            int size = (int)BinaryPrimitives.ReadUInt32BigEndian(trak[position..]);
+            if (size < 8 || position + size > trak.Length)
+            {
+                break;
+            }
 
             if (trak.Slice(position + 4, 4).SequenceEqual("tkhd"u8))
             {
-                var tkhd = trak.Slice(position + 8, size - 8);
-                var offset = tkhd.Length > 0 && tkhd[0] == 1 ? 88 : 76;
-                if (tkhd.Length < offset + 8) return;
+                ReadOnlySpan<byte> tkhd = trak.Slice(position + 8, size - 8);
+                int offset = tkhd.Length > 0 && tkhd[0] == 1 ? 88 : 76;
+                if (tkhd.Length < offset + 8)
+                {
+                    return;
+                }
 
-                var w = (int)(BinaryPrimitives.ReadUInt32BigEndian(tkhd[offset..]) >> 16);
-                var h = (int)(BinaryPrimitives.ReadUInt32BigEndian(tkhd[(offset + 4)..]) >> 16);
+                int w = (int)(BinaryPrimitives.ReadUInt32BigEndian(tkhd[offset..]) >> 16);
+                int h = (int)(BinaryPrimitives.ReadUInt32BigEndian(tkhd[(offset + 4)..]) >> 16);
 
                 if (w is > 0 and <= 16384 && h is > 0 and <= 16384
                     && (long)w * h > (long)width * height)
@@ -5652,11 +7319,15 @@ internal static class MediaFacts
 
     private static async Task<int> ReadFullAsync(FileStream stream, Memory<byte> buffer, CancellationToken token)
     {
-        var total = 0;
+        int total = 0;
         while (total < buffer.Length)
         {
-            var read = await stream.ReadAsync(buffer[total..], token);
-            if (read == 0) break;
+            int read = await stream.ReadAsync(buffer[total..], token);
+            if (read == 0)
+            {
+                break;
+            }
+
             total += read;
         }
 
@@ -5689,17 +7360,29 @@ internal static class Git
     /// </summary>
     public static async Task<GitInfo> ReadAsync(string path, CancellationToken token)
     {
-        var dir = Path.GetDirectoryName(path);
-        if (dir is null) return GitInfo.None;
+        string? dir = Path.GetDirectoryName(path);
+        if (dir is null)
+        {
+            return GitInfo.None;
+        }
 
-        var (ok, output) = await RunAsync(
+        (bool ok, string? output) = await RunAsync(
             ["-C", dir, "status", "--porcelain", "--ignored=matching", "--", path], token);
-        if (!ok) return GitInfo.None;
+        if (!ok)
+        {
+            return GitInfo.None;
+        }
 
-        var line = output.TrimEnd();
-        if (line.Length == 0) return new GitInfo(true, false);
+        string line = output.TrimEnd();
+        if (line.Length == 0)
+        {
+            return new GitInfo(true, false);
+        }
+
         if (line.StartsWith("??", StringComparison.Ordinal) || line.StartsWith("!!", StringComparison.Ordinal))
+        {
             return new GitInfo(false, false);
+        }
 
         return new GitInfo(true, true);
     }
@@ -5710,54 +7393,80 @@ internal static class Git
     /// </summary>
     public static async Task<string?> ReadHeadAsync(string path, CancellationToken token)
     {
-        var dir = Path.GetDirectoryName(path);
-        var name = Path.GetFileName(path);
-        if (dir is null || name.Length == 0) return null;
+        string? dir = Path.GetDirectoryName(path);
+        string name = Path.GetFileName(path);
+        if (dir is null || name.Length == 0)
+        {
+            return null;
+        }
 
-        var (ok, output) = await RunAsync(["-C", dir, "cat-file", "blob", $"HEAD:./{name}"], token);
+        (bool ok, string? output) = await RunAsync(["-C", dir, "cat-file", "blob", $"HEAD:./{name}"], token);
         return ok ? output : null;
     }
 
     public static async Task<BlameData> ReadBlameAsync(string path, CancellationToken token)
     {
-        var dir = Path.GetDirectoryName(path);
-        if (dir is null) return new BlameData([], [], []);
-        var (ok, output) = await RunAsync(
+        string? dir = Path.GetDirectoryName(path);
+        if (dir is null)
+        {
+            return new BlameData([], [], []);
+        }
+
+        (bool ok, string? output) = await RunAsync(
             ["-C", dir, "blame", "--line-porcelain", "--", path], token,
             maxOutputChars: 64 * 1024 * 1024, timeout: TimeSpan.FromSeconds(30));
-        if (!ok) throw new IOException("git blame failed or produced too much output.");
+        if (!ok)
+        {
+            throw new IOException("git blame failed or produced too much output.");
+        }
+
         return ParseBlame(output);
     }
 
     public static async Task<CommitHistory> ReadHistoryAsync(string path, CancellationToken token)
     {
-        var dir = Path.GetDirectoryName(path);
-        if (dir is null) return new CommitHistory([]);
+        string? dir = Path.GetDirectoryName(path);
+        if (dir is null)
+        {
+            return new CommitHistory([]);
+        }
+
         const string format = "%H%x1f%an%x1f%ad%x1f%s%x1f%D%x1f%P%x1e";
-        var (ok, output) = await RunAsync(
+        (bool ok, string? output) = await RunAsync(
             ["-C", dir, "log", "--follow", "--max-count=200", "--date=short", "--no-color",
                 $"--pretty=format:{format}", "--", path], token,
             maxOutputChars: 4 * 1024 * 1024, timeout: TimeSpan.FromSeconds(20));
-        if (!ok) throw new IOException("git log failed or produced too much output.");
+        if (!ok)
+        {
+            throw new IOException("git log failed or produced too much output.");
+        }
+
         return new CommitHistory(ParseHistory(output));
     }
 
     private static BlameData ParseBlame(string output)
     {
-        var lines = new List<string>();
-        var lineCommit = new List<int>();
-        var commits = new List<BlameCommit>();
-        var index = new Dictionary<string, int>(StringComparer.Ordinal);
-        var current = -1;
-        var position = 0;
+        List<string> lines = new();
+        List<int> lineCommit = new();
+        List<BlameCommit> commits = new();
+        Dictionary<string, int> index = new(StringComparer.Ordinal);
+        int current = -1;
+        int position = 0;
 
         while (position < output.Length)
         {
-            var end = output.IndexOf('\n', position);
-            if (end < 0) end = output.Length;
-            var line = output.AsSpan(position, end - position);
+            int end = output.IndexOf('\n', position);
+            if (end < 0)
+            {
+                end = output.Length;
+            }
+
+            ReadOnlySpan<char> line = output.AsSpan(position, end - position);
             position = end + 1;
-            if (line.IsEmpty) continue;
+            if (line.IsEmpty)
+            {
+                continue;
+            }
 
             if (line[0] == '\t')
             {
@@ -5770,9 +7479,13 @@ internal static class Git
                 continue;
             }
 
-            var space = line.IndexOf(' ');
-            if (space <= 0) continue;
-            var hash = line[..space].ToString();
+            int space = line.IndexOf(' ');
+            if (space <= 0)
+            {
+                continue;
+            }
+
+            string hash = line[..space].ToString();
             if (!index.TryGetValue(hash, out current))
             {
                 current = commits.Count;
@@ -5780,15 +7493,22 @@ internal static class Git
                 commits.Add(new BlameCommit(hash, string.Empty, string.Empty, 0));
             }
 
-            var metadata = line[(space + 1)..];
-            var commit = commits[current];
+            ReadOnlySpan<char> metadata = line[(space + 1)..];
+            BlameCommit commit = commits[current];
             if (metadata.StartsWith("author ", StringComparison.Ordinal))
+            {
                 commit.Author = metadata[7..].ToString();
+            }
             else if (metadata.StartsWith("summary ", StringComparison.Ordinal))
+            {
                 commit.Summary = metadata[8..].ToString();
+            }
             else if (metadata.StartsWith("author-time ", StringComparison.Ordinal)
-                && long.TryParse(metadata[12..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var time))
+                && long.TryParse(metadata[12..], NumberStyles.Integer, CultureInfo.InvariantCulture, out long time))
+            {
                 commit.Time = time;
+            }
+
             commits[current] = commit;
         }
 
@@ -5797,12 +7517,16 @@ internal static class Git
 
     private static Commit[] ParseHistory(string output)
     {
-        var commits = new List<Commit>();
-        var parentHashes = new List<string[]>();
-        foreach (var record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        List<Commit> commits = new();
+        List<string[]> parentHashes = new();
+        foreach (string record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
         {
-            var fields = record.Split('\x1f');
-            if (fields.Length < 6 || fields[0].Length == 0) continue;
+            string[] fields = record.Split('\x1f');
+            if (fields.Length < 6 || fields[0].Length == 0)
+            {
+                continue;
+            }
+
             commits.Add(new Commit
             {
                 Hash = fields[0],
@@ -5815,15 +7539,22 @@ internal static class Git
             parentHashes.Add(fields[5].Split(' ', StringSplitOptions.RemoveEmptyEntries));
         }
 
-        var index = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (var i = 0; i < commits.Count; i++) index[commits[i].Hash!] = i;
-        for (var i = 0; i < commits.Count; i++)
+        Dictionary<string, int> index = new(StringComparer.Ordinal);
+        for (int i = 0; i < commits.Count; i++)
         {
-            var hashes = parentHashes[i];
-            var mapped = new int[hashes.Length];
-            for (var p = 0; p < hashes.Length; p++)
-                mapped[p] = index.TryGetValue(hashes[p], out var parent) ? parent : -1;
-            var raw = commits[i];
+            index[commits[i].Hash!] = i;
+        }
+
+        for (int i = 0; i < commits.Count; i++)
+        {
+            string[] hashes = parentHashes[i];
+            int[] mapped = new int[hashes.Length];
+            for (int p = 0; p < hashes.Length; p++)
+            {
+                mapped[p] = index.TryGetValue(hashes[p], out int parent) ? parent : -1;
+            }
+
+            Commit raw = commits[i];
             commits[i] = new Commit
             {
                 Hash = raw.Hash,
@@ -5841,7 +7572,7 @@ internal static class Git
         string[] args, CancellationToken token,
         int maxOutputChars = 64 * 1024 * 1024, TimeSpan? timeout = null)
     {
-        var startInfo = new ProcessStartInfo("git")
+        ProcessStartInfo startInfo = new("git")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -5850,21 +7581,28 @@ internal static class Git
             WindowStyle = ProcessWindowStyle.Hidden,
         };
 
-        foreach (var argument in args) startInfo.ArgumentList.Add(argument);
+        foreach (string argument in args)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
 
-        using var process = new Process { StartInfo = startInfo };
+        using Process process = new()
+        { StartInfo = startInfo };
 
         try
         {
-            if (!process.Start()) return (false, string.Empty);
+            if (!process.Start())
+            {
+                return (false, string.Empty);
+            }
 
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
+            using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token);
             linked.CancelAfter(timeout ?? Timeout);
 
             // Drain both pipes while waiting, with a hard output cap so blame
             // or a pathological repository cannot allocate without bound.
-            var stdout = ReadBoundedAsync(process.StandardOutput, maxOutputChars, linked.Token);
-            var stderr = ReadBoundedAsync(process.StandardError, Math.Min(maxOutputChars, 1024 * 1024), linked.Token);
+            Task<string> stdout = ReadBoundedAsync(process.StandardOutput, maxOutputChars, linked.Token);
+            Task<string> stderr = ReadBoundedAsync(process.StandardError, Math.Min(maxOutputChars, 1024 * 1024), linked.Token);
             await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(linked.Token));
 
             return (process.ExitCode == 0, await stdout);
@@ -5875,7 +7613,9 @@ internal static class Git
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(entireProcessTree: true); } catch { }
+            try
+            { process.Kill(entireProcessTree: true); }
+            catch { }
             return (false, string.Empty);
         }
         catch
@@ -5886,13 +7626,16 @@ internal static class Git
 
     private static async Task<string> ReadBoundedAsync(TextReader reader, int maxChars, CancellationToken token)
     {
-        var text = new StringBuilder(Math.Min(maxChars, 16 * 1024));
-        var buffer = new char[4096];
+        StringBuilder text = new(Math.Min(maxChars, 16 * 1024));
+        char[] buffer = new char[4096];
         int read;
         while ((read = await reader.ReadAsync(buffer.AsMemory(), token)) > 0)
         {
             if (text.Length + read > maxChars)
+            {
                 throw new OperationCanceledException("git output exceeded its limit.");
+            }
+
             text.Append(buffer, 0, read);
         }
         return text.ToString();
@@ -5908,11 +7651,17 @@ internal sealed class IconImage : IDisposable
 
     public void Dispose()
     {
-        if (TempPath is not { } path) return;
+        if (TempPath is not { } path)
+        {
+            return;
+        }
+
         TempPath = null;
         _ = Task.Run(() =>
         {
-            try { File.Delete(path); } catch { }
+            try
+            { File.Delete(path); }
+            catch { }
         });
     }
 }
@@ -5934,24 +7683,35 @@ internal static class IconFiles
     {
         try
         {
-            var info = new FileInfo(path);
-            if (!info.Exists || info.Length > MaxFileBytes) return null;
-            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileInfo info = new(path);
+            if (!info.Exists || info.Length > MaxFileBytes)
+            {
+                return null;
+            }
+
+            await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            var bytes = new byte[(int)info.Length];
-            var read = 0;
+            byte[] bytes = new byte[(int)info.Length];
+            int read = 0;
             while (read < bytes.Length)
             {
-                var count = await stream.ReadAsync(bytes.AsMemory(read), token);
-                if (count == 0) return null;
+                int count = await stream.ReadAsync(bytes.AsMemory(read), token);
+                if (count == 0)
+                {
+                    return null;
+                }
+
                 read += count;
             }
-            if (!TrySelect(bytes, out var offset, out var length, out var width, out var height, out var png)) return null;
+            if (!TrySelect(bytes, out int offset, out int length, out int width, out int height, out bool png))
+            {
+                return null;
+            }
 
             if (png)
             {
-                var tempPath = Path.Combine(Path.GetTempPath(), $"cuisharp-icon-{Guid.NewGuid():N}.png");
-                var temp = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write,
+                string tempPath = Path.Combine(Path.GetTempPath(), $"cuisharp-icon-{Guid.NewGuid():N}.png");
+                FileStream temp = new(tempPath, FileMode.CreateNew, FileAccess.Write,
                     FileShare.Read, 4096, FileOptions.Asynchronous);
                 try
                 {
@@ -5967,7 +7727,7 @@ internal static class IconFiles
                 }
             }
 
-            var rgba = DecodeDib(bytes.AsSpan(offset, length), out width, out height);
+            byte[]? rgba = DecodeDib(bytes.AsSpan(offset, length), out width, out height);
             return rgba is null ? null : new IconImage { Width = width, Height = height, Rgba = rgba };
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -5989,36 +7749,58 @@ internal static class IconFiles
         height = 0;
         png = false;
         if (bytes.Length < 6 || BinaryPrimitives.ReadUInt16LittleEndian(bytes) != 0
-            || BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(2, 2)) != 1) return false;
-
-        var count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4, 2));
-        if (count == 0 || count > 256 || 6 + count * 16 > bytes.Length) return false;
-
-        var bestPng = -1L;
-        var bestDib = -1L;
-        for (var i = 0; i < count; i++)
+            || BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(2, 2)) != 1)
         {
-            var entry = 6 + i * 16;
-            var w = bytes[entry] == 0 ? 256 : bytes[entry];
-            var h = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
-            var size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 8, 4));
-            var start = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 12, 4));
-            if (size == 0 || start > bytes.Length || size > bytes.Length - start) continue;
+            return false;
+        }
 
-            var isPng = size >= 24 && bytes.AsSpan((int)start, 8).SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        ushort count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4, 2));
+        if (count == 0 || count > 256 || 6 + count * 16 > bytes.Length)
+        {
+            return false;
+        }
+
+        long bestPng = -1L;
+        long bestDib = -1L;
+        for (int i = 0; i < count; i++)
+        {
+            int entry = 6 + i * 16;
+            int w = bytes[entry] == 0 ? 256 : bytes[entry];
+            int h = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1];
+            uint size = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 8, 4));
+            uint start = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(entry + 12, 4));
+            if (size == 0 || start > bytes.Length || size > bytes.Length - start)
+            {
+                continue;
+            }
+
+            bool isPng = size >= 24 && bytes.AsSpan((int)start, 8).SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
             if (isPng)
             {
                 w = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan((int)start + 16, 4));
                 h = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan((int)start + 20, 4));
-                if (!ValidSize(w, h)) continue;
+                if (!ValidSize(w, h))
+                {
+                    continue;
+                }
             }
-            else if (size < 40) continue;
+            else if (size < 40)
+            {
+                continue;
+            }
 
-            var area = (long)w * h;
+            long area = (long)w * h;
             if (isPng ? area > bestPng : area > bestDib)
             {
-                if (isPng) bestPng = area;
-                else bestDib = area;
+                if (isPng)
+                {
+                    bestPng = area;
+                }
+                else
+                {
+                    bestDib = area;
+                }
+
                 offset = (int)start;
                 length = (int)size;
                 width = w;
@@ -6037,65 +7819,96 @@ internal static class IconFiles
     {
         width = 0;
         height = 0;
-        if (bytes.Length < 40) return null;
-        var header = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        if (header < 40 || header > bytes.Length) return null;
+        if (bytes.Length < 40)
+        {
+            return null;
+        }
+
+        int header = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        if (header < 40 || header > bytes.Length)
+        {
+            return null;
+        }
 
         width = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(4, 4));
-        var storedHeight = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(8, 4));
-        var bits = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(14, 2));
-        var compression = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
+        int storedHeight = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(8, 4));
+        ushort bits = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(14, 2));
+        uint compression = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(16, 4));
         if (!ValidSize(width, Math.Abs(storedHeight / 2)) || compression != 0
-            || bits is not (1 or 4 or 8 or 16 or 24 or 32)) return null;
+            || bits is not (1 or 4 or 8 or 16 or 24 or 32))
+        {
+            return null;
+        }
 
         height = Math.Abs(storedHeight / 2);
-        var topDown = storedHeight < 0;
-        var colors = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(32, 4));
-        var paletteCount = bits <= 8 ? (colors > 0 ? colors : 1 << bits) : 0;
-        if (paletteCount > 256) return null;
-        var palette = header;
-        if (palette + paletteCount * 4 > bytes.Length) return null;
-
-        var stride = ((width * bits + 31) / 32) * 4;
-        var maskStride = ((width + 31) / 32) * 4;
-        var maskOffset = palette + stride * height;
-        var hasMask = maskOffset + maskStride * height <= bytes.Length;
-        var rgba = new byte[width * height * 4];
-
-        for (var y = 0; y < height; y++)
+        bool topDown = storedHeight < 0;
+        int colors = BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(32, 4));
+        int paletteCount = bits <= 8 ? (colors > 0 ? colors : 1 << bits) : 0;
+        if (paletteCount > 256)
         {
-            var sourceY = topDown ? y : height - 1 - y;
-            var row = palette + sourceY * stride;
-            for (var x = 0; x < width; x++)
+            return null;
+        }
+
+        int palette = header;
+        if (palette + paletteCount * 4 > bytes.Length)
+        {
+            return null;
+        }
+
+        int stride = ((width * bits + 31) / 32) * 4;
+        int maskStride = ((width + 31) / 32) * 4;
+        int maskOffset = palette + stride * height;
+        bool hasMask = maskOffset + maskStride * height <= bytes.Length;
+        byte[] rgba = new byte[width * height * 4];
+
+        for (int y = 0; y < height; y++)
+        {
+            int sourceY = topDown ? y : height - 1 - y;
+            int row = palette + sourceY * stride;
+            for (int x = 0; x < width; x++)
             {
                 byte b, g, r, a = 255;
                 switch (bits)
                 {
                     case 32:
-                        var p = row + x * 4;
-                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2]; a = bytes[p + 3];
+                        int p = row + x * 4;
+                        b = bytes[p];
+                        g = bytes[p + 1];
+                        r = bytes[p + 2];
+                        a = bytes[p + 3];
                         break;
                     case 24:
                         p = row + x * 3;
-                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2];
+                        b = bytes[p];
+                        g = bytes[p + 1];
+                        r = bytes[p + 2];
                         break;
                     case 16:
-                        var value = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(row + x * 2, 2));
+                        ushort value = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(row + x * 2, 2));
                         r = (byte)(((value >> 10) & 31) * 255 / 31);
                         g = (byte)(((value >> 5) & 31) * 255 / 31);
                         b = (byte)((value & 31) * 255 / 31);
                         break;
                     default:
-                        var index = IndexAt(bytes, row, x, bits);
-                        if (index >= paletteCount) return null;
+                        int index = IndexAt(bytes, row, x, bits);
+                        if (index >= paletteCount)
+                        {
+                            return null;
+                        }
+
                         p = palette + index * 4;
-                        b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2];
+                        b = bytes[p];
+                        g = bytes[p + 1];
+                        r = bytes[p + 2];
                         break;
                 }
 
                 if (hasMask && (bytes[maskOffset + sourceY * maskStride + x / 8] & (0x80 >> (x & 7))) != 0)
+                {
                     a = 0;
-                var target = (y * width + x) * 4;
+                }
+
+                int target = (y * width + x) * 4;
                 rgba[target] = r;
                 rgba[target + 1] = g;
                 rgba[target + 2] = b;
@@ -6118,7 +7931,7 @@ internal static class ImageFiles
 {
     public static bool IsPreviewable(string path)
     {
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".png", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
@@ -6127,9 +7940,12 @@ internal static class ImageFiles
 
     public static bool IsImage(string path)
     {
-        if (IsPreviewable(path)) return true;
+        if (IsPreviewable(path))
+        {
+            return true;
+        }
 
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".gif", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".bmp", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".tiff", StringComparison.OrdinalIgnoreCase)
@@ -6142,7 +7958,7 @@ internal static class ImageFiles
 
     public static bool IsMarkdown(string path)
     {
-        var ext = Path.GetExtension(path.AsSpan());
+        ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".md", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".markdown", StringComparison.OrdinalIgnoreCase);
     }
@@ -6162,26 +7978,49 @@ internal static class ImageFiles
     {
         full = string.Empty;
 
-        var value = url.Trim();
-        if (value.Length == 0) return false;
+        string value = url.Trim();
+        if (value.Length == 0)
+        {
+            return false;
+        }
 
         if (value.Length >= 2 && value[0] == '<' && value[^1] == '>')
-            value = value[1..^1].Trim();
-
-        if (value.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return false;
-
-        if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
         {
-            if (!uri.IsFile) return false;
+            value = value[1..^1].Trim();
+        }
+
+        if (value.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out Uri? uri))
+        {
+            if (!uri.IsFile)
+            {
+                return false;
+            }
+
             value = uri.LocalPath;
         }
 
-        var fragment = value.IndexOf('#');
-        if (fragment >= 0) value = value[..fragment];
-        if (value.Length == 0) return false;
+        int fragment = value.IndexOf('#');
+        if (fragment >= 0)
+        {
+            value = value[..fragment];
+        }
 
-        try { value = Uri.UnescapeDataString(value); } catch (UriFormatException) { }
-        try { full = Path.GetFullPath(value, dir); } catch { return false; }
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        try
+        { value = Uri.UnescapeDataString(value); }
+        catch (UriFormatException) { }
+        try
+        { full = Path.GetFullPath(value, dir); }
+        catch { return false; }
 
         return true;
     }
@@ -6215,9 +8054,12 @@ internal static unsafe class Native
     /// </summary>
     internal static void HookBackButton(nint hwnd)
     {
-        if (hwnd == 0 || _previous != 0) return;
+        if (hwnd == 0 || _previous != 0)
+        {
+            return;
+        }
 
-        var proc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&OnMessage;
+        nint proc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&OnMessage;
         _previous = SetWindowLongPtr(hwnd, GwlWndproc, proc);
     }
 

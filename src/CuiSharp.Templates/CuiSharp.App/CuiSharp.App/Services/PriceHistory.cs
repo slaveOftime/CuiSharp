@@ -20,7 +20,7 @@ public sealed class PriceHistory
         _head = new int[symbols];
         _count = new int[symbols];
 
-        for (var s = 0; s < symbols; s++)
+        for (int s = 0; s < symbols; s++)
         {
             _rings[s] = new float[capacity];
         }
@@ -55,10 +55,10 @@ public sealed class PriceHistory
     /// </summary>
     public void Load(float[][] history)
     {
-        for (var s = 0; s < _rings.Length; s++)
+        for (int s = 0; s < _rings.Length; s++)
         {
-            var source = history[s];
-            var take = Math.Min(source.Length, Capacity);
+            float[] source = history[s];
+            int take = Math.Min(source.Length, Capacity);
 
             Array.Copy(source, source.Length - take, _rings[s], 0, take);
             _head[s] = take % Capacity;
@@ -78,14 +78,14 @@ public sealed class PriceHistory
     /// </summary>
     public float Change(int symbol)
     {
-        var count = _count[symbol];
+        int count = _count[symbol];
         if (count < 2)
         {
             return 0;
         }
 
-        var oldest = (_head[symbol] - count + Capacity) % Capacity;
-        var start = _rings[symbol][oldest];
+        int oldest = (_head[symbol] - count + Capacity) % Capacity;
+        float start = _rings[symbol][oldest];
         return start <= 0 ? 0 : (Last(symbol) / start) - 1;
     }
 
@@ -96,15 +96,15 @@ public sealed class PriceHistory
     /// </summary>
     public int CopyTail(int symbol, Span<float> destination)
     {
-        var written = Math.Min(_count[symbol], destination.Length);
+        int written = Math.Min(_count[symbol], destination.Length);
         if (written is 0)
         {
             return 0;
         }
 
-        var ring = _rings[symbol];
-        var start = (_head[symbol] - written + Capacity) % Capacity;
-        var first = Math.Min(written, Capacity - start);
+        float[] ring = _rings[symbol];
+        int start = (_head[symbol] - written + Capacity) % Capacity;
+        int first = Math.Min(written, Capacity - start);
 
         ring.AsSpan(start, first).CopyTo(destination);
 

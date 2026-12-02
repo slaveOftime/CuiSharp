@@ -58,7 +58,7 @@ public class ScaleBenchmarks
     [Benchmark]
     public void VirtualList()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         _surface.BeginFrame();
         using (ui.Column(new Box { Pad = 16, Gap = 2 }))
         using (ui.VirtualList("rows", Rows, 24, Size.Px(600), out int first, out int last))
@@ -75,8 +75,8 @@ public class ScaleBenchmarks
     [Benchmark]
     public void ChartRaw()
     {
-        var ui = _surface.Ui;
-        var series = new[] { new Series { Values = _series[..Points] } };
+        Ui ui = _surface.Ui;
+        Series[] series = new[] { new Series { Values = _series[..Points] } };
         _surface.BeginFrame();
         using (ui.Card(new Card()))
         {
@@ -89,9 +89,9 @@ public class ScaleBenchmarks
     [Benchmark]
     public void ChartDecimated()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         int n = SeriesDecimator.Decimate(_series.AsSpan(0, Points), _decimated, 400);
-        var series = new[] { new Series { Values = _decimated[..n] } };
+        Series[] series = new[] { new Series { Values = _decimated[..n] } };
         _surface.BeginFrame();
         using (ui.Card(new Card()))
         {

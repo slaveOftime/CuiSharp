@@ -11,9 +11,9 @@ public class MarketsPageTests(ITestOutputHelper output)
     [Fact]
     public void TheFirstMarketsVisitShowsLoadingThenTheLiveChart()
     {
-        var clock = new FakeClock();
+        FakeClock clock = new();
         MarketFeed? feed = null;
-        using var app = HeadlessApp.Start(new App(
+        using HeadlessApp app = HeadlessApp.Start(new App(
             (TodoPage.PageTitle, static () => new TodoPage(new TodoService())),
             (MarketsPage.PageTitle, () => new MarketsPage(feed = new MarketFeed(new PriceFeed(), clock)))),
             TestHarness.Width, TestHarness.Height);
@@ -21,23 +21,23 @@ public class MarketsPageTests(ITestOutputHelper output)
 
         // Click ends on the release frame, which creates the page. ClickAndFrame would skip it.
         app.Find("Tab", MarketsPage.PageTitle).Click();
-        var first = app.Surface.LastFrame;
+        FrameSample first = app.Surface.LastFrame;
         Assert.NotNull(feed);
         Assert.Contains(app.Tree.Descendants(), node => node.Text == "Loading history…");
 
-        var loaded = app.WaitFor("LineChart \"prices\"", TimeSpan.FromSeconds(10));
+        HeadlessApp.WaitOutcome loaded = app.WaitFor("LineChart \"prices\"", TimeSpan.FromSeconds(10));
         Assert.True(loaded.Satisfied, app.Print());
         Assert.Contains(app.Tree.Find("page").Descendants(), node => node.Kind == "LineChart");
         Assert.DoesNotContain(app.Tree.Find("header").Descendants(), node => node.Kind == "LineChart");
 
         app.Frame(10); // Warm the loaded chart before sampling normal live draws.
-        var drawTimes = new double[31];
+        double[] drawTimes = new double[31];
         long maxBytes = 0;
-        for (var i = 0; i < drawTimes.Length; i++)
+        for (int i = 0; i < drawTimes.Length; i++)
         {
             clock.Advance(20);
             app.Frame();
-            var frame = app.Surface.LastFrame;
+            FrameSample frame = app.Surface.LastFrame;
             drawTimes[i] = frame.DrawMs;
             maxBytes = Math.Max(maxBytes, frame.AllocatedBytes);
         }
@@ -52,15 +52,15 @@ public class MarketsPageTests(ITestOutputHelper output)
     [Fact]
     public void TheChartUsesTheNewSymbolsHistoryOnTheSelectionFrame()
     {
-        var (feed, _) = MarketTestData.CreateMarketFeed();
-        var snapshot = MarketTestData.CreateSnapshot(points: 3);
+        (MarketFeed? feed, FakeClock _) = MarketTestData.CreateMarketFeed();
+        MarketSnapshot snapshot = MarketTestData.CreateSnapshot(points: 3);
         snapshot.History[0] = [126, 130, 128];
         snapshot.History[1] = [434, 430, 432, 428, 433];
         snapshot.Last[0] = snapshot.History[0][^1];
         snapshot.Last[1] = snapshot.History[1][^1];
         feed.Apply(snapshot);
 
-        using var app = HeadlessApp.Start(new MarketsPage(feed), TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(new MarketsPage(feed), TestHarness.Width, TestHarness.Height);
         Assert.Equal("NVIDIA", app.Find("Heading", "NVIDIA").Text);
         Assert.Contains(app.Tree.Descendants(), node => node.Text == "3 samples buffered, 3 drawn");
 
@@ -79,8 +79,8 @@ public class MarketsPageTests(ITestOutputHelper output)
     [InlineData(true, "Microsoft")]
     public void TheMarketsPageAllocatesNothingPerLiveFrame(bool selectSecondRow, string symbol)
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed(historyPoints: 240);
-        using var page = new MarketsPage(feed);
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed(historyPoints: 240);
+        using MarketsPage page = new(feed);
 
         TestHarness.AssertZeroAllocations(page, () => clock.Advance(16.6), prepare: app =>
         {
@@ -99,7 +99,7 @@ public class MarketsPageTests(ITestOutputHelper output)
     [Fact]
     public void TheMarketsShellAllocatesNothingPerSteadyFrame()
     {
-        using var shell = new App(
+        using App shell = new(
             (TodoPage.PageTitle, static () => new TodoPage(new TodoService())),
             (MarketsPage.PageTitle, static () => MarketTestData.CreateMarketsPage(historyPoints: 240)));
 

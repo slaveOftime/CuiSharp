@@ -48,13 +48,21 @@ public static class GoldenPng
             return null;
         }
 
-        if (!File.Exists(path)) return $"{path} does not exist. Run with CUI_UPDATE_GOLDENS=1 to create it.";
+        if (!File.Exists(path))
+        {
+            return $"{path} does not exist. Run with CUI_UPDATE_GOLDENS=1 to create it.";
+        }
+
         if (!Png.TryDecode(File.ReadAllBytes(path), out byte[] expected, out int expectedWidth, out int expectedHeight))
+        {
             return $"{path} is not a PNG this can read.";
+        }
 
         int width = app.Width, height = app.Height;
         if (expectedWidth != width || expectedHeight != height)
+        {
             return $"{path} is {expectedWidth}x{expectedHeight}; the frame is {width}x{height}.";
+        }
 
         ReadOnlySpan<byte> actual = app.RawPixels;
         int differing = 0, first = -1;
@@ -63,16 +71,29 @@ public static class GoldenPng
             bool differs = false;
             for (int channel = 0; channel < 4; channel++)
             {
-                if (Math.Abs(actual[(i * 4) + channel] - expected[(i * 4) + channel]) > channelTolerance) differs = true;
+                if (Math.Abs(actual[(i * 4) + channel] - expected[(i * 4) + channel]) > channelTolerance)
+                {
+                    differs = true;
+                }
             }
 
-            if (!differs) continue;
+            if (!differs)
+            {
+                continue;
+            }
+
             differing++;
-            if (first < 0) first = i;
+            if (first < 0)
+            {
+                first = i;
+            }
         }
 
         double share = (double)differing / (width * height);
-        if (share <= tolerance) return null;
+        if (share <= tolerance)
+        {
+            return null;
+        }
 
         return new StringBuilder()
             .Append($"{path}: {differing} of {width * height} pixels differ ({share:P2}, tolerance {tolerance:P2}), ")

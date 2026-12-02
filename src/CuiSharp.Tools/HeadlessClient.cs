@@ -49,11 +49,18 @@ internal sealed class HeadlessClient : IDisposable
         _ownsProcess = ownsProcess;
         _out = output;
         _in = input;
-        if (process is null || !ownsProcess) return;
+        if (process is null || !ownsProcess)
+        {
+            return;
+        }
 
         process.ErrorDataReceived += (_, e) =>
         {
-            if (e.Data is null) return;
+            if (e.Data is null)
+            {
+                return;
+            }
+
             _errors.Append(e.Data);
             // The app's stderr is the app's diagnostics: a person running the tool sees them the
             // way they would see them from a shell, and the protocol on stdout stays clean.
@@ -93,7 +100,7 @@ internal sealed class HeadlessClient : IDisposable
         CancellationToken cancellation = default,
         IReadOnlyDictionary<string, string>? environment = null)
     {
-        var info = new ProcessStartInfo(host)
+        ProcessStartInfo info = new(host)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -105,9 +112,16 @@ internal sealed class HeadlessClient : IDisposable
             // stays raw bytes: that is the protocol, and its byte counts are the contract.
             StandardErrorEncoding = new UTF8Encoding(false),
         };
-        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        foreach (string argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
         foreach ((string key, string value) in environment ?? new Dictionary<string, string>())
+        {
             info.Environment[key] = value;
+        }
+
         info.Environment[CuiSharpEnvironmentVariable] = "1";
 
         Process process;
@@ -122,7 +136,7 @@ internal sealed class HeadlessClient : IDisposable
             throw new ToolException($"Could not start \"{host}\": {failed.Message}");
         }
 
-        var client = new HeadlessClient(
+        HeadlessClient client = new(
             process,
             ownsProcess: true,
             process.StandardOutput.BaseStream,
@@ -153,7 +167,7 @@ internal sealed class HeadlessClient : IDisposable
         Process? process = null,
         CancellationToken cancellation = default)
     {
-        var client = new HeadlessClient(process, ownsProcess: false, output, input, echo)
+        HeadlessClient client = new(process, ownsProcess: false, output, input, echo)
         {
             ReadyTimeout = readyTimeout ?? TimeSpan.FromSeconds(60),
             AnswerTimeout = answerTimeout ?? TimeSpan.FromMinutes(1),
@@ -166,9 +180,9 @@ internal sealed class HeadlessClient : IDisposable
 
     private void WaitReady(CancellationToken cancellation)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(ReadyTimeout);
-        var skipped = new StringBuilder();
+        StringBuilder skipped = new();
         while (true)
         {
             string line = ReadLine(timeout.Token, Waiting.Ready, ReadyTimeout);
@@ -204,7 +218,9 @@ internal sealed class HeadlessClient : IDisposable
     internal (TimeSpan Cpu, long WorkingSetBytes, long PrivateBytes) Sample()
     {
         if (_process is not { } process)
+        {
             throw new ToolException("Sampling needs an app this tool started, not one attached to.");
+        }
 
         try
         {
@@ -237,7 +253,7 @@ internal sealed class HeadlessClient : IDisposable
         _in.Flush();
 
         TimeSpan deadline = answerTimeout ?? AnswerTimeout;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(deadline);
         string header = ReadHeader(timeout.Token, deadline);
         // The status is in the header, not in whether it parsed: CUI-ERR is a well-formed answer
@@ -258,7 +274,11 @@ internal sealed class HeadlessClient : IDisposable
     {
         for (string line = ReadLine(token, Waiting.Answer, deadline); ; line = ReadLine(token, Waiting.Answer, deadline))
         {
-            if (IsHeader(line)) return line;
+            if (IsHeader(line))
+            {
+                return line;
+            }
+
             Relay(line);
         }
     }
@@ -276,15 +296,24 @@ internal sealed class HeadlessClient : IDisposable
         ok = false;
         length = 0;
         int space = line.IndexOf(' ', StringComparison.Ordinal);
-        if (space < 0) return false;
+        if (space < 0)
+        {
+            return false;
+        }
 
         ReadOnlySpan<char> status = line.AsSpan(0, space);
         bool success = status.SequenceEqual("CUI-OK");
-        if (!success && !status.SequenceEqual("CUI-ERR")) return false;
+        if (!success && !status.SequenceEqual("CUI-ERR"))
+        {
+            return false;
+        }
 
         // Not a number at all: not protocol. A number too large to carry: a broken app.
         if (!long.TryParse(line.AsSpan(space + 1), NumberStyles.None, CultureInfo.InvariantCulture, out long claimed))
+        {
             return false;
+        }
+
         if (claimed > MaxPayloadBytes)
         {
             throw new ToolException(
@@ -305,8 +334,8 @@ internal sealed class HeadlessClient : IDisposable
 
     private string ReadLine(CancellationToken token, Waiting waiting, TimeSpan deadline)
     {
-        var line = new List<byte>(128);
-        var one = new byte[1];
+        List<byte> line = new(128);
+        byte[] one = new byte[1];
         bool overflowed = false;
         while (true)
         {
@@ -322,7 +351,11 @@ internal sealed class HeadlessClient : IDisposable
                 throw Timeout(waiting, deadline);
             }
 
-            if (read == 0) throw new ToolException($"The app closed its output.{Tail()}");
+            if (read == 0)
+            {
+                throw new ToolException($"The app closed its output.{Tail()}");
+            }
+
             if (one[0] == (byte)'\n')
             {
                 string text = Encoding.UTF8.GetString(line.ToArray()).TrimEnd('\r');
@@ -340,8 +373,14 @@ internal sealed class HeadlessClient : IDisposable
 
             // A line the tool will only relay is cut, not accumulated: an app that logs without a
             // newline must not be able to grow the tool's memory.
-            if (line.Count < MaxLineBytes) line.Add(one[0]);
-            else overflowed = true;
+            if (line.Count < MaxLineBytes)
+            {
+                line.Add(one[0]);
+            }
+            else
+            {
+                overflowed = true;
+            }
         }
     }
 
@@ -366,7 +405,7 @@ internal sealed class HeadlessClient : IDisposable
 
     private string ReadExactly(int length, CancellationToken token, TimeSpan deadline)
     {
-        var payload = new byte[length];
+        byte[] payload = new byte[length];
         int offset = 0;
         while (offset < length)
         {
@@ -381,7 +420,11 @@ internal sealed class HeadlessClient : IDisposable
                 throw Timeout(Waiting.Answer, deadline);
             }
 
-            if (read == 0) throw new ToolException($"The app closed its output mid-answer.{Tail()}");
+            if (read == 0)
+            {
+                throw new ToolException($"The app closed its output mid-answer.{Tail()}");
+            }
+
             offset += read;
         }
 
@@ -420,7 +463,10 @@ internal sealed class HeadlessClient : IDisposable
                     // It is already gone; nothing to ask it nicely.
                 }
 
-                if (!process.WaitForExit(TimeSpan.FromSeconds(5))) process.Kill(entireProcessTree: true);
+                if (!process.WaitForExit(TimeSpan.FromSeconds(5)))
+                {
+                    process.Kill(entireProcessTree: true);
+                }
             }
         }
         finally
@@ -467,7 +513,13 @@ internal sealed class TailBuffer
 
     internal int Length
     {
-        get { lock (_gate) return _bytes; }
+        get
+        {
+            lock (_gate)
+            {
+                return _bytes;
+            }
+        }
     }
 
     public override string ToString()

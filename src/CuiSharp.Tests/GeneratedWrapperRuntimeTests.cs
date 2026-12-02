@@ -14,13 +14,16 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void RecordArraysAndEditorStateSurviveAFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var likes = 3;
-        var liked = false;
-        var markdown = default(MarkdownResult);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        int likes = 3;
+        bool liked = false;
+        MarkdownResult markdown = default(MarkdownResult);
 
         surface.Draw(ui =>
         {
@@ -46,11 +49,14 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void ATextFieldRentsABufferAndReadsItBack()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var text = "hello";
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        string text = "hello";
 
         DrawFn draw = ui =>
         {
@@ -64,11 +70,15 @@ public class GeneratedWrapperRuntimeTests
         surface.Draw(draw, pixels);
         // Steady state: nothing changed, so nothing is decoded and nothing allocates. Several
         // batches, median asserted: a one-off runtime allocation is not a frame cost.
-        var perFrame = new long[5];
-        for (var batch = 0; batch < perFrame.Length; batch++)
+        long[] perFrame = new long[5];
+        for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 5; i++) surface.Draw(draw, pixels);
+            for (int i = 0; i < 5; i++)
+            {
+                surface.Draw(draw, pixels);
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 5;
         }
 
@@ -80,13 +90,16 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void AScopeWithAResultClosesAndReports()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int active = 0;
-        var moved = default(KanbanMove);
-        var closed = false;
+        KanbanMove moved = default(KanbanMove);
+        bool closed = false;
 
         surface.Draw(ui =>
         {
@@ -101,7 +114,7 @@ public class GeneratedWrapperRuntimeTests
                     }
                 }, new() { Height = 300 });
 
-                var didMove = ui.Kanban("board", out moved, board => board.Text("todo"));
+                bool didMove = ui.Kanban("board", out moved, board => board.Text("todo"));
                 Assert.False(didMove);
                 closed = true;
             }

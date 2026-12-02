@@ -90,8 +90,12 @@ public readonly struct WidgetQuery
         {
             // A path names containers and ends at the control; only the leaf can be typed.
             (string text, string? kind) = SplitKind(steps[^1]);
-            var containers = new string[steps.Length - 1];
-            for (int i = 0; i < containers.Length; i++) containers[i] = Unquote(steps[i]);
+            string[] containers = new string[steps.Length - 1];
+            for (int i = 0; i < containers.Length; i++)
+            {
+                containers[i] = Unquote(steps[i]);
+            }
+
             return new WidgetQuery(text, kind, containers, role, value);
         }
 
@@ -102,14 +106,25 @@ public readonly struct WidgetQuery
     /// <summary>The query as a person would write it.</summary>
     public override string ToString()
     {
-        var parts = new List<string>(3);
-        if (Role is { } role) parts.Add($"role:{SemanticRoles.Name(role)}");
-        if (Value is { } value) parts.Add($"value:{Quote(value)}");
+        List<string> parts = new(3);
+        if (Role is { } role)
+        {
+            parts.Add($"role:{SemanticRoles.Name(role)}");
+        }
+
+        if (Value is { } value)
+        {
+            parts.Add($"value:{Quote(value)}");
+        }
 
         string leaf = Path.Length == 0
             ? Describe(_kind, Text)
             : string.Join(" > ", [.. Path, Describe(_kind, Text)]);
-        if (leaf.Length > 0) parts.Add(leaf);
+        if (leaf.Length > 0)
+        {
+            parts.Add(leaf);
+        }
+
         return string.Join(' ', parts);
     }
 
@@ -123,14 +138,20 @@ public readonly struct WidgetQuery
     private static (string Text, string? Kind) SplitKind(string step)
     {
         int quote = step.IndexOf('"', StringComparison.Ordinal);
-        if (quote <= 0) return (Unquote(step), null);
+        if (quote <= 0)
+        {
+            return (Unquote(step), null);
+        }
 
         string kind = step[..quote].Trim();
         string rest = step[quote..].Trim();
         // A kind is one capitalized word, which is what every wrapper name is: `Save "now"` and
         // `save "hi"` are labels, `Button "Save"` names a kind.
         if (kind.Length == 0 || kind.Contains(' ', StringComparison.Ordinal) || !char.IsUpper(kind[0]))
+        {
             return (Unquote(step), null);
+        }
+
         return (Unquote(rest), kind);
     }
 

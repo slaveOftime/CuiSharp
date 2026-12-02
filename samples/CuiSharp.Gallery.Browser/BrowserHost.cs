@@ -34,7 +34,11 @@ public static unsafe partial class BrowserHost
     {
         _gallery?.Dispose();
         _surface?.Dispose();
-        if (_pixelPin.IsAllocated) _pixelPin.Free();
+        if (_pixelPin.IsAllocated)
+        {
+            _pixelPin.Free();
+        }
+
         _pixels = null;
         _pixelAddress = 0;
         _failure = null;
@@ -54,7 +58,11 @@ public static unsafe partial class BrowserHost
         });
         _surface.RecordWidgets = recordWidgets;
         _caret = _publishedCaret = null;
-        if (!useGpu) _surface.Incremental = true;
+        if (!useGpu)
+        {
+            _surface.Incremental = true;
+        }
+
         _gallery = new GalleryApp();
     }
 
@@ -128,7 +136,10 @@ public static unsafe partial class BrowserHost
     {
         var surface = _surface;
         var gallery = _gallery;
-        if (_stopped || _failure is not null || surface is null || gallery is null) return;
+        if (_stopped || _failure is not null || surface is null || gallery is null)
+        {
+            return;
+        }
 
         try
         {
@@ -177,7 +188,9 @@ public static unsafe partial class BrowserHost
             }
 
             if (surface.Faults.Count != 0)
+            {
                 throw new InvalidOperationException(surface.Faults[0].ToString());
+            }
         }
         catch (Exception error)
         {
@@ -189,10 +202,20 @@ public static unsafe partial class BrowserHost
     /// <summary>Hands the page this frame's caret, once, and only when it moved or a field lost focus.</summary>
     private static void PublishCaret()
     {
-        if (_caret == _publishedCaret) return;
+        if (_caret == _publishedCaret)
+        {
+            return;
+        }
+
         _publishedCaret = _caret;
-        if (_caret is { } caret) TextInputRect(caret.X, caret.Y, caret.Height, true);
-        else TextInputRect(0, 0, 0, false);
+        if (_caret is { } caret)
+        {
+            TextInputRect(caret.X, caret.Y, caret.Height, true);
+        }
+        else
+        {
+            TextInputRect(0, 0, 0, false);
+        }
     }
 
     /// <summary>
@@ -203,10 +226,16 @@ public static unsafe partial class BrowserHost
     public static int AddFont(byte[] data)
     {
         var surface = _surface;
-        if (surface is null || data.Length == 0) return 0;
+        if (surface is null || data.Length == 0)
+        {
+            return 0;
+        }
 
         Font face = surface.Ui.LoadFont(data);
-        if ((int)face <= (int)Font.Icons) return 0;
+        if ((int)face <= (int)Font.Icons)
+        {
+            return 0;
+        }
 
         var ui = surface.Ui;
         ui.AddFontFallback(Font.Body, face);
@@ -221,7 +250,10 @@ public static unsafe partial class BrowserHost
     public static void Resize(int width, int height, float scale)
     {
         var surface = _surface;
-        if (_stopped || surface is null) return;
+        if (_stopped || surface is null)
+        {
+            return;
+        }
 
         width = Math.Max(1, width);
         height = Math.Max(1, height);
@@ -233,7 +265,11 @@ public static unsafe partial class BrowserHost
             int length = checked(surface.PixelWidth * surface.PixelHeight * 4);
             if (_pixels is null || _pixels.Length != length)
             {
-                if (_pixelPin.IsAllocated) _pixelPin.Free();
+                if (_pixelPin.IsAllocated)
+                {
+                    _pixelPin.Free();
+                }
+
                 _pixels = new byte[length];
                 _pixelPin = GCHandle.Alloc(_pixels, GCHandleType.Pinned);
                 _pixelAddress = checked((int)_pixelPin.AddrOfPinnedObject());
@@ -247,7 +283,9 @@ public static unsafe partial class BrowserHost
     public static void SetPage(int page)
     {
         if (_gallery is not null && page is >= 0 and < GalleryApp.PageCount)
+        {
             _gallery.Page = page;
+        }
     }
 
     // Enabled only by ?smoke, so test geometry and values come from the real gallery.
@@ -255,7 +293,11 @@ public static unsafe partial class BrowserHost
     public static double[] SmokeBounds(string id)
     {
         var surface = _surface;
-        if (surface is not { RecordWidgets: true }) return [];
+        if (surface is not { RecordWidgets: true })
+        {
+            return [];
+        }
+
         var rect = surface.Ui.RectOf(id);
         return [rect.X, rect.Y, rect.W, rect.H];
     }
@@ -266,9 +308,16 @@ public static unsafe partial class BrowserHost
     private static SemanticWidget SmokeInput()
     {
         if (_surface is { RecordWidgets: true } surface)
+        {
             foreach (var widget in surface.Widgets)
+            {
                 if (widget.Kind == "Input" && widget.Text == "name")
+                {
                     return widget;
+                }
+            }
+        }
+
         throw new InvalidOperationException("Smoke test could not find the Inputs page's name field.");
     }
 
@@ -303,20 +352,31 @@ public static unsafe partial class BrowserHost
     [JSExport]
     public static void TypeText(string text)
     {
-        if (text.Length != 0) _surface?.Type(text);
+        if (text.Length != 0)
+        {
+            _surface?.Type(text);
+        }
     }
 
     /// <summary>Releases the page texture owners and the long-lived pinned framebuffer on navigation away.</summary>
     [JSExport]
     public static void Shutdown()
     {
-        if (_stopped) return;
+        if (_stopped)
+        {
+            return;
+        }
+
         _stopped = true;
         _gallery?.Dispose();
         _gallery = null;
         _surface?.Dispose();
         _surface = null;
-        if (_pixelPin.IsAllocated) _pixelPin.Free();
+        if (_pixelPin.IsAllocated)
+        {
+            _pixelPin.Free();
+        }
+
         _pixels = null;
         _pixelAddress = 0;
     }

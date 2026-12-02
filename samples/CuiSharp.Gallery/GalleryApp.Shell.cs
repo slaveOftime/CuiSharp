@@ -10,12 +10,22 @@ internal sealed partial class GalleryApp
     {
         if (!ui.WantsKeyboard)
         {
-            if (ui.Shortcut(Mods.Primary, Key.K)) _paletteOpen = !_paletteOpen;
-            if (ui.Shortcut(Mods.Primary, Key.J)) ui.ToggleTheme();
+            if (ui.Shortcut(Mods.Primary, Key.K))
+            {
+                _paletteOpen = !_paletteOpen;
+            }
+
+            if (ui.Shortcut(Mods.Primary, Key.J))
+            {
+                ui.ToggleTheme();
+            }
         }
 
         bool narrow = ui.ViewportSize().X < 760f;
-        if (!narrow) _drawer = false;
+        if (!narrow)
+        {
+            _drawer = false;
+        }
 
         // Windows replaces a focus-following material with a neutral colour while the window is
         // inactive; always-on blur and translucency keep showing through when unfocused.
@@ -36,11 +46,17 @@ internal sealed partial class GalleryApp
 
         // The scene textures belong to the render context but only the media page
         // shows them; off that page they are released, and made again on the way back.
-        if (Page != MediaPage) ReleaseSceneTextures(ui);
-
-        using (var sheet = ui.Sheet("CUI", ref _drawer, new SheetOpts { Side = Side.Left, Size = 280 }))
+        if (Page != MediaPage)
         {
-            if (sheet.Open) Sidebar(ui, drawer: true);
+            ReleaseSceneTextures(ui);
+        }
+
+        using (OpenScope sheet = ui.Sheet("CUI", ref _drawer, new SheetOpts { Side = Side.Left, Size = 280 }))
+        {
+            if (sheet.Open)
+            {
+                Sidebar(ui, drawer: true);
+            }
         }
 
         Dialogs(ui);
@@ -52,14 +68,27 @@ internal sealed partial class GalleryApp
         {
             if (narrow)
             {
-                if (ui.IconButton(Icons.Menu, new ButtonOpts { Size = ControlSize.Sm, Tooltip = "Components" })) _drawer = true;
+                if (ui.IconButton(Icons.Menu, new ButtonOpts { Size = ControlSize.Sm, Tooltip = "Components" }))
+                {
+                    _drawer = true;
+                }
             }
-            else DrawBrand(ui);
+            else
+            {
+                DrawBrand(ui);
+            }
 
             ui.Text("CuiSharp Gallery", new TextOpts { Font = Font.Medium, Size = 15, NoWrap = true });
             ui.Spacer();
-            if (!narrow) ui.Badge($"v{ReleaseVersion}", new BadgeOpts { Size = ControlSize.Sm });
-            if (ui.IconButton(Icons.Command, new ButtonOpts { Size = ControlSize.Sm, Tooltip = "Command palette" })) _paletteOpen = true;
+            if (!narrow)
+            {
+                ui.Badge($"v{ReleaseVersion}", new BadgeOpts { Size = ControlSize.Sm });
+            }
+
+            if (ui.IconButton(Icons.Command, new ButtonOpts { Size = ControlSize.Sm, Tooltip = "Command palette" }))
+            {
+                _paletteOpen = true;
+            }
         }
     }
 
@@ -136,39 +165,105 @@ internal sealed partial class GalleryApp
     {
         switch (Page)
         {
-            case 0: PageOverview(ui); break;
-            case 1: PageButtons(ui); break;
-            case 2: PageInputs(ui); break;
-            case 3: PageSelection(ui); break;
-            case 4: PageNavigation(ui); break;
-            case 5: PageOverlays(ui); break;
-            case 6: PageFeedback(ui); break;
-            case 7: PageData(ui); break;
-            case 8: PageCharts(ui); break;
-            case 9: PageStudio(ui); break;
-            case 10: PageTools(ui); break;
-            case 11: PageDeveloperTools(ui); break;
-            case 12: PageMoreDeveloperTools(ui); break;
-            case 13: PageActions(ui); break;
-            case 14: PageSmartInputs(ui); break;
-            case 15: PagePickers(ui); break;
-            case 16: PageCapture(ui); break;
-            case 17: PageDisclosure(ui); break;
-            case 18: PageReader(ui); break;
-            case 19: PageGrid(ui); break;
-            case 20: PageCode(ui); break;
-            case 21: PageSocial(ui); break;
-            case 22: PagePlanning(ui); break;
-            case 23: PageViz(ui); break;
-            case 24: PageMotion(ui); break;
-            case 25: PageAi(ui); break;
-            case 26: PageAudio(ui); break;
-            case 28: PageInstruments(ui); break;
-            case 29: PageCreativeControls(ui); break;
-            case 30: PageCollaboration(ui); break;
-            case 31: PageVoice(ui); break;
-            case 32: PageBoards(ui); break;
-            default: PageFiles(ui); break;
+            case 0:
+                PageOverview(ui);
+                break;
+            case 1:
+                PageButtons(ui);
+                break;
+            case 2:
+                PageInputs(ui);
+                break;
+            case 3:
+                PageSelection(ui);
+                break;
+            case 4:
+                PageNavigation(ui);
+                break;
+            case 5:
+                PageOverlays(ui);
+                break;
+            case 6:
+                PageFeedback(ui);
+                break;
+            case 7:
+                PageData(ui);
+                break;
+            case 8:
+                PageCharts(ui);
+                break;
+            case 9:
+                PageStudio(ui);
+                break;
+            case 10:
+                PageTools(ui);
+                break;
+            case 11:
+                PageDeveloperTools(ui);
+                break;
+            case 12:
+                PageMoreDeveloperTools(ui);
+                break;
+            case 13:
+                PageActions(ui);
+                break;
+            case 14:
+                PageSmartInputs(ui);
+                break;
+            case 15:
+                PagePickers(ui);
+                break;
+            case 16:
+                PageCapture(ui);
+                break;
+            case 17:
+                PageDisclosure(ui);
+                break;
+            case 18:
+                PageReader(ui);
+                break;
+            case 19:
+                PageGrid(ui);
+                break;
+            case 20:
+                PageCode(ui);
+                break;
+            case 21:
+                PageSocial(ui);
+                break;
+            case 22:
+                PagePlanning(ui);
+                break;
+            case 23:
+                PageViz(ui);
+                break;
+            case 24:
+                PageMotion(ui);
+                break;
+            case 25:
+                PageAi(ui);
+                break;
+            case 26:
+                PageAudio(ui);
+                break;
+            case 28:
+                PageInstruments(ui);
+                break;
+            case 29:
+                PageCreativeControls(ui);
+                break;
+            case 30:
+                PageCollaboration(ui);
+                break;
+            case 31:
+                PageVoice(ui);
+                break;
+            case 32:
+                PageBoards(ui);
+                break;
+            default:
+                PageFiles(ui);
+                break;
         }
     }
 
@@ -242,13 +337,16 @@ internal sealed partial class GalleryApp
         using (ui.Column(new Box { Gap = 4, PadTop = 18 }))
         {
             ui.Heading(title, 4);
-            if (desc != null) ui.Secondary(desc);
+            if (desc != null)
+            {
+                ui.Secondary(desc);
+            }
         }
     }
 
     private void Dialogs(Ui ui)
     {
-        using (var dlg = ui.Dialog("Edit profile", ref _dialogOpen,
+        using (OpenScope dlg = ui.Dialog("Edit profile", ref _dialogOpen,
                    new DialogOpts { Description = "Changes are visible to your team." }))
         {
             if (dlg.Open)
@@ -258,7 +356,11 @@ internal sealed partial class GalleryApp
                 ui.Switch("Public profile", ref _wifi);
                 using (ui.DialogFooter())
                 {
-                    if (ui.Button("Cancel")) _dialogOpen = false;
+                    if (ui.Button("Cancel"))
+                    {
+                        _dialogOpen = false;
+                    }
+
                     if (ui.Button("Save changes", new ButtonOpts { Variant = ButtonVariant.Primary }))
                     {
                         _dialogOpen = false;
@@ -268,7 +370,7 @@ internal sealed partial class GalleryApp
             }
         }
 
-        using (var dlg = ui.Dialog("Delete this project?", ref _confirmOpen, new DialogOpts
+        using (OpenScope dlg = ui.Dialog("Delete this project?", ref _confirmOpen, new DialogOpts
         {
             Description = "This removes the project and its history for everyone. You cannot undo this.",
             Width = 400,
@@ -278,7 +380,11 @@ internal sealed partial class GalleryApp
             {
                 using (ui.DialogFooter())
                 {
-                    if (ui.Button("Cancel##confirm")) _confirmOpen = false;
+                    if (ui.Button("Cancel##confirm"))
+                    {
+                        _confirmOpen = false;
+                    }
+
                     if (ui.Button("Delete project", new ButtonOpts { Variant = ButtonVariant.Danger }))
                     {
                         _confirmOpen = false;
@@ -288,7 +394,7 @@ internal sealed partial class GalleryApp
             }
         }
 
-        using (var sheet = ui.Sheet("Notifications", ref _sheetOpen,
+        using (OpenScope sheet = ui.Sheet("Notifications", ref _sheetOpen,
                    new SheetOpts { Description = "Choose what we tell you about." }))
         {
             if (sheet.Open)
@@ -314,15 +420,33 @@ internal sealed partial class GalleryApp
         int chosen = ui.CommandPalette(ref _paletteOpen, Commands);
         switch (chosen)
         {
-            case 0: Page = 0; break;
-            case 1: Page = 1; break;
-            case 2: Page = 2; break;
-            case 3: Page = 8; break;
-            case 4: ui.ToggleTheme(); break;
-            case 5: ui.Accent = (Accent)(((int)ui.Accent + 1) % AccentNames.Length); break;
-            case 6: Page = 6; break;
-            case 7: _dialogOpen = true; break;
-            case 8: _sheetOpen = true; break;
+            case 0:
+                Page = 0;
+                break;
+            case 1:
+                Page = 1;
+                break;
+            case 2:
+                Page = 2;
+                break;
+            case 3:
+                Page = 8;
+                break;
+            case 4:
+                ui.ToggleTheme();
+                break;
+            case 5:
+                ui.Accent = (Accent)(((int)ui.Accent + 1) % AccentNames.Length);
+                break;
+            case 6:
+                Page = 6;
+                break;
+            case 7:
+                _dialogOpen = true;
+                break;
+            case 8:
+                _sheetOpen = true;
+                break;
         }
     }
 }

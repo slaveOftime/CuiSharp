@@ -21,8 +21,8 @@ internal static class MarketTestData
 {
     public static (MarketFeed Feed, FakeClock Clock) CreateMarketFeed(int historyPoints = 0)
     {
-        var clock = new FakeClock();
-        var feed = new MarketFeed(new PriceFeed(), clock);
+        FakeClock clock = new();
+        MarketFeed feed = new(new PriceFeed(), clock);
 
         if (historyPoints > 0)
         {
@@ -36,15 +36,15 @@ internal static class MarketTestData
 
     public static MarketSnapshot CreateSnapshot(int points)
     {
-        var history = new float[PriceFeed.Symbols.Count][];
-        var last = new float[PriceFeed.Symbols.Count];
+        float[][] history = new float[PriceFeed.Symbols.Count][];
+        float[] last = new float[PriceFeed.Symbols.Count];
 
-        for (var s = 0; s < PriceFeed.Symbols.Count; s++)
+        for (int s = 0; s < PriceFeed.Symbols.Count; s++)
         {
             history[s] = new float[points];
-            var price = PriceFeed.Symbols[s].Start;
+            float price = PriceFeed.Symbols[s].Start;
 
-            for (var i = 0; i < points; i++)
+            for (int i = 0; i < points; i++)
             {
                 price *= 1.001f;
                 history[s][i] = price;

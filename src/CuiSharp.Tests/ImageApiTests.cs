@@ -12,12 +12,15 @@ public class ImageApiTests
     [Fact]
     public void ARgbTextureDrawsItsPixels()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(120, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(120, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
-        var rgba = new byte[16 * 16 * 4];
+        byte[] rgba = new byte[16 * 16 * 4];
         for (int i = 0; i < rgba.Length; i += 4)
         {
             rgba[i] = 230; // red
@@ -50,10 +53,13 @@ public class ImageApiTests
     [Fact]
     public void ASpanShorterThanThePixelsIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(64, 64);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(64, 64);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // Native reads w*h*4 bytes; the wrapper refuses a short span rather than
         // letting it walk past the buffer.
@@ -64,10 +70,13 @@ public class ImageApiTests
     [Fact]
     public void AMissingFileReportsFailureInsteadOfATexture()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(64, 64);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(64, 64);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
@@ -84,13 +93,17 @@ public class ImageApiTests
     [Fact]
     public void AnUpdatedRectangleReplacesThosePixelsOnTheSameTexture()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(120, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(120, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
-        var rgba = new byte[16 * 16 * 4];
-        for (int i = 0; i < rgba.Length; i += 4) { rgba[i] = 230; rgba[i + 3] = 255; } // red
+        byte[] rgba = new byte[16 * 16 * 4];
+        for (int i = 0; i < rgba.Length; i += 4)
+        { rgba[i] = 230; rgba[i + 3] = 255; } // red
         ulong tex = 0;
         surface.Draw(ui =>
         {
@@ -102,11 +115,16 @@ public class ImageApiTests
         // Turn the left half green in place, one strided row at a time, and draw again:
         // the same texture handle must now show the update without a new texture.
         for (int row = 0; row < 16; row++)
+        {
             for (int col = 0; col < 8; col++)
             {
                 int at = row * 64 + col * 4;
-                rgba[at] = 0; rgba[at + 1] = 220; rgba[at + 3] = 255;
+                rgba[at] = 0;
+                rgba[at + 1] = 220;
+                rgba[at + 3] = 255;
             }
+        }
+
         surface.Draw(ui =>
         {
             ui.UpdateImage(tex, 0, 0, 8, 16, rgba, stride: 64);
@@ -133,10 +151,13 @@ public class ImageApiTests
     [Fact]
     public void AnUpdateShorterThanItsRowsIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(64, 64);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(64, 64);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // Two rows of 8 pixels need 64 packed bytes. With padding, only the last row's
         // actual pixels must fit; a stride below width * 4 cannot address the rows.

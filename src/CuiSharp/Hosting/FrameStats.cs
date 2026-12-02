@@ -79,7 +79,10 @@ public static class FrameStats
     internal static long Begin()
     {
         long now = Stopwatch.GetTimestamp();
-        if (_lastDrawnFrame is not 0) FrameMs = Elapsed(_lastDrawnFrame, now);
+        if (_lastDrawnFrame is not 0)
+        {
+            FrameMs = Elapsed(_lastDrawnFrame, now);
+        }
 
         Frames++;
         _lastFrame = now;

@@ -49,8 +49,16 @@ internal sealed partial class GalleryApp
             {
                 Variant = ButtonVariant.Primary,
                 Loading = _loading,
-            })) _loading = true;
-            if (ui.Button("Reset##loading")) _loading = false;
+            }))
+            {
+                _loading = true;
+            }
+
+            if (ui.Button("Reset##loading"))
+            {
+                _loading = false;
+            }
+
             ui.Button("Disabled", new ButtonOpts { Disabled = true });
             ui.Button("Selected", new ButtonOpts
             {
@@ -103,7 +111,7 @@ internal sealed partial class GalleryApp
         using (ui.Card(new Card()))
         using (ui.Row(new Box { Gap = 8, Wrap = true }))
         {
-            using (var menu = ui.Menu("Options", new MenuOpts { Icon = Icons.Settings }))
+            using (OpenScope menu = ui.Menu("Options", new MenuOpts { Icon = Icons.Settings }))
             {
                 if (menu.Open)
                 {
@@ -116,11 +124,14 @@ internal sealed partial class GalleryApp
                     {
                         Icon = Icons.Trash2,
                         Danger = true,
-                    })) _confirmOpen = true;
+                    }))
+                    {
+                        _confirmOpen = true;
+                    }
                 }
             }
 
-            using (var menu = ui.Menu("More actions", new MenuOpts { IconOnly = true, Icon = Icons.Ellipsis }))
+            using (OpenScope menu = ui.Menu("More actions", new MenuOpts { IconOnly = true, Icon = Icons.Ellipsis }))
             {
                 if (menu.Open)
                 {

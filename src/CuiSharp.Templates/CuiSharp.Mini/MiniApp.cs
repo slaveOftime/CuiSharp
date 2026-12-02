@@ -38,7 +38,7 @@
 using CuiSharp;
 using CuiSharp.Hosting;
 
-var options = new CuiAppOptions
+CuiAppOptions options = new()
 {
     Title = "MiniApp",
     Width = 480,
@@ -52,9 +52,9 @@ var options = new CuiAppOptions
     Renderer = Renderer.Auto,
 };
 
-var clicks = 0;
+int clicks = 0;
 // Wait without blocking Draw, then update the local counter on the UI thread.
-using var increment = new Mutation(
+using Mutation increment = new(
     static token => Task.Delay(TimeSpan.FromSeconds(2), token),
     onSuccess: () => clicks++
 );

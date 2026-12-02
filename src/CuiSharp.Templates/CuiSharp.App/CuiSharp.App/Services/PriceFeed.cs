@@ -31,7 +31,7 @@ public sealed class PriceFeed
 
     public PriceFeed()
     {
-        for (var i = 0; i < Defaults.Length; i++)
+        for (int i = 0; i < Defaults.Length; i++)
         {
             _price[i] = Defaults[i].Start;
         }
@@ -48,16 +48,16 @@ public sealed class PriceFeed
         await Task.Delay(600, cancellationToken).ConfigureAwait(false);
 
         // A local generator: stepping the shared one from the pool would race the UI thread.
-        var random = new Random(Seed);
-        var history = new float[Defaults.Length][];
-        var last = new float[Defaults.Length];
+        Random random = new(Seed);
+        float[][] history = new float[Defaults.Length][];
+        float[] last = new float[Defaults.Length];
 
-        for (var s = 0; s < Defaults.Length; s++)
+        for (int s = 0; s < Defaults.Length; s++)
         {
-            var series = new float[pointsPerSymbol];
-            var price = Defaults[s].Start;
+            float[] series = new float[pointsPerSymbol];
+            float price = Defaults[s].Start;
 
-            for (var i = 0; i < series.Length; i++)
+            for (int i = 0; i < series.Length; i++)
             {
                 price = Step(price, random);
                 series[i] = price;
@@ -73,7 +73,7 @@ public sealed class PriceFeed
     /// <summary>Continues the walk from the prices a loaded history ended at.</summary>
     public void Resume(ReadOnlySpan<float> last)
     {
-        for (var i = 0; i < _price.Length && i < last.Length; i++)
+        for (int i = 0; i < _price.Length && i < last.Length; i++)
         {
             _price[i] = last[i];
         }
@@ -84,7 +84,7 @@ public sealed class PriceFeed
 
     private static float Step(float price, Random random)
     {
-        var next = price * (1 + ((float)random.NextDouble() - 0.5f) * 2 * Volatility);
+        float next = price * (1 + ((float)random.NextDouble() - 0.5f) * 2 * Volatility);
         return next < 1 ? 1 : next;
     }
 }

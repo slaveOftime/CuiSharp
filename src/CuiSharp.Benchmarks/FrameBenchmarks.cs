@@ -36,7 +36,7 @@ public class FrameBuildBenchmarks
     [Benchmark(Baseline = true)]
     public void List()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         _surface.BeginFrame();
         using (ui.Column(new Box { Pad = 16, Gap = 4 }))
         {
@@ -57,7 +57,7 @@ public class FrameBuildBenchmarks
     [Benchmark]
     public void ListInterpolatedUtf8()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         _surface.BeginFrame();
         using (ui.Column(new Box { Pad = 16, Gap = 4 }))
         {
@@ -86,7 +86,7 @@ public class FrameBuildBenchmarks
     [Benchmark]
     public void ManySmallWidgets()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         _surface.BeginFrame();
         using (ui.Row(new Box { Gap = 6, Wrap = true, Pad = 16 }))
         {
@@ -103,7 +103,7 @@ public class FrameBuildBenchmarks
     [Benchmark]
     public void LiveMetrics()
     {
-        var ui = _surface.Ui;
+        Ui ui = _surface.Ui;
         _surface.BeginFrame();
         using (ui.Row(new Box { Gap = 16, Pad = 16 }))
         {
@@ -144,7 +144,7 @@ public unsafe class MarshallingBenchmarks
     [Benchmark]
     public nint FormatWithHandler()
     {
-        var h = new Utf8Handler(8, 2);
+        Utf8Handler h = new(8, 2);
         h.AppendLiteral("rows ");
         h.AppendFormatted(1234);
         h.AppendLiteral(" of ");

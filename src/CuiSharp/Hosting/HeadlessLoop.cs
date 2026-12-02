@@ -47,7 +47,10 @@ public static class HeadlessLoop
     private static CuiAppOptions WithViewport(CuiAppOptions window)
     {
         string? text = Environment.GetEnvironmentVariable(ViewportEnvironmentVariable);
-        if (string.IsNullOrWhiteSpace(text)) return window;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return window;
+        }
 
         string[] parts = text.Trim().Split(['x', 'X']);
         if (parts.Length != 2
@@ -112,7 +115,11 @@ public static class HeadlessLoop
         ArgumentNullException.ThrowIfNull(draw);
         ArgumentNullException.ThrowIfNull(window);
         window = WithViewport(window);
-        if (input is null && output is null) ClaimStandardOutput();
+        if (input is null && output is null)
+        {
+            ClaimStandardOutput();
+        }
+
         int width = window.Width;
         int height = window.Height;
         if (window.Placement is { } saved)
@@ -140,7 +147,10 @@ public static class HeadlessLoop
         // UTF-8 on the standard streams, explicitly: Console.Out follows the console code page
         // on Windows, so a label with a chevron in it would arrive as fewer bytes than the
         // header announced and the client would wait for bytes that never come.
-        if (input is null && output is null) ClaimStandardOutput();
+        if (input is null && output is null)
+        {
+            ClaimStandardOutput();
+        }
 
         using TextReader ownedSource = input is null
             ? new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false))
@@ -171,9 +181,16 @@ public static class HeadlessLoop
                 return 1;
             }
 
-            if (read is null) break;
+            if (read is null)
+            {
+                break;
+            }
+
             string line = read.Trim();
-            if (line.Length == 0) continue;
+            if (line.Length == 0)
+            {
+                continue;
+            }
 
             int space = line.IndexOf(' ', StringComparison.Ordinal);
             string command = (space < 0 ? line : line[..space]).ToLowerInvariant();
@@ -204,12 +221,20 @@ public static class HeadlessLoop
     /// </summary>
     internal static string? ReadCommand(TextReader source)
     {
-        var line = new StringBuilder(128);
+        StringBuilder line = new(128);
         while (true)
         {
             int next = source.Read();
-            if (next < 0) return line.Length == 0 ? null : line.ToString();
-            if (next == (char)10) return line.ToString().TrimEnd((char)13);
+            if (next < 0)
+            {
+                return line.Length == 0 ? null : line.ToString();
+            }
+
+            if (next == (char)10)
+            {
+                return line.ToString().TrimEnd((char)13);
+            }
+
             if (line.Length >= MaxCommandChars)
             {
                 throw new ArgumentException(
@@ -224,13 +249,20 @@ public static class HeadlessLoop
     // cancellation between commands. Keep the same bound as the synchronous headless reader.
     internal static async Task<string?> ReadCommandAsync(TextReader source, CancellationToken ct)
     {
-        var line = new StringBuilder(128);
+        StringBuilder line = new(128);
         char[] one = new char[1];
         while (await source.ReadAsync(one.AsMemory(), ct).ConfigureAwait(false) != 0)
         {
-            if (one[0] == '\n') return line.ToString().TrimEnd('\r');
+            if (one[0] == '\n')
+            {
+                return line.ToString().TrimEnd('\r');
+            }
+
             if (line.Length >= MaxCommandChars)
+            {
                 throw new ArgumentException($"A command line longer than {MaxCommandChars} characters was not read. Commands end with a newline.");
+            }
+
             line.Append(one[0]);
         }
         return line.Length == 0 ? null : line.ToString();
@@ -278,7 +310,11 @@ public static class HeadlessLoop
     private static string Pulse(HeadlessApp app, string argument)
     {
         int frames = argument.Length == 0 ? 1 : int.Parse(argument, CultureInfo.InvariantCulture);
-        if (frames < 1) throw new ArgumentException($"pulse needs a count of at least 1, not {frames}.");
+        if (frames < 1)
+        {
+            throw new ArgumentException($"pulse needs a count of at least 1, not {frames}.");
+        }
+
         app.Frame(frames);
         return $"{frames} heap {GC.GetTotalMemory(false)}";
     }
@@ -327,7 +363,10 @@ public static class HeadlessLoop
 
         double seconds = ParseWaitSeconds(argument[..space]);
         string query = argument[(space + 1)..];
-        if (query.Trim().Length == 0) throw new ArgumentException("waittext needs a query after the timeout.", nameof(argument));
+        if (query.Trim().Length == 0)
+        {
+            throw new ArgumentException("waittext needs a query after the timeout.", nameof(argument));
+        }
 
         HeadlessApp.WaitOutcome outcome = app.WaitFor(query, TimeSpan.FromSeconds(seconds));
         if (!outcome.Satisfied)
@@ -400,7 +439,9 @@ public static class HeadlessLoop
     {
         string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length != 2)
+        {
             throw new ArgumentException("move needs two numbers: `move 10 20`.", nameof(argument));
+        }
 
         return app.MoveTo(
             float.Parse(parts[0], CultureInfo.InvariantCulture),
@@ -414,7 +455,11 @@ public static class HeadlessLoop
     private static string Frame(HeadlessApp app, string argument)
     {
         int frames = argument.Length == 0 ? 1 : int.Parse(argument, CultureInfo.InvariantCulture);
-        if (frames < 1) throw new ArgumentException($"frame needs a count of at least 1, not {frames}.");
+        if (frames < 1)
+        {
+            throw new ArgumentException($"frame needs a count of at least 1, not {frames}.");
+        }
+
         return app.Frame(frames).Print();
     }
 
@@ -427,7 +472,9 @@ public static class HeadlessLoop
     {
         string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length is < 3 or > 4)
+        {
             throw new ArgumentException("wheel needs three numbers and an optional fourth: `wheel 120 400 -8 [0]`.", nameof(argument));
+        }
 
         return app.ScrollAt(
             float.Parse(parts[0], CultureInfo.InvariantCulture),

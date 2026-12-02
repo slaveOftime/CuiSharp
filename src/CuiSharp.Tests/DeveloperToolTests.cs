@@ -14,7 +14,7 @@ public class DeveloperToolTests
 
     private static byte[] Frame(CuiSurface surface, DrawFn draw)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
         return pixels;
@@ -31,33 +31,36 @@ public class DeveloperToolTests
     [Fact]
     public void TheAnalysisToolsDrawAndReportNothingWhenNothingWasClicked()
     {
-        if (!OperatingSystem.IsWindows()) return;
-
-        using var surface = CuiSurface.Create(Width, Height);
-        var traceView = default(TraceViewState);
-        var traceSelected = -1;
-        var waterfallSelected = -1;
-        var graphSelected = -1;
-        var commitSelected = 0;
-        var pipelineSelected = -1;
-
-        var pixels = Frame(surface, ui =>
+        if (!OperatingSystem.IsWindows())
         {
-            var trace = ui.TraceView("trace", [new TraceTrack("main")], Trace(), ref traceView, ref traceSelected);
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        TraceViewState traceView = default(TraceViewState);
+        int traceSelected = -1;
+        int waterfallSelected = -1;
+        int graphSelected = -1;
+        int commitSelected = 0;
+        int pipelineSelected = -1;
+
+        byte[] pixels = Frame(surface, ui =>
+        {
+            TraceResult trace = ui.TraceView("trace", [new TraceTrack("main")], Trace(), ref traceView, ref traceSelected);
             Assert.Equal(-1, trace.Hovered);
 
-            var waterfall = ui.Waterfall("waterfall",
+            WaterfallResult waterfall = ui.Waterfall("waterfall",
             [
                 new NetRequest("/api", "GET", 200, "fetch", 1024, 0, [0.01f, 0.02f, 0.02f, 0.03f, 0.06f, 0.01f]),
             ], ref waterfallSelected);
             Assert.Equal(-1, waterfall.Clicked);
 
-            var graph = ui.GraphView("graph",
+            GraphResult graph = ui.GraphView("graph",
                 [new GraphNode("app", "binary", Tone.Accent), new GraphNode("core", "static lib", Tone.Info)],
                 [new GraphEdge(0, 1)], ref graphSelected);
             Assert.Equal(-1, graph.Hovered);
 
-            var commits = ui.CommitGraph("commits",
+            CommitGraphResult commits = ui.CommitGraph("commits",
             [
                 new Commit("aaaaaaa", "Second", "Ada", "now", "main", [-1, -1]),
                 new Commit("bbbbbbb", "First", "Ada", "then", null, [0, -1]),
@@ -65,14 +68,14 @@ public class DeveloperToolTests
             Assert.Equal(-1, commits.Activated);
 
             // A stage's own status is ignored: it sums up the jobs it holds.
-            var pipeline = ui.Pipeline("ci", ["Build", "Deploy"],
+            PipelineResult pipeline = ui.Pipeline("ci", ["Build", "Deploy"],
             [
                 new PipelineJob("windows", 0, JobStatus.Passed, 12.5f),
                 new PipelineJob("linux", 0, JobStatus.Failed, 3.5f, AllowFailure: true),
             ], ref pipelineSelected);
             Assert.Equal(-1, pipeline.Clicked);
 
-            var problems = ui.Problems("problems",
+            ProblemsResult problems = ui.Problems("problems",
             [
                 new ProblemItem(Severity.Error, "boom", "a.c", 1, 2, "gcc", "error"),
                 new ProblemItem(Severity.Hint, "meh", "a.c", 9, 4, "clang-tidy", "perf"),
@@ -100,9 +103,12 @@ public class DeveloperToolTests
         // is measured against an empty frame: the renderer clears to an opaque background,
         // so nonzero pixels prove nothing - only bytes the widget moved away from that
         // baseline show it painted. Removing either call fails that widget's assertion.
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var steps = new PlanStep[]
+        PlanStep[] steps = new PlanStep[]
         {
             new("Fetch sources", "3 results", CuiTaskStatus.Done),
             new("Draft the summary", null, CuiTaskStatus.Running),
@@ -111,9 +117,9 @@ public class DeveloperToolTests
         // The BCL enum resolves unqualified beside the renamed CUI one.
         Assert.NotEqual(TaskStatus.Canceled, TaskStatus.Created);
 
-        var empty = RenderPage(static _ => { });
-        var plan = RenderPage(ui => Assert.Equal(-1, ui.AgentPlan("plan", steps)));
-        var status = RenderPage(ui =>
+        byte[] empty = RenderPage(static _ => { });
+        byte[] plan = RenderPage(ui => Assert.Equal(-1, ui.AgentPlan("plan", steps)));
+        byte[] status = RenderPage(ui =>
             ui.AgentStatus("Reading report.pdf", new AgentStatusOpts { Status = CuiTaskStatus.Running, Seconds = 3 }));
 
         // The plan is a full-width card and the status a bordered pill: each covers far
@@ -126,8 +132,8 @@ public class DeveloperToolTests
     /// <summary>One headless frame at the standard size, faults checked, returned as pixels.</summary>
     private static byte[] RenderPage(DrawFn draw)
     {
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
         return pixels;
@@ -136,35 +142,44 @@ public class DeveloperToolTests
     /// <summary>Bytes a frame moved away from the baseline, so "it painted" is observable.</summary>
     private static int DifferingBytes(byte[] baseline, byte[] pixels)
     {
-        var changed = 0;
-        for (var i = 0; i < pixels.Length; i++)
-            if (pixels[i] != baseline[i]) changed++;
+        int changed = 0;
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            if (pixels[i] != baseline[i])
+            {
+                changed++;
+            }
+        }
+
         return changed;
     }
 
     [Fact]
     public void TheEditorToolsKeepWhatTheCallerPassed()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var headers = new KeyValue[]
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        KeyValue[] headers = new KeyValue[]
         {
             new("Accept", "application/json", Enabled: true),
             new("Authorization", "Bearer x", Enabled: true, Secret: true),
         };
-        var headerCount = headers.Length;
-        var nodes = new QueryNode[]
+        int headerCount = headers.Length;
+        QueryNode[] nodes = new QueryNode[]
         {
             new(0, Group: true),
             new(1, Field: 0, Op: 2, Value: "500"),
             new(1, Field: 1, Op: 0, Value: "open"),
         };
-        var nodeCount = nodes.Length;
-        var cron = "30 9 * * 1-5";
-        var mods = Mods.Ctrl;
+        int nodeCount = nodes.Length;
+        string cron = "30 9 * * 1-5";
+        Mods mods = Mods.Ctrl;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
             ui.KvEditor("headers", headers, ref headerCount);
             ui.QueryBuilder("query", QueryFields, nodes, ref nodeCount);
@@ -214,22 +229,25 @@ public class DeveloperToolTests
     [Fact]
     public void TheReportingToolsDrawAndReportNothingWhenNothingWasClicked()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pattern = @"\b(\w+)@(\w+)\.com\b";
-        var text = "ada@example.com and grace@navy.mil";
-        var flags = RegexFlags.IgnoreCase;
-        var method = HttpVerb.Get;
-        var url = "https://api.example.com/frames?state=open";
-        var apiSelected = -1;
-        var lines = new[] { "int main(void) {", "    return 0;", "}" };
-        var lineCommit = new[] { 0, 1, 1 };
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        string pattern = @"\b(\w+)@(\w+)\.com\b";
+        string text = "ada@example.com and grace@navy.mil";
+        RegexFlags flags = RegexFlags.IgnoreCase;
+        HttpVerb method = HttpVerb.Get;
+        string url = "https://api.example.com/frames?state=open";
+        int apiSelected = -1;
+        string[] lines = new[] { "int main(void) {", "    return 0;", "}" };
+        int[] lineCommit = new[] { 0, 1, 1 };
         double selStart = 0, selEnd = 0;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
-            var tests = ui.TestExplorer("tests",
+            TestExplorerResult tests = ui.TestExplorer("tests",
             [
                 new TestItem("Suite", 0, JobStatus.Failed, 0f),
                 new TestItem("Passes", 1, JobStatus.Passed, 0.1f),
@@ -249,14 +267,14 @@ public class DeveloperToolTests
                 new StackFrame("memcpy", null, 0, 0, true),
             ], new StackTraceOpts { Title = "Segmentation fault", Message = "SIGSEGV", Lang = "c" });
 
-            var blame = ui.Blame("blame", lines, lineCommit,
+            BlameResult blame = ui.Blame("blame", lines, lineCommit,
             [
                 new BlameCommit("aaaaaaa", "Ada", "Start it", 0),
                 new BlameCommit("bbbbbbb", "Grace", "Finish it", 0),
             ], new BlameOpts { Height = 160, Lang = "c" });
             Assert.Equal(-1, blame.Clicked);
 
-            var coverage = ui.Coverage("coverage",
+            CoverageResult coverage = ui.Coverage("coverage",
             [
                 new CoverageFile("src/main.c", 100, 90, 10, 8, 5, 5),
                 new CoverageFile("src/main.h", 20, 10, 0, 0, 0, 0),
@@ -267,24 +285,24 @@ public class DeveloperToolTests
             // The pattern and the text it searches are two buffers, not one: a wrapper that
             // rents both under the widget's id hands CUI the same bytes twice, and the tester
             // then searches the text in itself and reports no matches.
-            var tested = ui.RegexTester("regex", ref pattern, 256, ref text, 512, ref flags);
+            RegexTesterResult tested = ui.RegexTester("regex", ref pattern, 256, ref text, 512, ref flags);
             Assert.True(tested.Valid);
             Assert.Equal(1, tested.Matches);   // ada@example.com; the other address is not a .com
             ui.RequestBar("request", ref method, ref url);
             ui.ResponseStatus(200, 0.12, 4096);
 
-            var api = ui.ApiExplorer("api",
+            ApiExplorerResult api = ui.ApiExplorer("api",
             [
                 new ApiEndpoint("GET", "/v1/frames", "List frames", "Frames", false),
                 new ApiEndpoint("DELETE", "/v0/frames", "Remove", "Frames", true),
             ], ref apiSelected, new ApiExplorerOpts { Height = 160 });
             Assert.Equal(-1, api.TryIt);
 
-            var flags2 = new FeatureFlag[]
+            FeatureFlag[] flags2 = new FeatureFlag[]
             {
                 new("new-renderer", "Batched rasterizer", [true, false], [100, 25]),
             };
-            var changed = ui.FeatureFlags("flags", flags2, ["Development", "Production"]);
+            FeatureFlagsResult changed = ui.FeatureFlags("flags", flags2, ["Development", "Production"]);
             Assert.Equal(-1, changed.Flag);
             // Nothing changed, so nothing was copied back: the record the caller passed is
             // untouched, and the frame allocated no arrays converting it.
@@ -314,45 +332,49 @@ public class DeveloperToolTests
     [Fact]
     public void TheAnalysisPagesCostNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var traceView = default(TraceViewState);
-        var traceSelected = -1;
-        var waterfallSelected = -1;
-        var graphSelected = -1;
-        var commitSelected = 0;
-        var pipelineSelected = -1;
-        var spans = Trace();
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        TraceViewState traceView = default(TraceViewState);
+        int traceSelected = -1;
+        int waterfallSelected = -1;
+        int graphSelected = -1;
+        int commitSelected = 0;
+        int pipelineSelected = -1;
+        TraceSpan[] spans = Trace();
 
         // Everything the other tools need, held across frames: a fresh collection expression
         // per frame would be the caller's allocation, and this test is about the frame.
-        var headers = new KeyValue[] { new("Accept", "*/*", Enabled: true) };
-        var headerCount = headers.Length;
-        var nodes = new QueryNode[] { new(0, Group: true), new(1, Field: 0, Op: 2, Value: "500") };
-        var nodeCount = nodes.Length;
-        var cron = "30 9 * * 1-5";
-        var mods = Mods.Ctrl;
-        var bindings = new KeymapBinding[] { new(new KeyCombo((int)Mods.Ctrl, Key.S), "Save", 0) };
+        KeyValue[] headers = new KeyValue[] { new("Accept", "*/*", Enabled: true) };
+        int headerCount = headers.Length;
+        QueryNode[] nodes = new QueryNode[] { new(0, Group: true), new(1, Field: 0, Op: 2, Value: "500") };
+        int nodeCount = nodes.Length;
+        string cron = "30 9 * * 1-5";
+        Mods mods = Mods.Ctrl;
+        KeymapBinding[] bindings = new KeymapBinding[] { new(new KeyCombo((int)Mods.Ctrl, Key.S), "Save", 0) };
         // Categories is an array: a collection expression here would be one allocation per frame.
-        var keymapOpts = new KeymapOpts { Categories = ["File"] };
-        var testItems = new TestItem[] { new("Suite", 0, JobStatus.Passed, 0.1f) };
-        var stackFrames = new StackFrame[] { new("main", "a.c", 3, 5, false) };
-        var blameLines = new[] { "int main(void) {", "}" };
-        var blameCommitsFor = new[] { 0, 0 };
-        var blameCommits = new BlameCommit[] { new("aaaaaaa", "Ada", "Start it", 0) };
-        var coverageFiles = new CoverageFile[] { new("a.c", 10, 9, 2, 2, 1, 1) };
-        var pattern = @"(\w+)";
-        var regexText = "abc def";
-        var regexFlags = RegexFlags.None;
-        var method = HttpVerb.Get;
-        var url = "https://example.com?a=1";
-        var apiSelected = -1;
-        var endpoints = new ApiEndpoint[] { new("GET", "/v1", "List", "Tag", false) };
-        var twoEnvs = new[] { "Dev", "Prod" };
-        var flags = new FeatureFlag[] { new("flag", "A flag", [true, false], [100, 0]) };
-        var uptimeServices = new UptimeService[] { new("api", [1f, 0.5f, 0f]) };
-        var histogram = new HistogramSeries[] { new("info", [1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 1f, 2f, 3f], Tone.Info) };
+        KeymapOpts keymapOpts = new()
+        { Categories = ["File"] };
+        TestItem[] testItems = new TestItem[] { new("Suite", 0, JobStatus.Passed, 0.1f) };
+        StackFrame[] stackFrames = new StackFrame[] { new("main", "a.c", 3, 5, false) };
+        string[] blameLines = new[] { "int main(void) {", "}" };
+        int[] blameCommitsFor = new[] { 0, 0 };
+        BlameCommit[] blameCommits = new BlameCommit[] { new("aaaaaaa", "Ada", "Start it", 0) };
+        CoverageFile[] coverageFiles = new CoverageFile[] { new("a.c", 10, 9, 2, 2, 1, 1) };
+        string pattern = @"(\w+)";
+        string regexText = "abc def";
+        RegexFlags regexFlags = RegexFlags.None;
+        HttpVerb method = HttpVerb.Get;
+        string url = "https://example.com?a=1";
+        int apiSelected = -1;
+        ApiEndpoint[] endpoints = new ApiEndpoint[] { new("GET", "/v1", "List", "Tag", false) };
+        string[] twoEnvs = new[] { "Dev", "Prod" };
+        FeatureFlag[] flags = new FeatureFlag[] { new("flag", "A flag", [true, false], [100, 0]) };
+        UptimeService[] uptimeServices = new UptimeService[] { new("api", [1f, 0.5f, 0f]) };
+        HistogramSeries[] histogram = new HistogramSeries[] { new("info", [1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 1f, 2f, 3f], Tone.Info) };
         double selStart = 0, selEnd = 0;
 
         DrawFn draw = ui =>
@@ -382,16 +404,23 @@ public class DeveloperToolTests
                 new TimeHistogramOpts { Height = 120 });
         };
 
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        for (var i = 0; i < 5; i++) surface.Draw(draw, pixels);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        for (int i = 0; i < 5; i++)
+        {
+            surface.Draw(draw, pixels);
+        }
 
         // Batches with a median: one batch that straddles a one-off says nothing about
         // the frame, a real per-frame allocation moves every batch.
-        var perFrame = new long[5];
-        for (var batch = 0; batch < perFrame.Length; batch++)
+        long[] perFrame = new long[5];
+        for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 10; i++) surface.Draw(draw, pixels);
+            for (int i = 0; i < 10; i++)
+            {
+                surface.Draw(draw, pixels);
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 10;
         }
 
@@ -402,24 +431,24 @@ public class DeveloperToolTests
     [Fact]
     public void RegexSearchReportsGroupsAndWhyAPatternFailed()
     {
-        Assert.True(CuiRegex.TrySearch(@"(\w+)@(\w+)\.com", "ada@example.com", out var match, out var error));
+        Assert.True(CuiRegex.TrySearch(@"(\w+)@(\w+)\.com", "ada@example.com", out RegexMatch match, out string? error));
         Assert.Null(error);
         Assert.Equal(2, match.Groups.Length - 1);
         Assert.Equal("ada", CuiRegex.Slice("ada@example.com", match with { Start = match.Groups[1].Start, End = match.Groups[1].End }));
         Assert.Equal("example", CuiRegex.Slice("ada@example.com", match with { Start = match.Groups[2].Start, End = match.Groups[2].End }));
 
         // A named group carries its name; a positional one does not.
-        Assert.True(CuiRegex.TrySearch(@"(?<user>\w+)@", "ada@example.com", out var named, out _));
+        Assert.True(CuiRegex.TrySearch(@"(?<user>\w+)@", "ada@example.com", out RegexMatch named, out _));
         Assert.Equal("user", named.Groups[1].Name);
         Assert.Null(match.Groups[1].Name);
 
         // Case sensitivity is the flags, not the pattern.
-        Assert.False(CuiRegex.TrySearch("ADA", "ada@example.com", out _, out var none));
+        Assert.False(CuiRegex.TrySearch("ADA", "ada@example.com", out _, out string? none));
         Assert.Null(none);
         Assert.True(CuiRegex.TrySearch("ADA", "ada@example.com", out _, out _, flags: RegexFlags.IgnoreCase));
 
         // An invalid pattern is a failure with a reason, not silence.
-        Assert.False(CuiRegex.TrySearch("a(", "ada", out _, out var bad));
+        Assert.False(CuiRegex.TrySearch("a(", "ada", out _, out string? bad));
         Assert.False(string.IsNullOrEmpty(bad));
     }
 
@@ -428,10 +457,10 @@ public class DeveloperToolTests
     {
         // Nothing resets the arena outside a frame, so a helper documented as frameless must
         // return it: a page that searches on a click would otherwise grow it on every click.
-        var fields = new QueryField[] { new("Status", QueryType.Number) };
-        var nodes = new QueryNode[] { new(0, Group: true), new(1, Field: 0, Op: 2, Value: "500") };
-        var spans = new TraceSpan[] { new("outer", 1, 4, 0, 0, 0), new("inner", 1.5, 2, 0, 1, 0) };
-        var flames = new FlameSpan[] { new("main", 0.5, 1, 0), new("draw", 0.5, 2, 1) };
+        QueryField[] fields = new QueryField[] { new("Status", QueryType.Number) };
+        QueryNode[] nodes = new QueryNode[] { new(0, Group: true), new(1, Field: 0, Op: 2, Value: "500") };
+        TraceSpan[] spans = new TraceSpan[] { new("outer", 1, 4, 0, 0, 0), new("inner", 1.5, 2, 0, 1, 0) };
+        FlameSpan[] flames = new FlameSpan[] { new("main", 0.5, 1, 0), new("draw", 0.5, 2, 1) };
 
         // A directory small enough to list a hundred times.
         string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cui-frameless-arena");
@@ -439,9 +468,9 @@ public class DeveloperToolTests
         File.WriteAllText(System.IO.Path.Combine(directory, "a.txt"), "a");
 
         Utf8.BeginFrame();
-        for (var i = 0; i < 100; i++)
+        for (int i = 0; i < 100; i++)
         {
-            Assert.True(CuiRegex.TrySearch(@"(\w+)@", "ada@example.com", out var match, out _));
+            Assert.True(CuiRegex.TrySearch(@"(\w+)@", "ada@example.com", out RegexMatch match, out _));
             Assert.Equal("ada", CuiRegex.Slice("ada@example.com", match.Groups[1]));
             CuiQuery.Text(fields, nodes);
             CuiQuery.Match(fields, nodes, ["503"]);
@@ -461,12 +490,12 @@ public class DeveloperToolTests
         // The engine reports byte offsets; an accented letter is two bytes and the sign three,
         // so a group after them cannot be found by counting characters.
         const string text = "café €5 and more";
-        Assert.True(CuiRegex.TrySearch(@"(\d+)", text, out var match, out var error));
+        Assert.True(CuiRegex.TrySearch(@"(\d+)", text, out RegexMatch match, out string? error));
         Assert.Null(error);
         Assert.Equal("5", CuiRegex.Slice(text, match));
 
         // Every group of a match reads back without the caller rebuilding a match to hold it.
-        Assert.True(CuiRegex.TrySearch(@"(\w+)@(\w+)\.com", "ada@example.com", out var mail, out _));
+        Assert.True(CuiRegex.TrySearch(@"(\w+)@(\w+)\.com", "ada@example.com", out RegexMatch mail, out _));
         Assert.Equal("ada", CuiRegex.Slice("ada@example.com", mail.Groups[1]));
         Assert.Equal("example", CuiRegex.Slice("ada@example.com", mail.Groups[2]));
         Assert.Equal("ada@example.com", CuiRegex.Slice("ada@example.com", mail));
@@ -479,19 +508,19 @@ public class DeveloperToolTests
     public void CronNextFindsTheNextWeekdayRun()
     {
         // A Saturday noon: "09:30 on weekdays" first runs on the Monday after it.
-        var saturday = new DateTimeOffset(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
+        DateTimeOffset saturday = new(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
         Assert.Equal(DayOfWeek.Saturday, saturday.DayOfWeek);
 
-        Assert.True(CuiCron.TryNext("30 9 * * 1-5", saturday, out var next, utcOffsetMinutes: 0));
+        Assert.True(CuiCron.TryNext("30 9 * * 1-5", saturday, out DateTimeOffset next, utcOffsetMinutes: 0));
         Assert.Equal(new DateTimeOffset(2026, 11, 16, 9, 30, 0, TimeSpan.Zero), next);
 
         // Every fifteen minutes: the next quarter hour, on the same day.
-        Assert.True(CuiCron.TryNext("*/15 * * * *", saturday, out var quarter, utcOffsetMinutes: 0));
+        Assert.True(CuiCron.TryNext("*/15 * * * *", saturday, out DateTimeOffset quarter, utcOffsetMinutes: 0));
         Assert.Equal(new DateTimeOffset(2026, 11, 14, 12, 15, 0, TimeSpan.Zero), quarter);
 
         // The offset decides which wall clock the expression is read in: 12:00 UTC is already
         // 14:00 at UTC+2, so the next noon is the following day.
-        Assert.True(CuiCron.TryNext("0 12 * * *", saturday, out var noon, utcOffsetMinutes: 120));
+        Assert.True(CuiCron.TryNext("0 12 * * *", saturday, out DateTimeOffset noon, utcOffsetMinutes: 120));
         Assert.Equal(new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero), noon);
 
         Assert.False(CuiCron.TryNext("not a schedule", saturday, out _));
@@ -500,7 +529,7 @@ public class DeveloperToolTests
     [Fact]
     public void UrlHelpersDecodeAndReencodeQueryParameters()
     {
-        var pairs = CuiHttp.ParseQuery("https://api.example.com/frames?state=open&q=two%20words#top");
+        KeyValue[] pairs = CuiHttp.ParseQuery("https://api.example.com/frames?state=open&q=two%20words#top");
         Assert.Equal(2, pairs.Length);
         Assert.Equal("state", pairs[0].Key);
         Assert.Equal("open", pairs[0].Value);
@@ -509,7 +538,7 @@ public class DeveloperToolTests
 
         // Encoding replaces the query, keeps the path and the fragment, and leaves out a
         // pair the table has switched off.
-        var url = CuiHttp.SetQuery("https://api.example.com/frames?a=1#top",
+        string? url = CuiHttp.SetQuery("https://api.example.com/frames?a=1#top",
         [
             new KeyValue("q", "two words", Enabled: true),
             new KeyValue("off", "1", Enabled: false),
@@ -524,12 +553,12 @@ public class DeveloperToolTests
     [Fact]
     public void AQueryReadsAsASentenceAndFiltersRecords()
     {
-        var fields = new QueryField[]
+        QueryField[] fields = new QueryField[]
         {
             new("Status", QueryType.Number),
             new("State", QueryType.Choice, Choices: ["open", "closed"]),
         };
-        var nodes = new QueryNode[]
+        QueryNode[] nodes = new QueryNode[]
         {
             new(0, Group: true),
             new(1, Field: 0, Op: 2, Value: "500"),
@@ -555,7 +584,7 @@ public class DeveloperToolTests
     [Fact]
     public void TraceSpansSortIntoTheOrderTheViewerDraws()
     {
-        var spans = new TraceSpan[]
+        TraceSpan[] spans = new TraceSpan[]
         {
             new("late", 5, 6, 1, 0, 0),
             new("nested", 1.5, 1.8, 0, 1, 0),

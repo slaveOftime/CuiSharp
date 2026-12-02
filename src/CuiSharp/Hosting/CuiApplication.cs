@@ -53,9 +53,11 @@ public sealed class CuiApplication : IDisposable
         // When the root was registered in the container, the container owns and disposes it;
         // otherwise construct it from the container's services and dispose it when the run ends.
         if (_services.GetService<TRoot>() is { } registered)
+        {
             return Run(registered);
+        }
 
-        using var root = ActivatorUtilities.CreateInstance<TRoot>(_services);
+        using TRoot root = ActivatorUtilities.CreateInstance<TRoot>(_services);
         return Run(root);
     }
 

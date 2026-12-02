@@ -53,7 +53,7 @@ internal static class Doctor
     {
         string tool = DocLibrary.Version;
         string catalog;
-        var checks = new List<Check>();
+        List<Check> checks = new();
         try
         {
             catalog = Cli.Catalog.Version;
@@ -299,7 +299,10 @@ internal static class Doctor
                 ? $"PublishAot for {rid}; IL2xxx/IL3xxx warnings appear only in a publish"
                 : $"PublishAot for {rid}; run `dotnet cui doctor --aot` to check IL2xxx/IL3xxx warnings");
 
-        if (!options.Aot) yield break;
+        if (!options.Aot)
+        {
+            yield break;
+        }
 
         if (framework.Length == 0)
         {
@@ -363,14 +366,20 @@ internal static class Doctor
     /// </summary>
     internal static string[] AotWarnings(string report)
     {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var warnings = new List<string>();
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        List<string> warnings = new();
         foreach (string raw in report.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             string line = raw.Trim();
             if (!Regex.IsMatch(line, @"\bwarning\s+(IL[23]\d{3}|CUI\d{3})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
                 continue;
-            if (seen.Add(line)) warnings.Add(line);
+            }
+
+            if (seen.Add(line))
+            {
+                warnings.Add(line);
+            }
         }
 
         return [.. warnings];
@@ -379,7 +388,11 @@ internal static class Doctor
     /// <summary>The version a restore actually chose, from the assets file the evaluation named.</summary>
     internal static string? ResolvedVersion(string assetsFile)
     {
-        if (string.IsNullOrEmpty(assetsFile) || !File.Exists(assetsFile)) return null;
+        if (string.IsNullOrEmpty(assetsFile) || !File.Exists(assetsFile))
+        {
+            return null;
+        }
+
         try
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(assetsFile));
@@ -393,7 +406,9 @@ internal static class Doctor
             {
                 const string prefix = "CuiSharp/";
                 if (library.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
                     return library.Name[prefix.Length..];
+                }
             }
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or JsonException)
@@ -414,10 +429,16 @@ internal static class Doctor
         static string Normalize(string value)
         {
             string version = value.Trim();
-            if (version.StartsWith('v') || version.StartsWith('V')) version = version[1..];
+            if (version.StartsWith('v') || version.StartsWith('V'))
+            {
+                version = version[1..];
+            }
 
             int metadata = version.IndexOf('+');
-            if (metadata >= 0) version = version[..metadata];
+            if (metadata >= 0)
+            {
+                version = version[..metadata];
+            }
 
             string numeric = version;
             string suffix = "";
@@ -457,7 +478,11 @@ internal static class Doctor
         {
             string full = Path.GetFullPath(path);
             string relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), full);
-            if (relative == ".") return ".";
+            if (relative == ".")
+            {
+                return ".";
+            }
+
             bool outside = relative == ".."
                 || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
                 || Path.IsPathRooted(relative);
@@ -471,7 +496,7 @@ internal static class Doctor
 
     internal static string Render(Report report, bool strict = false)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new();
         text.Append("CuiSharp doctor  tool ")
             .Append(report.Tool)
             .Append("  catalog ")
@@ -517,14 +542,21 @@ internal static class Doctor
 
     internal static string RenderJson(Report report, bool strict = false)
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
         {
             writer.WriteStartObject();
             writer.WriteString("tool", report.Tool);
             writer.WriteString("catalog", report.Catalog);
-            if (report.Project is null) writer.WriteNull("project");
-            else writer.WriteString("project", report.Project);
+            if (report.Project is null)
+            {
+                writer.WriteNull("project");
+            }
+            else
+            {
+                writer.WriteString("project", report.Project);
+            }
+
             writer.WriteBoolean("ok", !report.Failed && !(strict && report.Warned));
             writer.WriteStartArray("checks");
             foreach (Check check in report.Checks)
@@ -537,7 +569,11 @@ internal static class Doctor
                     _ => check.Level.ToString().ToLowerInvariant(),
                 });
                 writer.WriteString("message", check.Message);
-                if (check.Fix is { Length: > 0 } fix) writer.WriteString("fix", fix);
+                if (check.Fix is { Length: > 0 } fix)
+                {
+                    writer.WriteString("fix", fix);
+                }
+
                 writer.WriteEndObject();
             }
 

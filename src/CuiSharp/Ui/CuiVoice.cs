@@ -19,12 +19,21 @@ public static class CuiVoice
     /// <exception cref="ArgumentException">Input and output overlap; native resampling is not in-place.</exception>
     public static unsafe int Resample(ReadOnlySpan<float> levels, Span<float> columns)
     {
-        if (columns.IsEmpty) return 0;
+        if (columns.IsEmpty)
+        {
+            return 0;
+        }
+
         if (levels.Overlaps(columns))
+        {
             throw new ArgumentException("Resampling requires non-overlapping input and output.", nameof(columns));
+        }
+
         fixed (float* source = levels)
         fixed (float* target = columns)
+        {
             return Native.VoiceResample((nint)source, levels.Length, ref *target, columns.Length);
+        }
     }
 
     /// <summary>A level below zero is no audio at all: silence, or the assistant thinking.</summary>

@@ -16,12 +16,27 @@ internal sealed partial class GalleryApp
     {
         Section(ui, "File browser", "Double-click to open; type to jump; Backspace goes up.");
         FileBrowserResult picked = ui.FileBrowser("files", ref _folder, 1024, new FileBrowserOpts { Height = Size.Px(380) });
-        if (picked.Picked is not null) _chosenFile = picked.Picked;
+        if (picked.Picked is not null)
+        {
+            _chosenFile = picked.Picked;
+        }
+
         using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true }))
         {
-            if (ui.Button("Open…", new ButtonOpts { Icon = Icons.FolderOpen })) _openDialog = true;
-            if (ui.Button("Save as…", new ButtonOpts { Icon = Icons.Download })) _saveDialog = true;
-            if (_chosenFile.Length > 0) ui.Muted(_chosenFile);
+            if (ui.Button("Open…", new ButtonOpts { Icon = Icons.FolderOpen }))
+            {
+                _openDialog = true;
+            }
+
+            if (ui.Button("Save as…", new ButtonOpts { Icon = Icons.Download }))
+            {
+                _saveDialog = true;
+            }
+
+            if (_chosenFile.Length > 0)
+            {
+                ui.Muted(_chosenFile);
+            }
         }
         ui.FilePicker("open", ref _openDialog, ref _chosenFile, 1024);
         ui.FilePicker("save", ref _saveDialog, ref _chosenFile, 1024, new FilePickerOpts { Save = true, Name = "untitled.txt" });
@@ -31,13 +46,20 @@ internal sealed partial class GalleryApp
 
         Section(ui, "Terminal", "Colors, \\r progress, history on Up and Down, Ctrl+C, Ctrl+L, drag to select.");
         TerminalResult result = ui.Terminal("shell", _shell, new TerminalOpts { Height = 300, Prompt = "> " });
-        if (result.Command is { Length: > 0 } command) RunCommand(command);
-        if (result.Interrupt) ui.Toast("Interrupted");
+        if (result.Command is { Length: > 0 } command)
+        {
+            RunCommand(command);
+        }
+
+        if (result.Interrupt)
+        {
+            ui.Toast("Interrupted");
+        }
     }
 
     private static Terminal NewShell()
     {
-        var shell = new Terminal(maxLines: 1024);
+        Terminal shell = new(maxLines: 1024);
         shell.Write("Type \u001b[1mhelp\u001b[0m for the commands.\n");
         return shell;
     }
@@ -85,6 +107,9 @@ internal sealed partial class GalleryApp
             return;
         }
 
-        if (command.Length > 0) shell.WriteLine($"\u001b[31m{command}: command not found\u001b[0m");
+        if (command.Length > 0)
+        {
+            shell.WriteLine($"\u001b[31m{command}: command not found\u001b[0m");
+        }
     }
 }

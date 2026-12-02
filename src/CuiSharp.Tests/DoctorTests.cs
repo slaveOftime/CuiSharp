@@ -27,7 +27,7 @@ public class DoctorTests
             }
             """;
         AppLocator.Inspection inspection = AppLocator.ParseInspection(fileBased: true, report);
-        var checks = new List<Doctor.Check>();
+        List<Doctor.Check> checks = new();
 
         Doctor.CheckReferences(checks, inspection, "0.4.2");
 
@@ -35,7 +35,7 @@ public class DoctorTests
         Assert.Contains("floats", warning.Message, StringComparison.Ordinal);
         Assert.Contains("pin", warning.Fix, StringComparison.Ordinal);
 
-        var doctorReport = new Doctor.Report("0.4.2", "0.4.2", "app.cs", checks);
+        Doctor.Report doctorReport = new("0.4.2", "0.4.2", "app.cs", checks);
         Assert.Contains("\"ok\":true", Doctor.RenderJson(doctorReport, strict: false), StringComparison.Ordinal);
         Assert.Contains("\"ok\":false", Doctor.RenderJson(doctorReport, strict: true), StringComparison.Ordinal);
     }
@@ -56,12 +56,12 @@ public class DoctorTests
                   }
                 }
                 """);
-            var inspection = new AppLocator.Inspection(
+            AppLocator.Inspection inspection = new(
                 false,
                 new Dictionary<string, string> { ["ProjectAssetsFile"] = assets },
                 [new Dictionary<string, string> { ["Identity"] = "CuiSharp", ["Version"] = "0.4.2" }],
                 []);
-            var checks = new List<Doctor.Check>();
+            List<Doctor.Check> checks = new();
 
             Doctor.CheckReferences(checks, inspection, "0.4.2");
 
@@ -157,8 +157,8 @@ public class DoctorTests
                   </ItemGroup>
                 </Project>
                 """);
-            var output = new StringWriter();
-            var error = new StringWriter();
+            StringWriter output = new();
+            StringWriter error = new();
 
             int exit = Cli.Run(["doctor", "--project", project, "--aot"], output, error);
 
@@ -189,8 +189,8 @@ public class DoctorTests
                   </ItemGroup>
                 </Project>
                 """);
-            var output = new StringWriter();
-            var error = new StringWriter();
+            StringWriter output = new();
+            StringWriter error = new();
 
             int exit = Cli.Run(["doctor", "--project", project, "--json"], output, error);
 

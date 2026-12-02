@@ -1,4 +1,4 @@
-﻿#:package CuiSharp@*
+#:package CuiSharp@*
 
 // Hotkey — a minimal Windows hotkey manager.
 //
@@ -33,7 +33,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CuiSharp;
 
-var app = new HotkeyApp();
+HotkeyApp app = new();
 try
 {
     return CuiApp.Run(app.Options, app.Draw);
@@ -124,7 +124,10 @@ internal sealed class HotkeyApp : IDisposable
                 _hwnd = window.NativeWindow;
                 _host.WakeWindow = _hwnd;
                 _tray = new TrayIcon(_hwnd);
-                if (!_tray.Visible) _log.Add("Tray", "Could not add the tray icon.", false);
+                if (!_tray.Visible)
+                {
+                    _log.Add("Tray", "Could not add the tray icon.", false);
+                }
 
                 // Build the launcher now, not on the first hotkey: its window, GPU context and
                 // fonts are then warm by the time Ctrl+Space arrives. In headless runs this
@@ -133,7 +136,11 @@ internal sealed class HotkeyApp : IDisposable
             },
         };
 
-        if (_bindings.Count > 0) Select(0);
+        if (_bindings.Count > 0)
+        {
+            Select(0);
+        }
+
         _host.SetBindings(_bindings);
         RefreshLauncher();
     }
@@ -141,8 +148,15 @@ internal sealed class HotkeyApp : IDisposable
     public void Draw(Ui ui)
     {
         // The hotkey thread and the launcher thread never touch the model; they hand work back here.
-        while (_uiActions.TryDequeue(out Action? action)) action();
-        foreach (string id in _launcherBridge.DrainTriggered()) NoteTrigger(id);
+        while (_uiActions.TryDequeue(out Action? action))
+        {
+            action();
+        }
+
+        foreach (string id in _launcherBridge.DrainTriggered())
+        {
+            NoteTrigger(id);
+        }
 
         ui.UseSystemFontFallbacks();
 
@@ -175,9 +189,15 @@ internal sealed class HotkeyApp : IDisposable
             {
                 switch (_tab)
                 {
-                    case 0: DrawBindings(ui); break;
-                    case 1: DrawShortcuts(ui); break;
-                    default: DrawActivity(ui); break;
+                    case 0:
+                        DrawBindings(ui);
+                        break;
+                    case 1:
+                        DrawShortcuts(ui);
+                        break;
+                    default:
+                        DrawActivity(ui);
+                        break;
                 }
             }
 
@@ -201,23 +221,35 @@ internal sealed class HotkeyApp : IDisposable
             int unavailable = 0;
             for (int i = 0; i < _bindings.Count; i++)
             {
-                if (!_bindings[i].Enabled) continue;
+                if (!_bindings[i].Enabled)
+                {
+                    continue;
+                }
+
                 active++;
                 string status = _host.Status(i);
-                if (status is "Taken by another app" or "Registration failed") unavailable++;
+                if (status is "Taken by another app" or "Registration failed")
+                {
+                    unavailable++;
+                }
             }
 
             ui.Muted($"{active} of {_bindings.Count} active");
 
             if (unavailable > 0)
+            {
                 ui.Badge($"{unavailable} unavailable", new BadgeOpts
                 {
                     Tone = Tone.Danger,
                     Size = ControlSize.Sm,
                     Dot = true,
                 });
+            }
 
-            if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary })) AddBinding();
+            if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary }))
+            {
+                AddBinding();
+            }
         }
     }
 
@@ -244,8 +276,10 @@ internal sealed class HotkeyApp : IDisposable
             ui.Spacer();
 
             if (latest is not null)
+            {
                 ui.Text($"{_bindings.Count} binding{(_bindings.Count == 1 ? "" : "s")}",
                     new TextOpts(12, Color.TextMuted));
+            }
         }
     }
 
@@ -259,15 +293,22 @@ internal sealed class HotkeyApp : IDisposable
         {
             DrawBindingList(ui);
 
-            using (ui.Box(new Box { Width = Size.Px(1), Height = Size.Fill, Bg = Color.Border })) { }
+            using (ui.Box(new Box { Width = Size.Px(1), Height = Size.Fill, Bg = Color.Border }))
+            { }
 
             // A scroll view grows to fit its content, so the pane takes the remaining width and the
             // cards inside it fill the scroll's viewport: otherwise a long paragraph or path
             // decides the width of the whole window.
             using (ui.Column(new Box { Width = Size.Fill, Height = Size.Fill }))
             {
-                if (_selected >= 0 && _draft is not null) DrawEditor(ui);
-                else DrawEmpty(ui);
+                if (_selected >= 0 && _draft is not null)
+                {
+                    DrawEditor(ui);
+                }
+                else
+                {
+                    DrawEmpty(ui);
+                }
             }
         }
     }
@@ -294,9 +335,15 @@ internal sealed class HotkeyApp : IDisposable
 
             using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Gap = 5 }))
             {
-                if (_bindings.Count == 0) DrawEmptyBindingList(ui);
+                if (_bindings.Count == 0)
+                {
+                    DrawEmptyBindingList(ui);
+                }
 
-                for (int i = 0; i < _bindings.Count; i++) DrawBindingCard(ui, i);
+                for (int i = 0; i < _bindings.Count; i++)
+                {
+                    DrawBindingCard(ui, i);
+                }
             }
         }
     }
@@ -333,7 +380,10 @@ internal sealed class HotkeyApp : IDisposable
         string status = _host.Status(index);
         string combo = KeyMap.Text(binding.Mods, (Key)binding.Key);
         string target = Path.GetFileName(binding.Command);
-        if (target.Length == 0) target = binding.Command;
+        if (target.Length == 0)
+        {
+            target = binding.Command;
+        }
 
         using (ui.Id(index))
         {
@@ -369,7 +419,10 @@ internal sealed class HotkeyApp : IDisposable
                 }
             }
 
-            if (clicked) Select(index);
+            if (clicked)
+            {
+                Select(index);
+            }
         }
     }
 
@@ -390,7 +443,11 @@ internal sealed class HotkeyApp : IDisposable
                          "clipboard, or the files and folders selected in Explorer.");
             using (ui.Row(new Box { Gap = 8, PadTop = 6, Wrap = true }))
             {
-                if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary })) AddBinding();
+                if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary }))
+                {
+                    AddBinding();
+                }
+
                 if (_diskExampleExists && ui.Button("Add the disk.exe example", new ButtonOpts
                 {
                     Variant = ButtonVariant.Outline,
@@ -418,8 +475,14 @@ internal sealed class HotkeyApp : IDisposable
             {
                 DrawTriggerCard(ui);
 
-                if (builtIn) DrawBuiltInCard(ui);
-                else DrawApplicationCard(ui, binding);
+                if (builtIn)
+                {
+                    DrawBuiltInCard(ui);
+                }
+                else
+                {
+                    DrawApplicationCard(ui, binding);
+                }
             }
 
             DrawEditorFooter(ui, binding, builtIn, dirty);
@@ -432,7 +495,10 @@ internal sealed class HotkeyApp : IDisposable
         {
             ui.Heading(binding.Name.Length > 0 ? binding.Name : "Untitled binding", 3);
             if (builtIn)
+            {
                 ui.Badge("built-in", new BadgeOpts { Tone = Tone.Info, Size = ControlSize.Sm });
+            }
+
             ui.Badge(status, new BadgeOpts
             {
                 Tone = dirty ? Tone.Warning : StatusTone(status),
@@ -460,9 +526,15 @@ internal sealed class HotkeyApp : IDisposable
                     _probe = "";
                 }
 
-                if (ui.Button("Check", new ButtonOpts { Variant = ButtonVariant.Ghost })) Probe();
+                if (ui.Button("Check", new ButtonOpts { Variant = ButtonVariant.Ghost }))
+                {
+                    Probe();
+                }
+
                 if (_probe.Length > 0)
+                {
                     ui.Badge(_probe, new BadgeOpts { Tone = _probeTone, Size = ControlSize.Sm });
+                }
             }
 
             ui.Muted("Check registers it briefly. Windows does not expose other applications' hotkeys.");
@@ -495,7 +567,11 @@ internal sealed class HotkeyApp : IDisposable
 
             using (ui.Row(new Box { Gap = 8, Wrap = true }))
             {
-                if (ui.Button("Browse…", new ButtonOpts { Variant = ButtonVariant.Outline })) Browse();
+                if (ui.Button("Browse…", new ButtonOpts { Variant = ButtonVariant.Outline }))
+                {
+                    Browse();
+                }
+
                 if (_diskExampleExists && ui.Button("Use disk.exe", new ButtonOpts
                 {
                     Variant = ButtonVariant.Ghost,
@@ -571,9 +647,13 @@ internal sealed class HotkeyApp : IDisposable
         using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill, PadY = 10, PadX = 2 }))
         {
             if (_message.Length > 0)
+            {
                 ui.Badge(_message, new BadgeOpts { Tone = _messageTone, Size = ControlSize.Sm });
+            }
             else if (dirty)
+            {
                 ui.Muted("Unsaved changes");
+            }
 
             ui.Spacer();
 
@@ -622,9 +702,15 @@ internal sealed class HotkeyApp : IDisposable
 
             using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Gap = 8, Pad = 2, FadeEdges = true }))
             {
-                if (_shortcuts.Length == 0 && !_scanning) DrawNoShortcuts(ui);
+                if (_shortcuts.Length == 0 && !_scanning)
+                {
+                    DrawNoShortcuts(ui);
+                }
 
-                foreach (ShortcutInfo shortcut in _shortcuts) DrawShortcutCard(ui, shortcut);
+                foreach (ShortcutInfo shortcut in _shortcuts)
+                {
+                    DrawShortcutCard(ui, shortcut);
+                }
             }
         }
     }
@@ -635,12 +721,20 @@ internal sealed class HotkeyApp : IDisposable
         {
             ui.Label("Shortcut hotkeys");
             if (_scanning)
+            {
                 ui.Badge("Scanning", new BadgeOpts { Tone = Tone.Info, Dot = true, Size = ControlSize.Sm });
+            }
+
             if (_message.Length > 0 && _tab == 1)
+            {
                 ui.Badge(_message, new BadgeOpts { Tone = _messageTone, Size = ControlSize.Sm });
+            }
+
             ui.Spacer();
             if (ui.Button("Rescan", new ButtonOpts { Variant = ButtonVariant.Outline, Size = ControlSize.Sm }))
+            {
                 ScanShortcuts();
+            }
         }
     }
 
@@ -668,10 +762,12 @@ internal sealed class HotkeyApp : IDisposable
 
                 ui.Kbd(KeyMap.Text(shortcut.Mods, shortcut.HotKey));
                 if (!shortcut.Writable)
+                {
                     ui.Badge("read-only", new BadgeOpts { Tone = Tone.Warning, Size = ControlSize.Sm });
+                }
             }
 
-            var combo = new KeyCombo(shortcut.Mods, shortcut.HotKey);
+            KeyCombo combo = new(shortcut.Mods, shortcut.HotKey);
             if (!ui.ShortcutRecorder("sc.combo", ref combo, new ShortcutRecorderOpts
             {
                 Width = Size.Px(240),
@@ -718,7 +814,10 @@ internal sealed class HotkeyApp : IDisposable
             {
                 for (int i = entries.Length - 1; i >= 0; i--)
                 {
-                    using (ui.Id(i)) DrawLogCard(ui, entries[i]);
+                    using (ui.Id(i))
+                    {
+                        DrawLogCard(ui, entries[i]);
+                    }
                 }
             }
         }
@@ -731,7 +830,9 @@ internal sealed class HotkeyApp : IDisposable
             ui.Label("Activity");
             ui.Spacer();
             if (ui.Button("Clear", new ButtonOpts { Variant = ButtonVariant.Outline, Size = ControlSize.Sm }))
+            {
                 _log.Clear();
+            }
         }
     }
 
@@ -770,7 +871,8 @@ internal sealed class HotkeyApp : IDisposable
 
     private void AddBinding()
     {
-        var binding = new Binding { Name = "New binding", Capture = CaptureMode.SelectedText };
+        Binding binding = new()
+        { Name = "New binding", Capture = CaptureMode.SelectedText };
         _bindings.Add(binding);
         Select(_bindings.Count - 1);
         RefreshLauncher();
@@ -779,7 +881,7 @@ internal sealed class HotkeyApp : IDisposable
 
     private void AddDiskExample()
     {
-        var binding = new Binding
+        Binding binding = new()
         {
             Name = "Disk usage",
             Command = DiskExample,
@@ -795,7 +897,11 @@ internal sealed class HotkeyApp : IDisposable
 
     private void UseDiskExample()
     {
-        if (_draft is null) return;
+        if (_draft is null)
+        {
+            return;
+        }
+
         _draft.Name = "Disk usage";
         _draft.Command = DiskExample;
         _draft.Args = "";
@@ -829,7 +935,11 @@ internal sealed class HotkeyApp : IDisposable
         _envCount = 0;
         foreach (EnvEntry entry in EnvText.Parse(text))
         {
-            if (_envCount >= _envPairs.Length) break;
+            if (_envCount >= _envPairs.Length)
+            {
+                break;
+            }
+
             _envPairs[_envCount++] = new KeyValue(entry.Key, entry.Value, entry.Enabled);
         }
         _envDirty = false;
@@ -838,11 +948,15 @@ internal sealed class HotkeyApp : IDisposable
     /// <summary>Writes the editor's rows back to the saved KEY=value text format.</summary>
     private string SaveEnv()
     {
-        var entries = new List<EnvEntry>(_envCount);
+        List<EnvEntry> entries = new(_envCount);
         for (int i = 0; i < _envCount; i++)
         {
             KeyValue pair = _envPairs[i];
-            if (string.IsNullOrWhiteSpace(pair.Key)) continue;
+            if (string.IsNullOrWhiteSpace(pair.Key))
+            {
+                continue;
+            }
+
             entries.Add(new EnvEntry(pair.Key!, pair.Value ?? "", pair.Enabled));
         }
         return EnvText.Format(entries);
@@ -850,7 +964,10 @@ internal sealed class HotkeyApp : IDisposable
 
     private bool IsDirty()
     {
-        if (_draft is null || _selected < 0 || _selected >= _bindings.Count) return false;
+        if (_draft is null || _selected < 0 || _selected >= _bindings.Count)
+        {
+            return false;
+        }
 
         Binding saved = _bindings[_selected];
         return _draft.Name != saved.Name
@@ -867,7 +984,10 @@ internal sealed class HotkeyApp : IDisposable
 
     private void SaveDraft()
     {
-        if (_draft is null || _selected < 0) return;
+        if (_draft is null || _selected < 0)
+        {
+            return;
+        }
 
         // The built-in has no external application: it opens the quick launcher instead.
         if (!_draft.BuiltIn && _draft.Command.Trim().Length == 0)
@@ -888,7 +1008,11 @@ internal sealed class HotkeyApp : IDisposable
 
         for (int i = 0; i < _bindings.Count; i++)
         {
-            if (i == _selected) continue;
+            if (i == _selected)
+            {
+                continue;
+            }
+
             Binding other = _bindings[i];
             if (other.Enabled && other.Mods == _combo.Mods && other.Key == (int)_combo.Key)
             {
@@ -905,14 +1029,25 @@ internal sealed class HotkeyApp : IDisposable
         string? saveError = ConfigStore.Save(_bindings);
         _host.SetBindings(_bindings);
         RefreshLauncher();
-        if (saveError is null) SetMessage("Saved. Registration refreshed.", Tone.Success);
-        else SetMessage("Saved in memory, but the file could not be written: " + saveError, Tone.Warning);
+        if (saveError is null)
+        {
+            SetMessage("Saved. Registration refreshed.", Tone.Success);
+        }
+        else
+        {
+            SetMessage("Saved in memory, but the file could not be written: " + saveError, Tone.Warning);
+        }
+
         _probe = "";
     }
 
     private void TestDraft()
     {
-        if (_draft is null) return;
+        if (_draft is null)
+        {
+            return;
+        }
+
         try
         {
             Payload payload = PayloadCapture.Capture(_draft.Capture, _hwnd, allowCopy: false);
@@ -929,7 +1064,11 @@ internal sealed class HotkeyApp : IDisposable
 
     private void DeleteDraft()
     {
-        if (_selected < 0 || _draft is null) return;
+        if (_selected < 0 || _draft is null)
+        {
+            return;
+        }
+
         if (_draft.BuiltIn)
         {
             SetMessage("The quick launcher is built in. You can disable it, but not delete it.", Tone.Warning);
@@ -957,7 +1096,10 @@ internal sealed class HotkeyApp : IDisposable
 
     private void Browse()
     {
-        if (_window is null || _draft is null) return;
+        if (_window is null || _draft is null)
+        {
+            return;
+        }
 
         FilePickResult pick = _window.PickFile(new FileDialogOpts
         {
@@ -967,13 +1109,23 @@ internal sealed class HotkeyApp : IDisposable
             Filter = "exe;com;bat;cmd;lnk",
         });
 
-        if (pick.Picked) _draft.Command = pick.Path;
-        else if (pick.Error is { } error) SetMessage(error, Tone.Danger);
+        if (pick.Picked)
+        {
+            _draft.Command = pick.Path;
+        }
+        else if (pick.Error is { } error)
+        {
+            SetMessage(error, Tone.Danger);
+        }
     }
 
     private void ScanShortcuts()
     {
-        if (_scanning) return;
+        if (_scanning)
+        {
+            return;
+        }
+
         _scanning = true;
 
         _ = Task.Run(() =>
@@ -996,7 +1148,10 @@ internal sealed class HotkeyApp : IDisposable
             {
                 _shortcuts = shortcuts;
                 _scanning = false;
-                if (error is not null) _log.Add("Shortcuts", error, false);
+                if (error is not null)
+                {
+                    _log.Add("Shortcuts", error, false);
+                }
             });
             Wake();
         });
@@ -1011,7 +1166,10 @@ internal sealed class HotkeyApp : IDisposable
     private void Wake()
     {
         nint hwnd = _hwnd;
-        if (hwnd != 0) Win32.PostMessage(hwnd, 0, 0, 0);
+        if (hwnd != 0)
+        {
+            Win32.PostMessage(hwnd, 0, 0, 0);
+        }
     }
 
     /// <summary>
@@ -1021,7 +1179,10 @@ internal sealed class HotkeyApp : IDisposable
     private void NoteTrigger(string id)
     {
         int index = _bindings.FindIndex(b => b.Id == id);
-        if (index < 0) return;
+        if (index < 0)
+        {
+            return;
+        }
 
         _bindings[index].LastAccess = DateTime.UtcNow.Ticks;
         ConfigStore.Save(_bindings);
@@ -1089,16 +1250,28 @@ internal static class EnvText
         foreach (string raw in text.Split('\n'))
         {
             string line = raw.Trim();
-            if (line.Length == 0) continue;
+            if (line.Length == 0)
+            {
+                continue;
+            }
 
             bool enabled = !line.StartsWith('#');
-            if (!enabled) line = line[1..].TrimStart();
+            if (!enabled)
+            {
+                line = line[1..].TrimStart();
+            }
 
             int equals = line.IndexOf('=');
-            if (equals <= 0) continue;
+            if (equals <= 0)
+            {
+                continue;
+            }
 
             string key = line[..equals].Trim();
-            if (key.Length == 0) continue;
+            if (key.Length == 0)
+            {
+                continue;
+            }
 
             yield return new EnvEntry(key, line[(equals + 1)..].Trim(), enabled);
         }
@@ -1106,11 +1279,19 @@ internal static class EnvText
 
     public static string Format(IEnumerable<EnvEntry> entries)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new();
         foreach (EnvEntry entry in entries)
         {
-            if (string.IsNullOrWhiteSpace(entry.Key)) continue;
-            if (!entry.Enabled) text.Append('#');
+            if (string.IsNullOrWhiteSpace(entry.Key))
+            {
+                continue;
+            }
+
+            if (!entry.Enabled)
+            {
+                text.Append('#');
+            }
+
             text.Append(entry.Key).Append('=').Append(entry.Value).Append('\n');
         }
         return text.ToString();
@@ -1235,7 +1416,10 @@ internal sealed class ActivityLog
         lock (_gate)
         {
             _items.Add(new LogEntry(when, binding, text, ok));
-            if (_items.Count > 200) _items.RemoveAt(0);
+            if (_items.Count > 200)
+            {
+                _items.RemoveAt(0);
+            }
         }
 
         // A second copy on disk: a hotkey that fails while the window is behind another
@@ -1243,7 +1427,9 @@ internal sealed class ActivityLog
         try
         {
             if (LogFile.Length > 0)
+            {
                 File.AppendAllText(LogFile, $"{when:yyyy-MM-dd HH:mm:ss} [{(ok ? "ok" : "error")}] {binding}: {text}\n");
+            }
         }
         catch
         {
@@ -1267,20 +1453,29 @@ internal sealed class ActivityLog
 
     public LogEntry[] Snapshot()
     {
-        lock (_gate) return _items.ToArray();
+        lock (_gate)
+        {
+            return _items.ToArray();
+        }
     }
 
     public LogEntry? Latest
     {
         get
         {
-            lock (_gate) return _items.Count > 0 ? _items[^1] : null;
+            lock (_gate)
+            {
+                return _items.Count > 0 ? _items[^1] : null;
+            }
         }
     }
 
     public void Clear()
     {
-        lock (_gate) _items.Clear();
+        lock (_gate)
+        {
+            _items.Clear();
+        }
     }
 }
 
@@ -1338,7 +1533,11 @@ internal sealed class HotkeyHost : IDisposable
         _window = window;
 
         _thread = new Thread(Loop) { IsBackground = true, Name = "hotkey-host" };
-        if (OperatingSystem.IsWindows()) _thread.SetApartmentState(ApartmentState.STA);
+        if (OperatingSystem.IsWindows())
+        {
+            _thread.SetApartmentState(ApartmentState.STA);
+        }
+
         _thread.Start();
         _ready.Wait();
     }
@@ -1351,8 +1550,11 @@ internal sealed class HotkeyHost : IDisposable
 
     public void SetBindings(IReadOnlyList<Binding> bindings)
     {
-        var snapshot = new Binding[bindings.Count];
-        for (int i = 0; i < snapshot.Length; i++) snapshot[i] = bindings[i].Clone();
+        Binding[] snapshot = new Binding[bindings.Count];
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            snapshot[i] = bindings[i].Clone();
+        }
 
         _commands.Enqueue(() => Apply(snapshot));
         WakeHost();
@@ -1366,21 +1568,31 @@ internal sealed class HotkeyHost : IDisposable
     {
         int vk = KeyMap.ToVk(combo.Key);
         if (combo.Mods == 0 || vk == 0)
+        {
             return ("Choose a modifier and a key", Tone.Warning);
+        }
 
         if (skip >= 0 && skip < bindings.Count)
         {
             Binding current = bindings[skip];
             if (current.Enabled && current.Mods == combo.Mods && current.Key == (int)combo.Key)
+            {
                 return ("This binding already owns it", Tone.Success);
+            }
         }
 
         for (int i = 0; i < bindings.Count; i++)
         {
-            if (i == skip) continue;
+            if (i == skip)
+            {
+                continue;
+            }
+
             Binding other = bindings[i];
             if (other.Enabled && other.Mods == combo.Mods && other.Key == (int)combo.Key)
+            {
                 return ($"Used by \"{other.Name}\"", Tone.Info);
+            }
         }
 
         if (Win32.RegisterHotKey(0, ProbeId, KeyMap.ToWin32(combo.Mods) | HotkeyModifiers.NoRepeat, (uint)vk) != 0)
@@ -1414,7 +1626,9 @@ internal sealed class HotkeyHost : IDisposable
         }
         finally
         {
-            try { _ready.Set(); } catch (ObjectDisposedException) { }
+            try
+            { _ready.Set(); }
+            catch (ObjectDisposedException) { }
             Wake();
         }
     }
@@ -1434,14 +1648,19 @@ internal sealed class HotkeyHost : IDisposable
         _keyboardHook = Win32.SetWindowsHookEx(
             Win32.WhKeyboardLl, _keyboardProc, Win32.GetModuleHandle(null), 0);
         if (_keyboardHook == 0)
+        {
             _log.Add("Hotkey", "Could not install the key hook; hotkeys may reach other apps.", false);
+        }
 
         _ready.Set();
     }
 
     private void PumpMessages()
     {
-        while (Win32.GetMessage(out Win32.MSG message, 0, 0, 0) > 0) Dispatch(message);
+        while (Win32.GetMessage(out Win32.MSG message, 0, 0, 0) > 0)
+        {
+            Dispatch(message);
+        }
     }
 
     private void Dispatch(in Win32.MSG message)
@@ -1458,7 +1677,10 @@ internal sealed class HotkeyHost : IDisposable
         else if (message.message == Win32.WmHotkey)
         {
             // RegisterHotKey can still report a press the hook already handled.
-            if (Environment.TickCount64 - _hookTick >= HookDebounceMs) OnHotkey((int)message.wParam);
+            if (Environment.TickCount64 - _hookTick >= HookDebounceMs)
+            {
+                OnHotkey((int)message.wParam);
+            }
         }
     }
 
@@ -1480,12 +1702,19 @@ internal sealed class HotkeyHost : IDisposable
 
     private void Apply(Binding[] bindings)
     {
-        foreach (int id in _registered) Win32.UnregisterHotKey(0, id);
+        foreach (int id in _registered)
+        {
+            Win32.UnregisterHotKey(0, id);
+        }
+
         _registered.Clear();
 
         _active = bindings;
-        var status = new string[bindings.Length];
-        for (int i = 0; i < bindings.Length; i++) status[i] = Register(bindings[i], i + 1);
+        string[] status = new string[bindings.Length];
+        for (int i = 0; i < bindings.Length; i++)
+        {
+            status[i] = Register(bindings[i], i + 1);
+        }
 
         _status = status;
         Wake();
@@ -1494,10 +1723,16 @@ internal sealed class HotkeyHost : IDisposable
     /// <summary>Registers one binding, logs the outcome, and returns the status shown in the list.</summary>
     private string Register(Binding binding, int id)
     {
-        if (!binding.Enabled) return "Disabled";
+        if (!binding.Enabled)
+        {
+            return "Disabled";
+        }
 
         int vk = KeyMap.ToVk((Key)binding.Key);
-        if (vk == 0 || binding.Mods == 0) return "Needs a hotkey";
+        if (vk == 0 || binding.Mods == 0)
+        {
+            return "Needs a hotkey";
+        }
 
         string combo = KeyMap.Text(binding.Mods, (Key)binding.Key);
         if (Win32.RegisterHotKey(0, id, KeyMap.ToWin32(binding.Mods) | HotkeyModifiers.NoRepeat, (uint)vk) != 0)
@@ -1522,7 +1757,11 @@ internal sealed class HotkeyHost : IDisposable
     /// </summary>
     private nint OnKeyboardHook(int nCode, nint wParam, nint lParam)
     {
-        if (nCode >= 0 && IsKeyEvent(wParam) && Consume(lParam, wParam)) return 1;
+        if (nCode >= 0 && IsKeyEvent(wParam) && Consume(lParam, wParam))
+        {
+            return 1;
+        }
+
         return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
     }
 
@@ -1536,19 +1775,29 @@ internal sealed class HotkeyHost : IDisposable
         Win32.KBDLLHOOKSTRUCT info = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
 
         // Ignore keys we injected ourselves (the simulated Ctrl+C used for capture).
-        if ((info.flags & Win32.LlkhfInjected) != 0) return false;
+        if ((info.flags & Win32.LlkhfInjected) != 0)
+        {
+            return false;
+        }
 
         int vk = (int)info.vkCode;
         bool down = message == Win32.WmKeyDown || message == Win32.WmSysKeyDown;
 
         if (!down)
         {
-            if (vk == _hookHeldVk) _hookHeldVk = -1;
+            if (vk == _hookHeldVk)
+            {
+                _hookHeldVk = -1;
+            }
+
             return false;
         }
 
         int id = MatchBinding(vk, CurrentMods());
-        if (id <= 0 || vk == _hookHeldVk) return false;
+        if (id <= 0 || vk == _hookHeldVk)
+        {
+            return false;
+        }
 
         _hookHeldVk = vk;
         nint foreground = Win32.GetForegroundWindow();
@@ -1568,14 +1817,19 @@ internal sealed class HotkeyHost : IDisposable
     private int MatchBinding(int virtualKey, Mods mods)
     {
         Key key = KeyMap.FromVk(virtualKey);
-        if (key == Key.None) return -1;
+        if (key == Key.None)
+        {
+            return -1;
+        }
 
         Binding[] active = _active;
         for (int i = 0; i < active.Length; i++)
         {
             Binding binding = active[i];
             if (binding.Enabled && binding.Mods == (int)mods && binding.Key == (int)key)
+            {
                 return i + 1;
+            }
         }
         return -1;
     }
@@ -1583,11 +1837,27 @@ internal sealed class HotkeyHost : IDisposable
     private static Mods CurrentMods()
     {
         Mods mods = 0;
-        if (Win32.GetKeyState(VirtualKeys.Shift) < 0) mods |= Mods.Shift;
-        if (Win32.GetKeyState(VirtualKeys.Control) < 0) mods |= Mods.Ctrl;
-        if (Win32.GetKeyState(VirtualKeys.Menu) < 0) mods |= Mods.Alt;
+        if (Win32.GetKeyState(VirtualKeys.Shift) < 0)
+        {
+            mods |= Mods.Shift;
+        }
+
+        if (Win32.GetKeyState(VirtualKeys.Control) < 0)
+        {
+            mods |= Mods.Ctrl;
+        }
+
+        if (Win32.GetKeyState(VirtualKeys.Menu) < 0)
+        {
+            mods |= Mods.Alt;
+        }
+
         if (Win32.GetKeyState(VirtualKeys.LeftWindows) < 0
-            || Win32.GetKeyState(VirtualKeys.RightWindows) < 0) mods |= Mods.Super;
+            || Win32.GetKeyState(VirtualKeys.RightWindows) < 0)
+        {
+            mods |= Mods.Super;
+        }
+
         return mods;
     }
 
@@ -1595,15 +1865,24 @@ internal sealed class HotkeyHost : IDisposable
     {
         int index = id - 1;
         Binding[] active = _active;
-        if ((uint)index >= (uint)active.Length) return;
+        if ((uint)index >= (uint)active.Length)
+        {
+            return;
+        }
 
         nint own = _window();
         bool ownForeground = own != 0 && Win32.GetForegroundWindow() == own;
         Binding binding = active[index];
         _log.Add(binding.Name, ownForeground ? "Hotkey pressed (this window is in front)" : "Hotkey pressed", true);
 
-        if (binding.BuiltIn) FireBuiltIn(binding, own, ownForeground);
-        else FireBinding(binding, own, ownForeground);
+        if (binding.BuiltIn)
+        {
+            FireBuiltIn(binding, own, ownForeground);
+        }
+        else
+        {
+            FireBinding(binding, own, ownForeground);
+        }
 
         Wake();
     }
@@ -1656,24 +1935,38 @@ internal sealed class HotkeyHost : IDisposable
 
     private void WakeHost()
     {
-        if (_threadId != 0) Win32.PostThreadMessage(_threadId, Win32.WmApp, 0, 0);
+        if (_threadId != 0)
+        {
+            Win32.PostThreadMessage(_threadId, Win32.WmApp, 0, 0);
+        }
     }
 
     private void Wake()
     {
         nint hwnd = _wakeWindow;
-        if (hwnd != 0) Win32.PostMessage(hwnd, 0, 0, 0);
+        if (hwnd != 0)
+        {
+            Win32.PostMessage(hwnd, 0, 0, 0);
+        }
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
 
         _commands.Enqueue(() => Win32.PostQuitMessage(0));
         WakeHost();
         _thread.Join(800);
-        if (_keyboardHook != 0) Win32.UnhookWindowsHookEx(_keyboardHook);
+        if (_keyboardHook != 0)
+        {
+            Win32.UnhookWindowsHookEx(_keyboardHook);
+        }
+
         _keyboardProc = null;
         _ready.Dispose();
     }
@@ -1722,14 +2015,23 @@ internal static class Clipboard
     /// </summary>
     public static void Write(Payload payload)
     {
-        if (payload.Files.Length > 0) WriteFiles(payload.Files);
-        else if (payload.Text.Length > 0) WriteText(payload.Text);
+        if (payload.Files.Length > 0)
+        {
+            WriteFiles(payload.Files);
+        }
+        else if (payload.Text.Length > 0)
+        {
+            WriteText(payload.Text);
+        }
     }
 
     private static string ReadText()
     {
         nint handle = Win32.GetClipboardData(ClipboardFormat.UnicodeText);
-        if (handle != 0) return ReadString(handle, Marshal.PtrToStringUni);
+        if (handle != 0)
+        {
+            return ReadString(handle, Marshal.PtrToStringUni);
+        }
 
         handle = Win32.GetClipboardData(ClipboardFormat.Text);
         return handle == 0 ? "" : ReadString(handle, Marshal.PtrToStringAnsi);
@@ -1738,7 +2040,10 @@ internal static class Clipboard
     private static string ReadString(nint handle, Func<nint, string?> read)
     {
         nint pointer = Win32.GlobalLock(handle);
-        if (pointer == 0) return "";
+        if (pointer == 0)
+        {
+            return "";
+        }
 
         try
         {
@@ -1753,18 +2058,26 @@ internal static class Clipboard
     private static string[] ReadFiles()
     {
         nint handle = Win32.GetClipboardData(ClipboardFormat.HDrop);
-        if (handle == 0) return Payload.NoFiles;
+        if (handle == 0)
+        {
+            return Payload.NoFiles;
+        }
 
         uint count = Win32.DragQueryFileW(handle, 0xFFFFFFFF, null, 0);
-        if (count == 0) return Payload.NoFiles;
+        if (count == 0)
+        {
+            return Payload.NoFiles;
+        }
 
-        var files = new string[count];
+        string[] files = new string[count];
         for (uint i = 0; i < count; i++)
         {
             uint length = Win32.DragQueryFileW(handle, i, null, 0);
-            var buffer = new StringBuilder((int)length + 1);
+            StringBuilder buffer = new((int)length + 1);
             if (Win32.DragQueryFileW(handle, i, buffer, (uint)buffer.Capacity) > 0)
+            {
                 files[i] = buffer.ToString();
+            }
         }
 
         return files;
@@ -1778,15 +2091,21 @@ internal static class Clipboard
 
     private static void WriteFiles(string[] files)
     {
-        if (files.Length == 0) return;
+        if (files.Length == 0)
+        {
+            return;
+        }
 
         // A CF_HDROP block: a DROPFILES header, then the paths as wide characters, each with its
         // own terminator and one more at the end.
         const int header = 20;
         int chars = 1;
-        foreach (string file in files) chars += file.Length + 1;
+        foreach (string file in files)
+        {
+            chars += file.Length + 1;
+        }
 
-        var block = new byte[header + chars * 2];
+        byte[] block = new byte[header + chars * 2];
         BinaryPrimitives.WriteInt32LittleEndian(block.AsSpan(0, 4), header);   // pFiles
         BinaryPrimitives.WriteInt32LittleEndian(block.AsSpan(16, 4), 1);      // fWide
 
@@ -1802,17 +2121,26 @@ internal static class Clipboard
 
     private static void WriteBlock(ClipboardFormat format, byte[] block)
     {
-        if (Win32.OpenClipboard(0) == 0) return;
+        if (Win32.OpenClipboard(0) == 0)
+        {
+            return;
+        }
 
         nint memory = 0;
         try
         {
             // GMEM_MOVEABLE | GMEM_ZEROINIT, so the terminators are already zero.
             memory = Win32.GlobalAlloc(Win32.GmemMoveable, (nuint)block.Length);
-            if (memory == 0) return;
+            if (memory == 0)
+            {
+                return;
+            }
 
             nint target = Win32.GlobalLock(memory);
-            if (target == 0) return;
+            if (target == 0)
+            {
+                return;
+            }
 
             Marshal.Copy(block, 0, target, block.Length);
             Win32.GlobalUnlock(memory);
@@ -1820,11 +2148,18 @@ internal static class Clipboard
             Win32.EmptyClipboard();
 
             // SetClipboardData takes ownership of the block on success.
-            if (Win32.SetClipboardData(format, memory) != 0) memory = 0;
+            if (Win32.SetClipboardData(format, memory) != 0)
+            {
+                memory = 0;
+            }
         }
         finally
         {
-            if (memory != 0) Win32.GlobalFree(memory);
+            if (memory != 0)
+            {
+                Win32.GlobalFree(memory);
+            }
+
             Win32.CloseClipboard();
         }
     }
@@ -1834,7 +2169,10 @@ internal static class PayloadCapture
 {
     public static Payload Capture(CaptureMode mode, nint ownWindow, bool allowCopy)
     {
-        if (mode == CaptureMode.None) return Payload.Empty;
+        if (mode == CaptureMode.None)
+        {
+            return Payload.Empty;
+        }
 
         Payload payload = mode == CaptureMode.Clipboard
             ? Clipboard.Read()
@@ -1856,7 +2194,10 @@ internal static class PayloadCapture
     /// </summary>
     public static Payload CaptureAll(nint ownWindow, bool allowCopy, int maxWaitMs = 500)
     {
-        if (!allowCopy) return Clipboard.Read();
+        if (!allowCopy)
+        {
+            return Clipboard.Read();
+        }
 
         nint foreground = Win32.GetForegroundWindow();
         return foreground == 0 || foreground == ownWindow ? Clipboard.Read() : CopySelection(maxWaitMs);
@@ -1883,7 +2224,10 @@ internal static class PayloadCapture
             while (Environment.TickCount64 < until)
             {
                 Thread.Sleep(10);
-                if (Win32.GetClipboardSequenceNumber() != sequence) break;
+                if (Win32.GetClipboardSequenceNumber() != sequence)
+                {
+                    break;
+                }
             }
 
             return Clipboard.Read();
@@ -1896,7 +2240,7 @@ internal static class PayloadCapture
 
     private static void SendCopy()
     {
-        var inputs = new Win32.INPUT[9];
+        Win32.INPUT[] inputs = new Win32.INPUT[9];
         int n = 0;
 
         // The hotkey's own modifiers are still physically down. Release them first, or the
@@ -1942,16 +2286,17 @@ internal static class Launcher
     public static string Run(Binding binding, Payload payload)
     {
         string command = Environment.ExpandEnvironmentVariables(binding.Command.Trim().Trim('"'));
-        if (command.Length == 0) throw new InvalidOperationException("The binding has no application.");
+        if (command.Length == 0)
+        {
+            throw new InvalidOperationException("The binding has no application.");
+        }
 
-        string? executable = Resolve(command);
-        if (executable is null)
-            throw new InvalidOperationException($"\"{command}\" was not found on PATH.");
+        string? executable = Resolve(command) ?? throw new InvalidOperationException($"\"{command}\" was not found on PATH.");
 
         bool isScript = executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
                         || executable.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
 
-        var start = new ProcessStartInfo
+        ProcessStartInfo start = new()
         {
             FileName = isScript ? "cmd.exe" : executable,
             UseShellExecute = false,
@@ -1965,17 +2310,25 @@ internal static class Launcher
         }
 
         string workDir = Environment.ExpandEnvironmentVariables(binding.WorkDir.Trim().Trim('"'));
-        if (workDir.Length > 0) start.WorkingDirectory = workDir;
+        if (workDir.Length > 0)
+        {
+            start.WorkingDirectory = workDir;
+        }
 
         foreach (string argument in BuildArguments(binding.Args, payload, workDir, CapturedDirectory(payload)))
+        {
             start.ArgumentList.Add(argument);
+        }
 
         // A ProcessStartInfo with UseShellExecute = false is seeded with this process's whole
         // environment, which is the system and user variables. Keep that as the base: only the
         // rows the binding names are overridden or appended below.
         foreach (EnvEntry entry in EnvText.Parse(binding.Env))
         {
-            if (!entry.Enabled) continue;
+            if (!entry.Enabled)
+            {
+                continue;
+            }
 
             string key = entry.Key;
             if (key.EndsWith('+'))
@@ -2014,7 +2367,10 @@ internal static class Launcher
                 {
                     using Process process = Process.GetProcessById(processId);
                     nint window = process.MainWindowHandle;
-                    if (window == 0) continue;
+                    if (window == 0)
+                    {
+                        continue;
+                    }
 
                     Win32.ShowWindow(window, ShowWindowCommand.Restore);
                     Win32.SetForegroundWindow(window);
@@ -2032,7 +2388,9 @@ internal static class Launcher
     {
         bool looksLikePath = command.Contains('\\') || command.Contains('/') || Path.IsPathRooted(command);
         if (looksLikePath)
+        {
             return File.Exists(command) ? Path.GetFullPath(command) : null;
+        }
 
         string[] extensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
             .Split(';', StringSplitOptions.RemoveEmptyEntries);
@@ -2043,20 +2401,32 @@ internal static class Launcher
         foreach (string directory in directories)
         {
             string folder = directory.Trim().Trim('"');
-            if (folder.Length == 0) continue;
+            if (folder.Length == 0)
+            {
+                continue;
+            }
 
             string candidate = Path.Combine(folder, command);
-            if (File.Exists(candidate)) return candidate;
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
 
             foreach (string extension in extensions)
             {
-                if (File.Exists(candidate + extension)) return candidate + extension;
+                if (File.Exists(candidate + extension))
+                {
+                    return candidate + extension;
+                }
             }
         }
 
         foreach (string extension in extensions)
         {
-            if (File.Exists(command + extension)) return Path.GetFullPath(command + extension);
+            if (File.Exists(command + extension))
+            {
+                return Path.GetFullPath(command + extension);
+            }
         }
 
         return null;
@@ -2068,16 +2438,23 @@ internal static class Launcher
     /// </summary>
     private static string CapturedDirectory(Payload payload)
     {
-        if (payload.Files.Length == 0) return "";
+        if (payload.Files.Length == 0)
+        {
+            return "";
+        }
 
         string first = payload.Files[0];
-        if (Directory.Exists(first)) return first;
+        if (Directory.Exists(first))
+        {
+            return first;
+        }
+
         return Path.GetDirectoryName(first) ?? "";
     }
 
     private static List<string> BuildArguments(string template, Payload payload, string workDir, string capturedDir)
     {
-        var arguments = new List<string>();
+        List<string> arguments = new();
         bool usedText = false;
         bool usedFiles = false;
 
@@ -2117,21 +2494,34 @@ internal static class Launcher
                 // must not also append the raw path at the end of the argument list.
                 argument = argument.Replace("{dir}",
                     capturedDir.Length > 0 ? capturedDir : workDir, StringComparison.Ordinal);
-                if (capturedDir.Length > 0) usedFiles = true;
+                if (capturedDir.Length > 0)
+                {
+                    usedFiles = true;
+                }
             }
 
-            if (argument.Length > 0 || token.Length > 0) arguments.Add(argument);
+            if (argument.Length > 0 || token.Length > 0)
+            {
+                arguments.Add(argument);
+            }
         }
 
-        if (!usedFiles && payload.Files.Length > 0) arguments.AddRange(payload.Files);
-        if (!usedText && payload.Text.Length > 0) arguments.Add(payload.Text);
+        if (!usedFiles && payload.Files.Length > 0)
+        {
+            arguments.AddRange(payload.Files);
+        }
+
+        if (!usedText && payload.Text.Length > 0)
+        {
+            arguments.Add(payload.Text);
+        }
 
         return arguments;
     }
 
     private static IEnumerable<string> SplitArguments(string template)
     {
-        var current = new StringBuilder();
+        StringBuilder current = new();
         bool quoted = false;
 
         foreach (char c in template)
@@ -2155,7 +2545,10 @@ internal static class Launcher
             current.Append(c);
         }
 
-        if (current.Length > 0) yield return current.ToString();
+        if (current.Length > 0)
+        {
+            yield return current.ToString();
+        }
     }
 }
 
@@ -2188,13 +2581,16 @@ internal static class ShortcutStore
 
     public static List<ShortcutInfo> Scan()
     {
-        var found = new List<ShortcutInfo>();
+        List<ShortcutInfo> found = new();
 
         foreach ((string root, string label) in Roots())
         {
-            if (root.Length == 0 || !Directory.Exists(root)) continue;
+            if (root.Length == 0 || !Directory.Exists(root))
+            {
+                continue;
+            }
 
-            var options = new EnumerationOptions
+            EnumerationOptions options = new()
             {
                 RecurseSubdirectories = true,
                 IgnoreInaccessible = true,
@@ -2205,8 +2601,15 @@ internal static class ShortcutStore
             {
                 foreach (string file in Directory.EnumerateFiles(root, "*.lnk", options))
                 {
-                    if (!TryRead(file, out int mods, out Key key)) continue;
-                    if (key == Key.None) continue;
+                    if (!TryRead(file, out int mods, out Key key))
+                    {
+                        continue;
+                    }
+
+                    if (key == Key.None)
+                    {
+                        continue;
+                    }
 
                     found.Add(new ShortcutInfo
                     {
@@ -2231,14 +2634,21 @@ internal static class ShortcutStore
 
     public static string Write(ShortcutInfo shortcut, KeyCombo combo)
     {
-        if (!shortcut.Writable) return "This shortcut is read-only.";
+        if (!shortcut.Writable)
+        {
+            return "This shortcut is read-only.";
+        }
 
         int virtualKey = KeyMap.ToVk(combo.Key);
         if (combo.Key != Key.None && virtualKey == 0)
+        {
             return "That key cannot be stored in a shortcut.";
+        }
 
         if ((combo.Mods & (int)Mods.Super) != 0)
+        {
             return "Windows-key hotkeys cannot be stored in a shortcut.";
+        }
 
         ushort value = combo.Key == Key.None
             ? (ushort)0
@@ -2246,7 +2656,7 @@ internal static class ShortcutStore
 
         try
         {
-            using var stream = new FileStream(shortcut.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            using FileStream stream = new(shortcut.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
             stream.Seek(HotKeyOffset, SeekOrigin.Begin);
             Span<byte> bytes = stackalloc byte[2];
             BinaryPrimitives.WriteUInt16LittleEndian(bytes, value);
@@ -2278,21 +2688,37 @@ internal static class ShortcutStore
 
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (stream.Length < HeaderSize) return false;
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (stream.Length < HeaderSize)
+            {
+                return false;
+            }
 
             Span<byte> header = stackalloc byte[HeaderSize];
             stream.ReadExactly(header);
 
-            if (BinaryPrimitives.ReadUInt32LittleEndian(header) != HeaderSize) return false;
-            if (!header.Slice(4, 16).SequenceEqual(LinkClsid)) return false;
+            if (BinaryPrimitives.ReadUInt32LittleEndian(header) != HeaderSize)
+            {
+                return false;
+            }
+
+            if (!header.Slice(4, 16).SequenceEqual(LinkClsid))
+            {
+                return false;
+            }
 
             ushort hotkey = BinaryPrimitives.ReadUInt16LittleEndian(header.Slice(HotKeyOffset, 2));
             int virtualKey = hotkey & 0xFF;
-            if (virtualKey == 0) return false;
+            if (virtualKey == 0)
+            {
+                return false;
+            }
 
             key = KeyMap.FromVk(virtualKey);
-            if (key == Key.None) return false;
+            if (key == Key.None)
+            {
+                return false;
+            }
 
             mods = KeyMap.FromWin32((HotkeyModifiers)((hotkey >> 8) & 0x07));
             return true;
@@ -2307,7 +2733,7 @@ internal static class ShortcutStore
     {
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            using FileStream stream = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
             return true;
         }
         catch
@@ -2370,11 +2796,19 @@ internal static class KeyMap
 
     public static string Text(int mods, Key key)
     {
-        if (key == Key.None) return "None";
+        if (key == Key.None)
+        {
+            return "None";
+        }
 
-        var text = new StringBuilder();
-        foreach (var modifier in Modifiers)
-            if ((mods & modifier.CuiSharp) != 0) text.Append(modifier.Name).Append('+');
+        StringBuilder text = new();
+        foreach ((int CuiSharp, HotkeyModifiers Windows, string Name) modifier in Modifiers)
+        {
+            if ((mods & modifier.CuiSharp) != 0)
+            {
+                text.Append(modifier.Name).Append('+');
+            }
+        }
 
         text.Append(Name(key));
         return text.ToString();
@@ -2386,16 +2820,28 @@ internal static class KeyMap
     public static HotkeyModifiers ToWin32(int mods)
     {
         HotkeyModifiers result = 0;
-        foreach (var modifier in Modifiers)
-            if ((mods & modifier.CuiSharp) != 0) result |= modifier.Windows;
+        foreach ((int CuiSharp, HotkeyModifiers Windows, string Name) modifier in Modifiers)
+        {
+            if ((mods & modifier.CuiSharp) != 0)
+            {
+                result |= modifier.Windows;
+            }
+        }
+
         return result;
     }
 
     public static int FromWin32(HotkeyModifiers mods)
     {
         int result = 0;
-        foreach (var modifier in Modifiers)
-            if ((mods & modifier.Windows) != 0) result |= modifier.CuiSharp;
+        foreach ((int CuiSharp, HotkeyModifiers Windows, string Name) modifier in Modifiers)
+        {
+            if ((mods & modifier.Windows) != 0)
+            {
+                result |= modifier.CuiSharp;
+            }
+        }
+
         return result;
     }
 
@@ -2407,16 +2853,22 @@ internal static class KeyMap
 
     private static KeyInfo[] BuildKeys()
     {
-        var keys = new List<KeyInfo>(26 + 10 + 12 + 19);
+        List<KeyInfo> keys = new(26 + 10 + 12 + 19);
 
         for (int i = 0; i < 26; i++)
+        {
             keys.Add(new((Key)((int)Key.A + i), ((char)('A' + i)).ToString(), 0x41 + i));
+        }
 
         for (int i = 0; i < 10; i++)
+        {
             keys.Add(new((Key)((int)Key.D0 + i), ((char)('0' + i)).ToString(), 0x30 + i));
+        }
 
         for (int i = 0; i < 12; i++)
+        {
             keys.Add(new((Key)((int)Key.F1 + i), "F" + (i + 1), 0x70 + i));
+        }
 
         keys.AddRange(
         [
@@ -2473,7 +2925,7 @@ internal sealed class TrayIcon : IDisposable
 
     private void Add()
     {
-        var data = new Win32.NOTIFYICONDATAW
+        Win32.NOTIFYICONDATAW data = new()
         {
             cbSize = Marshal.SizeOf<Win32.NOTIFYICONDATAW>(),
             hWnd = _hwnd,
@@ -2489,9 +2941,12 @@ internal sealed class TrayIcon : IDisposable
 
     private void Remove()
     {
-        if (!_added) return;
+        if (!_added)
+        {
+            return;
+        }
 
-        var data = new Win32.NOTIFYICONDATAW
+        Win32.NOTIFYICONDATAW data = new()
         {
             cbSize = Marshal.SizeOf<Win32.NOTIFYICONDATAW>(),
             hWnd = _hwnd,
@@ -2516,8 +2971,15 @@ internal sealed class TrayIcon : IDisposable
         if (message == Win32.TrayMessage)
         {
             int mouse = (int)(lParam & 0xFFFF);
-            if (mouse is Win32.WmLButtonUp or Win32.WmLButtonDblClk) Open();
-            else if (mouse == Win32.WmRButtonUp) Menu();
+            if (mouse is Win32.WmLButtonUp or Win32.WmLButtonDblClk)
+            {
+                Open();
+            }
+            else if (mouse == Win32.WmRButtonUp)
+            {
+                Menu();
+            }
+
             return 0;
         }
 
@@ -2547,8 +3009,14 @@ internal sealed class TrayIcon : IDisposable
         Win32.DestroyMenu(menu);
         Win32.PostMessage(_hwnd, 0, 0, 0);
 
-        if (command == OpenCommand) Open();
-        else if (command == ExitCommand) Quit();
+        if (command == OpenCommand)
+        {
+            Open();
+        }
+        else if (command == ExitCommand)
+        {
+            Quit();
+        }
     }
 
     private void Quit()
@@ -2598,10 +3066,14 @@ internal sealed class LauncherBridge
 
     public void SetItems(IReadOnlyList<Binding> bindings)
     {
-        var items = new List<LauncherItem>(bindings.Count);
+        List<LauncherItem> items = new(bindings.Count);
         foreach (Binding b in bindings)
         {
-            if (b.BuiltIn || !b.Enabled || b.Command.Trim().Length == 0) continue;
+            if (b.BuiltIn || !b.Enabled || b.Command.Trim().Length == 0)
+            {
+                continue;
+            }
+
             string combo = KeyMap.Text(b.Mods, (Key)b.Key);
             items.Add(new LauncherItem
             {
@@ -2614,12 +3086,21 @@ internal sealed class LauncherBridge
 
         // Most recently used first; bindings that never fired keep their config order at the end.
         items.Sort((a, b) => b.Binding.LastAccess.CompareTo(a.Binding.LastAccess));
-        lock (_gate) _items = items.ToArray();
+        lock (_gate)
+        {
+            _items = items.ToArray();
+        }
     }
 
     public LauncherItem[] Items
     {
-        get { lock (_gate) return _items; }
+        get
+        {
+            lock (_gate)
+            {
+                return _items;
+            }
+        }
     }
 
     public void EnqueueTriggered(string id)
@@ -2630,8 +3111,12 @@ internal sealed class LauncherBridge
 
     public string[] DrainTriggered()
     {
-        var ids = new List<string>();
-        while (_triggered.TryDequeue(out string? id)) ids.Add(id);
+        List<string> ids = new();
+        while (_triggered.TryDequeue(out string? id))
+        {
+            ids.Add(id);
+        }
+
         return ids.ToArray();
     }
 }
@@ -2689,7 +3174,10 @@ internal sealed class LauncherWindow : IDisposable
         _bridge = bridge;
         _log = log;
         _thread = new Thread(Loop) { IsBackground = true, Name = "quick-launcher" };
-        if (OperatingSystem.IsWindows()) _thread.SetApartmentState(ApartmentState.STA);
+        if (OperatingSystem.IsWindows())
+        {
+            _thread.SetApartmentState(ApartmentState.STA);
+        }
     }
 
     public nint Handle => _hwnd;
@@ -2699,7 +3187,11 @@ internal sealed class LauncherWindow : IDisposable
     {
         lock (_gate)
         {
-            if (_disposed || _started) return;
+            if (_disposed || _started)
+            {
+                return;
+            }
+
             _started = true;
         }
         _thread.Start();
@@ -2711,16 +3203,23 @@ internal sealed class LauncherWindow : IDisposable
     /// </summary>
     public void Show()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
 
         // Start() runs when the main window is created; this is only a guard for a hotkey that
         // somehow arrives while that window is still coming up.
-        try { _ready.Wait(TimeSpan.FromSeconds(2)); }
+        try
+        { _ready.Wait(TimeSpan.FromSeconds(2)); }
         catch (ObjectDisposedException) { return; }
 
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
 
             // Clear the previous capture now; Complete fills in the real text a moment later.
             _payloadText = "";
@@ -2734,7 +3233,11 @@ internal sealed class LauncherWindow : IDisposable
         }
 
         nint hwnd = _hwnd;
-        if (hwnd == 0 || _window is not { } window) return;
+        if (hwnd == 0 || _window is not { } window)
+        {
+            return;
+        }
+
         CenterOnScreen(window);
 
         // Showing raises the window without taking the foreground, so the app underneath keeps its
@@ -2747,11 +3250,18 @@ internal sealed class LauncherWindow : IDisposable
     public void Complete(Payload payload)
     {
         nint hwnd = _hwnd;
-        if (hwnd == 0) return;
+        if (hwnd == 0)
+        {
+            return;
+        }
 
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _hadFiles = payload.Files.Length > 0;
             _payloadText = _hadFiles ? string.Join("\n", payload.Files) : payload.Text;
         }
@@ -2765,7 +3275,9 @@ internal sealed class LauncherWindow : IDisposable
         // Arm on real focus, not on Show(): the window is first shown without activation so the
         // foreground application keeps its selection long enough to be captured.
         if (message == Win32.WmSetFocus)
+        {
             _armed = true;
+        }
         else if (message == Win32.WmKillFocus && _armed)
         {
             _armed = false;
@@ -2779,19 +3291,32 @@ internal sealed class LauncherWindow : IDisposable
     /// <summary>Centers the window in the work area of the monitor the cursor is on.</summary>
     private static void CenterOnScreen(CuiWindow window)
     {
-        var (width, height) = window.PixelSize;
-        if (width <= 0 || height <= 0) return;
+        (int width, int height) = window.PixelSize;
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
 
         Win32.GetCursorPos(out Win32.POINT cursor);
         nint monitor = Win32.MonitorFromPoint(cursor, MonitorDefault.ToNearest);
-        if (monitor == 0) return;
+        if (monitor == 0)
+        {
+            return;
+        }
 
-        var info = new Win32.MONITORINFO { cbSize = Marshal.SizeOf<Win32.MONITORINFO>() };
-        if (!Win32.GetMonitorInfoW(monitor, ref info)) return;
+        Win32.MONITORINFO info = new()
+        { cbSize = Marshal.SizeOf<Win32.MONITORINFO>() };
+        if (!Win32.GetMonitorInfoW(monitor, ref info))
+        {
+            return;
+        }
 
         int workWidth = info.rcWork.Right - info.rcWork.Left;
         int workHeight = info.rcWork.Bottom - info.rcWork.Top;
-        if (workWidth <= 0 || workHeight <= 0) return;
+        if (workWidth <= 0 || workHeight <= 0)
+        {
+            return;
+        }
 
         // Content coordinates: SetPosition adds the window's frame, so this stays centered whatever
         // chrome the window carries.
@@ -2924,7 +3449,10 @@ internal sealed class LauncherWindow : IDisposable
             // Read Enter, Esc and the view switch before a field or the text area can consume them.
             if (view == LauncherView.Edit)
             {
-                if (ui.KeyPressed(Key.Escape)) close = true;
+                if (ui.KeyPressed(Key.Escape))
+                {
+                    close = true;
+                }
                 else if (ui.KeyPressed(Key.Enter) || (tabPressed && !shift))
                 {
                     view = LauncherView.Palette;
@@ -2991,11 +3519,18 @@ internal sealed class LauncherWindow : IDisposable
             }
         }
 
-        if (editRequested) view = LauncherView.Edit;
+        if (editRequested)
+        {
+            view = LauncherView.Edit;
+        }
 
         lock (_gate)
         {
-            if (view != _view) _viewEpoch++;
+            if (view != _view)
+            {
+                _viewEpoch++;
+            }
+
             _view = view;
             _payloadText = payloadText;
         }
@@ -3045,7 +3580,10 @@ internal sealed class LauncherWindow : IDisposable
             style[Token.Surface] = surface;
             style[Token.BorderStrong] = edge;
             style[Token.TextSecondary] = focused;
-            if (result.Changed) _highlight = 0;
+            if (result.Changed)
+            {
+                _highlight = 0;
+            }
         }
 
         DrawSeparator(ui);
@@ -3054,12 +3592,26 @@ internal sealed class LauncherWindow : IDisposable
         bool hasEdit = Fuzzy(EditCommand, _query) >= 0;
         int total = count + (hasEdit ? 1 : 0);
 
-        if (total == 0) _highlight = 0;
+        if (total == 0)
+        {
+            _highlight = 0;
+        }
         else
         {
-            if (up) _highlight = (_highlight + total - 1) % total;
-            if (down) _highlight = (_highlight + 1) % total;
-            if (_highlight >= total) _highlight = total - 1;
+            if (up)
+            {
+                _highlight = (_highlight + total - 1) % total;
+            }
+
+            if (down)
+            {
+                _highlight = (_highlight + 1) % total;
+            }
+
+            if (_highlight >= total)
+            {
+                _highlight = total - 1;
+            }
         }
 
         bool chosen = false;
@@ -3074,7 +3626,9 @@ internal sealed class LauncherWindow : IDisposable
             if (total == 0)
             {
                 using (ui.Box(new Box { Width = Size.Fill, Pad = 28, Align = Align.Center }))
+                {
                     ui.Muted("No results found");
+                }
             }
 
             for (int j = 0; j < count; j++)
@@ -3117,8 +3671,14 @@ internal sealed class LauncherWindow : IDisposable
 
         if (enter && !chosen && total > 0)
         {
-            if (_highlight < count) triggeredId = _items[_order[_highlight]].Id;
-            else editRequested = true;
+            if (_highlight < count)
+            {
+                triggeredId = _items[_order[_highlight]].Id;
+            }
+            else
+            {
+                editRequested = true;
+            }
         }
 
         DrawSeparator(ui);
@@ -3129,7 +3689,10 @@ internal sealed class LauncherWindow : IDisposable
     private void RefreshItems()
     {
         LauncherItem[] items = _bridge.Items;
-        if (ReferenceEquals(items, _items)) return;
+        if (ReferenceEquals(items, _items))
+        {
+            return;
+        }
 
         _items = items;
         _order = new int[items.Length];
@@ -3148,7 +3711,11 @@ internal sealed class LauncherWindow : IDisposable
         for (int i = 0; i < _items.Length; i++)
         {
             int score = Fuzzy(_items[i].Name, _query);
-            if (score < 0) continue;
+            if (score < 0)
+            {
+                continue;
+            }
+
             _order[count] = i;
             _scores[count] = score;
             count++;
@@ -3182,7 +3749,10 @@ internal sealed class LauncherWindow : IDisposable
     /// </summary>
     private static int Fuzzy(string text, string query)
     {
-        if (query.Length == 0) return 1;
+        if (query.Length == 0)
+        {
+            return 1;
+        }
 
         int score = 0;
         int run = 0;
@@ -3190,7 +3760,10 @@ internal sealed class LauncherWindow : IDisposable
         foreach (char raw in query)
         {
             char q = char.ToLowerInvariant(raw);
-            if (q == ' ') continue;
+            if (q == ' ')
+            {
+                continue;
+            }
 
             bool found = false;
             while (t < text.Length)
@@ -3208,7 +3781,10 @@ internal sealed class LauncherWindow : IDisposable
                 run = 0;
             }
 
-            if (!found) return -1;
+            if (!found)
+            {
+                return -1;
+            }
         }
 
         return score;
@@ -3318,7 +3894,10 @@ internal sealed class LauncherWindow : IDisposable
     private void Trigger(string id, string text)
     {
         LauncherItem? item = Array.Find(_bridge.Items, candidate => candidate.Id == id);
-        if (item is null) return;
+        if (item is null)
+        {
+            return;
+        }
 
         Payload payload = _hadFiles
             ? new Payload("", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -3340,27 +3919,48 @@ internal sealed class LauncherWindow : IDisposable
     private void Close(bool restoreFocus)
     {
         _armed = false;
-        lock (_gate) _view = LauncherView.Palette;
+        lock (_gate)
+        {
+            _view = LauncherView.Palette;
+        }
 
         nint hwnd = _hwnd;
-        if (hwnd == 0) return;
+        if (hwnd == 0)
+        {
+            return;
+        }
+
         Win32.ShowWindow(hwnd, ShowWindowCommand.Hide);
         if (restoreFocus && _previousForeground != 0)
+        {
             Win32.SetForegroundWindow(_previousForeground);
+        }
     }
 
     public void Dispose()
     {
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
         }
 
         _hook?.Dispose();
         _hook = null;
-        if (_started) _window?.RequestClose();
-        if (_started) _thread.Join(1000);
+        if (_started)
+        {
+            _window?.RequestClose();
+        }
+
+        if (_started)
+        {
+            _thread.Join(1000);
+        }
+
         _ready.Dispose();
     }
 }
@@ -3729,12 +4329,19 @@ internal static class Win32
     internal static nint LoadAppIcon()
     {
         string? path = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(path)) return 0;
+        if (string.IsNullOrEmpty(path))
+        {
+            return 0;
+        }
 
         ExtractIconExW(path, 0, out nint large, out nint small, 1);
         if (small != 0)
         {
-            if (large != 0) DestroyIcon(large);
+            if (large != 0)
+            {
+                DestroyIcon(large);
+            }
+
             return small;
         }
 
@@ -3762,7 +4369,11 @@ internal sealed class WindowProcedure : IDisposable
 
     public void Dispose()
     {
-        if (_previous == 0) return;
+        if (_previous == 0)
+        {
+            return;
+        }
+
         Win32.SetWindowLongPtr(_hwnd, WindowLong.WndProc, _previous);
         _previous = 0;
     }

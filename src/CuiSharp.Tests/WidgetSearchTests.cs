@@ -19,11 +19,18 @@ public class WidgetSearchTests
         protected override void Draw(Ui ui)
         {
             ui.Heading("Save");
-            if (ui.Button("Save type")) SavedOutside++;
+            if (ui.Button("Save type"))
+            {
+                SavedOutside++;
+            }
+
             using (ui.Card(new() { Id = "editor", Width = Size.Fill, Gap = 4 }))
             {
                 ui.Label("Save your work");
-                if (ui.Button("Save")) Saved++;
+                if (ui.Button("Save"))
+                {
+                    Saved++;
+                }
             }
         }
     }
@@ -35,18 +42,28 @@ public class WidgetSearchTests
 
         protected override void Draw(Ui ui)
         {
-            if (ui.Button("One")) One++;
-            if (ui.Button("Two")) Two++;
+            if (ui.Button("One"))
+            {
+                One++;
+            }
+
+            if (ui.Button("Two"))
+            {
+                Two++;
+            }
         }
     }
 
     [Fact]
     public void AnExactLabelBeatsAHeadingThatRepeatsIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Ambiguous();
-        using var app = TestApp.Start(page, 500, 400);
+        Ambiguous page = new();
+        using TestApp app = TestApp.Start(page, 500, 400);
 
         // Three things say "Save" and one of them is a button: that is the one a click means.
         Assert.Equal("Button", app.Find("Save").Kind);
@@ -58,10 +75,13 @@ public class WidgetSearchTests
     [Fact]
     public void AKindOrAPathSaysWhichOne()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Ambiguous();
-        using var app = TestApp.Start(page, 500, 400);
+        Ambiguous page = new();
+        using TestApp app = TestApp.Start(page, 500, 400);
 
         Assert.Equal("Heading", app.Find("Heading \"Save\"").Kind);
         Assert.Equal("Save type", app.Find("Button", "Save type").Text);
@@ -77,22 +97,28 @@ public class WidgetSearchTests
     [Fact]
     public void APathThatLeadsNowhereExplainsItself()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Ambiguous(), 500, 400);
+        using TestApp app = TestApp.Start(new Ambiguous(), 500, 400);
 
-        var error = Assert.Throws<InvalidOperationException>(() => app.Find("nowhere > Save"));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => app.Find("nowhere > Save"));
         Assert.Contains("nowhere", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TwoAppsOnOneThreadKeepTheirOwnFrames()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new TwoButtons();
-        using var first = TestApp.Start(page, 400, 300);
-        using var second = TestApp.Start(ui => ui.Button("Elsewhere"), 300, 200);
+        TwoButtons page = new();
+        using TestApp first = TestApp.Start(page, 400, 300);
+        using TestApp second = TestApp.Start(ui => ui.Button("Elsewhere"), 300, 200);
 
         // The second app drew last; the first still answers for its own frame.
         Assert.True(first.TryFind("One", out _));
@@ -108,10 +134,13 @@ public class WidgetSearchTests
     [Fact]
     public void DisposingOneAppLeavesTheOtherRecording()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new TwoButtons();
-        using var keeper = TestApp.Start(page, 400, 300);
+        TwoButtons page = new();
+        using TestApp keeper = TestApp.Start(page, 400, 300);
         TestApp.Start(ui => ui.Button("Gone"), 300, 200).Dispose();
 
         // The recording that went away was not the one that is still in use.
@@ -125,11 +154,14 @@ public class WidgetSearchTests
     [Fact]
     public void RecordOffIsOffForThatSurfaceOnlyAfterEveryoneIsDone()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(300, 200);
+        using CuiSurface surface = CuiSurface.Create(300, 200);
         DrawFn draw = ui => ui.Button("Only");
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.RecordWidgets = true;
         surface.Draw(draw, pixels);

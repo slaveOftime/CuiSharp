@@ -83,8 +83,12 @@ internal sealed partial class GalleryApp
         }))
         {
             ui.Input("message", ref _emojiMessage, new InputOpts { Width = Size.Fill });
-            if (ui.IconButton(Icons.Smile, new ButtonOpts { Tooltip = "Emoji" })) ui.PopoverToggle("emoji-pop");
-            using (var pop = ui.Popover("emoji-pop", new PopoverOpts
+            if (ui.IconButton(Icons.Smile, new ButtonOpts { Tooltip = "Emoji" }))
+            {
+                ui.PopoverToggle("emoji-pop");
+            }
+
+            using (OpenScope pop = ui.Popover("emoji-pop", new PopoverOpts
             {
                 Placement = Placement.BottomEnd,
                 Width = 340,

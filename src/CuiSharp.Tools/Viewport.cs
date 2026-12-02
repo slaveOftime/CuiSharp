@@ -13,13 +13,31 @@ internal readonly record struct Viewport(int Width, int Height)
     internal static bool TryParse(string? text, out Viewport viewport)
     {
         viewport = default;
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
 
         string[] parts = text.Trim().Split(['x', 'X']);
-        if (parts.Length != 2 || parts[0].Length == 0 || parts[1].Length == 0) return false;
-        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int width)) return false;
-        if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int height)) return false;
-        if (width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension) return false;
+        if (parts.Length != 2 || parts[0].Length == 0 || parts[1].Length == 0)
+        {
+            return false;
+        }
+
+        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int width))
+        {
+            return false;
+        }
+
+        if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int height))
+        {
+            return false;
+        }
+
+        if (width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
+        {
+            return false;
+        }
 
         viewport = new Viewport(width, height);
         return true;
@@ -28,15 +46,24 @@ internal readonly record struct Viewport(int Width, int Height)
     internal static bool TryParseList(string? text, out Viewport[] viewports)
     {
         viewports = [];
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
 
         string[] pieces = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (pieces.Length == 0) return false;
+        if (pieces.Length == 0)
+        {
+            return false;
+        }
 
-        var parsed = new Viewport[pieces.Length];
+        Viewport[] parsed = new Viewport[pieces.Length];
         for (int i = 0; i < pieces.Length; i++)
         {
-            if (!TryParse(pieces[i], out parsed[i])) return false;
+            if (!TryParse(pieces[i], out parsed[i]))
+            {
+                return false;
+            }
         }
 
         viewports = parsed;
@@ -53,16 +80,34 @@ internal static class EnvironmentText
     {
         key = "";
         value = "";
-        if (string.IsNullOrEmpty(text)) return false;
+        if (string.IsNullOrEmpty(text))
+        {
+            return false;
+        }
 
         int equals = text.IndexOf('=', StringComparison.Ordinal);
-        if (equals <= 0) return false;
+        if (equals <= 0)
+        {
+            return false;
+        }
 
         key = text[..equals];
         value = text[(equals + 1)..];
-        if (!(char.IsAsciiLetter(key[0]) || key[0] == '_')) return false;
-        if (key.Any(static ch => !(char.IsAsciiLetterOrDigit(ch) || ch == '_'))) return false;
-        if (key.Contains('\0') || value.Contains('\0')) return false;
+        if (!(char.IsAsciiLetter(key[0]) || key[0] == '_'))
+        {
+            return false;
+        }
+
+        if (key.Any(static ch => !(char.IsAsciiLetterOrDigit(ch) || ch == '_')))
+        {
+            return false;
+        }
+
+        if (key.Contains('\0') || value.Contains('\0'))
+        {
+            return false;
+        }
+
         return true;
     }
 }

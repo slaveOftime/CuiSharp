@@ -54,9 +54,9 @@ using MonoTorrent.Dht;
 // several range requests at once, the way a download manager is expected to.
 // ---------------------------------------------------------------------------
 
-var state = StateStore.Load();
-await using var downloads = new DownloadManager(state);
-var app = new DownloadApp(downloads);
+SavedState state = StateStore.Load();
+await using DownloadManager downloads = new(state);
+DownloadApp app = new(downloads);
 
 return CuiApp.Run(app.Options, app.Draw);
 
@@ -114,31 +114,42 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
         if (!_styled)
         {
-            var style = ui.Style;
+            ThemeStyle style = ui.Style;
             style.RadiusControl = 0;
             style.RadiusPanel = 0;
             style.RadiusSurface = 0;
             _styled = true;
         }
 
-        var (width, height) = ui.ViewportSize();
-        var wide = width >= WideWidth && height >= 420f;
+        (float width, float height) = ui.ViewportSize();
+        bool wide = width >= WideWidth && height >= 420f;
 
         _downloads.Tick();
         Notices(ui);
 
         if (Find() is null && _downloads.Items.Count > 0)
+        {
             _selected = _downloads.Items[0].Id;
+        }
 
         using (ui.Column(new Box { Pad = 14, Gap = 12, Height = Size.Fill }))
         {
             Header(ui, height, wide);
             AddBar(ui, width);
 
-            if (wide) Body(ui, width, height);
-            else QueuePanel(ui, Size.Fill, Size.Fill, false, width < CompactWidth);
+            if (wide)
+            {
+                Body(ui, width, height);
+            }
+            else
+            {
+                QueuePanel(ui, Size.Fill, Size.Fill, false, width < CompactWidth);
+            }
 
-            if (height >= 540f) Footer(ui, width);
+            if (height >= 540f)
+            {
+                Footer(ui, width);
+            }
         }
 
         Picker(ui);
@@ -150,9 +161,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
     /// <summary>The title, the live totals and the folder downloads land in.</summary>
     private void Header(Ui ui, float height, bool wide)
     {
-        var active = _downloads.Items.Count(item => item.IsActive);
-        var down = _downloads.Items.Sum(item => item.Rate);
-        var up = _downloads.Items.Sum(item => item.UploadRate);
+        int active = _downloads.Items.Count(item => item.IsActive);
+        long down = _downloads.Items.Sum(item => item.Rate);
+        long up = _downloads.Items.Sum(item => item.UploadRate);
 
         using (ui.Row(new Box { Gap = 12, Align = Align.Center, Width = Size.Fill, Wrap = !wide }))
         {
@@ -209,7 +220,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
             // One glance at the shape of the last minute, beside the live total.
             if (wide && Format.HasSignal(_downloads.TotalHistory))
+            {
                 ui.Sparkline(_downloads.TotalHistory, Size.Px(136), 36f, Color.Accent);
+            }
 
             if (down > 0 && active > 0)
             {
@@ -258,10 +271,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
         {
             ui.Icon(Icons.Link, 16, Color.TextMuted);
 
-            var focus = !_started;
+            bool focus = !_started;
             _started = true;
 
-            var input = ui.Input("url", ref _url, new InputOpts
+            InputResult input = ui.Input("url", ref _url, new InputOpts
             {
                 Placeholder = "Paste a magnet link or an HTTP URL",
                 Clearable = true,
@@ -271,7 +284,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 Width = Size.Fill,
             });
 
-            if (input.Changed) _error = "";
+            if (input.Changed)
+            {
+                _error = "";
+            }
 
             if (ui.IconButton(Icons.Clipboard, new ButtonOpts
             {
@@ -280,7 +296,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 Variant = ButtonVariant.Ghost,
             }))
             {
-                var pasted = ui.GetClipboard()?.Trim() ?? "";
+                string pasted = ui.GetClipboard()?.Trim() ?? "";
                 if (pasted.Length > 0)
                 {
                     _url = pasted;
@@ -288,7 +304,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 }
             }
 
-            var add = input.Submitted;
+            bool add = input.Submitted;
             if (width >= 620f)
             {
                 if (ui.Button("Add", new ButtonOpts
@@ -314,13 +330,16 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 add = true;
             }
 
-            if (add) Add();
+            if (add)
+            {
+                Add();
+            }
         }
     }
 
     private void Add()
     {
-        if (!_downloads.TryAdd(_url, out var item, out var error))
+        if (!_downloads.TryAdd(_url, out DownloadItem? item, out string? error))
         {
             _error = error;
             return;
@@ -333,7 +352,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void Body(Ui ui, float width, float height)
     {
-        var detailsWidth = Math.Clamp(width * 0.33f, 340f, 440f);
+        float detailsWidth = Math.Clamp(width * 0.33f, 340f, 440f);
 
         using (ui.Row(new Box
         {
@@ -366,7 +385,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 {
                     ui.Text("Queue", new TextOpts { Font = Font.Medium, Size = 15 });
                     if (wide)
+                    {
                         ui.Text("Newest first", new TextOpts { Size = 10, Color = Color.TextMuted });
+                    }
                 }
 
                 ui.Badge(Format.Number(_downloads.Items.Count), new BadgeOpts
@@ -385,7 +406,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
             ui.Separator();
 
-            var visible = Visible();
+            List<DownloadItem> visible = Visible();
             if (visible.Count == 0)
             {
                 DrawEmpty(ui);
@@ -397,18 +418,20 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 visible.Count,
                 QueueRowHeight + QueueRowGap,
                 Size.Fill,
-                out var first,
-                out var last))
+                out int first,
+                out int last))
             {
-                for (var i = first; i < last && i < visible.Count; i++)
+                for (int i = first; i < last && i < visible.Count; i++)
+                {
                     Row(ui, visible[i], wide, compact);
+                }
             }
         }
     }
 
     private void DrawEmpty(Ui ui)
     {
-        var (title, description) = _downloads.Items.Count == 0
+        (string? title, string? description) = _downloads.Items.Count == 0
             ? ("Nothing in the queue", "Paste a magnet link or an HTTP URL above.")
             : _filter switch
             {
@@ -442,8 +465,8 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void Row(Ui ui, DownloadItem item, bool wide, bool compact)
     {
-        var tone = ToneOf(item);
-        var color = Color.For(tone);
+        Tone tone = ToneOf(item);
+        Color color = Color.For(tone);
 
         using (ui.Box(new Box
         {
@@ -466,7 +489,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
             Align = Align.Center,
             Hoverable = true,
             Selected = item.Id == _selected,
-        }, out var clicked))
+        }, out bool clicked))
         {
             using (ui.Box(new Box
             {
@@ -521,7 +544,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 });
             }
 
-            var acted = false;
+            bool acted = false;
 
             if (ui.IconButton(Icons.Copy, new ButtonOpts
             {
@@ -553,8 +576,14 @@ internal sealed class DownloadApp(DownloadManager downloads)
             {
                 acted = true;
 
-                if (item.Status == DownloadStatus.Completed) Shell.Reveal(item.SavePath);
-                else _downloads.Toggle(item);
+                if (item.Status == DownloadStatus.Completed)
+                {
+                    Shell.Reveal(item.SavePath);
+                }
+                else
+                {
+                    _downloads.Toggle(item);
+                }
             }
 
             if (ui.IconButton(Icons.X, new ButtonOpts
@@ -571,7 +600,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
             if (clicked && !acted)
             {
                 _selected = item.Id;
-                if (!wide) _detailsOpen = true;
+                if (!wide)
+                {
+                    _detailsOpen = true;
+                }
             }
         }
     }
@@ -654,9 +686,12 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private DownloadItem? Find()
     {
-        foreach (var item in _downloads.Items)
+        foreach (DownloadItem item in _downloads.Items)
         {
-            if (item.Id == _selected) return item;
+            if (item.Id == _selected)
+            {
+                return item;
+            }
         }
 
         return null;
@@ -711,8 +746,14 @@ internal sealed class DownloadApp(DownloadManager downloads)
             {
                 using (ui.Row(new Box { Gap = 9, Align = Align.Center, Justify = Justify.Center }))
                 {
-                    if (item.MetadataStalled) ui.Icon(Icons.CircleAlert, 18, Color.Warning);
-                    else ui.Spinner(18);
+                    if (item.MetadataStalled)
+                    {
+                        ui.Icon(Icons.CircleAlert, 18, Color.Warning);
+                    }
+                    else
+                    {
+                        ui.Spinner(18);
+                    }
 
                     ui.Text(StatusText(item), new TextOpts
                     {
@@ -807,7 +848,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
             }
 
             if (Format.HasSignal(item.History) || Format.HasSignal(item.UploadHistory))
+            {
                 RateChart(ui, item);
+            }
             else
             {
                 ui.Text("Throughput · waiting for the first samples", new TextOpts
@@ -828,10 +871,14 @@ internal sealed class DownloadApp(DownloadManager downloads)
             : item.Connections > 1 ? $"HTTP · {item.Connections} connections" : "HTTP");
 
         if (item.Kind == DownloadKind.Torrent && item.InfoHash.Length > 0)
+        {
             Fact(ui, "Info hash", Format.ShortHash(item.InfoHash), item.InfoHash);
+        }
 
         if (item.Kind == DownloadKind.Torrent)
+        {
             Fact(ui, "Tracker", item.Tracker.Length > 0 ? item.Tracker : "DHT + public trackers");
+        }
 
         Fact(ui, "Folder", Format.Leaf(item.SaveDirectory), item.SaveDirectory);
 
@@ -840,14 +887,20 @@ internal sealed class DownloadApp(DownloadManager downloads)
             Fact(ui, "Added", Format.Ago(item.AddedAt));
 
             if (item.Status == DownloadStatus.Completed && item.CompletedAt is { } completed)
+            {
                 Fact(ui, "Finished", Format.Ago(completed));
+            }
         }
 
         if (!dialog && height >= 660f && item.Kind == DownloadKind.Http)
+        {
             Fact(ui, "Source", Format.Host(item.Source), item.Source);
+        }
 
         if (item.Kind == DownloadKind.Torrent && item.Peers + item.Seeds + item.Available > 0)
+        {
             SwarmChart(ui, item);
+        }
 
         if (actions)
         {
@@ -881,9 +934,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
     /// <summary>How the swarm around this torrent is split: seeds, leechers and known peers.</summary>
     private void SwarmChart(Ui ui, DownloadItem item)
     {
-        var seeds = Math.Max(0, item.Seeds);
-        var leechers = Math.Max(0, item.Peers - seeds);
-        var known = Math.Max(0, item.Available - item.Peers);
+        int seeds = Math.Max(0, item.Seeds);
+        int leechers = Math.Max(0, item.Peers - seeds);
+        int known = Math.Max(0, item.Available - item.Peers);
 
         _swarmValues[0] = seeds;
         _swarmValues[1] = leechers;
@@ -899,7 +952,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void Actions(Ui ui, DownloadItem item, bool dialog)
     {
-        var full = !dialog;
+        bool full = !dialog;
 
         if (item.Status == DownloadStatus.Completed)
         {
@@ -1005,17 +1058,20 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void DetailDialog(Ui ui, float height)
     {
-        if (!_detailsOpen) return;
+        if (!_detailsOpen)
+        {
+            return;
+        }
 
-        var item = Find();
+        DownloadItem? item = Find();
         if (item is null)
         {
             _detailsOpen = false;
             return;
         }
 
-        var (viewportWidth, _) = ui.ViewportSize();
-        using var dialog = ui.Dialog(item.Name, ref _detailsOpen, new DialogOpts
+        (float viewportWidth, float _) = ui.ViewportSize();
+        using OpenScope dialog = ui.Dialog(item.Name, ref _detailsOpen, new DialogOpts
         {
             Description = "Download details",
             Width = Math.Clamp(viewportWidth - 32f, 320f, 460f),
@@ -1039,14 +1095,17 @@ internal sealed class DownloadApp(DownloadManager downloads)
             using (ui.DialogFooter())
             {
                 Actions(ui, item, dialog: true);
-                if (ui.Button("Close", new ButtonOpts { Size = ControlSize.Sm })) _detailsOpen = false;
+                if (ui.Button("Close", new ButtonOpts { Size = ControlSize.Sm }))
+                {
+                    _detailsOpen = false;
+                }
             }
         }
     }
 
     private void Footer(Ui ui, float width)
     {
-        var completed = _downloads.Items.Count(item => item.Status == DownloadStatus.Completed);
+        int completed = _downloads.Items.Count(item => item.Status == DownloadStatus.Completed);
 
         using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 8 }))
         {
@@ -1083,8 +1142,11 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void FreeSpace()
     {
-        var now = Stopwatch.GetTimestamp();
-        if (_freeFor == _downloads.Destination && now - _freeAt < Stopwatch.Frequency * 5) return;
+        long now = Stopwatch.GetTimestamp();
+        if (_freeFor == _downloads.Destination && now - _freeAt < Stopwatch.Frequency * 5)
+        {
+            return;
+        }
 
         _freeFor = _downloads.Destination;
         _freeAt = now;
@@ -1093,7 +1155,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private void Notices(Ui ui)
     {
-        while (_downloads.TryTakeCompleted(out var name))
+        while (_downloads.TryTakeCompleted(out string? name))
         {
             ui.Toast("Download complete", new ToastOpts
             {
@@ -1143,7 +1205,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 Color = Color.TextSecondary,
             });
 
-            if (tooltip is not null) ui.Tooltip(tooltip);
+            if (tooltip is not null)
+            {
+                ui.Tooltip(tooltip);
+            }
         }
     }
 
@@ -1203,16 +1268,16 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
     private static string DownloadText(DownloadItem item)
     {
-        var percent = item.TotalBytes > 0 ? $"{item.Progress * 100:0}% · " : "";
-        var size = item.TotalBytes > 0
+        string percent = item.TotalBytes > 0 ? $"{item.Progress * 100:0}% · " : "";
+        string size = item.TotalBytes > 0
             ? $"{Format.Size(item.DoneBytes)} of {Format.Size(item.TotalBytes)}"
             : Format.Size(item.DoneBytes);
 
-        var rate = item.Rate > 0 ? $" · {Format.Rate(item.Rate)}" : "";
-        var peers = item.Kind == DownloadKind.Torrent && item.Peers > 0
+        string rate = item.Rate > 0 ? $" · {Format.Rate(item.Rate)}" : "";
+        string peers = item.Kind == DownloadKind.Torrent && item.Peers > 0
             ? $" · {Format.Number(item.Peers)} peers"
             : "";
-        var eta = item.Rate > 0 ? $" · {Format.Eta(item)}" : "";
+        string eta = item.Rate > 0 ? $" · {Format.Eta(item)}" : "";
 
         return percent + size + rate + peers + eta;
     }
@@ -1220,16 +1285,25 @@ internal sealed class DownloadApp(DownloadManager downloads)
     private static string PeerText(DownloadItem item)
     {
         if (item.Status is DownloadStatus.Completed or DownloadStatus.Failed or DownloadStatus.Paused)
+        {
             return "—";
+        }
 
-        if (item.Kind == DownloadKind.Http) return $"{Math.Max(1, item.Connections)} connections";
+        if (item.Kind == DownloadKind.Http)
+        {
+            return $"{Math.Max(1, item.Connections)} connections";
+        }
+
         if (item.Status == DownloadStatus.Metadata)
         {
             return item.Peers > 0
                 ? $"{Format.Number(item.Peers)} connected · fetching metadata"
                 : item.MetadataStalled ? "No peers yet" : "Searching DHT and trackers";
         }
-        if (item.Peers == 0 && item.Seeds == 0) return "Waiting for peers";
+        if (item.Peers == 0 && item.Seeds == 0)
+        {
+            return "Waiting for peers";
+        }
 
         return $"{Format.Number(item.Peers)} connected · {Format.Number(item.Seeds)} seeds";
     }
@@ -1298,7 +1372,7 @@ internal sealed class DownloadManager : IAsyncDisposable
         _state = state;
         Destination = state.Destination;
 
-        var builder = new EngineSettingsBuilder
+        EngineSettingsBuilder builder = new()
         {
             CacheDirectory = Path.Combine(StateStore.Home, "cache"),
             MaximumConnections = 300,
@@ -1322,7 +1396,7 @@ internal sealed class DownloadManager : IAsyncDisposable
             AllowPeerExchange = true,
         }.ToSettings();
 
-        var dht = new DhtEngine();
+        DhtEngine dht = new();
         _dht = dht;
 
         try
@@ -1341,15 +1415,18 @@ internal sealed class DownloadManager : IAsyncDisposable
         // magnet added a second later does not wait on DNS before it can start.
         _ = EnsureDhtAsync();
 
-        foreach (var saved in state.Items)
+        foreach (SavedItem saved in state.Items)
         {
-            var item = DownloadItem.Restore(saved);
-            if (item is not null) _items.Add(item);
+            DownloadItem? item = DownloadItem.Restore(saved);
+            if (item is not null)
+            {
+                _items.Add(item);
+            }
         }
 
         _items.Sort(static (a, b) => b.AddedAt.CompareTo(a.AddedAt));
 
-        var now = Stopwatch.GetTimestamp();
+        long now = Stopwatch.GetTimestamp();
         _lastSample = now;
         _lastSave = now;
     }
@@ -1396,7 +1473,7 @@ internal sealed class DownloadManager : IAsyncDisposable
     {
         get
         {
-            var nodes = DhtNodes;
+            int nodes = DhtNodes;
             return DhtState switch
             {
                 DhtState.Ready => nodes > 0 ? $"ready · {Format.Number(nodes)} nodes" : "ready",
@@ -1411,10 +1488,16 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     public void SetDestination(string path)
     {
-        if (string.IsNullOrWhiteSpace(path)) return;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
 
-        var full = Format.FullPath(path);
-        if (full is null) return;
+        string? full = Format.FullPath(path);
+        if (full is null)
+        {
+            return;
+        }
 
         Destination = full;
         _state.Destination = full;
@@ -1433,7 +1516,7 @@ internal sealed class DownloadManager : IAsyncDisposable
             return false;
         }
 
-        foreach (var existing in _items)
+        foreach (DownloadItem existing in _items)
         {
             if (string.Equals(existing.Source, source, StringComparison.OrdinalIgnoreCase))
             {
@@ -1445,13 +1528,13 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         DownloadKind kind;
         string name;
-        var infoHash = "";
-        var tracker = "";
-        var total = 0L;
+        string infoHash = "";
+        string tracker = "";
+        long total = 0L;
 
         if (source.StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase))
         {
-            if (!MagnetLink.TryParse(source, out var magnet) || magnet is null)
+            if (!MagnetLink.TryParse(source, out MagnetLink? magnet) || magnet is null)
             {
                 error = "That magnet link is not valid.";
                 return false;
@@ -1465,7 +1548,7 @@ internal sealed class DownloadManager : IAsyncDisposable
             tracker = Format.Host(magnet.AnnounceUrls.FirstOrDefault() ?? "");
             total = magnet.Size ?? 0;
         }
-        else if (Uri.TryCreate(source, UriKind.Absolute, out var uri)
+        else if (Uri.TryCreate(source, UriKind.Absolute, out Uri? uri)
                  && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
         {
             kind = DownloadKind.Http;
@@ -1477,8 +1560,11 @@ internal sealed class DownloadManager : IAsyncDisposable
             return false;
         }
 
-        var directory = Destination;
-        if (!Format.TryCreateFolder(directory, out error)) return false;
+        string directory = Destination;
+        if (!Format.TryCreateFolder(directory, out error))
+        {
+            return false;
+        }
 
         item = new DownloadItem
         {
@@ -1505,17 +1591,32 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     public void Toggle(DownloadItem item)
     {
-        if (item.Status == DownloadStatus.Completed) return;
+        if (item.Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
-        if (item.Status == DownloadStatus.Paused) Resume(item);
-        else if (item.Status == DownloadStatus.Failed) Retry(item);
-        else Pause(item);
+        if (item.Status == DownloadStatus.Paused)
+        {
+            Resume(item);
+        }
+        else if (item.Status == DownloadStatus.Failed)
+        {
+            Retry(item);
+        }
+        else
+        {
+            Pause(item);
+        }
     }
 
     /// <summary>Drop the current engine entry and ask the swarm again.</summary>
     public void Retry(DownloadItem item)
     {
-        if (item.Status is DownloadStatus.Completed or DownloadStatus.Connecting || item.Removed) return;
+        if (item.Status is DownloadStatus.Completed or DownloadStatus.Connecting || item.Removed)
+        {
+            return;
+        }
 
         item.Error = null;
         item.UserPaused = false;
@@ -1541,17 +1642,21 @@ internal sealed class DownloadManager : IAsyncDisposable
         }
 
         if (!item.Removed)
+        {
             await StartTorrentAsync(item).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Keep the user's trackers, then add public ones that may know the swarm.</summary>
     private static MagnetLink WithTrackers(MagnetLink magnet)
     {
-        var trackers = new List<string>(magnet.AnnounceUrls);
-        foreach (var tracker in FallbackTrackers)
+        List<string> trackers = new(magnet.AnnounceUrls);
+        foreach (string tracker in FallbackTrackers)
         {
             if (!trackers.Contains(tracker, StringComparer.OrdinalIgnoreCase))
+            {
                 trackers.Add(tracker);
+            }
         }
 
         return trackers.Count == magnet.AnnounceUrls.Count
@@ -1562,25 +1667,32 @@ internal sealed class DownloadManager : IAsyncDisposable
     /// <summary>Resolve the live DHT bootstrap hosts once, before the first torrent starts.</summary>
     private Task EnsureDhtAsync()
     {
-        if (_engine is null || _dht is null) return Task.CompletedTask;
+        if (_engine is null || _dht is null)
+        {
+            return Task.CompletedTask;
+        }
+
         return _dhtSeed ??= SeedDhtAsync(_dht);
     }
 
     private static async Task SeedDhtAsync(IDhtEngine dht)
     {
-        var nodes = new List<ReadOnlyMemory<byte>>(8);
+        List<ReadOnlyMemory<byte>> nodes = new(8);
 
-        foreach (var (host, port) in DhtBootstrap)
+        foreach ((string? host, int port) in DhtBootstrap)
         {
             try
             {
-                var addresses = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
-                foreach (var address in addresses)
+                IPAddress[] addresses = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
+                foreach (IPAddress address in addresses)
                 {
-                    if (address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    if (address.AddressFamily != AddressFamily.InterNetwork)
+                    {
+                        continue;
+                    }
 
                     // DHT "compact node" form: 20-byte id, 4-byte IPv4, 2-byte port.
-                    var compact = new byte[26];
+                    byte[] compact = new byte[26];
                     Random.Shared.NextBytes(compact.AsSpan(0, 20));
                     address.GetAddressBytes().CopyTo(compact, 20);
                     BinaryPrimitives.WriteUInt16BigEndian(compact.AsSpan(24, 2), (ushort)port);
@@ -1593,7 +1705,10 @@ internal sealed class DownloadManager : IAsyncDisposable
             }
         }
 
-        if (nodes.Count == 0) return;
+        if (nodes.Count == 0)
+        {
+            return;
+        }
 
         try
         {
@@ -1607,20 +1722,30 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     public void Pause(DownloadItem item)
     {
-        if (item.Status == DownloadStatus.Completed) return;
+        if (item.Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
         item.UserPaused = true;
         item.Status = DownloadStatus.Paused;
         item.Rate = 0;
         _dirty = true;
 
-        if (item.Torrent is { } manager) _ = PauseTorrentAsync(manager);
+        if (item.Torrent is { } manager)
+        {
+            _ = PauseTorrentAsync(manager);
+        }
+
         item.Http?.Pause();
     }
 
     public void Resume(DownloadItem item)
     {
-        if (item.Status == DownloadStatus.Completed) return;
+        if (item.Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
         item.UserPaused = false;
         item.Error = null;
@@ -1648,7 +1773,11 @@ internal sealed class DownloadManager : IAsyncDisposable
         _items.Remove(item);
         _dirty = true;
 
-        if (item.Torrent is { } manager) _ = ForgetAsync(manager);
+        if (item.Torrent is { } manager)
+        {
+            _ = ForgetAsync(manager);
+        }
+
         item.Http?.Dispose();
     }
 
@@ -1657,13 +1786,19 @@ internal sealed class DownloadManager : IAsyncDisposable
         item.Status = DownloadStatus.Connecting;
         item.Error = null;
 
-        if (item.Kind == DownloadKind.Torrent) _ = StartTorrentAsync(item);
-        else StartHttp(item);
+        if (item.Kind == DownloadKind.Torrent)
+        {
+            _ = StartTorrentAsync(item);
+        }
+        else
+        {
+            StartHttp(item);
+        }
     }
 
     private static void StartHttp(DownloadItem item)
     {
-        var job = new HttpJob(item.Source, item.SaveDirectory);
+        HttpJob job = new(item.Source, item.SaveDirectory);
         item.Http = job;
         job.Start();
     }
@@ -1681,11 +1816,13 @@ internal sealed class DownloadManager : IAsyncDisposable
         {
             await EnsureDhtAsync().ConfigureAwait(false);
 
-            var magnet = WithTrackers(MagnetLink.Parse(item.Source));
+            MagnetLink magnet = WithTrackers(MagnetLink.Parse(item.Source));
             if (item.Tracker.Length == 0)
+            {
                 item.Tracker = Format.Host(magnet.AnnounceUrls.FirstOrDefault() ?? "");
+            }
 
-            var manager = await _engine.AddAsync(magnet, item.SaveDirectory, _torrentSettings).ConfigureAwait(false);
+            TorrentManager manager = await _engine.AddAsync(magnet, item.SaveDirectory, _torrentSettings).ConfigureAwait(false);
 
             item.Torrent = manager;
             item.InfoHash = manager.InfoHashes.V1OrV2?.ToHex() ?? item.InfoHash;
@@ -1705,11 +1842,17 @@ internal sealed class DownloadManager : IAsyncDisposable
             await manager.StartAsync().ConfigureAwait(false);
 
             // A pause pressed while AddAsync was still registering arrives here.
-            if (item.UserPaused) await manager.PauseAsync().ConfigureAwait(false);
+            if (item.UserPaused)
+            {
+                await manager.PauseAsync().ConfigureAwait(false);
+            }
         }
         catch (Exception error)
         {
-            if (item.Removed) return;
+            if (item.Removed)
+            {
+                return;
+            }
 
             item.Status = DownloadStatus.Failed;
             item.Error = error.Message;
@@ -1745,10 +1888,14 @@ internal sealed class DownloadManager : IAsyncDisposable
         try
         {
             if (manager.State != TorrentState.Stopped)
+            {
                 await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
 
             if (_engine is not null)
+            {
                 await _engine.RemoveAsync(manager, RemoveMode.KeepAllData).ConfigureAwait(false);
+            }
         }
         catch
         {
@@ -1759,21 +1906,24 @@ internal sealed class DownloadManager : IAsyncDisposable
     /// <summary>Pull the engine and the HTTP jobs into the list; sample speed once a second.</summary>
     public void Tick()
     {
-        var now = Stopwatch.GetTimestamp();
-        var sample = now - _lastSample >= Stopwatch.Frequency;
+        long now = Stopwatch.GetTimestamp();
+        bool sample = now - _lastSample >= Stopwatch.Frequency;
 
-        foreach (var item in _items) Refresh(item);
+        foreach (DownloadItem item in _items)
+        {
+            Refresh(item);
+        }
 
         if (sample)
         {
-            var elapsed = Math.Max(0.001, (now - _lastSample) / (double)Stopwatch.Frequency);
-            var totalDown = 0L;
+            double elapsed = Math.Max(0.001, (now - _lastSample) / (double)Stopwatch.Frequency);
+            long totalDown = 0L;
 
-            foreach (var item in _items)
+            foreach (DownloadItem item in _items)
             {
                 if (item.Kind == DownloadKind.Http && item.Status == DownloadStatus.Downloading)
                 {
-                    var delta = Math.Max(0L, item.DoneBytes - item.LastDone);
+                    long delta = Math.Max(0L, item.DoneBytes - item.LastDone);
                     item.Rate = (long)(delta / elapsed);
                 }
 
@@ -1787,7 +1937,10 @@ internal sealed class DownloadManager : IAsyncDisposable
             _lastSample = now;
         }
 
-        if (_dirty && now - _lastSave >= SaveEvery) Save();
+        if (_dirty && now - _lastSave >= SaveEvery)
+        {
+            Save();
+        }
     }
 
     private void Refresh(DownloadItem item)
@@ -1802,17 +1955,30 @@ internal sealed class DownloadManager : IAsyncDisposable
             item.Status = http.Status;
             item.Connections = http.Status == DownloadStatus.Downloading ? http.Connections : 0;
 
-            if (item.Status == DownloadStatus.Completed) Finish(item);
+            if (item.Status == DownloadStatus.Completed)
+            {
+                Finish(item);
+            }
+
             return;
         }
 
-        if (item.Torrent is not { } manager) return;
+        if (item.Torrent is not { } manager)
+        {
+            return;
+        }
 
-        var total = manager.Torrent?.Size ?? manager.MagnetLink?.Size ?? item.TotalBytes;
-        if (total > 0) item.TotalBytes = total;
+        long total = manager.Torrent?.Size ?? manager.MagnetLink?.Size ?? item.TotalBytes;
+        if (total > 0)
+        {
+            item.TotalBytes = total;
+        }
 
-        var name = manager.Torrent?.Name ?? manager.Name;
-        if (!string.IsNullOrWhiteSpace(name)) item.Name = name;
+        string name = manager.Torrent?.Name ?? manager.Name;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            item.Name = name;
+        }
 
         if (manager.HasMetadata && manager.Torrent is { } torrent)
         {
@@ -1820,9 +1986,13 @@ internal sealed class DownloadManager : IAsyncDisposable
             item.InfoHash = manager.InfoHashes.V1OrV2?.ToHex() ?? item.InfoHash;
 
             if (manager.Files.Count == 1 && manager.Files[0].FullPath.Length > 0)
+            {
                 item.SavePath = manager.Files[0].FullPath;
+            }
             else
+            {
                 item.SavePath = manager.ContainingDirectory ?? manager.SavePath;
+            }
         }
 
         item.DoneBytes = (long)Math.Clamp(manager.Progress * item.TotalBytes, 0, item.TotalBytes);
@@ -1835,12 +2005,15 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         if (item.Status != DownloadStatus.Completed)
         {
-            var previous = item.Status;
-            var next = Map(manager, item.UserPaused);
+            DownloadStatus previous = item.Status;
+            DownloadStatus next = Map(manager, item.UserPaused);
 
             if (next == DownloadStatus.Metadata)
             {
-                if (previous != DownloadStatus.Metadata) item.MetadataSince = DateTime.Now;
+                if (previous != DownloadStatus.Metadata)
+                {
+                    item.MetadataSince = DateTime.Now;
+                }
             }
             else
             {
@@ -1850,12 +2023,18 @@ internal sealed class DownloadManager : IAsyncDisposable
             item.Status = next;
         }
 
-        if (manager.Complete && item.CompletedAt is null) Finish(item);
+        if (manager.Complete && item.CompletedAt is null)
+        {
+            Finish(item);
+        }
     }
 
     private static DownloadStatus Map(TorrentManager manager, bool paused)
     {
-        if (paused) return DownloadStatus.Paused;
+        if (paused)
+        {
+            return DownloadStatus.Paused;
+        }
 
         return manager.State switch
         {
@@ -1872,7 +2051,7 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     private void Finish(DownloadItem item)
     {
-        var first = item.CompletedAt is null;
+        bool first = item.CompletedAt is null;
 
         item.Status = DownloadStatus.Completed;
         item.CompletedAt ??= DateTime.Now;
@@ -1887,12 +2066,18 @@ internal sealed class DownloadManager : IAsyncDisposable
         item.Error = null;
         item.UserPaused = false;
 
-        if (!first) return;
+        if (!first)
+        {
+            return;
+        }
 
         _dirty = true;
         _completed.Enqueue(item.Name);
 
-        if (item.Torrent is { } manager) _ = StopTorrentAsync(manager);
+        if (item.Torrent is { } manager)
+        {
+            _ = StopTorrentAsync(manager);
+        }
     }
 
     private static async Task StopTorrentAsync(TorrentManager manager)
@@ -1900,7 +2085,9 @@ internal sealed class DownloadManager : IAsyncDisposable
         try
         {
             if (manager.State != TorrentState.Stopped)
+            {
                 await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
         }
         catch
         {
@@ -1938,14 +2125,24 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     public async Task ShutdownAsync()
     {
-        if (_closed) return;
+        if (_closed)
+        {
+            return;
+        }
+
         _closed = true;
 
         Save();
 
-        foreach (var item in _items) item.Http?.Cancel();
+        foreach (DownloadItem item in _items)
+        {
+            item.Http?.Cancel();
+        }
 
-        if (_engine is null) return;
+        if (_engine is null)
+        {
+            return;
+        }
 
         try
         {
@@ -2046,9 +2243,12 @@ internal sealed class DownloadItem
 
     public static DownloadItem? Restore(SavedItem saved)
     {
-        if (saved.Source.Length == 0) return null;
+        if (saved.Source.Length == 0)
+        {
+            return null;
+        }
 
-        var completed = saved.Status == "completed"
+        bool completed = saved.Status == "completed"
                         || (saved.Total > 0 && saved.Done >= saved.Total);
 
         return new()
@@ -2132,7 +2332,10 @@ internal sealed class HttpJob : IDisposable
 
     public void Start()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
 
         Status = DownloadStatus.Connecting;
         _work = Task.Run(ProbeAsync);
@@ -2141,7 +2344,10 @@ internal sealed class HttpJob : IDisposable
 
     public void Pause()
     {
-        if (Status == DownloadStatus.Completed) return;
+        if (Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
         Status = DownloadStatus.Paused;
         _cancel.Cancel();
@@ -2149,7 +2355,10 @@ internal sealed class HttpJob : IDisposable
 
     public void Resume()
     {
-        if (_disposed || Status == DownloadStatus.Completed) return;
+        if (_disposed || Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
         if (_work is { IsCompleted: false })
         {
@@ -2165,12 +2374,15 @@ internal sealed class HttpJob : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
 
         _disposed = true;
         _cancel.Cancel();
 
-        var work = _work;
+        Task? work = _work;
         _ = Task.Run(async () =>
         {
             if (work is not null)
@@ -2193,7 +2405,10 @@ internal sealed class HttpJob : IDisposable
 
     private void ResumeNow()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
 
         _cancel = new CancellationTokenSource();
         Status = DownloadStatus.Connecting;
@@ -2230,24 +2445,30 @@ internal sealed class HttpJob : IDisposable
         {
             Status = DownloadStatus.Connecting;
 
-            using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Get, _url);
+            using HttpRequestMessage request = new(System.Net.Http.HttpMethod.Get, _url);
             request.Headers.Range = new RangeHeaderValue(0, 0);
             request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("identity"));
 
-            using var response = await Client.SendAsync(
+            using HttpResponseMessage response = await Client.SendAsync(
                 request, HttpCompletionOption.ResponseHeadersRead, _cancel.Token).ConfigureAwait(false);
 
             response.EnsureSuccessStatusCode();
 
-            var name = Format.FileName(response);
-            if (name is { Length: > 0 }) Name = Format.SafeName(name);
+            string name = Format.FileName(response);
+            if (name is { Length: > 0 })
+            {
+                Name = Format.SafeName(name);
+            }
 
-            var range = response.Content.Headers.ContentRange;
-            var total = range?.Length ?? response.Content.Headers.ContentLength ?? 0;
+            ContentRangeHeaderValue? range = response.Content.Headers.ContentRange;
+            long total = range?.Length ?? response.Content.Headers.ContentLength ?? 0;
 
             _ranges = response.StatusCode == HttpStatusCode.PartialContent && range?.Length is > 0;
 
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
 
             if (_ranges && total > 0)
             {
@@ -2261,7 +2482,10 @@ internal sealed class HttpJob : IDisposable
         }
         catch (OperationCanceledException)
         {
-            if (Status != DownloadStatus.Completed) Status = DownloadStatus.Paused;
+            if (Status != DownloadStatus.Completed)
+            {
+                Status = DownloadStatus.Paused;
+            }
         }
         catch (Exception error)
         {
@@ -2281,29 +2505,35 @@ internal sealed class HttpJob : IDisposable
 
         try
         {
-            using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Get, _url);
+            using HttpRequestMessage request = new(System.Net.Http.HttpMethod.Get, _url);
             request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("identity"));
 
-            using var response = await Client.SendAsync(
+            using HttpResponseMessage response = await Client.SendAsync(
                 request, HttpCompletionOption.ResponseHeadersRead, _cancel.Token).ConfigureAwait(false);
 
             response.EnsureSuccessStatusCode();
 
-            if (Total <= 0) Total = response.Content.Headers.ContentLength ?? 0;
+            if (Total <= 0)
+            {
+                Total = response.Content.Headers.ContentLength ?? 0;
+            }
 
-            var input = await response.Content.ReadAsStreamAsync(_cancel.Token).ConfigureAwait(false);
-            var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
+            Stream input = await response.Content.ReadAsStreamAsync(_cancel.Token).ConfigureAwait(false);
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
 
             try
             {
-                await using var output = new FileStream(
+                await using FileStream output = new(
                     _part, FileMode.Create, FileAccess.Write, FileShare.Read,
                     BufferSize, FileOptions.Asynchronous);
 
                 while (true)
                 {
-                    var read = await input.ReadAsync(buffer, _cancel.Token).ConfigureAwait(false);
-                    if (read <= 0) break;
+                    int read = await input.ReadAsync(buffer, _cancel.Token).ConfigureAwait(false);
+                    if (read <= 0)
+                    {
+                        break;
+                    }
 
                     await output.WriteAsync(buffer.AsMemory(0, read), _cancel.Token).ConfigureAwait(false);
                     Interlocked.Add(ref _doneBytes, read);
@@ -2348,7 +2578,10 @@ internal sealed class HttpJob : IDisposable
         _done = new bool[_chunks];
         _pending.Clear();
 
-        for (var i = 0; i < _chunks; i++) _pending.Enqueue(i);
+        for (int i = 0; i < _chunks; i++)
+        {
+            _pending.Enqueue(i);
+        }
     }
 
     private async Task SegmentLoopAsync()
@@ -2375,73 +2608,93 @@ internal sealed class HttpJob : IDisposable
             break;
         }
 
-        if (_done.Length > 0 && Array.TrueForAll(_done, static done => done)) Finish();
-        else Fail(Error ?? "The server stopped sending data.");
+        if (_done.Length > 0 && Array.TrueForAll(_done, static done => done))
+        {
+            Finish();
+        }
+        else
+        {
+            Fail(Error ?? "The server stopped sending data.");
+        }
     }
 
     private Task RunWorkersAsync()
     {
-        var count = Math.Max(1, Math.Min(Workers, _chunks));
-        var token = _cancel.Token;
-        var workers = new Task[count];
+        int count = Math.Max(1, Math.Min(Workers, _chunks));
+        CancellationToken token = _cancel.Token;
+        Task[] workers = new Task[count];
 
-        for (var i = 0; i < count; i++) workers[i] = Task.Run(() => WorkerAsync(token), token);
+        for (int i = 0; i < count; i++)
+        {
+            workers[i] = Task.Run(() => WorkerAsync(token), token);
+        }
 
         return Task.WhenAll(workers);
     }
 
     private async Task WorkerAsync(CancellationToken token)
     {
-        var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
 
         try
         {
-            while (!token.IsCancellationRequested && _pending.TryDequeue(out var index))
+            while (!token.IsCancellationRequested && _pending.TryDequeue(out int index))
             {
-                if (_done[index]) continue;
+                if (_done[index])
+                {
+                    continue;
+                }
 
-                var start = index * ChunkSize;
-                var end = Math.Min(start + ChunkSize, Total) - 1;
-                var attempts = 0;
-                var ok = false;
+                long start = index * ChunkSize;
+                long end = Math.Min(start + ChunkSize, Total) - 1;
+                int attempts = 0;
+                bool ok = false;
 
                 while (!ok && !token.IsCancellationRequested)
                 {
                     try
                     {
-                        using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Get, _url);
+                        using HttpRequestMessage request = new(System.Net.Http.HttpMethod.Get, _url);
                         request.Headers.Range = new RangeHeaderValue(start, end);
                         request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("identity"));
 
-                        using var response = await Client.SendAsync(
+                        using HttpResponseMessage response = await Client.SendAsync(
                             request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
 
                         response.EnsureSuccessStatusCode();
 
                         if (response.StatusCode != HttpStatusCode.PartialContent)
+                        {
                             throw new IOException("The server ignored the range request.");
+                        }
 
-                        var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-                        var handle = _handle;
+                        Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+                        SafeFileHandle? handle = _handle;
 
                         try
                         {
-                            var offset = start;
+                            long offset = start;
 
                             while (offset <= end)
                             {
-                                var want = (int)Math.Min(buffer.Length, end - offset + 1);
-                                var read = await stream.ReadAsync(buffer.AsMemory(0, want), token)
+                                int want = (int)Math.Min(buffer.Length, end - offset + 1);
+                                int read = await stream.ReadAsync(buffer.AsMemory(0, want), token)
                                     .ConfigureAwait(false);
 
-                                if (read <= 0) break;
+                                if (read <= 0)
+                                {
+                                    break;
+                                }
 
                                 RandomAccess.Write(handle!, buffer.AsSpan(0, read), offset);
                                 offset += read;
                                 Interlocked.Add(ref _doneBytes, read);
                             }
 
-                            if (offset <= end) throw new IOException("The connection closed early.");
+                            if (offset <= end)
+                            {
+                                throw new IOException("The connection closed early.");
+                            }
                         }
                         finally
                         {
@@ -2468,8 +2721,14 @@ internal sealed class HttpJob : IDisposable
 
                 if (!ok)
                 {
-                    if (token.IsCancellationRequested) _pending.Enqueue(index);
-                    else Error ??= "A part of the file could not be downloaded.";
+                    if (token.IsCancellationRequested)
+                    {
+                        _pending.Enqueue(index);
+                    }
+                    else
+                    {
+                        Error ??= "A part of the file could not be downloaded.";
+                    }
                 }
             }
         }
@@ -2481,11 +2740,14 @@ internal sealed class HttpJob : IDisposable
 
     private void Recount()
     {
-        var done = 0L;
+        long done = 0L;
 
-        for (var i = 0; i < _chunks; i++)
+        for (int i = 0; i < _chunks; i++)
         {
-            if (_done[i]) done += Math.Min(ChunkSize, Total - i * ChunkSize);
+            if (_done[i])
+            {
+                done += Math.Min(ChunkSize, Total - i * ChunkSize);
+            }
         }
 
         Interlocked.Exchange(ref _doneBytes, done);
@@ -2493,7 +2755,10 @@ internal sealed class HttpJob : IDisposable
 
     private void Finish()
     {
-        if (Status == DownloadStatus.Completed) return;
+        if (Status == DownloadStatus.Completed)
+        {
+            return;
+        }
 
         try
         {
@@ -2506,7 +2771,10 @@ internal sealed class HttpJob : IDisposable
                 File.Move(_part, _target);
             }
 
-            if (Total <= 0) Total = Done;
+            if (Total <= 0)
+            {
+                Total = Done;
+            }
 
             Interlocked.Exchange(ref _doneBytes, Total);
             Status = DownloadStatus.Completed;
@@ -2526,7 +2794,7 @@ internal sealed class HttpJob : IDisposable
 
     private static HttpClient CreateClient()
     {
-        var handler = new SocketsHttpHandler
+        SocketsHttpHandler handler = new()
         {
             AutomaticDecompression = DecompressionMethods.None,
             AllowAutoRedirect = true,
@@ -2535,7 +2803,7 @@ internal sealed class HttpJob : IDisposable
             MaxConnectionsPerServer = 16,
         };
 
-        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        HttpClient client = new(handler) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("CuiDownload/1.0");
         return client;
     }
@@ -2583,10 +2851,14 @@ internal static class StateStore
     private static string StateFolder()
     {
         if (Environment.GetEnvironmentVariable("CUIDOWNLOAD_HOME") is { Length: > 0 } custom)
+        {
             return Format.FullPath(custom) ?? custom;
+        }
 
         if (Environment.GetEnvironmentVariable("CUISHARP_STATE_HOME") is { Length: > 0 } root)
+        {
             return Path.Combine(root, "CuiDownload");
+        }
 
         return Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CuiDownload");
@@ -2594,21 +2866,28 @@ internal static class StateStore
 
     public static string DefaultDestination()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (string.IsNullOrEmpty(home)) home = Environment.CurrentDirectory;
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrEmpty(home))
+        {
+            home = Environment.CurrentDirectory;
+        }
+
         return Path.Combine(home, "Downloads");
     }
 
     public static SavedState Load()
     {
-        var state = new SavedState();
+        SavedState state = new();
 
         try
         {
-            if (!File.Exists(StatePath)) return state;
+            if (!File.Exists(StatePath))
+            {
+                return state;
+            }
 
-            using var json = JsonDocument.Parse(File.ReadAllBytes(StatePath));
-            var root = json.RootElement;
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(StatePath));
+            JsonElement root = json.RootElement;
 
             if (Str(root, "destination") is { Length: > 0 } destination
                 && Format.FullPath(destination) is { } full)
@@ -2616,17 +2895,25 @@ internal static class StateStore
                 state.Destination = full;
             }
 
-            if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
-                return state;
-
-            foreach (var element in items.EnumerateArray())
+            if (!root.TryGetProperty("items", out JsonElement items) || items.ValueKind != JsonValueKind.Array)
             {
-                if (element.ValueKind != JsonValueKind.Object) continue;
+                return state;
+            }
 
-                var source = Str(element, "source");
-                if (source.Length == 0) continue;
+            foreach (JsonElement element in items.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
 
-                var saved = new SavedItem
+                string source = Str(element, "source");
+                if (source.Length == 0)
+                {
+                    continue;
+                }
+
+                SavedItem saved = new()
                 {
                     Id = Str(element, "id"),
                     Source = source,
@@ -2645,7 +2932,11 @@ internal static class StateStore
                     Files = (int)Number(element, "files"),
                 };
 
-                if (saved.Directory.Length == 0) saved.Directory = state.Destination;
+                if (saved.Directory.Length == 0)
+                {
+                    saved.Directory = state.Destination;
+                }
+
                 state.Items.Add(saved);
             }
         }
@@ -2663,15 +2954,15 @@ internal static class StateStore
         {
             Directory.CreateDirectory(Folder);
 
-            using var buffer = new MemoryStream();
-            using (var json = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter json = new(buffer, new JsonWriterOptions { Indented = true }))
             {
                 json.WriteStartObject();
                 json.WriteNumber("v", 1);
                 json.WriteString("destination", state.Destination);
 
                 json.WriteStartArray("items");
-                foreach (var item in items)
+                foreach (DownloadItem item in items)
                 {
                     json.WriteStartObject();
                     json.WriteString("id", item.Id);
@@ -2686,7 +2977,10 @@ internal static class StateStore
                     json.WriteString("error", item.Error ?? "");
                     json.WriteString("added", item.AddedAt.ToString("O", CultureInfo.InvariantCulture));
                     if (item.CompletedAt is { } completed)
+                    {
                         json.WriteString("completed", completed.ToString("O", CultureInfo.InvariantCulture));
+                    }
+
                     json.WriteNumber("total", item.TotalBytes);
                     json.WriteNumber("done", item.DoneBytes);
                     json.WriteNumber("files", item.FileCount);
@@ -2697,7 +2991,7 @@ internal static class StateStore
                 json.WriteEndObject();
             }
 
-            var temporary = StatePath + ".tmp";
+            string temporary = StatePath + ".tmp";
             File.WriteAllBytes(temporary, buffer.ToArray());
             File.Move(temporary, StatePath, true);
         }
@@ -2716,26 +3010,26 @@ internal static class StateStore
     };
 
     private static string Str(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() ?? ""
             : "";
 
     private static long Number(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value)
+        element.TryGetProperty(name, out JsonElement value)
         && value.ValueKind == JsonValueKind.Number
-        && value.TryGetInt64(out var number)
+        && value.TryGetInt64(out long number)
             ? number
             : 0;
 
     private static DateTime Time(JsonElement element, string name) =>
         DateTime.TryParse(
-            Str(element, name), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time)
+            Str(element, name), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime time)
             ? time
             : default;
 
     private static DateTime? NullableTime(JsonElement element, string name) =>
         DateTime.TryParse(
-            Str(element, name), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time)
+            Str(element, name), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime time)
             ? time
             : null;
 }
@@ -2769,9 +3063,12 @@ internal static class Format
 
     public static bool HasSignal(float[] values)
     {
-        foreach (var value in values)
+        foreach (float value in values)
         {
-            if (value > 0.01f) return true;
+            if (value > 0.01f)
+            {
+                return true;
+            }
         }
 
         return false;
@@ -2779,31 +3076,70 @@ internal static class Format
 
     public static string Eta(DownloadItem item)
     {
-        if (item.TotalBytes <= 0 || item.Rate <= 0) return "—";
+        if (item.TotalBytes <= 0 || item.Rate <= 0)
+        {
+            return "—";
+        }
 
-        var seconds = Math.Max(0, item.TotalBytes - item.DoneBytes) / (double)item.Rate;
-        if (seconds < 1) return "Done";
-        if (seconds < 60) return $"{seconds:0}s";
-        if (seconds < 3600) return $"{(int)(seconds / 60)}m {seconds % 60:0}s";
-        if (seconds < 86400) return $"{(int)(seconds / 3600)}h {(int)(seconds % 3600 / 60)}m";
+        double seconds = Math.Max(0, item.TotalBytes - item.DoneBytes) / (double)item.Rate;
+        if (seconds < 1)
+        {
+            return "Done";
+        }
+
+        if (seconds < 60)
+        {
+            return $"{seconds:0}s";
+        }
+
+        if (seconds < 3600)
+        {
+            return $"{(int)(seconds / 60)}m {seconds % 60:0}s";
+        }
+
+        if (seconds < 86400)
+        {
+            return $"{(int)(seconds / 3600)}h {(int)(seconds % 3600 / 60)}m";
+        }
+
         return "> 1 day";
     }
 
     public static string Ago(DateTime time)
     {
-        var delta = DateTime.Now - time;
-        if (delta < TimeSpan.Zero || delta.TotalSeconds < 20) return "just now";
-        if (delta.TotalMinutes < 1) return $"{(int)delta.TotalSeconds}s ago";
-        if (delta.TotalHours < 1) return $"{(int)delta.TotalMinutes}m ago";
-        if (delta.TotalDays < 1) return $"{(int)delta.TotalHours}h ago";
-        if (delta.TotalDays < 30) return $"{(int)delta.TotalDays}d ago";
+        TimeSpan delta = DateTime.Now - time;
+        if (delta < TimeSpan.Zero || delta.TotalSeconds < 20)
+        {
+            return "just now";
+        }
+
+        if (delta.TotalMinutes < 1)
+        {
+            return $"{(int)delta.TotalSeconds}s ago";
+        }
+
+        if (delta.TotalHours < 1)
+        {
+            return $"{(int)delta.TotalMinutes}m ago";
+        }
+
+        if (delta.TotalDays < 1)
+        {
+            return $"{(int)delta.TotalHours}h ago";
+        }
+
+        if (delta.TotalDays < 30)
+        {
+            return $"{(int)delta.TotalDays}d ago";
+        }
+
         return time.ToString("MMM d", CultureInfo.InvariantCulture);
     }
 
     public static string Leaf(string path)
     {
-        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var leaf = Path.GetFileName(trimmed);
+        string trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string leaf = Path.GetFileName(trimmed);
         return leaf.Length > 0 ? leaf : trimmed;
     }
 
@@ -2811,57 +3147,75 @@ internal static class Format
         text.Length <= length ? text : text[..(length - 1)] + "…";
 
     public static string Host(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : url;
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : url;
 
     public static string ShortHash(string hash) =>
         hash.Length <= 16 ? hash : hash[..16] + "…";
 
     public static string Display(string? name, string fallback)
     {
-        if (string.IsNullOrWhiteSpace(name)) return fallback;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return fallback;
+        }
 
-        var clean = name.ReplaceLineEndings(" ").Trim();
+        string clean = name.ReplaceLineEndings(" ").Trim();
         return clean.Length > 0 ? clean : fallback;
     }
 
     public static string FromUrl(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? FromUrl(uri) : "download";
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? FromUrl(uri) : "download";
 
     public static string FromUrl(Uri uri)
     {
-        var name = Path.GetFileName(uri.LocalPath);
-        if (!string.IsNullOrWhiteSpace(name)) return SafeName(Uri.UnescapeDataString(name));
+        string name = Path.GetFileName(uri.LocalPath);
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            return SafeName(Uri.UnescapeDataString(name));
+        }
 
         return SafeName(uri.Host + "-download");
     }
 
     public static string FileName(HttpResponseMessage response)
     {
-        var disposition = response.Content.Headers.ContentDisposition;
-        var name = disposition?.FileNameStar ?? disposition?.FileName;
-        if (string.IsNullOrWhiteSpace(name)) return "";
+        ContentDispositionHeaderValue? disposition = response.Content.Headers.ContentDisposition;
+        string? name = disposition?.FileNameStar ?? disposition?.FileName;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "";
+        }
 
         name = name.Trim().Trim('"');
-        if (name.StartsWith("UTF-8''", StringComparison.OrdinalIgnoreCase)) name = name[7..];
+        if (name.StartsWith("UTF-8''", StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[7..];
+        }
+
         return Uri.UnescapeDataString(name);
     }
 
     public static string SafeName(string name)
     {
-        var invalid = Path.GetInvalidFileNameChars();
-        var buffer = new char[name.Length];
+        char[] invalid = Path.GetInvalidFileNameChars();
+        char[] buffer = new char[name.Length];
 
-        for (var i = 0; i < name.Length; i++)
+        for (int i = 0; i < name.Length; i++)
+        {
             buffer[i] = Array.IndexOf(invalid, name[i]) >= 0 ? '_' : name[i];
+        }
 
-        var clean = new string(buffer).Trim().TrimEnd('.');
-        if (clean.Length == 0) clean = "download";
+        string clean = new string(buffer).Trim().TrimEnd('.');
+        if (clean.Length == 0)
+        {
+            clean = "download";
+        }
 
         if (clean.Length > 120)
         {
-            var extension = Path.GetExtension(clean);
-            var stem = Path.GetFileNameWithoutExtension(clean);
-            var room = Math.Max(1, 120 - extension.Length);
+            string extension = Path.GetExtension(clean);
+            string stem = Path.GetFileNameWithoutExtension(clean);
+            int room = Math.Max(1, 120 - extension.Length);
             clean = stem[..Math.Min(stem.Length, room)] + extension;
         }
 
@@ -2870,16 +3224,22 @@ internal static class Format
 
     public static string UniqueFinal(string path)
     {
-        if (!File.Exists(path)) return path;
-
-        var directory = Path.GetDirectoryName(path) ?? "";
-        var stem = Path.GetFileNameWithoutExtension(path);
-        var extension = Path.GetExtension(path);
-
-        for (var i = 1; i < 10_000; i++)
+        if (!File.Exists(path))
         {
-            var candidate = Path.Combine(directory, $"{stem} ({i}){extension}");
-            if (!File.Exists(candidate)) return candidate;
+            return path;
+        }
+
+        string directory = Path.GetDirectoryName(path) ?? "";
+        string stem = Path.GetFileNameWithoutExtension(path);
+        string extension = Path.GetExtension(path);
+
+        for (int i = 1; i < 10_000; i++)
+        {
+            string candidate = Path.Combine(directory, $"{stem} ({i}){extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
         }
 
         return path;
@@ -2917,7 +3277,10 @@ internal static class Format
     {
         try
         {
-            if (path.Length > 0 && File.Exists(path)) File.Delete(path);
+            if (path.Length > 0 && File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
         catch
         {
@@ -2929,10 +3292,13 @@ internal static class Format
     {
         try
         {
-            var root = Path.GetPathRoot(path);
-            if (string.IsNullOrEmpty(root)) return null;
+            string? root = Path.GetPathRoot(path);
+            if (string.IsNullOrEmpty(root))
+            {
+                return null;
+            }
 
-            var drive = new DriveInfo(root);
+            DriveInfo drive = new(root);
             return drive.IsReady ? drive.AvailableFreeSpace : null;
         }
         catch
@@ -2948,7 +3314,10 @@ internal static class Shell
     {
         try
         {
-            if (path.Length == 0) return;
+            if (path.Length == 0)
+            {
+                return;
+            }
 
             if (OperatingSystem.IsWindows())
             {
@@ -2976,7 +3345,10 @@ internal static class Shell
 
             // Linux and the BSDs: xdg-open cannot select a file, so reveal its folder.
             string? folder = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
-            if (folder is { Length: > 0 } && Directory.Exists(folder)) Start("xdg-open", folder);
+            if (folder is { Length: > 0 } && Directory.Exists(folder))
+            {
+                Start("xdg-open", folder);
+            }
         }
         catch
         {
@@ -3002,13 +3374,19 @@ internal static class Shell
         }
 
         if (Path.GetDirectoryName(path) is { Length: > 0 } folder && Directory.Exists(folder))
+        {
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+        }
     }
 
     private static void Start(string program, params string[] arguments)
     {
-        var info = new ProcessStartInfo(program) { UseShellExecute = false };
-        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        ProcessStartInfo info = new(program) { UseShellExecute = false };
+        foreach (string argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
         Process.Start(info);
     }
 }

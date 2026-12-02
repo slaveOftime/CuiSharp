@@ -117,14 +117,17 @@ internal sealed partial class GalleryApp
         {
             ui.Presence("here", PresenceWho, 5, 30);
             ui.Counter("rev", _sceneRevenue, new CounterOpts { Format = "$%.0f", Size = 34, GroupThousands = true });
-            if (ui.Button("Add a sale", new ButtonOpts { Size = ControlSize.Sm, Icon = Icons.Plus })) _sceneRevenue += 1287;
+            if (ui.Button("Add a sale", new ButtonOpts { Size = ControlSize.Sm, Icon = Icons.Plus }))
+            {
+                _sceneRevenue += 1287;
+            }
         }
 
         Section(ui, "Ticker", "A continuous strip of figures. It pauses under the pointer.");
         ui.Ticker("tick", TickerItems);
 
         Section(ui, "Carousel", "Drag, flick, scroll sideways or use the arrows and dots.");
-        using (var tour = ui.Carousel("tour", 4, ref _slide, new CarouselOpts { Height = 200, AutoAdvance = 6 }))
+        using (OpenScope tour = ui.Carousel("tour", 4, ref _slide, new CarouselOpts { Height = 200, AutoAdvance = 6 }))
         {
             if (tour.Open)
             {
@@ -243,9 +246,13 @@ internal sealed partial class GalleryApp
 
     private void EnsureScene(Ui ui)
     {
-        if (_sceneAfter != 0) return;
-        var before = new byte[640 * 400 * 4];
-        var after = new byte[640 * 400 * 4];
+        if (_sceneAfter != 0)
+        {
+            return;
+        }
+
+        byte[] before = new byte[640 * 400 * 4];
+        byte[] after = new byte[640 * 400 * 4];
         MakeScene(before, 640, 400, color: false);
         MakeScene(after, 640, 400, color: true);
         _sceneBefore = ui.CreateImage(640, 400, before);
@@ -258,7 +265,11 @@ internal sealed partial class GalleryApp
     /// </summary>
     private void ReleaseSceneTextures(Ui ui)
     {
-        if (_sceneBefore == 0 && _sceneAfter == 0) return;
+        if (_sceneBefore == 0 && _sceneAfter == 0)
+        {
+            return;
+        }
+
         ui.DestroyImage(_sceneBefore);
         ui.DestroyImage(_sceneAfter);
         _sceneBefore = _sceneAfter = 0;
@@ -276,19 +287,25 @@ internal sealed partial class GalleryApp
                 float sun = (fx - 0.72f) * (fx - 0.72f) * 15.4f + (fy - 0.24f) * (fy - 0.24f) * 6.0f; // round at a 1.6 aspect
                 if (sun < 0.024f)
                 {
-                    r = 1.0f; g = 0.97f; b = 0.86f;
+                    r = 1.0f;
+                    g = 0.97f;
+                    b = 0.86f;
                 }
 
                 float m1 = 0.5f + 0.1f * MathF.Sin(fx * 6.0f + 0.6f) + 0.03f * MathF.Sin(fx * 23.0f);
                 float m2 = 0.68f + 0.06f * MathF.Sin(fx * 4.0f + 2.1f) + 0.02f * MathF.Sin(fx * 31.0f);
                 if (fy > m1)
                 {
-                    r = 0.5f; g = 0.6f; b = 0.62f - fy * 0.08f; // far hills in haze
+                    r = 0.5f;
+                    g = 0.6f;
+                    b = 0.62f - fy * 0.08f; // far hills in haze
                 }
 
                 if (fy > m2)
                 {
-                    r = 0.3f - (fy - m2) * 0.2f; g = 0.45f - (fy - m2) * 0.25f; b = 0.3f; // near fields
+                    r = 0.3f - (fy - m2) * 0.2f;
+                    g = 0.45f - (fy - m2) * 0.25f;
+                    b = 0.3f; // near fields
                 }
 
                 if (!color)

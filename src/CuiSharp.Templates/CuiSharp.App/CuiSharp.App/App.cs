@@ -32,7 +32,7 @@ public sealed class App : Component
 
         _pages = new Lazy<Component>[pages.Length];
         _titles = new string[pages.Length];
-        for (var i = 0; i < pages.Length; i++)
+        for (int i = 0; i < pages.Length; i++)
         {
             _titles[i] = pages[i].Title;
             _pages[i] = new Lazy<Component>(pages[i].Create);
@@ -84,7 +84,7 @@ public sealed class App : Component
 
     private static void ThemeSwitch(Ui ui)
     {
-        var mode = ui.Theme == Theme.Dark ? 1 : 0;
+        int mode = ui.Theme == Theme.Dark ? 1 : 0;
         if (ui.Segmented("theme", Modes, ref mode, new() { Icons = ModeIcons, Size = ControlSize.Sm }))
         {
             ui.Theme = mode == 1 ? Theme.Dark : Theme.Light;

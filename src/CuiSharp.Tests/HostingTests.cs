@@ -10,12 +10,12 @@ public class HostingTests
     [Fact]
     public void ActionButtonAndAddPageWireComponentsAndOperationsCleanly()
     {
-        var builder = CuiApplication.CreateBuilder();
+        CuiApplicationBuilder builder = CuiApplication.CreateBuilder();
         builder.AddPage<Asleep>();
         builder.AddPage<Live>();
-        using var built = builder.Build();
+        using CuiApplication built = builder.Build();
 
-        var pages = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+        Component[] pages = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
             .GetServices<Component>(built.Services)
             .ToArray();
         Assert.Equal(2, pages.Length);
@@ -25,13 +25,13 @@ public class HostingTests
 
         int runs = 0;
         bool fail = true;
-        using var save = new Mutation(_ =>
+        using Mutation save = new(_ =>
         {
             Interlocked.Increment(ref runs);
             return fail ? Task.FromException(new InvalidOperationException("disk full")) : Task.CompletedTask;
         });
 
-        using var app = HeadlessApp.Start(ui =>
+        using HeadlessApp app = HeadlessApp.Start(ui =>
         {
             ui.ActionButton("Save", save, loadingLabel: "Saving", retryLabel: "Retry save");
         }, 320, 160);
@@ -52,11 +52,11 @@ public class HostingTests
     [Fact]
     public void AnUnrelatedSurfaceNeitherAppliesResultsNorReportsItselfLive()
     {
-        using var owner = HeadlessApp.Start(ui => ui.Label("owner"), 120, 80);
-        using var observer = HeadlessApp.Start(ui => ui.Label("observer"), 120, 80);
-        var finish = new TaskCompletionSource<int>();
+        using HeadlessApp owner = HeadlessApp.Start(ui => ui.Label("owner"), 120, 80);
+        using HeadlessApp observer = HeadlessApp.Start(ui => ui.Label("observer"), 120, 80);
+        TaskCompletionSource<int> finish = new();
         int applied = 0;
-        using var mutation = new Mutation<int>(_ => finish.Task, value => applied = value);
+        using Mutation<int> mutation = new(_ => finish.Task, value => applied = value);
 
         owner.Surface.BeginFrame();
         mutation.Run();
@@ -78,11 +78,15 @@ public class HostingTests
     public void AThrowingApplyIsReportedWithoutInterruptingOtherAppliesOrDraw()
     {
         int applied = 0;
-        using var broken = new Mutation<int>(_ => Task.FromResult(7), _ => throw new InvalidOperationException("apply failed"));
-        using var healthy = new Mutation<int>(_ => Task.FromResult(42), value => applied = value);
-        using var app = HeadlessApp.Start(ui =>
+        using Mutation<int> broken = new(_ => Task.FromResult(7), _ => throw new InvalidOperationException("apply failed"));
+        using Mutation<int> healthy = new(_ => Task.FromResult(42), value => applied = value);
+        using HeadlessApp app = HeadlessApp.Start(ui =>
         {
-            if (broken.Error is { } error) ui.Label(error.Message);
+            if (broken.Error is { } error)
+            {
+                ui.Label(error.Message);
+            }
+
             ui.Label($"applied {applied}");
         }, 320, 160);
 
@@ -105,8 +109,8 @@ public class HostingTests
     public void AnAbortedSurfaceFrameDoesNotLeakDrawingStateOrDropSubsequentApplies()
     {
         int applied = 0;
-        using var mutation = new Mutation<int>(_ => Task.FromResult(9), value => applied = value);
-        using (var surface = CuiSurface.Create(160, 100))
+        using Mutation<int> mutation = new(_ => Task.FromResult(9), value => applied = value);
+        using (CuiSurface surface = CuiSurface.Create(160, 100))
         {
             surface.BeginFrame();
             mutation.Run();
@@ -127,9 +131,12 @@ public class HostingTests
     [Fact]
     public void ACuiAppFrameAppliesFinishedWork()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "HostFrame",
             Width = 320,
@@ -141,7 +148,7 @@ public class HostingTests
         Assert.True(app.Frame());
 
         int applied = 0;
-        using var mutation = new Mutation<int>(_ => Task.FromResult(7), value => applied = value);
+        using Mutation<int> mutation = new(_ => Task.FromResult(7), value => applied = value);
         mutation.Run();
         Until(() => !mutation.IsRunning);
         Assert.Equal(0, applied);
@@ -152,15 +159,19 @@ public class HostingTests
     [Fact]
     public void ACuiAppRunAppliesFinishedWork()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         int applied = 0;
         bool started = false;
         CuiWindow? window = null;
-        using var mutation = new Mutation<int>(_ => Task.FromResult(7), value => applied = value);
-        using var watchdog = new Timer(_ =>
+        using Mutation<int> mutation = new(_ => Task.FromResult(7), value => applied = value);
+        using Timer watchdog = new(_ =>
         {
-            try { window?.RequestClose(); }
+            try
+            { window?.RequestClose(); }
             catch (ObjectDisposedException) { }
         }, null, TimeSpan.FromSeconds(10), System.Threading.Timeout.InfiniteTimeSpan);
 
@@ -180,7 +191,10 @@ public class HostingTests
                 mutation.Run();
             }
 
-            if (applied == 7) window!.RequestClose();
+            if (applied == 7)
+            {
+                window!.RequestClose();
+            }
         });
 
         Assert.Equal(0, code);
@@ -190,23 +204,27 @@ public class HostingTests
     [Fact]
     public void AThrottledWorkerWakesItsWindowsNextDrawOnCompletion()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         CuiWindow? window = null;
         int timedOut = 0;
         bool started = false;
         bool drewCompletion = false;
-        using var operation = new Progressive<string>(async (token, publish) =>
+        using Progressive<string> operation = new(async (token, publish) =>
         {
             // Let the hidden window enter its long wait; no input is injected to wake it.
             await Task.Delay(250, token);
             publish("complete");
         })
         { FrameRate = 1f / 30f };
-        using var watchdog = new Timer(_ =>
+        using Timer watchdog = new(_ =>
         {
             Volatile.Write(ref timedOut, 1);
-            try { window?.RequestClose(); }
+            try
+            { window?.RequestClose(); }
             catch (ObjectDisposedException) { }
         }, null, TimeSpan.FromSeconds(10), System.Threading.Timeout.InfiniteTimeSpan);
 
@@ -245,7 +263,7 @@ public class HostingTests
     [Fact]
     public void DisposingAComponentTwiceIsSafe()
     {
-        var probe = new Probe();
+        Probe probe = new();
         probe.Dispose();
         probe.Dispose();
         Assert.Equal("Probe", probe.Title);
@@ -259,10 +277,10 @@ public class HostingTests
     [Fact]
     public void FrameStatsReportTheCostOfTheFrameThatDrew()
     {
-        using var surface = CuiSurface.Create(240, 160);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        using var quiet = new Probe();
-        using var noisy = new Allocating();
+        using CuiSurface surface = CuiSurface.Create(240, 160);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using Probe quiet = new();
+        using Allocating noisy = new();
 
         long frames = surface.LastFrame.Frames;
         surface.Draw(quiet.Render, pixels);
@@ -287,14 +305,18 @@ public class HostingTests
     [Fact]
     public void AnIdleFrameReportsNoFrameRateAndALiveOneDoes()
     {
-        using var surface = CuiSurface.Create(240, 160);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        using var asleep = new Asleep();
-        using var live = new Live();
+        using CuiSurface surface = CuiSurface.Create(240, 160);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using Asleep asleep = new();
+        using Live live = new();
 
         surface.Draw(asleep.Render, pixels);
         Assert.False(surface.LastFrame.IsLive);
-        for (var i = 0; i < 4; i++) surface.Draw(live.Render, pixels);
+        for (int i = 0; i < 4; i++)
+        {
+            surface.Draw(live.Render, pixels);
+        }
+
         Assert.True(surface.LastFrame.IsLive);
         Assert.True(surface.LastFrame.Fps > 0);
         surface.Draw(asleep.Render, pixels);
@@ -304,7 +326,7 @@ public class HostingTests
     [Fact]
     public void TheThemeIsReadAndWrittenFromInsideAFrame()
     {
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
         Ui ui = surface.Ui;
         Assert.Equal(Theme.Light, ui.Theme);
         ui.Theme = Theme.Dark;
@@ -319,7 +341,10 @@ public class HostingTests
     {
         protected override void OnInitialized()
         {
-            if (duringInitialization) throw new InvalidOperationException("component failed");
+            if (duringInitialization)
+            {
+                throw new InvalidOperationException("component failed");
+            }
         }
 
         protected override void Draw(Ui ui) => throw new InvalidOperationException("component failed");
@@ -330,9 +355,9 @@ public class HostingTests
     [InlineData(false)]
     public void AThrowingComponentIsContainedByItsErrorBoundary(bool duringInitialization)
     {
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        using var exploding = new Exploding(duringInitialization);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using Exploding exploding = new(duringInitialization);
         surface.Draw(exploding.Render, pixels);
 
         Assert.Contains(pixels, b => b != 0);

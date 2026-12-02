@@ -15,10 +15,13 @@ public class FrameLifecycleTests
     [Fact]
     public void HeadlessFramesDoNotGrowTheArenaOrThePainterList()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int painted = 0;
 
         void Frame()
@@ -38,10 +41,17 @@ public class FrameLifecycleTests
         }
 
         // Warm up: the first frames grow the arena to its high-water mark.
-        for (int i = 0; i < 10; i++) Frame();
+        for (int i = 0; i < 10; i++)
+        {
+            Frame();
+        }
+
         int capacity = Utf8.Capacity;
 
-        for (int i = 0; i < 1_000; i++) Frame();
+        for (int i = 0; i < 1_000; i++)
+        {
+            Frame();
+        }
 
         Assert.Equal(capacity, Utf8.Capacity);
         Assert.Equal(1_010, painted);   // one paint per frame, none dropped
@@ -50,21 +60,28 @@ public class FrameLifecycleTests
     [Fact]
     public void HeadlessFramesAllocateNothingPerFrameInSteadyState()
     {
-        if (!NeedsNative) return;
+        if (!NeedsNative)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
-        var feed = new float[50_000];
-        for (int i = 0; i < feed.Length; i++) feed[i] = MathF.Sin(i * 0.01f) * 100;
-        var series = new Series[] { new() { Values = feed } };
+        float[] feed = new float[50_000];
+        for (int i = 0; i < feed.Length; i++)
+        {
+            feed[i] = MathF.Sin(i * 0.01f) * 100;
+        }
+
+        Series[] series = new Series[] { new() { Values = feed } };
 
         void Frame()
         {
             surface.BeginFrame();
             using (surface.Ui.Column(new Box { Pad = 8 }))
             {
-                var ui = surface.Ui;
+                Ui ui = surface.Ui;
                 ui.Heading("Steady", 3);
                 ui.Text($"count {42,4:D3}");
                 ui.Metric($"metric {42}", $"{1.25:F2}");
@@ -78,7 +95,10 @@ public class FrameLifecycleTests
             surface.Render(pixels);
         }
 
-        for (int i = 0; i < 10; i++) Frame(); // JIT, delegate cache, font atlas, arena growth
+        for (int i = 0; i < 10; i++)
+        {
+            Frame(); // JIT, delegate cache, font atlas, arena growth
+        }
 
         // A recorder attached to this thread would allocate per widget, so the steady state
         // below is only meaningful with it off.
@@ -88,11 +108,15 @@ public class FrameLifecycleTests
         // the median to be zero, and report every batch so a failure shows its pattern. The batches
         // matter because "2 B per frame" alone says little: 40 B collected in one 20-frame batch
         // reports 2 here, not 40.
-        var perFrame = new long[5];
+        long[] perFrame = new long[5];
         for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 20; i++) Frame();
+            for (int i = 0; i < 20; i++)
+            {
+                Frame();
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
         }
 
@@ -110,7 +134,7 @@ public class Utf8HandlerTests
         Utf8.BeginFrame();
         string value = new('x', 200);
 
-        var h = new Utf8Handler(4, 1);
+        Utf8Handler h = new(4, 1);
         h.AppendLiteral("#");
         h.AppendFormatted(value);
 
@@ -122,8 +146,11 @@ public class Utf8HandlerTests
     {
         Utf8.BeginFrame();
 
-        var h = new Utf8Handler(0, 300);
-        for (int i = 0; i < 300; i++) h.AppendFormatted(i);
+        Utf8Handler h = new(0, 300);
+        for (int i = 0; i < 300; i++)
+        {
+            h.AppendFormatted(i);
+        }
 
         Assert.Equal(string.Concat(Enumerable.Range(0, 300).Select(i => i.ToString())), ReadUtf8(h.Ptr));
     }
@@ -133,7 +160,7 @@ public class Utf8HandlerTests
     {
         Utf8.BeginFrame();
 
-        var h = new Utf8Handler(0, 3);
+        Utf8Handler h = new(0, 3);
         h.AppendLiteral("[");
         h.AppendFormatted(42, 6);
         h.AppendLiteral("|");
@@ -148,7 +175,7 @@ public class Utf8HandlerTests
     {
         Utf8.BeginFrame();
 
-        var shortText = new Utf8Handler(2, 0);
+        Utf8Handler shortText = new(2, 0);
         shortText.AppendLiteral("ab");
         _ = shortText.Ptr;
 
@@ -159,7 +186,11 @@ public class Utf8HandlerTests
     internal static unsafe string ReadUtf8(byte* b)
     {
         int len = 0;
-        while (b[len] != 0) len++;
+        while (b[len] != 0)
+        {
+            len++;
+        }
+
         return System.Text.Encoding.UTF8.GetString(new ReadOnlySpan<byte>(b, len));
     }
 }
@@ -170,7 +201,7 @@ public class TextBufferCacheTests
     [Fact]
     public void ByteLengthCountsUtf8BytesNotChars()
     {
-        using var buffer = new TextBuffer(64);
+        using TextBuffer buffer = new(64);
         buffer.Set("héllo");
 
         Assert.Equal(6, buffer.ByteLength);   // é is two bytes
@@ -180,14 +211,14 @@ public class TextBufferCacheTests
     [Fact]
     public void ValueIsDecodedOncePerChange()
     {
-        using var buffer = new TextBuffer(64);
+        using TextBuffer buffer = new(64);
         buffer.Set("Maya");
 
-        var first = buffer.Value;
+        string first = buffer.Value;
         Assert.Same(first, buffer.Value);
 
         buffer.Invalidate();
-        var second = buffer.Value;
+        string second = buffer.Value;
         Assert.NotSame(first, second);   // re-decoded, then cached again
         Assert.Equal(first, second);
         Assert.Same(second, buffer.Value);
@@ -196,7 +227,7 @@ public class TextBufferCacheTests
     [Fact]
     public unsafe void NativeEditsShowUpOnceTheCacheIsInvalidated()
     {
-        using var buffer = new TextBuffer(64);
+        using TextBuffer buffer = new(64);
         buffer.Set("abc");
         Assert.Equal("abc", buffer.Value);   // populates the cache
 
@@ -213,7 +244,7 @@ public class TextBufferCacheTests
     [Fact]
     public void SpanOverwriteRejectsValuesThatDoNotFit()
     {
-        using var buffer = new TextBuffer(8);
+        using TextBuffer buffer = new(8);
 
         Assert.Throws<ArgumentException>(() => buffer.Set("0123456789"u8));
         buffer.Set("0123456"u8);

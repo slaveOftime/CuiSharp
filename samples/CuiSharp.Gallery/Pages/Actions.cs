@@ -60,14 +60,21 @@ internal sealed partial class GalleryApp
                 ItemIcons = SplitItemIcons,
                 Icon = Icons.Save,
             });
-            if (r >= 0) _splitChoice = r;
+            if (r >= 0)
+            {
+                _splitChoice = r;
+            }
+
             ui.SplitButton("Export", SplitItems, new SplitButtonOpts
             {
                 Variant = ButtonVariant.Outline,
                 Icon = Icons.Download,
                 ItemIcons = SplitItemIcons,
             });
-            if (_splitChoice >= 0) ui.Muted(_splitChoice == 0 ? "Saved" : SplitItems[_splitChoice - 1]);
+            if (_splitChoice >= 0)
+            {
+                ui.Muted(_splitChoice == 0 ? "Saved" : SplitItems[_splitChoice - 1]);
+            }
         }
 
         Section(ui, "Toggle group", "Independent toggles for toolbars, or exclusive like radio buttons.");
@@ -88,7 +95,11 @@ internal sealed partial class GalleryApp
         Section(ui, "Morphing buttons", "Confirm before destroying, and show the result of work in place.");
         using (ui.Row(new Box { Gap = 12, Wrap = true }))
         {
-            if (ui.ConfirmButton("Delete project", new ConfirmOpts { Icon = Icons.Trash2 })) _deletedProjects++;
+            if (ui.ConfirmButton("Delete project", new ConfirmOpts { Icon = Icons.Trash2 }))
+            {
+                _deletedProjects++;
+            }
+
             if (ui.StatusButton("Save changes", _saveStatus, new StatusButtonOpts
             {
                 Icon = Icons.Save,
@@ -105,11 +116,21 @@ internal sealed partial class GalleryApp
                 _saveStatus = Status.Success;
                 _statusAt = ui.Time;
             }
-            else if (_saveStatus == Status.Success && age > 1.6) _saveStatus = Status.Idle;
+            else if (_saveStatus == Status.Success && age > 1.6)
+            {
+                _saveStatus = Status.Idle;
+            }
 
             // The morph animates on its own clock, so the page asks for frames while it runs.
-            if (_saveStatus != Status.Idle) ui.RequestRedraw();
-            if (_deletedProjects > 0) ui.Muted("Project deleted");
+            if (_saveStatus != Status.Idle)
+            {
+                ui.RequestRedraw();
+            }
+
+            if (_deletedProjects > 0)
+            {
+                ui.Muted("Project deleted");
+            }
         }
 
         Section(ui, "Reactions", "Counts roll when they change.");
@@ -150,7 +171,7 @@ internal sealed partial class GalleryApp
         Section(ui, "User menu", "Account trigger for sidebars and headers.");
         using (ui.Box(new Box { Width = Size.Px(260) }))
         {
-            using (var menu = ui.UserMenu("Maya Okafor", new UserMenuOpts
+            using (OpenScope menu = ui.UserMenu("Maya Okafor", new UserMenuOpts
             {
                 Detail = "maya@fieldwork.studio",
                 Status = "online",
@@ -192,8 +213,15 @@ internal sealed partial class GalleryApp
         using (ui.Row(new Box { Gap = 16, Align = Align.Center, Height = Size.Px(80) }))
         {
             int c = ui.SpeedDial("dial", DialActions, new SpeedDialOpts { Tooltip = "Create" });
-            if (c >= 0) _dialChoice = c;
-            if (_dialChoice >= 0) ui.Muted(DialActions[_dialChoice].Label);
+            if (c >= 0)
+            {
+                _dialChoice = c;
+            }
+
+            if (_dialChoice >= 0)
+            {
+                ui.Muted(DialActions[_dialChoice].Label);
+            }
         }
     }
 

@@ -40,7 +40,11 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
     {
         lock (_gate)
         {
-            if (!_running.Remove(run)) return;
+            if (!_running.Remove(run))
+            {
+                return;
+            }
+
             Refresh();
             Interlocked.Decrement(ref _pendingOperations);
         }
@@ -53,7 +57,11 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
             bool open = _running.Remove(run);
             if (open)
             {
-                if (apply is not null) _queued.Add(apply);
+                if (apply is not null)
+                {
+                    _queued.Add(apply);
+                }
+
                 Volatile.Write(ref _due, true);
                 Refresh();
                 Interlocked.Decrement(ref _pendingOperations);
@@ -65,13 +73,20 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
 
             // Off Windows the last active frame already armed the next wake. On Windows
             // interrupt that wait without touching a CUI context from the worker.
-            if (open && wakeWindow != 0) Win32.PostMessage(wakeWindow, Win32.WmNull, 0, 0);
+            if (open && wakeWindow != 0)
+            {
+                Win32.PostMessage(wakeWindow, Win32.WmNull, 0, 0);
+            }
         }
     }
 
     public void Drain()
     {
-        if (!Volatile.Read(ref _due)) return;
+        if (!Volatile.Read(ref _due))
+        {
+            return;
+        }
+
         lock (_gate)
         {
             Volatile.Write(ref _due, false);
@@ -83,7 +98,10 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
         // started by a completion callback. No user code runs under the dispatcher's lock.
         try
         {
-            foreach (Action apply in _delivery) apply();
+            foreach (Action apply in _delivery)
+            {
+                apply();
+            }
         }
         finally
         {
@@ -95,7 +113,11 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
     {
         lock (_gate)
         {
-            if (_closed) return;
+            if (_closed)
+            {
+                return;
+            }
+
             _closed = true;
             Interlocked.Add(ref _pendingOperations, -_running.Count);
             _running.Clear();
@@ -113,8 +135,15 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
         {
             foreach (float seconds in _running.Values)
             {
-                if (shortest < 0f || seconds < shortest) shortest = seconds;
-                if (shortest == 0f) break;
+                if (shortest < 0f || seconds < shortest)
+                {
+                    shortest = seconds;
+                }
+
+                if (shortest == 0f)
+                {
+                    break;
+                }
             }
         }
 

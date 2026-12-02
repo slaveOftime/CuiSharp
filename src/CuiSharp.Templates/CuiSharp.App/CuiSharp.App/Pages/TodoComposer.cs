@@ -12,7 +12,7 @@ internal sealed class TodoComposer
 
     public AddRequested? Draw(Ui ui)
     {
-        using var composer = ui.Column(new() { Id = "todo-composer", Gap = 4 });
+        using LayoutScope composer = ui.Column(new() { Id = "todo-composer", Gap = 4 });
         InputResult input;
         bool clicked;
         using (ui.Row(new() { Gap = 8, Align = Align.End }))

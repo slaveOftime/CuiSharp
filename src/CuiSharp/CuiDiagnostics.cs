@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using CuiSharp.Interop;
 
 namespace CuiSharp;
@@ -38,13 +39,21 @@ public sealed record CuiDiagnostics
     /// <summary>Everything above as the lines a person or a bug report reads.</summary>
     public string Report()
     {
-        var text = new System.Text.StringBuilder();
+        StringBuilder text = new();
         text.AppendLine($"CuiSharp {Version} on {Platform}");
         text.AppendLine($"  backend:     {Backend}");
         text.AppendLine($"  renderer:    {(SoftwareRenderer ? "software" : "OpenGL")}");
-        if (GlibcFloor.Length > 0) text.AppendLine($"  glibc floor: {GlibcFloor}");
+        if (GlibcFloor.Length > 0)
+        {
+            text.AppendLine($"  glibc floor: {GlibcFloor}");
+        }
+
         text.AppendLine($"  display:     {(Display.Length > 0 ? Display : "none")}");
-        if (OperatingSystem.IsLinux()) text.AppendLine($"  file dialog: {(DialogHelper.Length > 0 ? DialogHelper : "none found (zenity or kdialog is needed)")}");
+        if (OperatingSystem.IsLinux())
+        {
+            text.AppendLine($"  file dialog: {(DialogHelper.Length > 0 ? DialogHelper : "none found (zenity or kdialog is needed)")}");
+        }
+
         return text.ToString().TrimEnd();
     }
 
@@ -75,7 +84,7 @@ public sealed record CuiDiagnostics
         try
         {
             // cui_app_backend ignores its argument, which is what makes this safe before a window.
-            var name = Native.AppBackend(0);
+            nint name = Native.AppBackend(0);
             return Marshal.PtrToStringUTF8(name) ?? "unknown";
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
@@ -87,13 +96,19 @@ public sealed record CuiDiagnostics
     /// <summary>Which helper the Linux dialog falls back to, mirroring CUI: zenity, then kdialog.</summary>
     private static string? DialogHelperFound()
     {
-        if (!OperatingSystem.IsLinux()) return null;
+        if (!OperatingSystem.IsLinux())
+        {
+            return null;
+        }
 
         foreach (string name in (string[])["zenity", "kdialog"])
         {
             foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':'))
             {
-                if (directory.Length > 0 && File.Exists(Path.Combine(directory, name))) return name;
+                if (directory.Length > 0 && File.Exists(Path.Combine(directory, name)))
+                {
+                    return name;
+                }
             }
         }
 

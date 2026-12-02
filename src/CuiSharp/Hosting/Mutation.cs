@@ -43,7 +43,13 @@ public sealed class Mutation<T> : IDisposable
     /// </summary>
     public T? Latest
     {
-        get { lock (_state.Gate) return _latest; }
+        get
+        {
+            lock (_state.Gate)
+            {
+                return _latest;
+            }
+        }
     }
 
     /// <summary>The current run's worker or apply failure, or null. Cancellation is not a failure.</summary>
@@ -52,27 +58,39 @@ public sealed class Mutation<T> : IDisposable
     /// <summary>Starts the configured work from the owning frame. Does nothing while running or after disposal.</summary>
     public void Run()
     {
-        if (_state.CanStart(replace: false)) Start(Work);
+        if (_state.CanStart(replace: false))
+        {
+            Start(Work);
+        }
     }
 
     /// <summary>Starts and remembers the supplied work if nothing is running.</summary>
     public void Run(Func<CancellationToken, Task<T>> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: false)) Start(work);
+        if (_state.CanStart(replace: false))
+        {
+            Start(work);
+        }
     }
 
     /// <summary>Supersedes the current run and starts the configured work again.</summary>
     public void Restart()
     {
-        if (_state.CanStart(replace: true)) Start(Work);
+        if (_state.CanStart(replace: true))
+        {
+            Start(Work);
+        }
     }
 
     /// <summary>Supersedes the current run and starts and remembers the supplied work.</summary>
     public void Restart(Func<CancellationToken, Task<T>> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: true)) Start(work);
+        if (_state.CanStart(replace: true))
+        {
+            Start(work);
+        }
     }
 
     /// <summary>Requests cancellation, drops pending apply and clears the result and error. Does not wait.</summary>
@@ -131,27 +149,39 @@ public sealed class Mutation : IDisposable
     /// <summary>Starts the configured work from the owning frame. Does nothing while running or after disposal.</summary>
     public void Run()
     {
-        if (_state.CanStart(replace: false)) Start(Work);
+        if (_state.CanStart(replace: false))
+        {
+            Start(Work);
+        }
     }
 
     /// <summary>Starts and remembers the supplied work if nothing is running.</summary>
     public void Run(Func<CancellationToken, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: false)) Start(work);
+        if (_state.CanStart(replace: false))
+        {
+            Start(work);
+        }
     }
 
     /// <summary>Supersedes the current run and starts the configured work again.</summary>
     public void Restart()
     {
-        if (_state.CanStart(replace: true)) Start(Work);
+        if (_state.CanStart(replace: true))
+        {
+            Start(Work);
+        }
     }
 
     /// <summary>Supersedes the current run and starts and remembers the supplied work.</summary>
     public void Restart(Func<CancellationToken, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: true)) Start(work);
+        if (_state.CanStart(replace: true))
+        {
+            Start(work);
+        }
     }
 
     /// <summary>Requests cancellation and clears the error, without waiting for the worker.</summary>

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using CuiSharp.Hosting;
 using CuiSharp.Tools;
 
@@ -52,10 +53,14 @@ public class ApiCatalogTests
 
         foreach (CatalogType type in Catalog.Value.Types)
         {
-            var seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> seen = new(StringComparer.Ordinal);
             foreach (CatalogMember member in type.Members)
+            {
                 if (!seen.Add(member.Kind + "\n" + member.Signature))
+                {
                     problems.Add($"{type.Name} lists {member.Signature} twice");
+                }
+            }
         }
 
         Assert.True(problems.Count == 0, "catalog disagrees with the assembly, regenerate with `dotnet run tools/export-api.cs`. " +
@@ -130,7 +135,11 @@ public class ApiCatalogTests
     /// <summary>Widens the byte-slice overloads' stored parameter type in place, id untouched.</summary>
     private static CatalogMember WidenByteSlice(CatalogMember m)
     {
-        if (!m.Parameters.Any(p => p.Type.Contains("ReadOnlySpan<byte>", StringComparison.Ordinal))) return m;
+        if (!m.Parameters.Any(p => p.Type.Contains("ReadOnlySpan<byte>", StringComparison.Ordinal)))
+        {
+            return m;
+        }
+
         return m with
         {
             Parameters =
@@ -154,7 +163,9 @@ public class ApiCatalogTests
     {
         Assert.DoesNotContain(Catalog.Value.Types.SelectMany(t => t.Members), m => m.Name == "value__");
         foreach (CatalogType type in Catalog.Value.Types.Where(t => t.Kind == "enum"))
+        {
             Assert.Equal(type.Members.Count, type.Members.Select(m => m.Name).Distinct().Count());
+        }
 
         CatalogType accent = Catalog.Value.Types.First(t => t.Name == "CuiSharp.Accent");
         Assert.Equal(1, accent.Members.Count(m => m.Name == "Blue"));
@@ -358,7 +369,7 @@ public class ApiCatalogTests
     public void TheMachineReadableAnswerIsSelfContainedJson()
     {
         CatalogResult result = Catalog.Value.Query("Ui.Button");
-        using var doc = System.Text.Json.JsonDocument.Parse(result.RenderJson());
+        using JsonDocument doc = System.Text.Json.JsonDocument.Parse(result.RenderJson());
         Assert.Equal("exact", doc.RootElement.GetProperty("match").GetString());
         Assert.Contains(doc.RootElement.GetProperty("lines").EnumerateArray(),
             line => line.GetString()!.Contains("ui.Button", StringComparison.Ordinal));
@@ -418,26 +429,39 @@ public class ApiCatalogTests
     /// <summary>Every public member's expected identity, grouped by the catalog owner it names.</summary>
     private static Dictionary<string, List<string>> ExpectedIdentities()
     {
-        var expected = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        Dictionary<string, List<string>> expected = new(StringComparer.Ordinal);
         void Expect(string typeName, string identity)
         {
-            if (!expected.TryGetValue(typeName, out List<string>? list)) expected[typeName] = list = [];
+            if (!expected.TryGetValue(typeName, out List<string>? list))
+            {
+                expected[typeName] = list = [];
+            }
+
             list.Add(identity);
         }
 
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         foreach (Type type in typeof(CuiApplication).Assembly.GetExportedTypes())
         {
-            if (IsCompilerMetadata(type)) continue;
+            if (IsCompilerMetadata(type))
+            {
+                continue;
+            }
 
             // the exporter catalogues the type even when reflection sees no public members on it
-            if (!expected.ContainsKey(type.FullName!)) expected[type.FullName!] = [];
+            if (!expected.ContainsKey(type.FullName!))
+            {
+                expected[type.FullName!] = [];
+            }
 
             if (type.IsEnum)
             {
                 // enumerands only: the exporter lists each once and hides the backing field.
                 foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => !f.IsSpecialName))
+                {
                     Expect(type.FullName!, $"enum value|{field.Name}|1|0|||{Raw(field)}");
+                }
+
                 continue;
             }
 
@@ -449,8 +473,10 @@ public class ApiCatalogTests
                 bool forwarded = type.IsAbstract && type.IsSealed && m.IsStatic && m.GetParameters().Length > 0
                     && m.GetCustomAttributesData().Any(a =>
                         a.AttributeType.FullName == "System.Runtime.CompilerServices.ExtensionAttribute");
-                if (forwarded) { forwardedCount++; Expect(m.GetParameters()[0].ParameterType.FullName!, MemberId(m, forwarded: true)); }
-                else { ownCount++; Expect(type.FullName!, MemberId(m, forwarded: false)); }
+                if (forwarded)
+                { forwardedCount++; Expect(m.GetParameters()[0].ParameterType.FullName!, MemberId(m, forwarded: true)); }
+                else
+                { ownCount++; Expect(type.FullName!, MemberId(m, forwarded: false)); }
             }
 
             foreach (ConstructorInfo c in type.GetConstructors(flags))
@@ -482,7 +508,10 @@ public class ApiCatalogTests
             }
 
             // a host whose every member forwarded is metadata, not a type: the exporter drops it
-            if (forwardedCount > 0 && ownCount == 0) expected.Remove(type.FullName!);
+            if (forwardedCount > 0 && ownCount == 0)
+            {
+                expected.Remove(type.FullName!);
+            }
         }
 
         return expected;
@@ -520,15 +549,43 @@ public class ApiCatalogTests
     {
         try
         {
-            if (type.IsGenericParameter) return type.Name;
+            if (type.IsGenericParameter)
+            {
+                return type.Name;
+            }
+
             NullabilityState state = info is null ? NullabilityState.NotNull : write ? info.WriteState : info.ReadState;
             string suffix = state == NullabilityState.Nullable ? "?" : "";
-            if (Keywords.TryGetValue(type, out string? keyword)) return keyword + suffix;
-            if (type.IsByRef) return IdType(type.GetElementType()!, info, write);
-            if (type.IsPointer) return IdType(type.GetElementType()!, Element(info), write) + "*" + suffix;
-            if (type.IsArray && type.GetArrayRank() == 1) return IdType(type.GetElementType()!, Element(info), write) + "[]" + suffix;
-            if (!type.IsGenericType) return type.Name + suffix;
-            if (type.GetGenericTypeDefinition() == typeof(Nullable<>)) return PlainNameOf(type);
+            if (Keywords.TryGetValue(type, out string? keyword))
+            {
+                return keyword + suffix;
+            }
+
+            if (type.IsByRef)
+            {
+                return IdType(type.GetElementType()!, info, write);
+            }
+
+            if (type.IsPointer)
+            {
+                return IdType(type.GetElementType()!, Element(info), write) + "*" + suffix;
+            }
+
+            if (type.IsArray && type.GetArrayRank() == 1)
+            {
+                return IdType(type.GetElementType()!, Element(info), write) + "[]" + suffix;
+            }
+
+            if (!type.IsGenericType)
+            {
+                return type.Name + suffix;
+            }
+
+            if (type.GetGenericTypeDefinition() == typeof(Nullable<>))
+            {
+                return PlainNameOf(type);
+            }
+
             return type.Name[..type.Name.IndexOf('`')] + "<"
                 + string.Join(", ", type.GetGenericArguments().Select((a, i) => IdType(a, Argument(info, i), write)))
                 + ">" + suffix;
@@ -539,17 +596,37 @@ public class ApiCatalogTests
     /// <summary>The exporter's plain name renderer: keywords, arrays, `int?` for Nullable&lt;int&gt;.</summary>
     private static string PlainNameOf(Type t)
     {
-        if (Keywords.TryGetValue(t, out string? keyword)) return keyword;
-        if (t.IsByRef) return PlainNameOf(t.GetElementType()!);
+        if (Keywords.TryGetValue(t, out string? keyword))
+        {
+            return keyword;
+        }
+
+        if (t.IsByRef)
+        {
+            return PlainNameOf(t.GetElementType()!);
+        }
+
         if (t.IsArray)
         {
             int rank = t.GetArrayRank();
             return PlainNameOf(t.GetElementType()!) + (rank == 1 ? "[]" : "[" + new string(',', rank - 1) + "]");
         }
 
-        if (t.IsPointer) return PlainNameOf(t.GetElementType()!) + "*";
-        if (!t.IsGenericType) return t.Name;
-        if (t.GetGenericTypeDefinition() == typeof(Nullable<>)) return PlainNameOf(t.GetGenericArguments()[0]) + "?";
+        if (t.IsPointer)
+        {
+            return PlainNameOf(t.GetElementType()!) + "*";
+        }
+
+        if (!t.IsGenericType)
+        {
+            return t.Name;
+        }
+
+        if (t.GetGenericTypeDefinition() == typeof(Nullable<>))
+        {
+            return PlainNameOf(t.GetGenericArguments()[0]) + "?";
+        }
+
         return t.Name[..t.Name.IndexOf('`')] + "<" + string.Join(", ", t.GetGenericArguments().Select(PlainNameOf)) + ">";
     }
 
@@ -560,7 +637,11 @@ public class ApiCatalogTests
 
     private static string Raw(FieldInfo f)
     {
-        if (!f.IsLiteral) return ""; // only constants carry a value; reading a plain field's would throw
+        if (!f.IsLiteral)
+        {
+            return ""; // only constants carry a value; reading a plain field's would throw
+        }
+
         object? raw = f.GetRawConstantValue();
         return raw switch { null => "", string s => s, _ => Convert.ToString(raw, CultureInfo.InvariantCulture)! };
     }
@@ -569,8 +650,16 @@ public class ApiCatalogTests
     {
         object? value = p.DefaultValue;
         Type type = p.ParameterType.IsByRef ? p.ParameterType.GetElementType()! : p.ParameterType;
-        if (value is null or DBNull) return type.IsValueType ? "default" : "null";
-        if (type.IsValueType && !type.IsEnum && value.Equals(Activator.CreateInstance(type))) return "default";
+        if (value is null or DBNull)
+        {
+            return type.IsValueType ? "default" : "null";
+        }
+
+        if (type.IsValueType && !type.IsEnum && value.Equals(Activator.CreateInstance(type)))
+        {
+            return "default";
+        }
+
         if (type.IsEnum)
         {
             string? name = Enum.GetName(type, value);
@@ -593,19 +682,36 @@ public class ApiCatalogTests
     /// <summary>The JSON string literal, spelled without JsonSerializer (the AOT analyzer is right).</summary>
     private static string Quote(string s)
     {
-        var sb = new StringBuilder("\"");
+        StringBuilder sb = new("\"");
         foreach (char c in s)
         {
             switch (c)
             {
-                case '"': sb.Append("\\\""); break;
-                case '\\': sb.Append("\\\\"); break;
-                case '\n': sb.Append("\\n"); break;
-                case '\r': sb.Append("\\r"); break;
-                case '\t': sb.Append("\\t"); break;
+                case '"':
+                    sb.Append("\\\"");
+                    break;
+                case '\\':
+                    sb.Append("\\\\");
+                    break;
+                case '\n':
+                    sb.Append("\\n");
+                    break;
+                case '\r':
+                    sb.Append("\\r");
+                    break;
+                case '\t':
+                    sb.Append("\\t");
+                    break;
                 default:
-                    if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("X4"));
-                    else sb.Append(c);
+                    if (c < 0x20)
+                    {
+                        sb.Append("\\u").Append(((int)c).ToString("X4"));
+                    }
+                    else
+                    {
+                        sb.Append(c);
+                    }
+
                     break;
             }
         }
@@ -615,7 +721,8 @@ public class ApiCatalogTests
 
     private static NullabilityInfo? Element(NullabilityInfo? info)
     {
-        try { return info?.ElementType; }
+        try
+        { return info?.ElementType; }
         catch (Exception) { return null; }
     }
 
@@ -655,7 +762,7 @@ public class ApiCatalogTests
     /// <summary>Compares the identity multiset per catalogued type; every disagreement is one line.</summary>
     private static List<string> DiffIdentities(IReadOnlyList<CatalogType> catalogTypes, Dictionary<string, List<string>> expected)
     {
-        var problems = new List<string>();
+        List<string> problems = new();
         foreach ((string typeName, List<string> ids) in expected)
         {
             CatalogType? entry = catalogTypes.FirstOrDefault(t => t.Name == typeName);
@@ -675,20 +782,30 @@ public class ApiCatalogTests
             actual.Sort(StringComparer.Ordinal);
             ids.Sort(StringComparer.Ordinal);
             if (!actual.SequenceEqual(ids))
+            {
                 problems.Add($"{typeName}\n      only in the assembly: {string.Join(" | ", ids.Except(actual).Take(6))}"
                     + $"\n      only in the catalog: {string.Join(" | ", actual.Except(ids).Take(6))}");
+            }
 
             // The structural identity says the member is the assembly's; the binding hash says
             // the stored declaration is still the one that identity was built over. Both halves
             // must hold, or the answer the CLI renders drifted from what was verified.
             foreach (CatalogMember member in entry.Members)
+            {
                 if (!IdentityBindsDeclaration(member))
+                {
                     problems.Add($"{typeName}: {member.Name}'s identity does not bind its rendered declaration - regenerate the catalog");
+                }
+            }
         }
 
         foreach (CatalogType type in catalogTypes)
+        {
             if (!expected.ContainsKey(type.Name))
+            {
                 problems.Add($"catalog lists a type the assembly does not export: {type.Name}");
+            }
+        }
 
         return problems;
     }
@@ -711,7 +828,11 @@ public class ApiCatalogTests
     {
         string id = member.Id ?? "";
         int at = id.LastIndexOf('|');
-        if (at <= 0) return false;
+        if (at <= 0)
+        {
+            return false;
+        }
+
         string canonical = string.Join('\u001f',
             [member.Signature, .. member.Parameters.Select(p => $"{p.Type}\u001e{p.Name}\u001e{p.Default ?? string.Empty}"), member.Value ?? string.Empty]);
         return id[(at + 1)..] == "h" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();

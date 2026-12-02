@@ -124,12 +124,18 @@ internal sealed class UiFrameState
     /// </summary>
     internal void Orphan(Localization table, nint block)
     {
-        if (!ReferenceEquals(Localization, table)) return;
+        if (!ReferenceEquals(Localization, table))
+        {
+            return;
+        }
 
         Localization = null;
         LocalizationBlock = 0;
         _localizationClear = true;
-        if (block != 0) _retiredBlocks.Add(block);
+        if (block != 0)
+        {
+            _retiredBlocks.Add(block);
+        }
     }
 
     /// <summary>
@@ -140,7 +146,11 @@ internal sealed class UiFrameState
     {
         // The native context is gone: invalidate handles without writing back through them.
         _styles = null;
-        if (_drawingThis) ExitDraw();
+        if (_drawingThis)
+        {
+            ExitDraw();
+        }
+
         CloseWork();
         Localization?.Detach(this);
         Localization = null;
@@ -163,7 +173,8 @@ internal sealed class UiFrameState
         Painters.Clear();
         Callbacks?.Reset();
         ReorderOrder = null;
-        unsafe { ReorderStorage = null; }
+        unsafe
+        { ReorderStorage = null; }
         Text.BeginFrame();
     }
     internal PaintScope EnterPaint() => new(this);
@@ -172,7 +183,11 @@ internal sealed class UiFrameState
     {
         // A modal OS resize can re-enter the same window callback. Only the outer draw owns
         // the boundary: no re-entrant completion delivery into a callback already on the stack.
-        if (_drawingThis) return default;
+        if (_drawingThis)
+        {
+            return default;
+        }
+
         _drawingThis = true;
         _drawBelow = _drawing;
         _drawing = this;
@@ -194,16 +209,26 @@ internal sealed class UiFrameState
     private void ExitDraw()
     {
         // Even a caller that forgot to dispose a scope must not style paint or the next frame.
-        if (_styles is { Count: > 0 }) RestoreStyles();
+        if (_styles is { Count: > 0 })
+        {
+            RestoreStyles();
+        }
 
         // Explicit surfaces may finish out of order. Unlink only this one so ending the
         // first cannot replace the active second, or resurrect a frame that already ended.
-        if (_drawing == this) _drawing = _drawBelow;
+        if (_drawing == this)
+        {
+            _drawing = _drawBelow;
+        }
         else
         {
             for (UiFrameState? above = _drawing; above is not null; above = above._drawBelow)
             {
-                if (above._drawBelow != this) continue;
+                if (above._drawBelow != this)
+                {
+                    continue;
+                }
+
                 above._drawBelow = _drawBelow;
                 break;
             }
@@ -219,11 +244,13 @@ internal sealed class UiFrameState
     {
         // Painting tracks painter lookup for the whole native Run loop, not just paint.
         if (_drawing != this || InCanvasPainter)
+        {
             throw new InvalidOperationException(
                 "OverrideStyle requires the widget-building frame: call it inside Draw, not before the frame or in a paint callback");
+        }
 
-        var theme = (NativeTheme*)Native.ThemeGet(context);
-        var saves = _styles ??= [];
+        NativeTheme* theme = (NativeTheme*)Native.ThemeGet(context);
+        List<StyleSave> saves = _styles ??= [];
         int index = saves.Count;
         // An identity per opening, not just a depth: a copy of a closed scope must never
         // read, write or close the next override that reuses its stack slot.
@@ -234,20 +261,32 @@ internal sealed class UiFrameState
 
     internal unsafe NativeTheme* StyleTheme(int index, ulong id, bool writable)
     {
-        var saves = CollectionsMarshal.AsSpan(_styles);
+        Span<StyleSave> saves = CollectionsMarshal.AsSpan(_styles);
         if ((uint)index >= (uint)saves.Length || saves[index].Id != id)
+        {
             throw new InvalidOperationException("this style scope has closed");
+        }
+
         if (writable && index != saves.Length - 1)
+        {
             throw new InvalidOperationException("only the innermost OverrideStyle scope can be written");
+        }
+
         return saves[index].Theme;
     }
 
     internal unsafe void PopStyle(int index, ulong id)
     {
-        var saves = CollectionsMarshal.AsSpan(_styles);
-        if ((uint)index >= (uint)saves.Length || saves[index].Id != id) return;
+        Span<StyleSave> saves = CollectionsMarshal.AsSpan(_styles);
+        if ((uint)index >= (uint)saves.Length || saves[index].Id != id)
+        {
+            return;
+        }
+
         if (index != saves.Length - 1)
+        {
             throw new InvalidOperationException("OverrideStyle scopes close in the reverse order they opened");
+        }
 
         saves[index].Restore();
         _styles!.RemoveAt(index);
@@ -271,22 +310,43 @@ internal sealed class UiFrameState
     {
         public void Dispose()
         {
-            if (frame is null) return;
+            if (frame is null)
+            {
+                return;
+            }
+
             frame.ExitDraw();
-            if (context == 0) return;
+            if (context == 0)
+            {
+                return;
+            }
 
             // A manually driven surface only requests animation frames, never wall-clock
             // worker waits. Read demand once; a worker cannot touch the native context.
             float seconds = window ? frame.Work?.NextFrameSeconds ?? -1f : -1f;
-            if (frame.WantsFrames || seconds == 0f) Native.RequestRedraw(context);
-            else if (seconds > 0f) Native.RequestWakeup(context, seconds);
+            if (frame.WantsFrames || seconds == 0f)
+            {
+                Native.RequestRedraw(context);
+            }
+            else if (seconds > 0f)
+            {
+                Native.RequestWakeup(context, seconds);
+            }
         }
     }
 
     private unsafe void FreeRetired()
     {
-        if (_retiredBlocks.Count == 0) return;
-        foreach (nint block in _retiredBlocks) NativeMemory.Free((void*)block);
+        if (_retiredBlocks.Count == 0)
+        {
+            return;
+        }
+
+        foreach (nint block in _retiredBlocks)
+        {
+            NativeMemory.Free((void*)block);
+        }
+
         _retiredBlocks.Clear();
     }
 

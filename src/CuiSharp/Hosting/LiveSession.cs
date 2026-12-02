@@ -102,7 +102,7 @@ internal sealed class LiveSession : IDisposable
     private nint _ctx;
     private nint _cuiWindow;
     private bool _bound;
-    private bool _reserved;
+    private readonly bool _reserved;
 
     private Command? _active;
     private Command? _completing;
@@ -148,13 +148,17 @@ internal sealed class LiveSession : IDisposable
         lock (StaticGate)
         {
             if (_published.Session is not null)
+            {
                 throw new InvalidOperationException("A live session is already active in this process.");
+            }
         }
 
         if (_boundary == Boundary.MessagePump)
         {
             if (!OperatingSystem.IsWindows())
+            {
                 throw new PlatformNotSupportedException("The message-pump boundary is Windows-only.");
+            }
 
             if (!CreateMessageWindow())
             {
@@ -191,7 +195,11 @@ internal sealed class LiveSession : IDisposable
     /// </summary>
     internal void Bind(nint app, nint ctx, nint windowHandle = 0)
     {
-        if (_bound) return;
+        if (_bound)
+        {
+            return;
+        }
+
         _app = app;
         _ctx = ctx;
         _cuiWindow = windowHandle != 0 ? windowHandle : Native.AppNativeWindow(app);
@@ -215,7 +223,11 @@ internal sealed class LiveSession : IDisposable
         while (true)
         {
             Published state = Volatile.Read(ref _published);
-            if (state.Generation != previousGeneration && state.Session is { } session) return session;
+            if (state.Generation != previousGeneration && state.Session is { } session)
+            {
+                return session;
+            }
+
             if (clock.Elapsed > timeout)
             {
                 throw new InvalidOperationException(
@@ -267,16 +279,27 @@ internal sealed class LiveSession : IDisposable
     internal Task<LiveSnapshot> FrameAsync(int count, bool capture = true, CancellationToken cancellation = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        var steps = new Step[count];
-        for (int i = 0; i < count - (capture ? 1 : 0); i++) steps[i] = new Step(StepKind.Frame);
-        if (capture) steps[^1] = new Step(StepKind.Capture);
+        Step[] steps = new Step[count];
+        for (int i = 0; i < count - (capture ? 1 : 0); i++)
+        {
+            steps[i] = new Step(StepKind.Frame);
+        }
+
+        if (capture)
+        {
+            steps[^1] = new Step(StepKind.Capture);
+        }
+
         return Submit(steps, pixels: false, cancellation);
     }
 
     /// <summary>Closes the window, exactly as its close button does.</summary>
     internal void RequestClose()
     {
-        if (_disposed || _closing) return;
+        if (_disposed || _closing)
+        {
+            return;
+        }
         // A pipe reader must not touch CUI's current-app pointer or running flag: both belong to
         // the UI thread, and teardown can free the app before a background caller reaches it.
         _closeRequested = true;
@@ -287,13 +310,19 @@ internal sealed class LiveSession : IDisposable
     internal void Kick()
     {
         if (!_disposed && !_closing && _messageHwnd != 0)
+        {
             Win32.PostMessage(_messageHwnd, WmBoundary, 0, 0);
+        }
     }
 
     /// <summary>Called when the visible CUI window receives WM_DESTROY or WM_NCDESTROY, before cui_app_destroy runs.</summary>
     internal void OnWindowDestroying(nint hwnd)
     {
-        if (_cuiWindow != 0 && hwnd != _cuiWindow) return;
+        if (_cuiWindow != 0 && hwnd != _cuiWindow)
+        {
+            return;
+        }
+
         _closing = true;
         FailAllPending("The live window closed before it could answer.");
     }
@@ -301,14 +330,19 @@ internal sealed class LiveSession : IDisposable
     private Task<LiveSnapshot> Submit(Step[] steps, bool pixels, CancellationToken cancellation)
     {
         if (cancellation.IsCancellationRequested)
+        {
             return Task.FromCanceled<LiveSnapshot>(cancellation);
+        }
 
-        var command = new Command(steps, pixels, _messageHwnd);
+        Command command = new(steps, pixels, _messageHwnd);
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_closing)
+            {
                 throw new IOException("The live window is closing.");
+            }
+
             if (_queue.Count >= MaxQueue)
             {
                 throw new InvalidOperationException(
@@ -344,13 +378,25 @@ internal sealed class LiveSession : IDisposable
             for (int i = 0; i < count; i++)
             {
                 Command other = _queue.Dequeue();
-                if (ReferenceEquals(other, target)) removed = true;
-                else _queue.Enqueue(other);
+                if (ReferenceEquals(other, target))
+                {
+                    removed = true;
+                }
+                else
+                {
+                    _queue.Enqueue(other);
+                }
             }
         }
 
-        if (removed) target.Discard();
-        else target.Cancel();
+        if (removed)
+        {
+            target.Discard();
+        }
+        else
+        {
+            target.Cancel();
+        }
     }
 
     /// <summary>
@@ -371,7 +417,11 @@ internal sealed class LiveSession : IDisposable
             // Somebody pumped messages from inside a draw callback, a deferred canvas painter, a
             // state disposer, or an OS modal resize loop. Nothing here is safe mid-frame: defer
             // and make sure a later boundary comes.
-            if (HasWork()) WakeAgainSoon();
+            if (HasWork())
+            {
+                WakeAgainSoon();
+            }
+
             return;
         }
 
@@ -379,7 +429,11 @@ internal sealed class LiveSession : IDisposable
         {
             if (!_bound)
             {
-                if (HasWork()) WakeAgainSoon();
+                if (HasWork())
+                {
+                    WakeAgainSoon();
+                }
+
                 return;
             }
 
@@ -387,9 +441,14 @@ internal sealed class LiveSession : IDisposable
             {
                 _closeRequested = false;
                 if (_cuiWindow != 0 && OperatingSystem.IsWindows())
+                {
                     Win32.PostMessage(_cuiWindow, Win32.WmClose, 0, 0);
+                }
                 else
+                {
                     Native.AppQuit(_app); // NULL names the current app, on its owning thread.
+                }
+
                 return;
             }
 
@@ -472,8 +531,14 @@ internal sealed class LiveSession : IDisposable
             ReleaseInjectedInput();
         }
 
-        if (HasWork()) WakeAgainSoon();
-        else StopWake();
+        if (HasWork())
+        {
+            WakeAgainSoon();
+        }
+        else
+        {
+            StopWake();
+        }
     }
 
     private void Apply(Step step, Command command, ulong frame)
@@ -525,7 +590,9 @@ internal sealed class LiveSession : IDisposable
                 break;
             case StepKind.Text:
                 if (step.Text is { Length: > 0 } text)
+                {
                     ApplyText(text);
+                }
 
                 _lastInjectedFrame = frame;
                 break;
@@ -546,7 +613,10 @@ internal sealed class LiveSession : IDisposable
     /// <summary>Decrements the managed callback nesting depth.</summary>
     internal void ExitCallback()
     {
-        if (_callbackDepth > 0) _callbackDepth--;
+        if (_callbackDepth > 0)
+        {
+            _callbackDepth--;
+        }
     }
 
     /// <summary>
@@ -556,7 +626,10 @@ internal sealed class LiveSession : IDisposable
     internal void EnterFrame()
     {
         _callbackDepth++;
-        if (!_armed || !_bound) return;
+        if (!_armed || !_bound)
+        {
+            return;
+        }
 
         // If an extra frame slipped in before the boundary ran (e.g. a modal resize callback),
         // restart the recording so a snapshot never mixes widgets from two frames.
@@ -577,13 +650,22 @@ internal sealed class LiveSession : IDisposable
     {
         try
         {
-            if (_armed && _bound) _recorder.SealPendingText();
+            if (_armed && _bound)
+            {
+                _recorder.SealPendingText();
+            }
+
             if (_boundary == Boundary.FrameCallback && _bound && !_disposed && !_closing && _callbackDepth == 1)
+            {
                 Native.EndFrame(_ctx);
+            }
         }
         finally
         {
-            if (_callbackDepth > 0) _callbackDepth--;
+            if (_callbackDepth > 0)
+            {
+                _callbackDepth--;
+            }
         }
 
         if (_boundary == Boundary.FrameCallback)
@@ -593,7 +675,9 @@ internal sealed class LiveSession : IDisposable
         }
 
         if (_armed && _bound && Native.FrameCount(_ctx) == _armedFrame + 1)
+        {
             Win32.PostMessage(_messageHwnd, WmBoundary, 0, 0);
+        }
     }
 
     /// <summary>
@@ -602,9 +686,17 @@ internal sealed class LiveSession : IDisposable
     /// </summary>
     internal void FrameDrew()
     {
-        if (_boundary != Boundary.FrameCallback || !_bound || _disposed || _closing) return;
+        if (_boundary != Boundary.FrameCallback || !_bound || _disposed || _closing)
+        {
+            return;
+        }
+
         bool pending = HasWork();
-        if (pending) Native.RequestRedraw(_ctx);
+        if (pending)
+        {
+            Native.RequestRedraw(_ctx);
+        }
+
         Native.RequestWakeup(_ctx, pending ? 0f : IdleHeartbeatSeconds);
     }
 
@@ -626,8 +718,12 @@ internal sealed class LiveSession : IDisposable
         bool ready = _frameState.FrameReady;
         byte[]? pixels = null;
         int width = 0, height = 0;
-        if (command.WantPixels) (pixels, width, height) = CapturePixels();
-        var snapshot = new LiveSnapshot(frame, entries, pixels, width, height, ready);
+        if (command.WantPixels)
+        {
+            (pixels, width, height) = CapturePixels();
+        }
+
+        LiveSnapshot snapshot = new(frame, entries, pixels, width, height, ready);
         _lastSnapshot = snapshot;
         command.Tcs.TrySetResult(snapshot);
     }
@@ -635,7 +731,10 @@ internal sealed class LiveSession : IDisposable
     private unsafe void ApplyText(string text)
     {
         byte[] utf8 = Encoding.UTF8.GetBytes(text + "\0");
-        fixed (byte* p = utf8) Native.InputText(_ctx, (nint)p);
+        fixed (byte* p = utf8)
+        {
+            Native.InputText(_ctx, (nint)p);
+        }
     }
 
     private unsafe (byte[] Pixels, int Width, int Height) CapturePixels()
@@ -652,11 +751,17 @@ internal sealed class LiveSession : IDisposable
         }
 
         nint data = Native.GetDrawData(_ctx);
-        if (data == 0) throw new IOException("No completed frame to capture.");
+        if (data == 0)
+        {
+            throw new IOException("No completed frame to capture.");
+        }
 
-        var frame = *(NativeDrawData*)data;
+        NativeDrawData frame = *(NativeDrawData*)data;
         int w = frame.WidthPx, h = frame.HeightPx;
-        if (w <= 0 || h <= 0) throw new IOException($"The completed frame reported a {w}x{h} pixel area.");
+        if (w <= 0 || h <= 0)
+        {
+            throw new IOException($"The completed frame reported a {w}x{h} pixel area.");
+        }
 
         long bytes = checked((long)w * h * 4);
         if (bytes > MaxPixelPayloadBytes)
@@ -665,11 +770,13 @@ internal sealed class LiveSession : IDisposable
                 $"A {w}x{h} frame is {bytes} bytes, past the live session's {MaxPixelPayloadBytes}-byte pixel cap.");
         }
 
-        var buffer = new byte[(int)bytes];
+        byte[] buffer = new byte[(int)bytes];
         fixed (byte* p = buffer)
         {
             if (Native.AppScreenshot(_app, (nint)p, w, h) == 0)
+            {
                 throw new IOException($"cui_app_screenshot rejected the {w}x{h} frame buffer.");
+            }
         }
 
         return (buffer, w, h);
@@ -686,7 +793,11 @@ internal sealed class LiveSession : IDisposable
         ulong currentFrame = _bound ? Native.FrameCount(_ctx) : 0;
         if (_injectedPress || _injectedKey != Key.None)
         {
-            if (_injectedPress) Native.InputMouseLeave(_ctx);
+            if (_injectedPress)
+            {
+                Native.InputMouseLeave(_ctx);
+            }
+
             ReleaseInjectedInput();
             _cancelCleanup = command;
             _cancelFrame = currentFrame;
@@ -706,7 +817,11 @@ internal sealed class LiveSession : IDisposable
 
     private void ReleaseInjectedInput()
     {
-        if (!_bound || _closing) return;
+        if (!_bound || _closing)
+        {
+            return;
+        }
+
         if (_injectedPress)
         {
             Native.InputMouseButton(_ctx, MouseButton.Left, 0);
@@ -722,12 +837,19 @@ internal sealed class LiveSession : IDisposable
 
     private bool HasWork()
     {
-        lock (_gate) return _closeRequested || _queue.Count > 0 || _active is not null || _completing is not null || _cancelCleanup is not null;
+        lock (_gate)
+        {
+            return _closeRequested || _queue.Count > 0 || _active is not null || _completing is not null || _cancelCleanup is not null;
+        }
     }
 
     private void WakeAgainSoon()
     {
-        if (_timerArmed || _messageHwnd == 0 || _disposed || _closing) return;
+        if (_timerArmed || _messageHwnd == 0 || _disposed || _closing)
+        {
+            return;
+        }
+
         if (Win32.SetTimer(_messageHwnd, TimerId, TimerMs, 0) != 0)
         {
             _timerArmed = true;
@@ -740,14 +862,21 @@ internal sealed class LiveSession : IDisposable
 
     private void StopWake()
     {
-        if (!_timerArmed) return;
+        if (!_timerArmed)
+        {
+            return;
+        }
+
         _timerArmed = false;
         Win32.KillTimer(_messageHwnd, TimerId);
     }
 
     private Command? Dequeue()
     {
-        lock (_gate) return _queue.Count == 0 ? null : _queue.Dequeue();
+        lock (_gate)
+        {
+            return _queue.Count == 0 ? null : _queue.Dequeue();
+        }
     }
 
     private void FailAllPending(string message)
@@ -757,8 +886,16 @@ internal sealed class LiveSession : IDisposable
         {
             unfinished.AddRange(_queue);
             _queue.Clear();
-            if (_active is not null) unfinished.Add(_active);
-            if (_completing is not null && !ReferenceEquals(_completing, _active)) unfinished.Add(_completing);
+            if (_active is not null)
+            {
+                unfinished.Add(_active);
+            }
+
+            if (_completing is not null && !ReferenceEquals(_completing, _active))
+            {
+                unfinished.Add(_completing);
+            }
+
             if (_cancelCleanup is not null
                 && !ReferenceEquals(_cancelCleanup, _active)
                 && !ReferenceEquals(_cancelCleanup, _completing))
@@ -789,12 +926,16 @@ internal sealed class LiveSession : IDisposable
             {
                 try
                 {
-                    using var server = new NamedPipeServerStream(
+                    using NamedPipeServerStream server = new(
                         PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
                         PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                     lock (_gate)
                     {
-                        if (_disposed) return;
+                        if (_disposed)
+                        {
+                            return;
+                        }
+
                         _pipeServer = server;
                     }
                     try
@@ -804,13 +945,18 @@ internal sealed class LiveSession : IDisposable
                     }
                     finally
                     {
-                        lock (_gate) _pipeServer = null;
+                        lock (_gate)
+                        {
+                            _pipeServer = null;
+                        }
                     }
                 }
                 catch (Exception error) when (error is IOException or ObjectDisposedException)
                 {
                     if (!ct.IsCancellationRequested)
+                    {
                         await Task.Delay(25, ct).ConfigureAwait(false);
+                    }
                 }
             }
         }
@@ -821,16 +967,16 @@ internal sealed class LiveSession : IDisposable
 
     private async Task ServePipeClientAsync(NamedPipeServerStream stream, CancellationToken ct)
     {
-        using var connection = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        using var reader = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
-        using var writer = new StreamWriter(stream, new UTF8Encoding(false), bufferSize: 1024, leaveOpen: true);
+        using CancellationTokenSource connection = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using StreamReader reader = new(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+        using StreamWriter writer = new(stream, new UTF8Encoding(false), bufferSize: 1024, leaveOpen: true);
 
         await writer.WriteAsync($"CUI-READY {_options.Width} {_options.Height}\n".AsMemory(), ct).ConfigureAwait(false);
         await writer.FlushAsync(ct).ConfigureAwait(false);
 
         // The sole reader keeps watching for EOF even while a command awaits UI frames. A bounded
         // queue permits pipelining without letting a client retain unlimited commands in the app.
-        var lines = Channel.CreateBounded<string>(new BoundedChannelOptions(MaxQueue)
+        Channel<string> lines = Channel.CreateBounded<string>(new BoundedChannelOptions(MaxQueue)
         {
             SingleReader = true,
             SingleWriter = true,
@@ -872,7 +1018,9 @@ internal sealed class LiveSession : IDisposable
             connection.Cancel();
             string? complaint = await receiving.ConfigureAwait(false);
             if (complaint is not null && !ct.IsCancellationRequested)
+            {
                 await HeadlessLoop.AnswerAsync(writer, false, complaint, ct).ConfigureAwait(false);
+            }
         }
     }
 
@@ -884,9 +1032,15 @@ internal sealed class LiveSession : IDisposable
             while (await HeadlessLoop.ReadCommandAsync(reader, connection.Token).ConfigureAwait(false) is { } read)
             {
                 string line = read.Trim();
-                if (line.Length == 0) continue;
+                if (line.Length == 0)
+                {
+                    continue;
+                }
+
                 if (!lines.TryWrite(line))
+                {
                     return $"The live connection already has {MaxQueue} commands waiting; wait for an answer before sending more.";
+                }
             }
             return null;
         }
@@ -945,7 +1099,10 @@ internal sealed class LiveSession : IDisposable
                 {
                     string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                     if (parts.Length != 2)
+                    {
                         throw new ArgumentException("move needs two numbers: `move 10 20`.", nameof(argument));
+                    }
+
                     float x = float.Parse(parts[0], CultureInfo.InvariantCulture);
                     float y = float.Parse(parts[1], CultureInfo.InvariantCulture);
                     LiveSnapshot snap = await MoveAsync(x, y, pixels: false, ct).ConfigureAwait(false);
@@ -956,7 +1113,10 @@ internal sealed class LiveSession : IDisposable
                 {
                     string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                     if (parts.Length is < 3 or > 4)
+                    {
                         throw new ArgumentException("wheel needs three numbers and an optional fourth: `wheel 120 400 -8 [0]`.", nameof(argument));
+                    }
+
                     float x = float.Parse(parts[0], CultureInfo.InvariantCulture);
                     float y = float.Parse(parts[1], CultureInfo.InvariantCulture);
                     float dy = float.Parse(parts[2], CultureInfo.InvariantCulture);
@@ -987,7 +1147,11 @@ internal sealed class LiveSession : IDisposable
             case "frame":
                 {
                     int count = argument.Length == 0 ? 1 : int.Parse(argument, CultureInfo.InvariantCulture);
-                    if (count < 1) throw new ArgumentException($"frame needs a count of at least 1, not {count}.");
+                    if (count < 1)
+                    {
+                        throw new ArgumentException($"frame needs a count of at least 1, not {count}.");
+                    }
+
                     LiveSnapshot snap = await FrameAsync(count, capture: true, ct).ConfigureAwait(false);
                     return snap.Print();
                 }
@@ -995,7 +1159,11 @@ internal sealed class LiveSession : IDisposable
             case "pulse":
                 {
                     int count = argument.Length == 0 ? 1 : int.Parse(argument, CultureInfo.InvariantCulture);
-                    if (count < 1) throw new ArgumentException($"pulse needs a count of at least 1, not {count}.");
+                    if (count < 1)
+                    {
+                        throw new ArgumentException($"pulse needs a count of at least 1, not {count}.");
+                    }
+
                     await FrameAsync(count, capture: false, ct).ConfigureAwait(false);
                     return $"{count} heap {GC.GetTotalMemory(false)}";
                 }
@@ -1012,17 +1180,26 @@ internal sealed class LiveSession : IDisposable
                 {
                     int space = argument.IndexOf(' ', StringComparison.Ordinal);
                     if (space < 0)
+                    {
                         throw new ArgumentException("waittext needs a timeout in seconds and a query: `waittext 5 Button \"Save\"`.", nameof(argument));
+                    }
+
                     double seconds = HeadlessLoop.ParseWaitSeconds(argument[..space]);
                     string query = argument[(space + 1)..];
                     if (query.Trim().Length == 0)
+                    {
                         throw new ArgumentException("waittext needs a query after the timeout.", nameof(argument));
+                    }
+
                     return await WaitTextAsync(seconds, query, ct).ConfigureAwait(false);
                 }
 
             case "faults":
                 {
-                    lock (_gate) return _faults.Count == 0 ? "" : string.Join("\n", _faults);
+                    lock (_gate)
+                    {
+                        return _faults.Count == 0 ? "" : string.Join("\n", _faults);
+                    }
                 }
 
             case "png":
@@ -1043,7 +1220,11 @@ internal sealed class LiveSession : IDisposable
     private static SemanticNode FindNode(LiveSnapshot snapshot, string query)
     {
         SemanticNode tree = snapshot.Tree;
-        if (tree.TryFindUnique(WidgetQuery.Parse(query), out SemanticNode node)) return node;
+        if (tree.TryFindUnique(WidgetQuery.Parse(query), out SemanticNode node))
+        {
+            return node;
+        }
+
         throw new InvalidOperationException($"No widget matching \"{query}\". The frame drew:\n{tree.Print()}");
     }
 
@@ -1055,7 +1236,7 @@ internal sealed class LiveSession : IDisposable
     {
         Stopwatch watch = Stopwatch.StartNew();
         TimeSpan budget = TimeSpan.FromSeconds(seconds);
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(budget);
         int frames = 0;
         LiveSnapshot? last = null;
@@ -1074,8 +1255,15 @@ internal sealed class LiveSession : IDisposable
                 frames++;
                 ct.ThrowIfCancellationRequested();
                 bool satisfied = query is null ? last.Ready : last.Tree.TryFind(query, out _);
-                if (watch.Elapsed >= budget || deadline.IsCancellationRequested) break;
-                if (satisfied) return last.Print();
+                if (watch.Elapsed >= budget || deadline.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                if (satisfied)
+                {
+                    return last.Print();
+                }
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && deadline.IsCancellationRequested)
@@ -1092,13 +1280,19 @@ internal sealed class LiveSession : IDisposable
     private static unsafe void SavePng(string path, byte[] pixels, int w, int h)
     {
         string? directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
         byte[] pathBytes = Encoding.UTF8.GetBytes(path + "\0");
         fixed (byte* p = pixels)
         fixed (byte* name = pathBytes)
         {
             if (Native.WritePng((nint)name, (nint)p, w, h, w * 4) == 0)
+            {
                 throw new IOException($"Could not write {path}.");
+            }
         }
     }
 
@@ -1108,8 +1302,8 @@ internal sealed class LiveSession : IDisposable
         {
             string directory = GetDiscoveryDirectory();
             Directory.CreateDirectory(directory);
-            using var stream = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            using MemoryStream stream = new();
+            using (Utf8JsonWriter writer = new(stream, new JsonWriterOptions { Indented = true }))
             {
                 writer.WriteStartObject();
                 writer.WriteNumber("pid", Environment.ProcessId);
@@ -1134,7 +1328,10 @@ internal sealed class LiveSession : IDisposable
     {
         try
         {
-            if (File.Exists(DiscoveryFilePath)) File.Delete(DiscoveryFilePath);
+            if (File.Exists(DiscoveryFilePath))
+            {
+                File.Delete(DiscoveryFilePath);
+            }
         }
         catch (IOException)
         {
@@ -1157,13 +1354,16 @@ internal sealed class LiveSession : IDisposable
                 _wndProc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&Proc;
                 fixed (char* name = ClassName)
                 {
-                    var windowClass = new Win32.WndClass
+                    Win32.WndClass windowClass = new()
                     {
                         WndProc = _wndProc,
                         Instance = _instance,
                         ClassName = (nint)name,
                     };
-                    if (Win32.RegisterClass(in windowClass) == 0) return false;
+                    if (Win32.RegisterClass(in windowClass) == 0)
+                    {
+                        return false;
+                    }
                 }
 
                 _classRegistered = true;
@@ -1191,26 +1391,43 @@ internal sealed class LiveSession : IDisposable
 
     private void OnBoundaryFor(nint hwnd)
     {
-        if (hwnd == _messageHwnd) OnBoundary();
+        if (hwnd == _messageHwnd)
+        {
+            OnBoundary();
+        }
     }
 
     public void Dispose()
     {
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
             _closing = true;
         }
 
         DeleteDiscoveryFile();
         _pipeCts.Cancel();
-        lock (_gate) _pipeServer?.Dispose();
+        lock (_gate)
+        {
+            _pipeServer?.Dispose();
+        }
 
         FailAllPending("The live app closed before it could answer.");
-        if (ReferenceEquals(_threadSession, this)) _threadSession = null;
+        if (ReferenceEquals(_threadSession, this))
+        {
+            _threadSession = null;
+        }
 
-        if (_bound) WidgetRecorder.Attach(_recorder, enabled: false);
+        if (_bound)
+        {
+            WidgetRecorder.Attach(_recorder, enabled: false);
+        }
+
         StopWake();
         if (_messageHwnd != 0)
         {
@@ -1232,13 +1449,16 @@ internal sealed class LiveSession : IDisposable
             lock (StaticGate)
             {
                 if (ReferenceEquals(_published.Session, this) || _published.Session is null)
+                {
                     _published = new Published(_published.Generation + 1, null);
+                }
             }
         }
 
         // All reads/writes are cancellable and the active pipe is closed. Pending UI tasks were
         // failed above, so joining cannot depend on the window pumping another frame.
-        try { _pipeTask.GetAwaiter().GetResult(); }
+        try
+        { _pipeTask.GetAwaiter().GetResult(); }
         finally { _pipeCts.Dispose(); }
     }
 
@@ -1281,7 +1501,10 @@ internal sealed class LiveSession : IDisposable
             CancelRequested = true;
             // Nothing to post with the frame callback: the frame the command is running in asks for
             // the next one while it is still pending, so the cancellation is seen anyway.
-            if (MessageHwnd != 0) Win32.PostMessage(MessageHwnd, WmBoundary, 0, 0);
+            if (MessageHwnd != 0)
+            {
+                Win32.PostMessage(MessageHwnd, WmBoundary, 0, 0);
+            }
         }
 
         internal volatile bool CancelRequested;

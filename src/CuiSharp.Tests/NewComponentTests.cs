@@ -11,7 +11,7 @@ public class NewComponentTests
 
     private static byte[] Frame(CuiSurface surface, DrawFn draw)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
         return pixels;
@@ -20,15 +20,18 @@ public class NewComponentTests
     [Fact]
     public void AudioControlsDrawAndReportEdits()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var gain = 3f;
-        var pan = -0.5f;
-        var level = 55f;
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        float gain = 3f;
+        float pan = -0.5f;
+        float level = 55f;
         float[] peaks = [0.4f, 0.7f];
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 16, Gap = 12 }))
             {
@@ -57,14 +60,17 @@ public class NewComponentTests
     [Fact]
     public void AShortLabelArrayIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         // Native reads `count` labels, so the wrapper refuses a shorter array rather than
         // letting the chart walk off the end of it.
-        var error = Assert.Throws<ArgumentException>(() => surface.Draw(ui =>
+        ArgumentException error = Assert.Throws<ArgumentException>(() => surface.Draw(ui =>
         {
             ui.Candlestick("bad",
             [
@@ -79,15 +85,18 @@ public class NewComponentTests
     [Fact]
     public void CandlestickMonthCalendarAndTourDraw()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var month = new Date(2026, 11, 1);
-        var day = new Date(2026, 11, 14);
-        var step = 0;
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        Date month = new(2026, 11, 1);
+        Date day = new(2026, 11, 14);
+        int step = 0;
         uint target = 0;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 16, Gap = 12 }))
             {
@@ -98,7 +107,7 @@ public class NewComponentTests
                     new Candle(104, 108, 100, 107, 1430),
                 ], new CandlestickOpts { Height = 160, Labels = ["Jan", "Feb", "Mar"] });
 
-                var monthResult = ui.MonthCalendar("month", ref month, [
+                MonthResult monthResult = ui.MonthCalendar("month", ref month, [
                     new MonthEvent("Standup", new Date(2026, 11, 3), Time: 9.5f),
                     new MonthEvent("Offsite", new Date(2026, 11, 9), new Date(2026, 11, 13), AllDay: true),
                 ], ref day, new MonthOpts { CellHeight = 60 });
@@ -106,7 +115,8 @@ public class NewComponentTests
                 Assert.False(monthResult.DayActivated);
                 Assert.Equal(-1, monthResult.Event);
 
-                if (ui.Button("Start")) { }
+                if (ui.Button("Start"))
+                { }
                 target = ui.LastId;
                 // The tour writes the step through the ref parameter; its result is the action
                 // the user took, not the step, so assigning it would end the tour at once.
@@ -124,42 +134,52 @@ public class NewComponentTests
     [Fact]
     public void TerminalKeepsItsScrollbackAndCostsNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var terminal = new Terminal(maxLines: 40, maxChars: 4096);
+        using Terminal terminal = new(maxLines: 40, maxChars: 4096);
         Assert.Equal(1, terminal.LineCount);
 
         terminal.WriteLine("first");
         terminal.WriteLine("\x1b[32mgreen\x1b[0m line");
         Assert.Equal(3, terminal.LineCount);
 
-        using var surface = CuiSurface.Create(Width, Height);
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
         DrawFn draw = ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 16 }))
             {
-                var result = ui.Terminal("log", terminal, new TerminalOpts { Height = 200 });
+                TerminalResult result = ui.Terminal("log", terminal, new TerminalOpts { Height = 200 });
                 Assert.Null(result.Command);
                 Assert.False(result.Interrupt);
             }
         };
 
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(draw, pixels);
         Assert.Empty(surface.Faults);
         Assert.Contains(pixels, b => b != 0);
 
         // The scrollback lives in the terminal, so drawing it again allocates nothing. The
         // first frames are not steady state: they fill caches (glyphs, line metrics) once.
-        for (var i = 0; i < 5; i++) surface.Draw(draw, pixels);
+        for (int i = 0; i < 5; i++)
+        {
+            surface.Draw(draw, pixels);
+        }
 
         // Batches with a median, like the frame-lifecycle check: a batch that straddles a
         // one-off says nothing about the frame, a real per-frame allocation moves every batch.
-        var perFrame = new long[5];
-        for (var batch = 0; batch < perFrame.Length; batch++)
+        long[] perFrame = new long[5];
+        for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 10; i++) surface.Draw(draw, pixels);
+            for (int i = 0; i < 10; i++)
+            {
+                surface.Draw(draw, pixels);
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 10;
         }
 
@@ -173,22 +193,26 @@ public class NewComponentTests
     [Fact]
     public void ImageViewerCropperAndEmojiPickerDraw()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var view = new ImageView { Zoom = 0, Cx = 0, Cy = 0 };
-        var crop = new RectF(0, 0, 0.5f, 0.5f);
-        var recent = "🙂 🚀";
-        var tone = 0;
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        ImageView view = new()
+        { Zoom = 0, Cx = 0, Cy = 0 };
+        RectF crop = new(0, 0, 0.5f, 0.5f);
+        string recent = "🙂 🚀";
+        int tone = 0;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 16, Gap = 12 }))
             {
                 ui.ImageViewer("viewer", 0, 0, 0, ref view, new ImageViewerOpts { Height = 160 });
                 ui.Cropper("crop", 0, 0, 0, ref crop, new CropperOpts { Height = 160, Aspect = 1 });
                 ui.Emoji("🙂", 24);
-                var picked = ui.EmojiPicker("emoji", ref recent, ref tone, new EmojiPickerOpts { Height = 180 });
+                string? picked = ui.EmojiPicker("emoji", ref recent, ref tone, new EmojiPickerOpts { Height = 180 });
                 Assert.True(picked is null or { Length: > 0 });
             }
         });
@@ -201,18 +225,21 @@ public class NewComponentTests
     [Fact]
     public void FileBrowserAndPickerWriteThePathBack()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var path = Path.GetTempPath();
-        var picked = "";
-        var open = false;
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        string path = Path.GetTempPath();
+        string picked = "";
+        bool open = false;
 
-        var pixels = Frame(surface, ui =>
+        byte[] pixels = Frame(surface, ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 16, Gap = 12 }))
             {
-                var browsed = ui.FileBrowser("files", ref path, o: new FileBrowserOpts { Height = 200 });
+                FileBrowserResult browsed = ui.FileBrowser("files", ref path, o: new FileBrowserOpts { Height = 200 });
                 Assert.False(browsed.Error);
                 Assert.Null(browsed.Picked);
 

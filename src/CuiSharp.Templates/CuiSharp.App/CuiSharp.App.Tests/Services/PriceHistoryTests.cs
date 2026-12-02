@@ -12,9 +12,9 @@ public class PriceHistoryTests
     [Fact]
     public void CountStopsAtCapacityWhileTicksKeepAdvancing()
     {
-        var history = Create();
+        PriceHistory history = Create();
 
-        for (var i = 0; i < 10; i++)
+        for (int i = 0; i < 10; i++)
         {
             history.Push(0, i);
         }
@@ -27,15 +27,15 @@ public class PriceHistoryTests
     [Fact]
     public void CopyTailReturnsNewestSamplesOldestFirst()
     {
-        var history = Create();
+        PriceHistory history = Create();
 
-        for (var i = 0; i < 6; i++)
+        for (int i = 0; i < 6; i++)
         {
             history.Push(0, i);
         }
 
-        var window = new float[4];
-        var written = history.CopyTail(0, window);
+        float[] window = new float[4];
+        int written = history.CopyTail(0, window);
 
         Assert.Equal(4, written);
         Assert.Equal([2f, 3f, 4f, 5f], window);
@@ -44,12 +44,12 @@ public class PriceHistoryTests
     [Fact]
     public void CopyTailWritesOnlyAvailableSamples()
     {
-        var history = Create();
+        PriceHistory history = Create();
         history.Push(0, 10);
         history.Push(0, 11);
 
-        var window = new float[4];
-        var written = history.CopyTail(0, window);
+        float[] window = new float[4];
+        int written = history.CopyTail(0, window);
 
         Assert.Equal(2, written);
         Assert.Equal([10f, 11f, 0f, 0f], window);
@@ -58,13 +58,13 @@ public class PriceHistoryTests
     [Fact]
     public void ChangeComparesNewestSampleWithOldestInRing()
     {
-        var history = Create(capacity: 2);
+        PriceHistory history = Create(capacity: 2);
         history.Push(0, 100);
         history.Push(0, 110);
 
         Assert.Equal(0.1f, history.Change(0), precision: 4);
 
-        var fresh = Create();
+        PriceHistory fresh = Create();
 
         Assert.Equal(0f, fresh.Change(0));
 
@@ -76,13 +76,13 @@ public class PriceHistoryTests
     [Fact]
     public void LoadRetainsNewestTailWhenHistoryExceedsCapacity()
     {
-        var history = Create(capacity: 3);
+        PriceHistory history = Create(capacity: 3);
 
         history.Load([[1f, 2f, 3f, 4f, 5f]]);
 
         Assert.Equal(3, history.Count(0));
 
-        var window = new float[3];
+        float[] window = new float[3];
         history.CopyTail(0, window);
 
         Assert.Equal([3f, 4f, 5f], window);

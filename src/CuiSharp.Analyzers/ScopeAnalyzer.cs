@@ -29,7 +29,7 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
 
         context.RegisterCompilationStartAction(start =>
         {
-            var types = new KnownTypes(start.Compilation);
+            KnownTypes types = new(start.Compilation);
             start.RegisterSyntaxNodeAction(ctx => CheckScopeDiscarded(ctx, types), SyntaxKind.ExpressionStatement);
             start.RegisterSyntaxNodeAction(ctx => CheckArrowBodyScope(ctx, types), SyntaxKind.ArrowExpressionClause);
             start.RegisterSyntaxNodeAction(ctx => CheckLocalScope(ctx, types),
@@ -42,11 +42,16 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
     private static void CheckScopeDiscarded(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
         // ui.Card(new Card());        // the scope is dropped, so its pop never runs
-        var statement = (ExpressionStatementSyntax)context.Node;
-        if (statement.Expression is not InvocationExpressionSyntax invocation) return;
+        ExpressionStatementSyntax statement = (ExpressionStatementSyntax)context.Node;
+        if (statement.Expression is not InvocationExpressionSyntax invocation)
+        {
+            return;
+        }
 
-        IMethodSymbol? method = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol as IMethodSymbol;
-        if (method is null || !types.IsScope(method.ReturnType)) return;
+        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method || !types.IsScope(method.ReturnType))
+        {
+            return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ScopeNotDisposed, statement.GetLocation(), method.Name));
     }
@@ -58,17 +63,22 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static void CheckArrowBodyScope(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
-        var clause = (ArrowExpressionClauseSyntax)context.Node;
+        ArrowExpressionClauseSyntax clause = (ArrowExpressionClauseSyntax)context.Node;
         bool valueLess = clause.Parent switch
         {
             MethodDeclarationSyntax enclosing => enclosing.ReturnType is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.VoidKeyword },
             LocalFunctionStatementSyntax local => local.ReturnType is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.VoidKeyword },
             _ => false,
         };
-        if (!valueLess || clause.Expression is not InvocationExpressionSyntax invocation) return;
+        if (!valueLess || clause.Expression is not InvocationExpressionSyntax invocation)
+        {
+            return;
+        }
 
-        IMethodSymbol? method = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol as IMethodSymbol;
-        if (method is null || !types.IsScope(method.ReturnType)) return;
+        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method || !types.IsScope(method.ReturnType))
+        {
+            return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ScopeNotDisposed, invocation.GetLocation(), method.Name));
     }
@@ -88,14 +98,25 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
         // (`fixed` is the reason C# allows the local at all; a bare assignment is a leak.)
         if (!isUsing)
         {
-            if (IsDisposedLater(context.Node, name)) return;
+            if (IsDisposedLater(context.Node, name))
+            {
+                return;
+            }
+
             context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ScopeNotDisposed, context.Node.GetLocation(), name));
             return;
         }
 
         // CUI003: a conditional container whose Open flag the body never reads.
-        if (!types.IsConditionalScope(type)) return;
-        if (IsCheckedForOpen(context.Node, name)) return;
+        if (!types.IsConditionalScope(type))
+        {
+            return;
+        }
+
+        if (IsCheckedForOpen(context.Node, name))
+        {
+            return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.OpenScopeNotChecked, context.Node.GetLocation(), name, name));
     }
@@ -118,7 +139,10 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
-        if (declaration is null || declaration.Variables.Count != 1) return false;
+        if (declaration is null || declaration.Variables.Count != 1)
+        {
+            return false;
+        }
 
         isUsing = context.Node switch
         {
@@ -127,10 +151,16 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
             _ => false,
         };
 
-        if (declaration.Variables[0].Initializer?.Value is not { } value) return false;
+        if (declaration.Variables[0].Initializer?.Value is not { } value)
+        {
+            return false;
+        }
 
-        var operation = context.SemanticModel.GetOperation(value, context.CancellationToken);
-        if (operation?.Type is not { } initializerType || !types.IsScope(initializerType)) return false;
+        IOperation? operation = context.SemanticModel.GetOperation(value, context.CancellationToken);
+        if (operation?.Type is not { } initializerType || !types.IsScope(initializerType))
+        {
+            return false;
+        }
 
         declarator = declaration.Variables[0];
         type = initializerType;
@@ -147,7 +177,10 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
             _ => declaration.Parent,
         };
 
-        if (region is null) return false;
+        if (region is null)
+        {
+            return false;
+        }
 
         foreach (SyntaxNode node in region.DescendantNodes())
         {
@@ -174,7 +207,10 @@ public sealed class ScopeAnalyzer : DiagnosticAnalyzer
     private static bool IsDisposedLater(SyntaxNode declaration, string name)
     {
         SyntaxNode? region = declaration.Parent;
-        if (region is null) return false;
+        if (region is null)
+        {
+            return false;
+        }
 
         return region.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
             call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Dispose" } member &&

@@ -14,10 +14,10 @@ public sealed class FrameCallbacksTests
         Action callback = static () => { };
 
         FrameCallbacks.BeginFrame();
-        var firstHolder = HolderOf(FrameCallbacks.Rent(first, callback));
+        object? firstHolder = HolderOf(FrameCallbacks.Rent(first, callback));
         FrameCallbacks.Rent(live, callback);
-        var lastHolder = HolderOf(FrameCallbacks.Rent(last, callback));
-        var persistentHolder = HolderOf(FrameCallbacks.RentPersistent(persistent, callback));
+        object? lastHolder = HolderOf(FrameCallbacks.Rent(last, callback));
+        object? persistentHolder = HolderOf(FrameCallbacks.RentPersistent(persistent, callback));
 
         try
         {
@@ -25,7 +25,7 @@ public sealed class FrameCallbacksTests
             Assert.Same(firstHolder, HolderOf(FrameCallbacks.Rent(first, callback)));
             Assert.Same(lastHolder, HolderOf(FrameCallbacks.Rent(last, callback)));
             FrameCallbacks.BeginFrame();
-            var liveHolder = HolderOf(FrameCallbacks.Rent(live, callback));
+            object? liveHolder = HolderOf(FrameCallbacks.Rent(live, callback));
 
             long before = GC.GetAllocatedBytesForCurrentThread();
             FrameCallbacks.BeginFrame();

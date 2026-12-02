@@ -11,11 +11,14 @@ public class StateDisposerTests
     [Fact]
     public void TheDisposerRunsWhenTheContextGoesAway()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         int freed = 0;
-        var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int counterBefore = -1;
 
         surface.Draw(ui =>
@@ -40,11 +43,14 @@ public class StateDisposerTests
     [Fact]
     public void TwoIdsKeepSeparateStateAndDisposers()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         int freedA = 0, freedB = 0;
-        var surface = CuiSurface.Create(320, 200);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        CuiSurface surface = CuiSurface.Create(320, 200);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
@@ -52,7 +58,7 @@ public class StateDisposerTests
             ui.State<int>("b", () => freedB++)[0] = 9;
         }, pixels);
 
-        var values = new int[2];
+        int[] values = new int[2];
         surface.Draw(ui =>
         {
             values[0] = ui.State<int>("a", () => freedA++)[0];

@@ -200,7 +200,7 @@ public class HeadlessApp : IDisposable
     {
         // The clock starts before the first look: asking the latest completed frame is real
         // work, and a window spent by it is a miss that drew nothing — never a zero-frame success.
-        var clock = Stopwatch.StartNew();
+        Stopwatch clock = Stopwatch.StartNew();
         return Wait(condition, timeout, cancellationToken, () => clock.Elapsed, Thread.Sleep);
     }
 
@@ -227,7 +227,10 @@ public class HeadlessApp : IDisposable
 
         // A frame already completed may answer without another being drawn; the window still
         // governs, so a look that spent it reports a miss, not a zero-frame success.
-        if (condition()) return new WaitOutcome(elapsed() < timeout, 0, elapsed());
+        if (condition())
+        {
+            return new WaitOutcome(elapsed() < timeout, 0, elapsed());
+        }
 
         int frames = 0;
         while (true)
@@ -239,7 +242,10 @@ public class HeadlessApp : IDisposable
             // expired in the same instant.
             cancellationToken.ThrowIfCancellationRequested();
             TimeSpan spent = elapsed();
-            if (spent >= timeout) return new WaitOutcome(false, frames, spent);
+            if (spent >= timeout)
+            {
+                return new WaitOutcome(false, frames, spent);
+            }
 
             Frame();
             frames++;
@@ -253,12 +259,18 @@ public class HeadlessApp : IDisposable
 
             // A synchronous draw cannot be interrupted, but an answer that turns true only
             // after the window has passed is a miss, not a success reported after expiry.
-            if (satisfied) return new WaitOutcome(spent < timeout, frames, spent);
+            if (satisfied)
+            {
+                return new WaitOutcome(spent < timeout, frames, spent);
+            }
 
             // Pace toward the next frame without pacing past the deadline; the loop head then
             // asks the token before it reports the spent window, and draws nothing.
             TimeSpan remaining = timeout - spent;
-            if (remaining > TimeSpan.Zero) pace(remaining < WaitPace ? remaining : WaitPace);
+            if (remaining > TimeSpan.Zero)
+            {
+                pace(remaining < WaitPace ? remaining : WaitPace);
+            }
         }
     }
 
@@ -311,7 +323,7 @@ public class HeadlessApp : IDisposable
         Accent accent = Accent.Neutral)
     {
         ArgumentNullException.ThrowIfNull(draw);
-        var app = new HeadlessApp(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root: null, draw);
+        HeadlessApp app = new(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root: null, draw);
         app.Frame();
         return app;
     }
@@ -332,7 +344,7 @@ public class HeadlessApp : IDisposable
         Accent accent = Accent.Neutral)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var app = new HeadlessApp(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root);
+        HeadlessApp app = new(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root);
         // The component initializes on its first draw, exactly as ui.Component() would do.
         app.Frame();
         return app;
@@ -372,7 +384,10 @@ public class HeadlessApp : IDisposable
             _surface.WaitForSystemFonts();
             Frame(1, dt);
             drawn++;
-            if (!Animating) break;
+            if (!Animating)
+            {
+                break;
+            }
         }
 
         return drawn;
@@ -412,15 +427,24 @@ public class HeadlessApp : IDisposable
             {
                 // Render, not Draw: the component's own error boundary reports a throw into
                 // the surface, so a failing page shows up in Faults instead of crashing.
-                if (_root is not null) _root.Render(_surface.Ui);
-                else _draw(_surface.Ui);
+                if (_root is not null)
+                {
+                    _root.Render(_surface.Ui);
+                }
+                else
+                {
+                    _draw(_surface.Ui);
+                }
             }
             finally
             {
                 _surface.EndFrame();
             }
 
-            foreach (Exception fault in _surface.Faults) _faults.Add(fault.Message);
+            foreach (Exception fault in _surface.Faults)
+            {
+                _faults.Add(fault.Message);
+            }
         }
 
         return this;
@@ -530,17 +554,33 @@ public class HeadlessApp : IDisposable
         int start = -1;
         for (int i = 0; i < frame.Count; i++)
         {
-            if (frame[i].IsContainer && string.Equals(frame[i].Text, id, StringComparison.Ordinal)) { start = i; break; }
+            if (frame[i].IsContainer && string.Equals(frame[i].Text, id, StringComparison.Ordinal))
+            { start = i; break; }
         }
 
-        if (start < 0) throw new InvalidOperationException($"No widget with id \"{id}\". The frame drew:\n{Print()}");
+        if (start < 0)
+        {
+            throw new InvalidOperationException($"No widget with id \"{id}\". The frame drew:\n{Print()}");
+        }
 
         int depth = frame[start].Depth, seen = 0;
         for (int i = start + 1; i < frame.Count && frame[i].Depth > depth; i++)
         {
-            if (frame[i].Depth != depth + 1 || frame[i].IsContainer) continue;
-            if (seen++ != index) continue;
-            if (Tree.FindById(frame[i].Id) is { } node) return new WidgetTarget(this, node);
+            if (frame[i].Depth != depth + 1 || frame[i].IsContainer)
+            {
+                continue;
+            }
+
+            if (seen++ != index)
+            {
+                continue;
+            }
+
+            if (Tree.FindById(frame[i].Id) is { } node)
+            {
+                return new WidgetTarget(this, node);
+            }
+
             break;
         }
 
@@ -620,7 +660,10 @@ public class HeadlessApp : IDisposable
     {
         foreach (byte b in RawPixels)
         {
-            if (b != 0) return true;
+            if (b != 0)
+            {
+                return true;
+            }
         }
 
         return false;
@@ -634,7 +677,11 @@ public class HeadlessApp : IDisposable
     public string SavePng(string? path = null, bool parked = true)
     {
         path ??= Path.Combine(Path.GetTempPath(), $"cui-{Guid.NewGuid():N}.png");
-        if (parked) ParkPointer();
+        if (parked)
+        {
+            ParkPointer();
+        }
+
         ReadOnlySpan<byte> pixels = RawPixels;
         int w = _surface.PixelWidth, h = _surface.PixelHeight;
 
@@ -646,7 +693,9 @@ public class HeadlessApp : IDisposable
             fixed (byte* name = pathBytes)
             {
                 if (Native.WritePng((nint)name, (nint)p, w, h, w * 4) == 0)
+                {
                     throw new IOException($"Could not write {path}.");
+                }
             }
         }
 
@@ -668,7 +717,11 @@ public class HeadlessApp : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _surface.RecordWidgets = false;
         _surface.Dispose();

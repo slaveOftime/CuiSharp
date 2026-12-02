@@ -55,10 +55,15 @@ public static class ChartNormalizer
         foreach (float v in values)
         {
             if (!float.IsFinite(v))
+            {
                 throw new ArgumentException(
                     "a normalized series must not contain NaN or infinity; NaN is not a gap marker", nameof(values));
+            }
+
             if (v != 0f)
+            {
                 return v;
+            }
         }
 
         throw values.IsEmpty
@@ -87,10 +92,19 @@ public static class ChartNormalizer
     public static int Normalize(ReadOnlySpan<float> values, Span<float> destination, NormalizeMode mode)
     {
         if (mode is not (NormalizeMode.None or NormalizeMode.Index100 or NormalizeMode.Percent))
+        {
             throw new ArgumentOutOfRangeException(nameof(mode), mode, "not a NormalizeMode value");
-        if (values.IsEmpty) return 0;
+        }
+
+        if (values.IsEmpty)
+        {
+            return 0;
+        }
+
         if (destination.Length < values.Length)
+        {
             throw new ArgumentException("destination needs one point per source value", nameof(destination));
+        }
 
         if (mode == NormalizeMode.None)
         {
@@ -129,8 +143,11 @@ public static class ChartNormalizer
         foreach (float v in values)
         {
             if (!float.IsFinite(v))
+            {
                 throw new ArgumentException(
                     "a normalized series must not contain NaN or infinity; NaN is not a gap marker", nameof(values));
+            }
+
             if (!found && v != 0f)
             {
                 baseline = v;
@@ -139,7 +156,10 @@ public static class ChartNormalizer
         }
 
         if (!found)
+        {
             throw new ArgumentException("a normalized series needs a finite nonzero baseline; a series of zeros has none", nameof(values));
+        }
+
         return baseline;
     }
 
@@ -158,8 +178,10 @@ public static class ChartNormalizer
             double ratio = (double)points[i] / b;
             double result = mode == NormalizeMode.Index100 ? ratio * 100.0 : (ratio - 1.0) * 100.0;
             if (!double.IsFinite(result) || result > float.MaxValue || result < float.MinValue)
+            {
                 throw new ArgumentException(
                     $"scaling {points[i]} against baseline {b:F6} leaves the finite range");
+            }
 
             points[i] = (float)result;
         }

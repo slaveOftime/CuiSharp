@@ -17,16 +17,23 @@ internal static class Png
         width = 0;
         height = 0;
 
-        if (png.Length < Signature.Length + 8 || !png.AsSpan(0, Signature.Length).SequenceEqual(Signature)) return false;
+        if (png.Length < Signature.Length + 8 || !png.AsSpan(0, Signature.Length).SequenceEqual(Signature))
+        {
+            return false;
+        }
 
         int at = Signature.Length;
         int bitDepth = 0, colorType = 0, interlace = 0;
-        using var data = new MemoryStream();
+        using MemoryStream data = new();
 
         while (at + 12 <= png.Length)
         {
             int length = BigEndian(png, at);
-            if (length < 0 || at + 12 + length > png.Length) return false;
+            if (length < 0 || at + 12 + length > png.Length)
+            {
+                return false;
+            }
+
             string type = System.Text.Encoding.ASCII.GetString(png, at + 4, 4);
             int body = at + 8;
 
@@ -50,22 +57,32 @@ internal static class Png
             at = body + length + 4;
         }
 
-        if (width <= 0 || height <= 0 || bitDepth != 8 || colorType != 6 || interlace != 0) return false;
+        if (width <= 0 || height <= 0 || bitDepth != 8 || colorType != 6 || interlace != 0)
+        {
+            return false;
+        }
 
         int stride = width * 4;
-        var raw = new byte[(stride + 1) * height];
+        byte[] raw = new byte[(stride + 1) * height];
         data.Position = 0;
-        using (var inflate = new ZLibStream(data, CompressionMode.Decompress))
+        using (ZLibStream inflate = new(data, CompressionMode.Decompress))
         {
             int read = 0;
             while (read < raw.Length)
             {
                 int got = inflate.Read(raw, read, raw.Length - read);
-                if (got == 0) break;
+                if (got == 0)
+                {
+                    break;
+                }
+
                 read += got;
             }
 
-            if (read < raw.Length) return false;
+            if (read < raw.Length)
+            {
+                return false;
+            }
         }
 
         rgba = new byte[stride * height];
@@ -101,7 +118,11 @@ internal static class Png
     {
         int estimate = left + up - upLeft;
         int toLeft = Math.Abs(estimate - left), toUp = Math.Abs(estimate - up), toUpLeft = Math.Abs(estimate - upLeft);
-        if (toLeft <= toUp && toLeft <= toUpLeft) return left;
+        if (toLeft <= toUp && toLeft <= toUpLeft)
+        {
+            return left;
+        }
+
         return toUp <= toUpLeft ? up : upLeft;
     }
 

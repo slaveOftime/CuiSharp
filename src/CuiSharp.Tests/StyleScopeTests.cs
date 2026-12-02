@@ -10,16 +10,19 @@ public class StyleScopeTests
     [Fact]
     public void OnlyTheWidgetsInsideTheBlockAreRestyled()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(240, 240);
+        using CuiSurface surface = CuiSurface.Create(240, 240);
 
         void Frame()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             ui.Button("above");
-            using (var style = ui.OverrideStyle())
+            using (StyleScope style = ui.OverrideStyle())
             {
                 style.ControlMd = 18;
                 ui.Button("scoped");
@@ -31,9 +34,9 @@ public class StyleScopeTests
         Frame();
         Frame();
 
-        var above = surface.Ui.RectOf("above");
-        var scoped = surface.Ui.RectOf("scoped");
-        var below = surface.Ui.RectOf("below");
+        RectF above = surface.Ui.RectOf("above");
+        RectF scoped = surface.Ui.RectOf("scoped");
+        RectF below = surface.Ui.RectOf("below");
 
         Assert.True(above.H > 0 && below.H > 0 && scoped.H > 0, "a button measured nothing");
         Assert.Equal(18f, scoped.H, 1);
@@ -44,25 +47,34 @@ public class StyleScopeTests
     [Fact]
     public void ATokenTheBlockChangedPaintsOnlyInsideIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A colour no theme ships: a pixel carrying it can only have come from the scoped assignment.
-        var brand = new Color(0x12, 0x34, 0x56);
+        Color brand = new(0x12, 0x34, 0x56);
 
-        using var surface = CuiSurface.Create(120, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(120, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         for (int frame = 0; frame < 2; frame++)
         {
             surface.Draw(ui =>
             {
-                using (var style = ui.OverrideStyle())
+                using (StyleScope style = ui.OverrideStyle())
                 {
                     style[Token.Accent] = brand;
-                    using (ui.Box(new Box { Height = 40, Bg = Color.Accent })) ui.Text(" ");
+                    using (ui.Box(new Box { Height = 40, Bg = Color.Accent }))
+                    {
+                        ui.Text(" ");
+                    }
                 }
 
-                using (ui.Box(new Box { Height = 40, Bg = Color.Accent })) ui.Text(" ");
+                using (ui.Box(new Box { Height = 40, Bg = Color.Accent }))
+                {
+                    ui.Text(" ");
+                }
             }, pixels, PixelFormat.Rgba);
         }
 
@@ -74,24 +86,27 @@ public class StyleScopeTests
     [Fact]
     public void ANestedBlockStartsFromTheOuterTokensAndRestoresThem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         float innerRadius = 0, innerControl = 0, outerRadius = 0, outerControl = 0, seenInside = 0, after = 0;
         float restoredControl = 0;
         float outerHeading = 0, innerHeading = 0;
 
-        using var surface = CuiSurface.Create(200, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
-            using (var outer = ui.OverrideStyle())
+            using (StyleScope outer = ui.OverrideStyle())
             {
                 outer.RadiusControl = 2;
                 outer.ControlMd = 20;
                 outer.SetHeading(1, 24);
 
-                using (var inner = ui.OverrideStyle())
+                using (StyleScope inner = ui.OverrideStyle())
                 {
                     innerRadius = inner.RadiusControl;
                     innerHeading = inner.GetHeading(1);
@@ -129,20 +144,23 @@ public class StyleScopeTests
     [Fact]
     public void WritingAnOuterBlockWhileAnInnerOneIsOpenIsRefused()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         Exception? refused = null;
         float afterRefusal = 0, afterInner = 0;
 
-        using var surface = CuiSurface.Create(200, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
-            using var outer = ui.OverrideStyle();
+            using StyleScope outer = ui.OverrideStyle();
             outer.ControlMd = 20;
 
-            using (var inner = ui.OverrideStyle())
+            using (StyleScope inner = ui.OverrideStyle())
             {
                 inner.ControlMd = 40;
                 try
@@ -169,19 +187,22 @@ public class StyleScopeTests
     [Fact]
     public void ClosingAScopeOutOfOrderIsRefusedAndCanBeRetried()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         Exception? refused = null;
         float after = 0;
 
-        using var surface = CuiSurface.Create(200, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
-            var first = ui.OverrideStyle();
+            StyleScope first = ui.OverrideStyle();
             first.ControlMd = 20;
-            var second = ui.OverrideStyle();
+            StyleScope second = ui.OverrideStyle();
             second.ControlMd = 40;
 
             try
@@ -206,18 +227,21 @@ public class StyleScopeTests
     [Fact]
     public void ABlockThatThrowsStillPutsTheTokensBack()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         float radius = 0;
 
-        using var surface = CuiSurface.Create(200, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
             try
             {
-                using var style = ui.OverrideStyle();
+                using StyleScope style = ui.OverrideStyle();
                 style.RadiusControl = 2;
                 throw new InvalidOperationException("the body gave up");
             }
@@ -236,27 +260,30 @@ public class StyleScopeTests
     [Fact]
     public void ABorrowedStyleCostsNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
 
         void Frame()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
-            using (var a = ui.OverrideStyle())
+            Ui ui = surface.Ui;
+            using (StyleScope a = ui.OverrideStyle())
             {
                 a.ControlMd = 20;
                 ui.Button("a");
             }
 
-            using (var b = ui.OverrideStyle())
+            using (StyleScope b = ui.OverrideStyle())
             {
                 b.ControlMd = 21;
                 ui.Button("b");
             }
 
-            using (var c = ui.OverrideStyle())
+            using (StyleScope c = ui.OverrideStyle())
             {
                 c.ControlMd = 22;
                 c[Token.Accent] = Color.Rgb(0x123456);
@@ -266,29 +293,38 @@ public class StyleScopeTests
             surface.EndFrame();
         }
 
-        for (int i = 0; i < 4; i++) Frame();
+        for (int i = 0; i < 4; i++)
+        {
+            Frame();
+        }
+
         Assert.Equal(0, surface.LastFrame.AllocatedBytes);
     }
 
     [Fact]
     public void AClosedScopeCannotAccessOrCloseTheNextScopeAtTheSameDepth()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
-        var ui = surface.Ui;
-        var stale = ui.OverrideStyle();
+        Ui ui = surface.Ui;
+        StyleScope stale = ui.OverrideStyle();
         stale.ControlMd = 20;
         stale.Dispose();
 
         Exception? read = null, write = null;
-        using (var current = ui.OverrideStyle())
+        using (StyleScope current = ui.OverrideStyle())
         {
             current.ControlMd = 40;
-            try { _ = stale.ControlMd; }
+            try
+            { _ = stale.ControlMd; }
             catch (InvalidOperationException error) { read = error; }
-            try { stale.ControlMd = 24; }
+            try
+            { stale.ControlMd = 24; }
             catch (InvalidOperationException error) { write = error; }
             stale.Dispose();
             Assert.Equal(40f, current.ControlMd);
@@ -303,16 +339,19 @@ public class StyleScopeTests
     [Fact]
     public void EndingTheFrameRestoresUnclosedOverridesBeforePaintAndInvalidatesTheirHandles()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         float original = ui.Style.ControlMd;
         float? painted = null;
-        var outer = ui.OverrideStyle();
+        StyleScope outer = ui.OverrideStyle();
         outer.ControlMd = 20;
-        var inner = ui.OverrideStyle();
+        StyleScope inner = ui.OverrideStyle();
         inner.ControlMd = 40;
         ui.Canvas("read-style", Size.Fill, 40, (paint, _) => painted = paint.Style.ControlMd);
         surface.EndFrame();
@@ -320,7 +359,7 @@ public class StyleScopeTests
         Assert.Empty(surface.Faults);
         Assert.Equal(original, painted);
         surface.BeginFrame();
-        using (var current = surface.Ui.OverrideStyle())
+        using (StyleScope current = surface.Ui.OverrideStyle())
         {
             Assert.Equal(original, current.ControlMd);
             current.ControlMd = 30;
@@ -334,19 +373,23 @@ public class StyleScopeTests
     [Fact]
     public void AnOverrideCannotOpenBetweenFramesOrDuringPaint()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
         Assert.Throws<InvalidOperationException>(() =>
         {
-            using var style = surface.Ui.OverrideStyle();
+            using StyleScope style = surface.Ui.OverrideStyle();
         });
 
         Exception? refused = null;
         surface.BeginFrame();
         surface.Ui.Canvas("paint", Size.Fill, 40, (paint, _) =>
         {
-            try { using var style = paint.OverrideStyle(); }
+            try
+            { using StyleScope style = paint.OverrideStyle(); }
             catch (InvalidOperationException error) { refused = error; }
         });
         surface.EndFrame();
@@ -358,18 +401,22 @@ public class StyleScopeTests
     [Fact]
     public void AThemeSwitchCannotCaptureTemporaryTokensIntoTheNextFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(200, 120);
+        using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
-        var ui = surface.Ui;
-        var original = ui.Theme;
-        var next = original == Theme.Dark ? Theme.Light : Theme.Dark;
+        Ui ui = surface.Ui;
+        Theme original = ui.Theme;
+        Theme next = original == Theme.Dark ? Theme.Light : Theme.Dark;
         Exception? refused = null;
-        using (var style = ui.OverrideStyle())
+        using (StyleScope style = ui.OverrideStyle())
         {
             style.RadiusControl = 2;
-            try { ui.Theme = next; }
+            try
+            { ui.Theme = next; }
             catch (InvalidOperationException error) { refused = error; }
             Assert.Equal(original, ui.Theme);
             Assert.Equal(2f, style.RadiusControl);
@@ -387,20 +434,23 @@ public class StyleScopeTests
     [Fact]
     public void ATokenReadWhilePaintingSeesTheAppTokensNotTheBlocks()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // CUI resolves some tokens when it paints — a focus ring, a shadow, an underline — and paint
         // runs at the end of the frame, after the block closed. Pinning that here is what keeps the
         // docs from promising a scope it cannot keep.
-        var brand = new Color(0x12, 0x34, 0x56);
+        Color brand = new(0x12, 0x34, 0x56);
         Color inPaint = default, outside = default;
 
-        using var surface = CuiSurface.Create(200, 120);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(200, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         surface.Draw(ui =>
         {
-            using (var style = ui.OverrideStyle())
+            using (StyleScope style = ui.OverrideStyle())
             {
                 style[Token.Accent] = brand;
                 ui.Canvas("painted", Size.Fill, 40, (canvas, _) => inPaint = canvas.Style[Token.Accent]);
@@ -420,7 +470,10 @@ public class StyleScopeTests
         for (int x = 0; x < surface.PixelWidth; x++)
         {
             int i = start + x * 4;
-            if (pixels[i] == color.R && pixels[i + 1] == color.G && pixels[i + 2] == color.B) return true;
+            if (pixels[i] == color.R && pixels[i + 1] == color.G && pixels[i + 2] == color.B)
+            {
+                return true;
+            }
         }
 
         return false;

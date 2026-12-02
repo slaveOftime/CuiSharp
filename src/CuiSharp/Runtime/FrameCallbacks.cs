@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
+using CuiSharp.Hosting;
 
 namespace CuiSharp;
 
@@ -29,7 +31,7 @@ internal static unsafe class FrameCallbacks
         {
             if (_used == _slots.Count)
             {
-                var slot = new WidgetSlot(owner);
+                WidgetSlot slot = new(owner);
                 slot.Handle = GCHandle.Alloc(slot);
                 _slots.Add(slot);
             }
@@ -38,14 +40,14 @@ internal static unsafe class FrameCallbacks
 
         internal nint RentAxis(Func<double, string?> label)
         {
-            var slot = Rent();
+            WidgetSlot slot = Rent();
             slot.AxisLabel = label;
             return GCHandle.ToIntPtr(slot.Handle);
         }
 
         internal nint RentTree(Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
         {
-            var slot = Rent();
+            WidgetSlot slot = Rent();
             slot.TreeLabel = label;
             slot.CanDrop = canDrop;
             return GCHandle.ToIntPtr(slot.Handle);
@@ -64,7 +66,11 @@ internal static unsafe class FrameCallbacks
 
         internal void Release()
         {
-            foreach (var slot in _slots) slot.Handle.Free();
+            foreach (WidgetSlot slot in _slots)
+            {
+                slot.Handle.Free();
+            }
+
             _slots.Clear();
             _used = 0;
         }
@@ -79,11 +85,15 @@ internal static unsafe class FrameCallbacks
 
         internal void Report(Exception error)
         {
-            if (owner.Faults is { } faults) faults.Add(error);
+            if (owner.Faults is { } faults)
+            {
+                faults.Add(error);
+            }
             else
             {
                 // Reporting to a redirected/closed stream must not unwind into C either.
-                try { Console.Error.WriteLine(error); }
+                try
+                { Console.Error.WriteLine(error); }
                 catch (Exception) { }
             }
         }
@@ -107,13 +117,24 @@ internal static unsafe class FrameCallbacks
     internal static void BeginFrame()
     {
         _frame++;
-        if (_slots is not { Count: > 0 } slots) return;
+        if (_slots is not { Count: > 0 } slots)
+        {
+            return;
+        }
 
         // Dictionary.Remove does not invalidate an active enumerator on .NET Core 3.0+.
-        foreach (var (key, slot) in slots)
+        foreach ((string? key, Slot? slot) in slots)
         {
-            if (slot.Frame == long.MaxValue || slot.Frame >= _frame - 1) continue;
-            if (slot.Handle.IsAllocated) slot.Handle.Free();
+            if (slot.Frame == long.MaxValue || slot.Frame >= _frame - 1)
+            {
+                continue;
+            }
+
+            if (slot.Handle.IsAllocated)
+            {
+                slot.Handle.Free();
+            }
+
             slots.Remove(key);
         }
     }
@@ -124,7 +145,7 @@ internal static unsafe class FrameCallbacks
     /// </summary>
     internal static nint Rent(string key, Delegate function)
     {
-        if (!Slots.TryGetValue(key, out var slot))
+        if (!Slots.TryGetValue(key, out Slot? slot))
         {
             slot = new Slot();
             slot.Holder.Function = function;
@@ -156,11 +177,11 @@ internal static unsafe class FrameCallbacks
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     internal static nint TreeLabelThunk(void* user, int node)
     {
-        var live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
+        LiveSession? live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
         live?.EnterCallback();
         try
         {
-            var slot = WidgetOf(user);
+            WidgetSlot? slot = WidgetOf(user);
             try
             {
                 // CUI reads the pointer once we have returned; a pin inside this thunk is too short.
@@ -182,7 +203,7 @@ internal static unsafe class FrameCallbacks
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     internal static int TreeCompareThunk(void* user, int a, int b)
     {
-        var live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
+        LiveSession? live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
         live?.EnterCallback();
         try
         {
@@ -198,13 +219,17 @@ internal static unsafe class FrameCallbacks
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     internal static void AxisLabelThunk(void* user, double value, byte* output, nuint capacity)
     {
-        var live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
+        LiveSession? live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
         live?.EnterCallback();
         try
         {
-            if (output == null || capacity == 0) return;
-            var slot = WidgetOf(user);
-            var destination = new Span<byte>(output, (int)Math.Min(capacity, (nuint)int.MaxValue));
+            if (output == null || capacity == 0)
+            {
+                return;
+            }
+
+            WidgetSlot? slot = WidgetOf(user);
+            Span<byte> destination = new(output, (int)Math.Min(capacity, (nuint)int.MaxValue));
             destination[0] = 0;
             try
             {
@@ -223,14 +248,25 @@ internal static unsafe class FrameCallbacks
 
     internal static void WriteAxisLabel(string? text, Span<byte> destination)
     {
-        if (destination.IsEmpty) return;
+        if (destination.IsEmpty)
+        {
+            return;
+        }
+
         int length = 0;
         if (text is not null)
-            foreach (var rune in text.EnumerateRunes())
+        {
+            foreach (Rune rune in text.EnumerateRunes())
             {
-                if (rune.Value == 0 || rune.Utf8SequenceLength >= destination.Length - length) break;
+                if (rune.Value == 0 || rune.Utf8SequenceLength >= destination.Length - length)
+                {
+                    break;
+                }
+
                 length += rune.EncodeToUtf8(destination[length..]);
             }
+        }
+
         destination[length] = 0;
     }
 
@@ -238,11 +274,11 @@ internal static unsafe class FrameCallbacks
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     internal static byte CanDropThunk(void* user, int target, int where)
     {
-        var live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
+        LiveSession? live = Features.Live ? Hosting.LiveSession.CurrentThread : null;
         live?.EnterCallback();
         try
         {
-            var slot = WidgetOf(user);
+            WidgetSlot? slot = WidgetOf(user);
             try
             {
                 return slot?.CanDrop?.Invoke(target, (TreeDrop)where) == true ? (byte)1 : (byte)0;
@@ -268,14 +304,25 @@ internal static unsafe class FrameCallbacks
     internal static void StateDisposerThunk(nint ui, void* data)
     {
         _ = ui;
-        if (data == null) return;
+        if (data == null)
+        {
+            return;
+        }
+
         nint user = *(nint*)data;
-        if (user == 0) return;
-        var live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
+        if (user == 0)
+        {
+            return;
+        }
+
+        LiveSession? live = Features.Live ? Hosting.LiveSession.ForContext(ui) : null;
         live?.EnterCallback();
         try
         {
-            if (HolderOf((void*)user)?.Function is Action onFree) onFree();
+            if (HolderOf((void*)user)?.Function is Action onFree)
+            {
+                onFree();
+            }
         }
         finally
         {
@@ -304,14 +351,15 @@ internal static unsafe class FrameCallbacks
     /// </summary>
     internal static nint RentPersistent(string key, Delegate function)
     {
-        if (Slots.TryGetValue(key, out var slot))
+        if (Slots.TryGetValue(key, out Slot? slot))
         {
             slot.Holder.Function = function;
             slot.Frame = long.MaxValue;
             return GCHandle.ToIntPtr(slot.Handle);
         }
 
-        var created = new Slot { Frame = long.MaxValue };
+        Slot created = new()
+        { Frame = long.MaxValue };
         created.Holder.Function = function;
         created.Handle = GCHandle.Alloc(created.Holder);
         Slots[key] = created;

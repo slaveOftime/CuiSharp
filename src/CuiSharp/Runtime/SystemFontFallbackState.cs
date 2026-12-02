@@ -45,11 +45,19 @@ internal sealed class SystemFontFallbackState
     /// </summary>
     internal bool Wait(int millisecondsTimeout = 5_000)
     {
-        if (_all || _started == 0) return true;
+        if (_all || _started == 0)
+        {
+            return true;
+        }
+
         long deadline = Environment.TickCount64 + millisecondsTimeout;
         while (Volatile.Read(ref _ready) is null)
         {
-            if (Environment.TickCount64 >= deadline) return false;
+            if (Environment.TickCount64 >= deadline)
+            {
+                return false;
+            }
+
             Thread.Sleep(1);
         }
 
@@ -58,7 +66,10 @@ internal sealed class SystemFontFallbackState
 
     internal int EnsureAll(Ui ui)
     {
-        if (_all) return _installed;
+        if (_all)
+        {
+            return _installed;
+        }
 
         if (Volatile.Read(ref _ready) is { } probe)
         {
@@ -78,8 +89,15 @@ internal sealed class SystemFontFallbackState
     internal Font Ensure(Ui ui, string sample)
     {
         // A finished search answers this too, so asking for one sample after the set costs nothing.
-        if (!_all && Volatile.Read(ref _ready) is { } probe) Install(ui, probe);
-        if (_samples.TryGetValue(sample, out Font cached)) return cached;
+        if (!_all && Volatile.Read(ref _ready) is { } probe)
+        {
+            Install(ui, probe);
+        }
+
+        if (_samples.TryGetValue(sample, out Font cached))
+        {
+            return cached;
+        }
 
         Font face = Find(ui, sample);
         _samples.Add(sample, face);
@@ -93,7 +111,11 @@ internal sealed class SystemFontFallbackState
     /// </summary>
     private void Start()
     {
-        if (Interlocked.CompareExchange(ref _started, 1, 0) != 0) return;
+        if (Interlocked.CompareExchange(ref _started, 1, 0) != 0)
+        {
+            return;
+        }
+
         ThreadPool.UnsafeQueueUserWorkItem(SearchQueued, this, preferLocal: false);
     }
 
@@ -122,35 +144,61 @@ internal sealed class SystemFontFallbackState
 
         foreach (string path in probe.Files)
         {
-            if (!_faces.ContainsKey(path)) Load(ui, path);
+            if (!_faces.ContainsKey(path))
+            {
+                Load(ui, path);
+            }
         }
 
         foreach ((string sample, string? path) in probe.Matches)
         {
-            if (path is null) _samples.TryAdd(sample, 0);
-            else if (_faces.TryGetValue(path, out var loaded)) _samples.TryAdd(sample, loaded.Face);
+            if (path is null)
+            {
+                _samples.TryAdd(sample, 0);
+            }
+            else if (_faces.TryGetValue(path, out (Font Face, MemoryMappedViewAccessor? Backing) loaded))
+            {
+                _samples.TryAdd(sample, loaded.Face);
+            }
         }
 
         // A widget drawn earlier in this frame measured and shaped its text before these faces
         // were on the fallback chain; one more frame draws the whole tree with them, and then
         // _all is true so the loop goes back to sleep.
-        if (_installed > before) Native.RequestRedraw(ui.Handle);
+        if (_installed > before)
+        {
+            Native.RequestRedraw(ui.Handle);
+        }
     }
 
     private Font Find(Ui ui, string sample)
     {
-        if (!FontProbe.HasVisibleScalars(sample) || FontProbe.PaintsThemeFace(sample)) return 0;
+        if (!FontProbe.HasVisibleScalars(sample) || FontProbe.PaintsThemeFace(sample))
+        {
+            return 0;
+        }
 
         // Reuse files installed by either helper, even when two different samples need them.
         foreach (string path in _files)
-            if (FontProbe.Paints(path, sample)) return _faces[path].Face;
+        {
+            if (FontProbe.Paints(path, sample))
+            {
+                return _faces[path].Face;
+            }
+        }
 
         foreach (string path in _probes ??= [.. SystemFonts.Probes])
         {
-            if (_faces.ContainsKey(path) || !FontProbe.Paints(path, sample)) continue;
+            if (_faces.ContainsKey(path) || !FontProbe.Paints(path, sample))
+            {
+                continue;
+            }
 
             Font face = Load(ui, path);
-            if (face != 0) return face;
+            if (face != 0)
+            {
+                return face;
+            }
         }
 
         return 0;
@@ -158,12 +206,19 @@ internal sealed class SystemFontFallbackState
 
     private Font Load(Ui ui, string path)
     {
-        using var scope = Utf8.Scope();
-        Font face = SystemFontFile.Load(ui.Handle, path, out var backing);
-        if ((int)face <= (int)Font.Icons) return 0;
+        using Utf8.FrameScope scope = Utf8.Scope();
+        Font face = SystemFontFile.Load(ui.Handle, path, out MemoryMappedViewAccessor? backing);
+        if ((int)face <= (int)Font.Icons)
+        {
+            return 0;
+        }
 
         _faces.Add(path, (face, backing));
-        foreach (Font role in SystemFonts.Roles) ui.AddFontFallback(role, face);
+        foreach (Font role in SystemFonts.Roles)
+        {
+            ui.AddFontFallback(role, face);
+        }
+
         _files.Add(path);
         _installed++;
         return face;
@@ -172,7 +227,11 @@ internal sealed class SystemFontFallbackState
     // The search owns only temporary views; it never touches the installed faces.
     internal void ReleaseAfterContextDestroyed()
     {
-        foreach (var face in _faces.Values) face.Backing?.Dispose();
+        foreach ((Font Face, MemoryMappedViewAccessor? Backing) face in _faces.Values)
+        {
+            face.Backing?.Dispose();
+        }
+
         _faces.Clear();
     }
 }
@@ -207,13 +266,16 @@ internal sealed class SystemFontFallbackProbe
     internal static SystemFontFallbackProbe Run()
     {
         ReadOnlySpan<string> samples = SystemFonts.Samples;
-        var files = new List<string>();
-        var matches = new Dictionary<string, string?>(samples.Length, StringComparer.Ordinal);
+        List<string> files = new();
+        Dictionary<string, string?> matches = new(samples.Length, StringComparer.Ordinal);
         uint pending = (1u << samples.Length) - 1;
 
         uint themed = FontProbe.PaintsMask(path: null, samples, pending);
         for (uint bits = themed; bits != 0; bits &= bits - 1)
+        {
             matches[samples[BitOperations.TrailingZeroCount(bits)]] = null;
+        }
+
         pending &= ~themed;
 
         string[] probes = [.. SystemFonts.Probes];
@@ -230,13 +292,21 @@ internal sealed class SystemFontFallbackProbe
             for (int i = 0; i < probes.Length; i++)
             {
                 string path = probes[i];
-                if (files.Contains(path)) continue;
+                if (files.Contains(path))
+                {
+                    continue;
+                }
 
                 uint mask = masks[i];
                 if (mask == uint.MaxValue)
+                {
                     masks[i] = mask = FontProbe.PaintsMask(path, samples, pending);
+                }
 
-                if ((mask & firstBit) == 0) continue;
+                if ((mask & firstBit) == 0)
+                {
+                    continue;
+                }
 
                 files.Add(path);
                 chosen = path;
@@ -252,7 +322,10 @@ internal sealed class SystemFontFallbackProbe
             }
 
             for (uint bits = hit; bits != 0; bits &= bits - 1)
+            {
                 matches[samples[BitOperations.TrailingZeroCount(bits)]] = chosen;
+            }
+
             pending &= ~hit;
         }
 

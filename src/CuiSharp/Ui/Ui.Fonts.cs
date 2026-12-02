@@ -252,7 +252,13 @@ internal static unsafe class FontProbe
     internal static bool HasVisibleScalars(string sample)
     {
         foreach (Rune rune in sample.EnumerateRunes())
-            if (IsVisible(rune)) return true;
+        {
+            if (IsVisible(rune))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -262,7 +268,11 @@ internal static unsafe class FontProbe
     /// <summary>True only when every visible scalar paints, without borrowing another face's glyphs.</summary>
     internal static bool Paints(string? path, string sample)
     {
-        if (string.IsNullOrEmpty(sample)) return false;
+        if (string.IsNullOrEmpty(sample))
+        {
+            return false;
+        }
+
         return PaintsMask(path, new ReadOnlySpan<string>(in sample), 1u) != 0;
     }
 
@@ -274,38 +284,63 @@ internal static unsafe class FontProbe
     /// </summary>
     internal static uint PaintsMask(string? path, ReadOnlySpan<string> samples, uint pending)
     {
-        if (pending == 0) return 0;
-        if (path is not null && !File.Exists(path)) return 0;
+        if (pending == 0)
+        {
+            return 0;
+        }
+
+        if (path is not null && !File.Exists(path))
+        {
+            return 0;
+        }
 
         uint candidates = 0;
         for (uint bits = pending; bits != 0; bits &= bits - 1)
         {
             int index = BitOperations.TrailingZeroCount(bits);
             if (!string.IsNullOrEmpty(samples[index]) && HasVisibleScalars(samples[index]))
+            {
                 candidates |= 1u << index;
+            }
         }
 
-        if (candidates == 0) return 0;
+        if (candidates == 0)
+        {
+            return 0;
+        }
 
         // Do not use CuiSurface.BeginFrame here: this helper runs inside Draw, and a nested managed
         // frame would reset the caller's arena, free its callbacks, drain work and skew FrameStats.
         // A file probe also must not borrow glyphs from the bundled faces via CUI's global scan.
-        using var scope = Utf8.Scope();
+        using Utf8.FrameScope scope = Utf8.Scope();
         nint sw = Native.SwCreate();
-        if (sw == 0) throw new InvalidOperationException("cui_sw_create failed.");
+        if (sw == 0)
+        {
+            throw new InvalidOperationException("cui_sw_create failed.");
+        }
+
         nint ctx = 0;
         MemoryMappedViewAccessor? backing = null;
         try
         {
-            var desc = new NativeCtxDesc { Renderer = Native.SwIface(sw), NoDefaultFonts = (byte)(path is null ? 0 : 1) };
+            NativeCtxDesc desc = new()
+            { Renderer = Native.SwIface(sw), NoDefaultFonts = (byte)(path is null ? 0 : 1) };
             ctx = Native.Create(in desc);
-            if (ctx == 0) throw new InvalidOperationException("cui_create failed.");
+            if (ctx == 0)
+            {
+                throw new InvalidOperationException("cui_create failed.");
+            }
+
             Native.SetViewport(ctx, 128, 96, 1);
 
             if (path is not null)
             {
                 Font face = SystemFontFile.Load(ctx, path, out backing);
-                if ((int)face <= (int)Font.Icons) return 0;
+                if ((int)face <= (int)Font.Icons)
+                {
+                    return 0;
+                }
+
                 Native.FontSetRole(ctx, Font.Body, face);
             }
 
@@ -318,14 +353,20 @@ internal static unsafe class FontProbe
             {
                 int index = BitOperations.TrailingZeroCount(bits);
                 if (PaintsSample(ctx, sw, samples[index], blank, painted))
+                {
                     matched |= 1u << index;
+                }
             }
 
             return matched;
         }
         finally
         {
-            if (ctx != 0) Native.Destroy(ctx);
+            if (ctx != 0)
+            {
+                Native.Destroy(ctx);
+            }
+
             backing?.Dispose();
             Native.SwDestroy(sw);
         }
@@ -335,9 +376,16 @@ internal static unsafe class FontProbe
     {
         foreach (Rune rune in sample.EnumerateRunes())
         {
-            if (!IsVisible(rune)) continue;
+            if (!IsVisible(rune))
+            {
+                continue;
+            }
+
             Render(ctx, sw, rune.ToString(), painted);
-            if (painted.AsSpan().SequenceEqual(blank)) return false;
+            if (painted.AsSpan().SequenceEqual(blank))
+            {
+                return false;
+            }
         }
 
         return true;
@@ -345,13 +393,15 @@ internal static unsafe class FontProbe
 
     private static void Render(nint ctx, nint sw, string? text, byte[] pixels)
     {
-        using var scope = Utf8.Scope();
+        using Utf8.FrameScope scope = Utf8.Scope();
         Native.BeginFrame(ctx, 1f / 60f);
         Native.Label(ctx, Utf8.Get(text ?? " "));
         Native.EndFrame(ctx);
 
-        var drawData = (NativeDrawData*)Native.GetDrawData(ctx);
+        NativeDrawData* drawData = (NativeDrawData*)Native.GetDrawData(ctx);
         fixed (byte* p = pixels)
+        {
             Native.SwRender(sw, in *drawData, (nint)p, 128, 96, 128 * 4, SwFormat.Rgba);
+        }
     }
 }

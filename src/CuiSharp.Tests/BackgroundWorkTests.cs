@@ -15,7 +15,10 @@ public class BackgroundWorkTests
 
         internal void Draw(Action? draw = null)
         {
-            using (_frame.EnterDraw(0, window: false)) draw?.Invoke();
+            using (_frame.EnterDraw(0, window: false))
+            {
+                draw?.Invoke();
+            }
         }
 
         public void Dispose() => _frame.CloseWork();
@@ -26,12 +29,12 @@ public class BackgroundWorkTests
     [Fact]
     public void AWorkerDoesNotOwnTheFrameAndOnlyItsOwnerAppliesTheResult()
     {
-        using var owner = new Owner();
-        using var other = new Owner();
-        var finish = new TaskCompletionSource<int>();
-        var workerThread = new TaskCompletionSource<int>();
-        var applied = new List<(int Value, int Thread)>();
-        using var mutation = new Mutation<int>(_ =>
+        using Owner owner = new();
+        using Owner other = new();
+        TaskCompletionSource<int> finish = new();
+        TaskCompletionSource<int> workerThread = new();
+        List<(int Value, int Thread)> applied = new();
+        using Mutation<int> mutation = new(_ =>
         {
             workerThread.SetResult(Environment.CurrentManagedThreadId);
             return finish.Task;
@@ -62,16 +65,16 @@ public class BackgroundWorkTests
     [Fact]
     public void AnOperationRequiresItsOwningFrameToStartAndItsThreadToControlIt()
     {
-        using var owner = new Owner();
-        using var other = new Owner();
-        using var mutation = new Mutation(_ => Task.CompletedTask);
+        using Owner owner = new();
+        using Owner other = new();
+        using Mutation mutation = new(_ => Task.CompletedTask);
 
         Assert.Throws<InvalidOperationException>(mutation.Run);
         owner.Draw(mutation.Run);
         Until(() => !mutation.IsRunning);
         other.Draw(() => Assert.Throws<InvalidOperationException>(mutation.Restart));
         Exception? crossThread = null;
-        var otherThread = new Thread(() => crossThread = Record.Exception(mutation.Cancel)) { IsBackground = true };
+        Thread otherThread = new(() => crossThread = Record.Exception(mutation.Cancel)) { IsBackground = true };
         otherThread.Start();
         Assert.True(otherThread.Join(Timeout));
         Assert.IsType<InvalidOperationException>(crossThread);
@@ -82,10 +85,10 @@ public class BackgroundWorkTests
     [Fact]
     public void AReplacementDropsAQueuedApplyAndKeepsThePreviousSuccessfulResult()
     {
-        using var owner = new Owner();
-        var second = new TaskCompletionSource<int>();
-        var applied = new List<int>();
-        using var mutation = new Mutation<int>(applied.Add);
+        using Owner owner = new();
+        TaskCompletionSource<int> second = new();
+        List<int> applied = new();
+        using Mutation<int> mutation = new(applied.Add);
         owner.Draw(() =>
         {
             mutation.Run(_ => Task.FromResult(1));
@@ -105,14 +108,18 @@ public class BackgroundWorkTests
     [Fact]
     public void ACompletionCanStartAnotherRunButDoesNotApplyItInTheSameFrame()
     {
-        using var owner = new Owner();
-        var applied = new List<int>();
+        using Owner owner = new();
+        List<int> applied = new();
         bool runningAtApply = true;
         Mutation<int>? operation = null;
-        using var mutation = new Mutation<int>(value =>
+        using Mutation<int> mutation = new(value =>
         {
             applied.Add(value);
-            if (value != 1) return;
+            if (value != 1)
+            {
+                return;
+            }
+
             runningAtApply = operation!.IsRunning;
             operation.Run(_ => Task.FromResult(2));
             // Force the second completion to arrive while this frame's batch is in progress.
@@ -132,10 +139,10 @@ public class BackgroundWorkTests
     [Fact]
     public void AnApplyThatCancelsASiblingInTheSameBatchPreventsItsApply()
     {
-        using var owner = new Owner();
-        var applied = new List<int>();
-        using var second = new Mutation<int>(_ => Task.FromResult(2), applied.Add);
-        using var first = new Mutation(_ => Task.CompletedTask, () =>
+        using Owner owner = new();
+        List<int> applied = new();
+        using Mutation<int> second = new(_ => Task.FromResult(2), applied.Add);
+        using Mutation first = new(_ => Task.CompletedTask, () =>
         {
             applied.Add(1);
             second.Cancel();
@@ -157,12 +164,12 @@ public class BackgroundWorkTests
     [Fact]
     public void ClosingTheOwnerDropsQueuedApplyAndOutstandingRedrawDemand()
     {
-        using var owner = new Owner();
-        using var other = new Owner();
-        var release = new TaskCompletionSource<int>();
-        var applied = new List<int>();
-        using var pending = new Mutation<int>(_ => release.Task, applied.Add);
-        using var finished = new Mutation<int>(_ => Task.FromResult(2), applied.Add);
+        using Owner owner = new();
+        using Owner other = new();
+        TaskCompletionSource<int> release = new();
+        List<int> applied = new();
+        using Mutation<int> pending = new(_ => release.Task, applied.Add);
+        using Mutation<int> finished = new(_ => Task.FromResult(2), applied.Add);
 
         owner.Draw(() => { pending.Run(); finished.Run(); });
         Until(() => !finished.IsRunning);
@@ -179,18 +186,22 @@ public class BackgroundWorkTests
     [Fact]
     public void CancelDetachesImmediatelyEvenWhenACallbackBlocksAndThrows()
     {
-        using var owner = new Owner();
-        using var registered = new ManualResetEventSlim();
-        var callbackThread = new TaskCompletionSource<int>();
-        var releaseCallback = new TaskCompletionSource();
-        var finishWorker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var workerSawCancellation = new TaskCompletionSource<bool>();
-        using var mutation = new Mutation<int>(async token =>
+        using Owner owner = new();
+        using ManualResetEventSlim registered = new();
+        TaskCompletionSource<int> callbackThread = new();
+        TaskCompletionSource releaseCallback = new();
+        TaskCompletionSource finishWorker = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<bool> workerSawCancellation = new();
+        using Mutation<int> mutation = new(async token =>
         {
-            using var registration = token.Register(() =>
+            using CancellationTokenRegistration registration = token.Register(() =>
             {
                 callbackThread.SetResult(Environment.CurrentManagedThreadId);
-                if (!releaseCallback.Task.Wait(Timeout)) throw new TimeoutException();
+                if (!releaseCallback.Task.Wait(Timeout))
+                {
+                    throw new TimeoutException();
+                }
+
                 throw new InvalidOperationException("failure in abandoned callback");
             });
             registered.Set();
@@ -227,9 +238,9 @@ public class BackgroundWorkTests
     [Fact]
     public void DisposeDropsAQueuedApplyAndPreventsFutureStarts()
     {
-        using var owner = new Owner();
+        using Owner owner = new();
         int applied = 0;
-        using var mutation = new Mutation<int>(_ => Task.FromResult(1), value => applied = value);
+        using Mutation<int> mutation = new(_ => Task.FromResult(1), value => applied = value);
         owner.Draw(mutation.Run);
         Until(() => !mutation.IsRunning);
         mutation.Dispose();
@@ -242,9 +253,9 @@ public class BackgroundWorkTests
     [Fact]
     public void AWorkerFailureIsReadableWithoutADrainAndANewRunClearsIt()
     {
-        using var owner = new Owner();
-        var release = new TaskCompletionSource();
-        using var mutation = new Mutation(_ => throw new InvalidOperationException("worker failed"));
+        using Owner owner = new();
+        TaskCompletionSource release = new();
+        using Mutation mutation = new(_ => throw new InvalidOperationException("worker failed"));
         owner.Draw(mutation.Run);
         Until(() => !mutation.IsRunning);
         Assert.Equal("worker failed", mutation.Error?.Message);
@@ -258,9 +269,9 @@ public class BackgroundWorkTests
     [Fact]
     public void IndependentlyCancelledTasksAreNotFailuresForEitherKindOfWork()
     {
-        using var owner = new Owner();
-        using var mutation = new Mutation<int>(_ => Task.FromCanceled<int>(new CancellationToken(true)));
-        using var progressive = new Progressive<Snapshot>((_, _) => Task.FromCanceled(new CancellationToken(true)));
+        using Owner owner = new();
+        using Mutation<int> mutation = new(_ => Task.FromCanceled<int>(new CancellationToken(true)));
+        using Progressive<Snapshot> progressive = new((_, _) => Task.FromCanceled(new CancellationToken(true)));
         owner.Draw(() => { mutation.Run(); progressive.Run(); });
         Until(() => !mutation.IsRunning && !progressive.IsRunning);
         Assert.Null(mutation.Error);
@@ -271,10 +282,11 @@ public class BackgroundWorkTests
     [Fact]
     public void ProgressiveKeepsOnlyTheLatestSnapshotAndIgnoresReportsAfterTheRun()
     {
-        using var owner = new Owner();
-        var connected = new TaskCompletionSource<Action<Snapshot>>();
-        var stop = new TaskCompletionSource();
-        using var progressive = new Progressive<Snapshot> { FrameRate = 5 };
+        using Owner owner = new();
+        TaskCompletionSource<Action<Snapshot>> connected = new();
+        TaskCompletionSource stop = new();
+        using Progressive<Snapshot> progressive = new()
+        { FrameRate = 5 };
         owner.Draw(() => progressive.Run((_, publish) =>
         {
             connected.SetResult(publish);
@@ -300,12 +312,12 @@ public class BackgroundWorkTests
     [Fact]
     public void RestartDropsTheOldProducerImmediatelyAndRunDoesNotStartAnotherWhileActive()
     {
-        using var owner = new Owner();
-        var first = new TaskCompletionSource<Action<Snapshot>>();
-        var releaseFirst = new TaskCompletionSource();
-        var second = new TaskCompletionSource<Action<Snapshot>>();
-        var releaseSecond = new TaskCompletionSource();
-        using var progressive = new Progressive<Snapshot>((_, publish) =>
+        using Owner owner = new();
+        TaskCompletionSource<Action<Snapshot>> first = new();
+        TaskCompletionSource releaseFirst = new();
+        TaskCompletionSource<Action<Snapshot>> second = new();
+        TaskCompletionSource releaseSecond = new();
+        using Progressive<Snapshot> progressive = new((_, publish) =>
         {
             first.SetResult(publish);
             return releaseFirst.Task;

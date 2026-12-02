@@ -11,18 +11,23 @@ public class TextInputIntegrationTests
     [InlineData("Search")]
     public void NativeEditsRoundTripThroughThePooledString(string widget)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         string value = "";
 
         InputResult Frame()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             InputResult result;
             using (ui.Column())
             {
-                var opts = new InputOpts { AutoFocus = true };
+                InputOpts opts = new()
+                { AutoFocus = true };
                 result = widget switch
                 {
                     "Input" => ui.Input("edit", ref value, opts),

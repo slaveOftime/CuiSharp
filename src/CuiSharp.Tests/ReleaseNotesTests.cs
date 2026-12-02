@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace CuiSharp.Tests;
@@ -79,7 +80,7 @@ public class ReleaseNotesTests
 
     private static (int Code, string Output) Run(string script, params string[] arguments)
     {
-        var info = new System.Diagnostics.ProcessStartInfo
+        ProcessStartInfo info = new()
         {
             FileName = "pwsh",
             RedirectStandardOutput = true,
@@ -88,9 +89,12 @@ public class ReleaseNotesTests
         info.ArgumentList.Add("-NoProfile");
         info.ArgumentList.Add("-File");
         info.ArgumentList.Add(script);
-        foreach (string argument in arguments) info.ArgumentList.Add(argument);
+        foreach (string argument in arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
 
-        using var process = System.Diagnostics.Process.Start(info)!;
+        using Process process = System.Diagnostics.Process.Start(info)!;
 
         // Both pipes are drained at once: reading them in turn deadlocks as soon as the script
         // fills the one nobody is reading, which a pwsh error record does on its own.

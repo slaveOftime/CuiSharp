@@ -137,7 +137,10 @@ public sealed class SemanticNode
         foreach (SemanticNode child in _children)
         {
             yield return child;
-            foreach (SemanticNode deeper in child.Descendants()) yield return deeper;
+            foreach (SemanticNode deeper in child.Descendants())
+            {
+                yield return deeper;
+            }
         }
     }
 
@@ -160,11 +163,19 @@ public sealed class SemanticNode
             SemanticNode scope = this;
             foreach (string step in query.Path)
             {
-                if (!scope.TryFindStep(step, out SemanticNode container)) goto NotFound;
+                if (!scope.TryFindStep(step, out SemanticNode container))
+                {
+                    goto NotFound;
+                }
+
                 scope = container;
             }
 
-            if (scope.TryFind(WidgetQuery.Of(query.Kind, query.Text, role: query.Role, value: query.Value), out node)) return true;
+            if (scope.TryFind(WidgetQuery.Of(query.Kind, query.Text, role: query.Role, value: query.Value), out node))
+            {
+                return true;
+            }
+
             goto NotFound;
         }
 
@@ -202,7 +213,11 @@ public sealed class SemanticNode
         int bestScore = int.MaxValue;
         foreach (SemanticNode candidate in SelfAndDescendants())
         {
-            if (!candidate.IsContainer) continue;
+            if (!candidate.IsContainer)
+            {
+                continue;
+            }
+
             int score = Math.Min(candidate.Score(query), candidate.Score(byId));
             if (score < bestScore)
             {
@@ -252,12 +267,15 @@ public sealed class SemanticNode
 
         SemanticNode? best = null;
         int bestScore = int.MaxValue;
-        var matches = new List<SemanticNode>();
+        List<SemanticNode> matches = new();
 
         foreach (SemanticNode candidate in SelfAndDescendants())
         {
             int score = candidate.Score(query);
-            if (score == int.MaxValue) continue;
+            if (score == int.MaxValue)
+            {
+                continue;
+            }
 
             if (score < bestScore)
             {
@@ -279,7 +297,9 @@ public sealed class SemanticNode
         }
 
         if (matches.Count > 1)
+        {
             throw new InvalidOperationException(Ambiguous(query, matches));
+        }
 
         node = best;
         return true;
@@ -307,8 +327,15 @@ public sealed class SemanticNode
     /// </remarks>
     private int Score(WidgetQuery query)
     {
-        if (query.Kind is { } kind && !Kind.Equals(kind, StringComparison.OrdinalIgnoreCase)) return int.MaxValue;
-        if (query.Role is { } role && Role != role) return int.MaxValue;
+        if (query.Kind is { } kind && !Kind.Equals(kind, StringComparison.OrdinalIgnoreCase))
+        {
+            return int.MaxValue;
+        }
+
+        if (query.Role is { } role && Role != role)
+        {
+            return int.MaxValue;
+        }
 
         // `id:draft` is the exact-id form: no partial match, no language. An explicit automation
         // id beats a fallback text match, and an actionable control beats its container or a
@@ -319,27 +346,50 @@ public sealed class SemanticNode
             && query.Text.StartsWith("id:", StringComparison.Ordinal))
         {
             string id = query.Text[3..];
-            if (id.Length == 0) return int.MaxValue;
+            if (id.Length == 0)
+            {
+                return int.MaxValue;
+            }
+
             int rank = IsStatic(Kind) ? 2 : IsContainer ? 1 : 0;
-            if (string.Equals(AutomationId, id, StringComparison.Ordinal)) return rank;
-            if (string.Equals(Text, id, StringComparison.Ordinal)) return 3 + rank;
+            if (string.Equals(AutomationId, id, StringComparison.Ordinal))
+            {
+                return rank;
+            }
+
+            if (string.Equals(Text, id, StringComparison.Ordinal))
+            {
+                return 3 + rank;
+            }
+
             return int.MaxValue;
         }
 
         int valueTier = 0;
         if (query.Value is { } value)
         {
-            if (Value is null) return int.MaxValue;
+            if (Value is null)
+            {
+                return int.MaxValue;
+            }
+
             valueTier = Value.Equals(value, StringComparison.OrdinalIgnoreCase) ? 0
                 : Value.StartsWith(value, StringComparison.OrdinalIgnoreCase) ? 1
                 : Value.Contains(value, StringComparison.OrdinalIgnoreCase) ? 2
                 : int.MaxValue;
-            if (valueTier == int.MaxValue) return valueTier;
+            if (valueTier == int.MaxValue)
+            {
+                return valueTier;
+            }
         }
 
         if (query.Text.Length == 0)
         {
-            if (query.Role is null && query.Value is null) return int.MaxValue;
+            if (query.Role is null && query.Value is null)
+            {
+                return int.MaxValue;
+            }
+
             return (((IsStatic(Kind) ? 3 : 0) + valueTier) * 2) + (IsContainer ? 1 : 0);
         }
 
@@ -347,7 +397,10 @@ public sealed class SemanticNode
             : Text.StartsWith(query.Text, StringComparison.OrdinalIgnoreCase) ? 1
             : Text.Contains(query.Text, StringComparison.OrdinalIgnoreCase) ? 2
             : int.MaxValue;
-        if (tier == int.MaxValue) return tier;
+        if (tier == int.MaxValue)
+        {
+            return tier;
+        }
 
         // Text a person reads but cannot act on: a click on it lands on whatever is behind it.
         // At the same tier an actionable control also beats the container that shares its name
@@ -368,7 +421,10 @@ public sealed class SemanticNode
     internal IEnumerable<SemanticNode> SelfAndDescendants()
     {
         yield return this;
-        foreach (SemanticNode descendant in Descendants()) yield return descendant;
+        foreach (SemanticNode descendant in Descendants())
+        {
+            yield return descendant;
+        }
     }
 
     /// <summary>
@@ -383,16 +439,23 @@ public sealed class SemanticNode
     /// </param>
     public string Print(bool rects = false, bool details = false)
     {
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         Walk(this, 0);
         return sb.ToString().TrimEnd('\n');
 
         void Walk(SemanticNode node, int indent)
         {
             sb.Append(' ', indent * 2).Append(details ? node.Describe() : node.Label);
-            if (rects) sb.Append(' ').Append(node.Rect);
+            if (rects)
+            {
+                sb.Append(' ').Append(node.Rect);
+            }
+
             sb.Append('\n');
-            foreach (SemanticNode child in node._children) Walk(child, indent + 1);
+            foreach (SemanticNode child in node._children)
+            {
+                Walk(child, indent + 1);
+            }
         }
     }
 
@@ -401,11 +464,23 @@ public sealed class SemanticNode
     /// </summary>
     public string Describe()
     {
-        var text = new StringBuilder(Label);
+        StringBuilder text = new(Label);
         text.Append(" role=").Append(SemanticRoles.Name(Role));
-        if (AutomationId is { Length: > 0 } id) text.Append(" id=").Append(id);
-        if (Value is not null) text.Append(" value=\"").Append(Escape(Value)).Append('"');
-        if (State != SemanticState.None) text.Append(" state=").Append(SemanticStates.Format(State));
+        if (AutomationId is { Length: > 0 } id)
+        {
+            text.Append(" id=").Append(id);
+        }
+
+        if (Value is not null)
+        {
+            text.Append(" value=\"").Append(Escape(Value)).Append('"');
+        }
+
+        if (State != SemanticState.None)
+        {
+            text.Append(" state=").Append(SemanticStates.Format(State));
+        }
+
         return text.ToString();
     }
 
@@ -438,7 +513,10 @@ public sealed class SemanticNode
     {
         foreach (SemanticNode candidate in SelfAndDescendants())
         {
-            if (candidate.Id == id) return candidate;
+            if (candidate.Id == id)
+            {
+                return candidate;
+            }
         }
 
         return null;
@@ -446,18 +524,22 @@ public sealed class SemanticNode
 
     internal static SemanticNode Build(IReadOnlyList<SemanticWidget> entries)
     {
-        var root = new SemanticNode("Frame", "", default, 0, null) { IsContainer = true };
+        SemanticNode root = new("Frame", "", default, 0, null) { IsContainer = true };
         // A named container is a node; everything else attaches to the nearest named container
         // that encloses it. Unnamed containers were never recorded, so their children hang off
         // the nearest named one and the depth still says how deep they really are.
-        var open = new List<SemanticNode> { root };
+        List<SemanticNode> open = new()
+        { root };
         foreach (SemanticWidget entry in entries)
         {
             // Containers close themselves: depth never decreases inside one, so a container at
             // this depth or shallower has already ended. It has to happen for every entry, not
             // only for the next container: a control drawn after a table has closed belongs to
             // whatever encloses the table, not to the table.
-            while (open.Count > 1 && open[^1].Depth >= entry.Depth) open.RemoveAt(open.Count - 1);
+            while (open.Count > 1 && open[^1].Depth >= entry.Depth)
+            {
+                open.RemoveAt(open.Count - 1);
+            }
 
             if (!entry.IsContainer)
             {
@@ -468,7 +550,7 @@ public sealed class SemanticNode
                 continue;
             }
 
-            var container = new SemanticNode(
+            SemanticNode container = new(
                 entry.Kind, entry.Text, entry.Rect, entry.Depth, open[^1], entry.Id,
                 entry.HasOwnRect, entry.Detached, entry.Layer,
                 entry.AutomationId, entry.Value, entry.State)

@@ -34,9 +34,12 @@ public partial class WindowControlTests
     [InlineData(true, true)]
     public void ATitleBarReplacesTheSystemCaptionOnlyWhenOptedIn(bool custom, bool fixedSize)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 420,
             Height = 320,
@@ -50,9 +53,9 @@ public partial class WindowControlTests
         Assert.Same(app.Window, app.Ui.Window);
         Assert.Equal(custom, app.Ui.HasCustomTitleBar);
         nint hwnd = app.NativeWindow;
-        var origin = new Point();
+        Point origin = new();
         Assert.NotEqual(0, ClientToScreen(hwnd, ref origin));
-        Assert.NotEqual(0, GetWindowRect(hwnd, out var outer));
+        Assert.NotEqual(0, GetWindowRect(hwnd, out Rect outer));
         if (!custom)
         {
             Assert.True(origin.Y - outer.Top > origin.X - outer.Left);
@@ -65,9 +68,10 @@ public partial class WindowControlTests
         uint action = 0;
         void Draw(Ui ui)
         {
-            using var row = ui.Row(new Box { Width = Size.Fill });
+            using LayoutScope row = ui.Row(new Box { Width = Size.Fill });
             using (ui.Column(new Box { Width = 100 }))
-            using (ui.TitleBar("side", "Workspace", new TitleBarOpts { NoWindowButtons = true })) { }
+            using (ui.TitleBar("side", "Workspace", new TitleBarOpts { NoWindowButtons = true }))
+            { }
             using (ui.Column(new Box { Width = Size.Fill }))
             using (ui.TitleBar("main", "Window under test"))
             {
@@ -90,14 +94,18 @@ public partial class WindowControlTests
         // CUI's own bar answers the hit test, so ask CUI which points are what and then check that
         // Windows receives the matching non-client target. The buttons are CUI's, not managed
         // controls: minimize and close are ordinary client points, the maximize button is not.
-        var caption = new List<int>();
-        var maximize = new List<int>();
+        List<int> caption = new();
+        List<int> maximize = new();
         for (int x = 8; x < 412; x++)
         {
             switch (Native.TitleBarHitTest(app.Ui.Handle, x, 18))
             {
-                case TitleBarHit.Caption: caption.Add(x); break;
-                case TitleBarHit.Maximize: maximize.Add(x); break;
+                case TitleBarHit.Caption:
+                    caption.Add(x);
+                    break;
+                case TitleBarHit.Maximize:
+                    maximize.Add(x);
+                    break;
             }
         }
 
@@ -121,16 +129,22 @@ public partial class WindowControlTests
         app.Ui.Label("a frame without the bar");
         Assert.True(app.Frame());
         for (int x = 1; x < 419; x += 7)
+        {
             Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(app.Ui.Handle, x, 18));
+        }
+
         Assert.Equal(Win32.HtClient, Hit(80, 18));
     }
 
     [Fact]
     public void NativeAndComposedSegmentsCanShareAFrameWithoutTakingOverClientControls()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 520,
             Height = 320,
@@ -145,17 +159,20 @@ public partial class WindowControlTests
 
         void Draw(bool disabled)
         {
-            var ui = app.Ui;
-            using var row = ui.Row(new Box { Width = Size.Fill, Height = 40 });
+            Ui ui = app.Ui;
+            using LayoutScope row = ui.Row(new Box { Width = Size.Fill, Height = 40 });
             using (ui.Column(new Box { Width = 120 }))
-            using (ui.TitleBar("native", "Workspace", new TitleBarOpts { NoWindowButtons = true })) { }
+            using (ui.TitleBar("native", "Workspace", new TitleBarOpts { NoWindowButtons = true }))
+            { }
 
             using (ui.Disabled(disabled))
             {
-                using (ui.TitleBarDragRegion(new Box { Width = 64, Height = Size.Fill })) { }
+                using (ui.TitleBarDragRegion(new Box { Width = 64, Height = Size.Fill }))
+                { }
                 ui.IconButton(Icons.Square, new ButtonOpts { Tooltip = "App action" });
                 appButton = ui.LastId;
-                using (ui.TitleBarDragRegion(new Box { Width = Size.Fill, Height = Size.Fill })) { }
+                using (ui.TitleBarDragRegion(new Box { Width = Size.Fill, Height = Size.Fill }))
+                { }
                 ui.TitleBarButton(WindowButton.Maximize, icon: Icons.Square);
                 maximize = ui.LastId;
             }
@@ -164,8 +181,8 @@ public partial class WindowControlTests
         Assert.True(app.Frame());
         Draw(disabled: false);
         Assert.True(app.Frame());
-        var action = app.Ui.RectOf(appButton);
-        var max = app.Ui.RectOf(maximize);
+        RectF action = app.Ui.RectOf(appButton);
+        RectF max = app.Ui.RectOf(maximize);
         Assert.True(action.W > 0 && max.W > 0);
         Assert.Equal(Win32.HtCaption, HitClient(hwnd, 40, 18));   // Native title.
         Assert.Equal(Win32.HtCaption, HitClient(hwnd, 150, 18));  // First composed region.
@@ -183,7 +200,7 @@ public partial class WindowControlTests
         Assert.Equal(Win32.HtClient, HitClient(hwnd, max.X + max.W / 2, max.Y + max.H / 2));
 
         Draw(disabled: false);
-        var (w, h) = app.Ui.ViewportSize();
+        (float w, float h) = app.Ui.ViewportSize();
         float scale = app.Ui.DpiScale;
         int width = (int)(w * scale + 0.5f), height = (int)(h * scale + 0.5f);
         Assert.True(app.Screenshot(new byte[width * height * 4], width, height));
@@ -195,7 +212,10 @@ public partial class WindowControlTests
     [Fact]
     public void TheCallbackLoopPublishesComposedCaptionTargets()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         nint hwnd = 0, hit = 0;
         int frames = 0;
@@ -212,15 +232,17 @@ public partial class WindowControlTests
         {
             if (frames++ == 0)
             {
-                using var drag = ui.TitleBarDragRegion(new Box { Width = Size.Fill, Height = 40 });
+                using LayoutScope drag = ui.TitleBarDragRegion(new Box { Width = Size.Fill, Height = 40 });
                 return;
             }
 
             if (hwnd != 0)
             {
-                var point = ClientPoint(hwnd, 80, 20);
+                Point point = ClientPoint(hwnd, 80, 20);
                 if (ClientToScreen(hwnd, ref point) != 0)
+                {
                     hit = Win32.SendMessage(hwnd, Win32.WmNcHitTest, 0, Pack(point));
+                }
             }
             Native.AppQuit(0);
         });
@@ -234,9 +256,12 @@ public partial class WindowControlTests
     [InlineData(true)]
     public void TheMaximizeHitTargetRoutesClicksAndReleasesCapture(bool composed)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 420,
             Height = 320,
@@ -253,11 +278,14 @@ public partial class WindowControlTests
         {
             if (composed)
             {
-                using var row = ui.Row(new Box { Width = Size.Fill, Height = 40 });
+                using LayoutScope row = ui.Row(new Box { Width = Size.Fill, Height = 40 });
                 ui.TitleBarButton(WindowButton.Maximize);
                 maximizeId = ui.LastId;
             }
-            else ui.TitleBar("Window controls");
+            else
+            {
+                ui.TitleBar("Window controls");
+            }
         }
 
         Assert.True(app.Frame());
@@ -268,7 +296,7 @@ public partial class WindowControlTests
         int x;
         if (composed)
         {
-            var rect = app.Ui.RectOf(maximizeId);
+            RectF rect = app.Ui.RectOf(maximizeId);
             Assert.True(rect.W > 0);
             x = (int)(rect.X + rect.W / 2);
             Assert.Equal(TitleBarHit.None, Native.TitleBarHitTest(ctx, x, y));
@@ -282,8 +310,8 @@ public partial class WindowControlTests
         }
         Assert.Equal(Win32.HtMaxButton, HitClient(hwnd, x, y));
 
-        var client = ClientPoint(hwnd, x, y);
-        var screen = client;
+        Point client = ClientPoint(hwnd, x, y);
+        Point screen = client;
         Assert.NotEqual(0, ClientToScreen(hwnd, ref screen));
         Draw(app.Ui);
         // Post to the wait between frames so CUI does not clear the input with the old frame.
@@ -302,7 +330,7 @@ public partial class WindowControlTests
 
     private static nint HitClient(nint hwnd, float x, float y)
     {
-        var point = ClientPoint(hwnd, x, y);
+        Point point = ClientPoint(hwnd, x, y);
         Assert.NotEqual(0, ClientToScreen(hwnd, ref point));
         return Win32.SendMessage(hwnd, Win32.WmNcHitTest, 0, Pack(point));
     }
@@ -318,9 +346,12 @@ public partial class WindowControlTests
     [Fact]
     public void TheBackdropReportSaysWhatTheWindowGotRatherThanWhatItAskedFor()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 420,
             Height = 320,
@@ -333,7 +364,7 @@ public partial class WindowControlTests
 
         // A role the backend cannot provide falls back, and the setter's answer agrees with the
         // report: the window says which backdrop it is using instead of echoing the request.
-        foreach (var role in new[] { Backdrop.Window, Backdrop.Sidebar, Backdrop.Popover, Backdrop.Blur, Backdrop.BlurAlways, Backdrop.Translucent })
+        foreach (Backdrop role in new[] { Backdrop.Window, Backdrop.Sidebar, Backdrop.Popover, Backdrop.Blur, Backdrop.BlurAlways, Backdrop.Translucent })
         {
             bool applied = app.SetBackdrop(role);
             Assert.Equal(applied, app.Backdrop == role);
@@ -343,7 +374,7 @@ public partial class WindowControlTests
         // Opacity never fails, and an unknown role is refused without changing the window.
         app.SetOpacity(200);
         Assert.Equal(200, app.Opacity);
-        var before = app.Backdrop;
+        Backdrop before = app.Backdrop;
         Assert.False(app.SetBackdrop((Backdrop)99));
         Assert.Equal(before, app.Backdrop);
     }
@@ -351,13 +382,17 @@ public partial class WindowControlTests
     [Fact]
     public void OpacitySurvivesAnOpaqueStartAndDisposedWindowsCannotChangeAnotherBackdrop()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var options = new CuiAppOptions { Width = 420, Height = 320, Hidden = true, Continuous = true, Renderer = Renderer.Software };
-        using var old = CuiApp.Create(options);
+        CuiAppOptions options = new()
+        { Width = 420, Height = 320, Hidden = true, Continuous = true, Renderer = Renderer.Software };
+        using CuiApp? old = CuiApp.Create(options);
         Assert.NotNull(old);
         old.Dispose();
-        using var app = CuiApp.Create(options with { Opacity = 123 });
+        using CuiApp? app = CuiApp.Create(options with { Opacity = 123 });
         Assert.NotNull(app);
         Assert.Equal(123, app.Window.Opacity);
         Assert.Equal(Backdrop.None, app.Window.Backdrop);
@@ -371,7 +406,7 @@ public partial class WindowControlTests
         Assert.Equal(123, app.Opacity);
         Assert.Equal(Backdrop.Translucent, app.Backdrop);
         Assert.True(app.Frame());
-        var (w, h) = app.Ui.ViewportSize();
+        (float w, float h) = app.Ui.ViewportSize();
         int width = (int)(w * app.Ui.DpiScale + 0.5f), height = (int)(h * app.Ui.DpiScale + 0.5f);
         Assert.False(app.Screenshot(new byte[4], 1, 1)); // The first frame has not populated native draw data yet.
         Assert.False(app.Screenshot(new byte[4], width, height));
@@ -383,9 +418,12 @@ public partial class WindowControlTests
     [Fact]
     public void MaximizeAndRestoreChangeTheWindowSize()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowControl",
             Width = 400,
@@ -395,29 +433,32 @@ public partial class WindowControlTests
         });
         Assert.NotNull(app);
 
-        GetWindowRect(app.NativeWindow, out var normal);
+        GetWindowRect(app.NativeWindow, out Rect normal);
         Assert.False(app.IsMaximized);
 
         app.ToggleMaximize();
         Assert.True(app.IsMaximized);
         // CuiApp answers through the one window it owns, so the two cannot disagree.
         Assert.True(app.Window.IsMaximized);
-        GetWindowRect(app.NativeWindow, out var maximized);
+        GetWindowRect(app.NativeWindow, out Rect maximized);
         Assert.True(maximized.Right - maximized.Left > normal.Right - normal.Left);
 
         app.ToggleMaximize();
         Assert.False(app.IsMaximized);
         Assert.False(app.Window.IsMaximized);
-        GetWindowRect(app.NativeWindow, out var restored);
+        GetWindowRect(app.NativeWindow, out Rect restored);
         Assert.Equal(normal.Right - normal.Left, restored.Right - restored.Left);
     }
 
     [Fact]
     public void AFixedSizeWindowNeverMaximizes()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowFixed",
             Width = 420,
@@ -429,20 +470,23 @@ public partial class WindowControlTests
         Assert.NotNull(app);
 
         // CUI refuses to maximize a fixed-size window, because its borders are gone already.
-        GetWindowRect(app.NativeWindow, out var before);
+        GetWindowRect(app.NativeWindow, out Rect before);
         Assert.True(before.Right - before.Left > 0);
         app.ToggleMaximize();
         Assert.False(app.IsMaximized);
-        GetWindowRect(app.NativeWindow, out var after);
+        GetWindowRect(app.NativeWindow, out Rect after);
         Assert.Equal(before.Right - before.Left, after.Right - after.Left);
     }
 
     [Fact]
     public void MinimizingThenMaximizingEndsNormal()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowMinimize",
             Width = 400,
@@ -468,7 +512,10 @@ public partial class WindowControlTests
     [Fact]
     public void TheNativeCallbackLoopCanScopeWidgetStyleWithoutChangingLaterFrames()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         int frames = 0;
         float original = 0, scopedHeight = 0, plainHeight = 0, nextStyle = 0;
@@ -487,7 +534,7 @@ public partial class WindowControlTests
                 try
                 {
                     original = ui.Style.ControlMd;
-                    using (var style = ui.OverrideStyle())
+                    using (StyleScope style = ui.OverrideStyle())
                     {
                         style.ControlMd = 20;
                         ui.Button("scoped");
@@ -514,9 +561,12 @@ public partial class WindowControlTests
     [Fact]
     public void AWindowScreenshotRefusesToPaintUntilTheStyleOverrideCloses()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 320,
             Height = 240,
@@ -525,12 +575,12 @@ public partial class WindowControlTests
         });
         Assert.NotNull(app);
         Assert.True(app.Frame());
-        var ui = app.Ui;
-        var viewport = ui.ViewportSize();
+        Ui ui = app.Ui;
+        (float X, float Y) viewport = ui.ViewportSize();
         int width = (int)(viewport.X * ui.DpiScale + 0.5f);
         int height = (int)(viewport.Y * ui.DpiScale + 0.5f);
-        var pixels = new byte[width * height * 4];
-        using (var style = ui.OverrideStyle())
+        byte[] pixels = new byte[width * height * 4];
+        using (StyleScope style = ui.OverrideStyle())
         {
             style.ControlMd = 20;
             ui.Button("scoped");
@@ -543,9 +593,12 @@ public partial class WindowControlTests
     [Fact]
     public void DisposingTheAppReleasesItsWindow()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var app = CuiApp.Create(new CuiAppOptions
+        CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowDispose",
             Width = 320,
@@ -555,7 +608,7 @@ public partial class WindowControlTests
         });
         Assert.NotNull(app);
 
-        var window = app.Window;
+        CuiWindow window = app.Window;
         Assert.NotEqual(0, window.NativeWindow);
 
         app.Dispose();
@@ -581,10 +634,13 @@ public partial class WindowControlTests
     [Fact]
     public void PlacementRoundTripsNormalBoundsAndMaximizedState()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         WindowPlacement saved;
-        using (var first = CuiApp.Create(new CuiAppOptions
+        using (CuiApp? first = CuiApp.Create(new CuiAppOptions
         {
             Title = "PlacementFirst",
             Width = 440,
@@ -607,7 +663,7 @@ public partial class WindowControlTests
             Assert.Equal(120, saved.Y);
         }
 
-        using var reopened = CuiApp.Create(new CuiAppOptions
+        using CuiApp? reopened = CuiApp.Create(new CuiAppOptions
         {
             Title = "PlacementReopened",
             Width = 360,
@@ -617,7 +673,7 @@ public partial class WindowControlTests
             Renderer = Renderer.Software,
         });
         Assert.NotNull(reopened);
-        Assert.True(reopened.TryGetPlacement(out var second));
+        Assert.True(reopened.TryGetPlacement(out WindowPlacement second));
         Assert.Equal(520, second.Width);
         Assert.Equal(380, second.Height);
         Assert.Equal(140, second.X);
@@ -631,9 +687,12 @@ public partial class WindowControlTests
     [InlineData(false)]
     public void FollowingTheSystemKeepsAccentChangesWithoutReapplyingTheManualTheme(bool accentFirst)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions { Hidden = true, Renderer = Renderer.Software });
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions { Hidden = true, Renderer = Renderer.Software });
         Assert.NotNull(app);
         app.SetFollowSystemTheme(true);
         Theme systemTheme = app.Ui.Theme;
@@ -642,9 +701,16 @@ public partial class WindowControlTests
         // Queue a different theme so an accidental reapply is visible on either OS setting.
         app.SetTheme(systemTheme == Theme.Dark ? Theme.Light : Theme.Dark);
         Accent accent = app.Ui.Accent == Accent.Blue ? Accent.Green : Accent.Blue;
-        if (accentFirst) app.SetAccent(accent);
+        if (accentFirst)
+        {
+            app.SetAccent(accent);
+        }
+
         app.SetFollowSystemTheme(true);
-        if (!accentFirst) app.SetAccent(accent);
+        if (!accentFirst)
+        {
+            app.SetAccent(accent);
+        }
 
         app.RequestClose();
         Assert.False(app.Frame());
@@ -655,9 +721,12 @@ public partial class WindowControlTests
     [Fact]
     public void StoppingFollowSystemThemeLetsAnExplicitThemeStick()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowSystemTheme",
             Width = 360,
@@ -678,9 +747,12 @@ public partial class WindowControlTests
     [Fact]
     public void RequestCloseEndsTheFrameLoop()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var app = CuiApp.Create(new CuiAppOptions
+        CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "WindowClose",
             Width = 320,
@@ -700,9 +772,12 @@ public partial class WindowControlTests
     [Fact]
     public void SwitchingTheTitleBarAtRuntimeMovesTheCaptionWithIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = CuiApp.Create(new CuiAppOptions
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Width = 420,
             Height = 320,
@@ -720,7 +795,8 @@ public partial class WindowControlTests
         Assert.True(app.Window.CustomTitleBar);
         Assert.True(app.Ui.HasCustomTitleBar);
         Assert.True(app.Frame());
-        using (app.Ui.TitleBar("main", "Runtime switch")) { }
+        using (app.Ui.TitleBar("main", "Runtime switch"))
+        { }
         Assert.True(app.Frame());   // CUI has now laid out the preceding frame.
         Assert.Equal(Win32.HtCaption, HitClient(app.NativeWindow, 30, 18));
 

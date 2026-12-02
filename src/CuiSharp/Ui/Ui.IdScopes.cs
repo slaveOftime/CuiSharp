@@ -22,9 +22,17 @@ public ref struct IdScope : IDisposable
     public void Dispose()
     {
         nint ui = _ui;
-        if (ui == 0) return;
+        if (ui == 0)
+        {
+            return;
+        }
+
         _ui = 0;
-        if (_automation) WidgetRecorder.PopAutomation(ui);
+        if (_automation)
+        {
+            WidgetRecorder.PopAutomation(ui);
+        }
+
         Interop.Native.PopId(ui);
     }
 }
@@ -44,7 +52,11 @@ public ref struct AutomationScope : IDisposable
     public void Dispose()
     {
         nint ui = _ui;
-        if (ui == 0) return;
+        if (ui == 0)
+        {
+            return;
+        }
+
         _ui = 0;
         WidgetRecorder.PopAutomation(ui);
     }
@@ -145,12 +157,20 @@ public ref struct KeyedScope<T>
         _index++;
         if (_list is not null)
         {
-            if ((uint)_index >= (uint)_list.Count) return false;
+            if ((uint)_index >= (uint)_list.Count)
+            {
+                return false;
+            }
+
             Current = _list[_index];
         }
         else
         {
-            if ((uint)_index >= (uint)_span.Length) return false;
+            if ((uint)_index >= (uint)_span.Length)
+            {
+                return false;
+            }
+
             Current = _span[_index];
         }
 
@@ -172,7 +192,11 @@ public ref struct KeyedScope<T>
 
     private void Pop()
     {
-        if (!_pushed) return;
+        if (!_pushed)
+        {
+            return;
+        }
+
         _pushed = false;
         WidgetRecorder.PopAutomation(_ui);
         Interop.Native.PopId(_ui);

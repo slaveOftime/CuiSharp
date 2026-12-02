@@ -30,33 +30,58 @@ public sealed class WidgetIdAnalyzer : DiagnosticAnalyzer
 
         context.RegisterCompilationStartAction(start =>
         {
-            var types = new KnownTypes(start.Compilation);
+            KnownTypes types = new(start.Compilation);
             start.RegisterSyntaxNodeAction(ctx => Check(ctx, types), SyntaxKind.InvocationExpression);
         });
     }
 
     private static void Check(SyntaxNodeAnalysisContext context, KnownTypes types)
     {
-        var invocation = (InvocationExpressionSyntax)context.Node;
-        if (!SyntaxHelpers.InLoop(invocation)) return;
-        if (invocation.ArgumentList.Arguments.Count == 0) return;
+        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        if (!SyntaxHelpers.InLoop(invocation))
+        {
+            return;
+        }
+
+        if (invocation.ArgumentList.Arguments.Count == 0)
+        {
+            return;
+        }
 
         // Inside an id scope or a Keyed loop the literal is already namespaced; that is the
         // documented fix, so do not report it again.
-        if (InsideIdScope(invocation)) return;
+        if (InsideIdScope(invocation))
+        {
+            return;
+        }
 
-        IMethodSymbol? method = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol as IMethodSymbol;
-        if (method is null || !types.IsUiMethod(method, invocation, context.SemanticModel, context.CancellationToken)) return;
+        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method || !types.IsUiMethod(method, invocation, context.SemanticModel, context.CancellationToken))
+        {
+            return;
+        }
 
-        if (method.Parameters.Length == 0 || method.Parameters[0].Type.SpecialType != SpecialType.None) return;
-        if (method.Parameters[0].Type.ToDisplayString() != "CuiSharp.UiText") return;
+        if (method.Parameters.Length == 0 || method.Parameters[0].Type.SpecialType != SpecialType.None)
+        {
+            return;
+        }
+
+        if (method.Parameters[0].Type.ToDisplayString() != "CuiSharp.UiText")
+        {
+            return;
+        }
 
         // UiText is also used for display text and for addressing state owned elsewhere.
         // Neither registers per-row state keyed by this argument.
-        if (NonRowIdMethods.Contains(method.Name)) return;
+        if (NonRowIdMethods.Contains(method.Name))
+        {
+            return;
+        }
 
-        var first = invocation.ArgumentList.Arguments[0].Expression;
-        if (first is not LiteralExpressionSyntax literal || literal.Token.ValueText.Length == 0) return;
+        ExpressionSyntax first = invocation.ArgumentList.Arguments[0].Expression;
+        if (first is not LiteralExpressionSyntax literal || literal.Token.ValueText.Length == 0)
+        {
+            return;
+        }
 
         // A label-and-id pair (ui.Tree("node", ...)) is still a constant id.
         context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ConstantIdInLoop, literal.GetLocation(), literal.Token.ValueText));
@@ -85,7 +110,11 @@ public sealed class WidgetIdAnalyzer : DiagnosticAnalyzer
         {
             if (ancestor is UsingStatementSyntax usingStatement)
             {
-                if (IsIdCall(usingStatement.Expression)) return true;
+                if (IsIdCall(usingStatement.Expression))
+                {
+                    return true;
+                }
+
                 if (usingStatement.Declaration is { Variables.Count: > 0 } decl &&
                     IsIdCall(decl.Variables[0].Initializer?.Value))
                 {
@@ -97,7 +126,11 @@ public sealed class WidgetIdAnalyzer : DiagnosticAnalyzer
             {
                 foreach (StatementSyntax statement in block.Statements)
                 {
-                    if (statement.SpanStart >= node.SpanStart) break;
+                    if (statement.SpanStart >= node.SpanStart)
+                    {
+                        break;
+                    }
+
                     if (statement is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: not 0, Declaration.Variables: { Count: > 0 } vars } &&
                         IsIdCall(vars[0].Initializer?.Value))
                     {

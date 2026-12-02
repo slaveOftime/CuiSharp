@@ -1,5 +1,6 @@
 using System.IO.MemoryMappedFiles;
 using CuiSharp.Interop;
+using Microsoft.Win32.SafeHandles;
 
 namespace CuiSharp;
 
@@ -11,13 +12,16 @@ internal static unsafe class SystemFontFile
     internal static Font Load(nint ctx, string path, out MemoryMappedViewAccessor? backing)
     {
         backing = null;
-        var view = TryMap(path);
-        if (view is null) return Native.FontLoadFile(ctx, Utf8.Get(path));
+        MemoryMappedViewAccessor? view = TryMap(path);
+        if (view is null)
+        {
+            return Native.FontLoadFile(ctx, Utf8.Get(path));
+        }
 
         try
         {
             byte* bytes = null;
-            var handle = view.SafeMemoryMappedViewHandle;
+            SafeMemoryMappedViewHandle handle = view.SafeMemoryMappedViewHandle;
             handle.AcquirePointer(ref bytes);
             Font face;
             try
@@ -29,12 +33,19 @@ internal static unsafe class SystemFontFile
                 handle.ReleasePointer();
             }
 
-            if ((int)face > (int)Font.Icons) backing = view;
+            if ((int)face > (int)Font.Icons)
+            {
+                backing = view;
+            }
+
             return face;
         }
         finally
         {
-            if (backing is null) view.Dispose();
+            if (backing is null)
+            {
+                view.Dispose();
+            }
         }
     }
 
@@ -42,11 +53,14 @@ internal static unsafe class SystemFontFile
     {
         try
         {
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             long length = file.Length;
-            if (length < 12) return null;
+            if (length < 12)
+            {
+                return null;
+            }
 
-            using var mapping = MemoryMappedFile.CreateFromFile(file, null, 0, MemoryMappedFileAccess.Read,
+            using MemoryMappedFile mapping = MemoryMappedFile.CreateFromFile(file, null, 0, MemoryMappedFileAccess.Read,
                 HandleInheritability.None, leaveOpen: true);
             return mapping.CreateViewAccessor(0, length, MemoryMappedFileAccess.Read);
         }

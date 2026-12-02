@@ -87,10 +87,10 @@ public class ConvenienceCompilerTests
     /// <summary>The single invocation in the snippet binds to a method with exactly these parameter types.</summary>
     private static void AssertCallBinding(string member, string[] parameterTypes)
     {
-        var (compilation, tree) = Compile("class Page { " + member + " }");
+        (Compilation? compilation, SyntaxTree? tree) = Compile("class Page { " + member + " }");
         Assert.Empty(Errors(compilation));
-        var node = tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
-        var symbol = (IMethodSymbol?)compilation.GetSemanticModel(tree).GetSymbolInfo(node).Symbol;
+        InvocationExpressionSyntax node = tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
+        IMethodSymbol? symbol = (IMethodSymbol?)compilation.GetSemanticModel(tree).GetSymbolInfo(node).Symbol;
         Assert.NotNull(symbol);
         // A receiver-form extension call binds to the reduced form: the Ui receiver is the instance.
         Assert.Equal(parameterTypes, symbol!.Parameters.Select(p => p.Type.Name).ToArray());
@@ -99,10 +99,10 @@ public class ConvenienceCompilerTests
     /// <summary>The snippet's new(...) binds to a constructor of this type with exactly these parameter types.</summary>
     private static void AssertConstructorBinding(string owner, string[] parameterTypes, string member)
     {
-        var (compilation, tree) = Compile("class Page { " + member + " }");
+        (Compilation? compilation, SyntaxTree? tree) = Compile("class Page { " + member + " }");
         Assert.Empty(Errors(compilation));
-        var node = tree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>().Single();
-        var symbol = (IMethodSymbol?)compilation.GetSemanticModel(tree).GetSymbolInfo(node).Symbol;
+        ImplicitObjectCreationExpressionSyntax node = tree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>().Single();
+        IMethodSymbol? symbol = (IMethodSymbol?)compilation.GetSemanticModel(tree).GetSymbolInfo(node).Symbol;
         Assert.NotNull(symbol);
         Assert.Equal(owner, symbol!.ContainingType.Name);
         Assert.Equal(parameterTypes, symbol.Parameters.Select(p => p.Type.Name).ToArray());
@@ -112,14 +112,14 @@ public class ConvenienceCompilerTests
 
     private static Diagnostic[] Errors(Compilation compilation)
     {
-        using var output = new MemoryStream();
+        using MemoryStream output = new();
         return compilation.Emit(output).Diagnostics
             .Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
     }
 
     private static (Compilation compilation, SyntaxTree tree) Compile(string source)
     {
-        var tree = CSharpSyntaxTree.ParseText(
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(
             "using System; using CuiSharp;\n" + source,
             new CSharpParseOptions(LanguageVersion.CSharp14));
         return (CSharpCompilation.Create("Consumer", [tree], References,

@@ -1,5 +1,6 @@
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
+using System.Text;
 using CuiSharp.Hosting;
 using CuiSharp.Interop;
 using CuiSharp.Testing;
@@ -32,12 +33,12 @@ public class FontCoverageTests
     public void AReadOnlyMappedFontRendersLikeACopiedFontAcrossFrames()
     {
         string inter = Path.Combine(RepositoryRoot, "native", "CUI", "assets", "fonts", "Inter-Regular.ttf");
-        using var reference = CuiSurface.Create(240, 60);
+        using CuiSurface reference = CuiSurface.Create(240, 60);
         reference.Ui.SetFont(Font.Body, reference.Ui.LoadFont(inter));
         byte[] expected = Render(reference, "Hello");
         Assert.True(HasInk(expected, Render(reference, " ")));
 
-        var surface = CuiSurface.Create(240, 60);
+        CuiSurface surface = CuiSurface.Create(240, 60);
         MemoryMappedViewAccessor? backing = null;
         try
         {
@@ -59,7 +60,7 @@ public class FontCoverageTests
     [Fact]
     public void AFallbackIsOnlyInstalledWhenAFaceDrawsTheSample()
     {
-        using var app = TestApp.Start(_ => { }, 400, 300);
+        using TestApp app = TestApp.Start(_ => { }, 400, 300);
 
         // Latin is what the bundled faces already draw, so nothing on the machine needs loading.
         Assert.Equal(0, (int)app.Surface.Ui.UseSystemFontFallback("Hello"));
@@ -68,7 +69,7 @@ public class FontCoverageTests
     [Fact]
     public void ASystemFallbackMakesAChineseLabelRender()
     {
-        using var app = TestApp.Start(_ => { }, 400, 300);
+        using TestApp app = TestApp.Start(_ => { }, 400, 300);
 
         Font face = app.Surface.Ui.UseSystemFontFallback("中文");
         bool machineHasACjkFace = SystemFonts.Probes.Any(path => File.Exists(path) && FontProbe.Paints(path, "中文"));
@@ -78,10 +79,15 @@ public class FontCoverageTests
         {
             Assert.NotEqual(0, (int)face);
             byte[] blank = Render(app.Surface, " ");
-            foreach (var rune in "中文".EnumerateRunes())
+            foreach (Rune rune in "中文".EnumerateRunes())
+            {
                 Assert.True(HasInk(Render(app.Surface, rune.ToString()), blank));
+            }
         }
-        else Assert.Equal(0, (int)face);
+        else
+        {
+            Assert.Equal(0, (int)face);
+        }
     }
 
     [Fact]
@@ -101,7 +107,7 @@ public class FontCoverageTests
         try
         {
             File.WriteAllBytes(path, [1, 2, 3]);
-            using var surface = CuiSurface.Create(240, 60);
+            using CuiSurface surface = CuiSurface.Create(240, 60);
             Assert.Equal(-1, (int)surface.Ui.LoadFont(path));
             Assert.False(FontProbe.Paints(path, "Hello"));
         }
@@ -119,7 +125,10 @@ public class FontCoverageTests
         // (Apple Color Emoji, Noto Color Emoji) cannot answer this, which is why the set does not
         // pretend it can.
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "seguiemj.ttf");
-        if (!File.Exists(path)) return;
+        if (!File.Exists(path))
+        {
+            return;
+        }
 
         Assert.True(FontProbe.Paints(path, "😀"));
     }
@@ -129,18 +138,28 @@ public class FontCoverageTests
     {
         // Every sample the bundled faces lack but some face on this machine has: the set owes
         // each of them a face that paints. A machine with no such face has nothing to prove.
-        var drawable = new List<string>();
+        List<string> drawable = new();
         foreach (string candidate in SystemFonts.Samples)
         {
-            if (FontProbe.PaintsThemeFace(candidate)) continue;
-            if (!SystemFonts.Probes.Any(path => File.Exists(path) && FontProbe.Paints(path, candidate))) continue;
+            if (FontProbe.PaintsThemeFace(candidate))
+            {
+                continue;
+            }
+
+            if (!SystemFonts.Probes.Any(path => File.Exists(path) && FontProbe.Paints(path, candidate)))
+            {
+                continue;
+            }
 
             drawable.Add(candidate);
         }
 
-        if (drawable.Count == 0) return;
+        if (drawable.Count == 0)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(240, 60);
+        using CuiSurface surface = CuiSurface.Create(240, 60);
         Assert.True(InstallSystemFallbacks(surface) > 0, "the set installed nothing on a machine with a face");
 
         byte[] blank = Render(surface, " ");
@@ -148,16 +167,18 @@ public class FontCoverageTests
         // Ink, not a measurement: a missing glyph still reports a .notdef advance.
         foreach (string sample in drawable)
         {
-            foreach (var rune in sample.EnumerateRunes())
+            foreach (Rune rune in sample.EnumerateRunes())
+            {
                 Assert.True(HasInk(Render(surface, rune.ToString()), blank),
                     $"UseSystemFontFallbacks installed no face that draws {rune} in {sample}");
+            }
         }
     }
 
     [Fact]
     public void TheFrameThatAsksSearchesAndALaterFrameInstalls()
     {
-        using var surface = CuiSurface.Create(240, 60);
+        using CuiSurface surface = CuiSurface.Create(240, 60);
         string inter = Path.Combine(RepositoryRoot, "native", "CUI", "assets", "fonts", "Inter-Regular.ttf");
 
         // The frame that asks starts the search and loads nothing: the window paints the bundled
@@ -175,7 +196,11 @@ public class FontCoverageTests
         // and an idle window goes back to sleep.
         int installed = InstallSystemFallbacks(surface);
         Assert.False(surface.Ui.SystemFontFallbacks.Searching, "the search landed");
-        if (installed > 0) Assert.NotEqual(0, Native.NeedsRedraw(surface.Handle));
+        if (installed > 0)
+        {
+            Assert.NotEqual(0, Native.NeedsRedraw(surface.Handle));
+        }
+
         Assert.Equal(installed, Ask(surface));
         Assert.Equal(0, Native.NeedsRedraw(surface.Handle));
         Assert.Equal(installed, Ask(surface));
@@ -184,11 +209,11 @@ public class FontCoverageTests
     [Fact]
     public void AHeadlessAppSettlesThePoolSearchAndRedrawsLabelsDrawnBeforeTheCall()
     {
-        using var reference = CuiSurface.Create(240, 60);
+        using CuiSurface reference = CuiSurface.Create(240, 60);
         byte[] blank = Render(reference, " ");
 
         int installed = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             // Drawn before UseSystemFontFallbacks so the frame that installs the faces has to ask
             // for one more frame before this label is shaped with them.
@@ -200,13 +225,15 @@ public class FontCoverageTests
         Assert.InRange(frames, 1, 3);
         Assert.False(app.Animating);
         if (installed > 0 && SystemFonts.Probes.Any(path => File.Exists(path) && FontProbe.Paints(path, "中文")))
+        {
             Assert.True(HasInk(app.RawPixels.ToArray(), blank));
+        }
     }
 
     [Fact]
     public void RepeatedDrawCallsReuseTheSetWithoutLoadingMoreFacesOrAllocating()
     {
-        using var surface = CuiSurface.Create(240, 60);
+        using CuiSurface surface = CuiSurface.Create(240, 60);
         int installed = -1;
         Font singular = 0;
         Font marker;
@@ -218,7 +245,11 @@ public class FontCoverageTests
             surface.BeginFrame();
             int count = surface.Ui.UseSystemFontFallbacks();
             Font face = surface.Ui.UseSystemFontFallback("中文");
-            if (installed >= 0 && (installed != count || singular != face)) changed++;
+            if (installed >= 0 && (installed != count || singular != face))
+            {
+                changed++;
+            }
+
             installed = count;
             singular = face;
             surface.Ui.Label("中文");
@@ -231,15 +262,22 @@ public class FontCoverageTests
         Draw();
         marker = surface.Ui.LoadFont(inter);
         Assert.True((int)marker > (int)Font.Icons);
-        for (int i = 0; i < 10; i++) Draw();
+        for (int i = 0; i < 10; i++)
+        {
+            Draw();
+        }
 
         // Median of several batches: a one-off runtime allocation is not a frame cost, while a
         // real per-frame allocation moves every batch.
-        var perBatch = new long[5];
+        long[] perBatch = new long[5];
         for (int batch = 0; batch < perBatch.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++) Draw();
+            for (int i = 0; i < 100; i++)
+            {
+                Draw();
+            }
+
             perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
         }
 
@@ -253,7 +291,7 @@ public class FontCoverageTests
     public void ANewContextGetsItsOwnFallbacksEvenAfterAnotherWasDisposed()
     {
         int expected;
-        using (var first = CuiSurface.Create(240, 60))
+        using (CuiSurface first = CuiSurface.Create(240, 60))
         {
             string inter = Path.Combine(RepositoryRoot, "native", "CUI", "assets", "fonts", "Inter-Regular.ttf");
             Font before = first.Ui.LoadFont(inter);
@@ -268,29 +306,31 @@ public class FontCoverageTests
             Assert.Equal((int)before + expected + 1, (int)first.Ui.LoadFont(inter));
         }
 
-        using var second = CuiSurface.Create(240, 60);
+        using CuiSurface second = CuiSurface.Create(240, 60);
         Assert.Equal(expected, InstallSystemFallbacks(second));
         byte[] blank = Render(second, " ");
         if (expected > 0)
         {
             string sample = SystemFonts.Samples.First(s => !FontProbe.PaintsThemeFace(s)
                 && SystemFonts.Probes.Any(p => FontProbe.Paints(p, s)));
-            foreach (var rune in sample.EnumerateRunes())
+            foreach (Rune rune in sample.EnumerateRunes())
+            {
                 Assert.True(HasInk(Render(second, rune.ToString()), blank));
+            }
         }
     }
 
     [Fact]
     public void MissingAndInvisibleSamplesAreCachedWithoutAllocatingInDraw()
     {
-        using var surface = CuiSurface.Create(240, 60);
+        using CuiSurface surface = CuiSurface.Create(240, 60);
         const string missing = "\U0010FFFF";
         Assert.Equal(0, (int)surface.Ui.UseSystemFontFallback(missing));
         Assert.Equal(0, (int)surface.Ui.UseSystemFontFallback(" \t\n\u200D"));
         Assert.Equal(0, (int)surface.Ui.UseSystemFontFallback(""));
         Assert.Throws<ArgumentNullException>(() => surface.Ui.UseSystemFontFallback(null!));
 
-        var perBatch = new long[5];
+        long[] perBatch = new long[5];
         for (int batch = 0; batch < perBatch.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -308,7 +348,7 @@ public class FontCoverageTests
     [Fact]
     public void FirstUseInDrawPreservesEarlierTextAndDoesNotCountProbeFrames()
     {
-        using var surface = CuiSurface.Create(240, 120);
+        using CuiSurface surface = CuiSurface.Create(240, 120);
         surface.RecordWidgets = true;
 
         void AssertFramePreserved(Action<Ui> action)
@@ -342,7 +382,7 @@ public class FontCoverageTests
     [Fact]
     public void ProbingDoesNotRetireCallbacksRegisteredEarlierInTheFrame()
     {
-        using var surface = CuiSurface.Create(240, 60);
+        using CuiSurface surface = CuiSurface.Create(240, 60);
 
         void AssertCallbacksPreserved(Action<Ui> action)
         {
@@ -386,7 +426,9 @@ public class FontCoverageTests
     {
         int count = Ask(surface);
         if (surface.Ui.SystemFontFallbacks.Searching && surface.Ui.SystemFontFallbacks.Wait())
+        {
             count = Ask(surface);
+        }
 
         return count;
     }
@@ -414,11 +456,17 @@ public class FontCoverageTests
 
     private static bool HasInk(byte[] painted, byte[] blank)
     {
-        if (painted.Length != blank.Length) return true;
+        if (painted.Length != blank.Length)
+        {
+            return true;
+        }
 
         for (int i = 0; i < painted.Length; i++)
         {
-            if (painted[i] != blank[i]) return true;
+            if (painted[i] != blank[i])
+            {
+                return true;
+            }
         }
 
         return false;
@@ -430,7 +478,10 @@ public class FontCoverageTests
         {
             string? directory = AppContext.BaseDirectory;
             while (directory is not null && !File.Exists(Path.Combine(directory, "CuiSharp.slnx")))
+            {
                 directory = Path.GetDirectoryName(directory);
+            }
+
             return directory ?? throw new InvalidOperationException("the repository root was not found");
         }
     }

@@ -113,9 +113,11 @@ public sealed unsafe class Localization : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (_host is { } current && !ReferenceEquals(current, host))
+        {
             throw new InvalidOperationException(
                 "this Localization is published to another surface. One table belongs to one app: " +
                 "give each surface its own, or call ui.SetLocalization(null) on the first one.");
+        }
 
         _host = host;
         return Publish();
@@ -124,7 +126,10 @@ public sealed unsafe class Localization : IDisposable
     /// <summary>Lets the surface go, so the table can be published elsewhere or disposed.</summary>
     internal void Detach(UiFrameState host)
     {
-        if (ReferenceEquals(_host, host)) _host = null;
+        if (ReferenceEquals(_host, host))
+        {
+            _host = null;
+        }
     }
 
     /// <summary>
@@ -135,14 +140,21 @@ public sealed unsafe class Localization : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_block != null && !Changed()) return (nint)_block;
+        if (_block != null && !Changed())
+        {
+            return (nint)_block;
+        }
 
         // Build first, let go afterwards: a name that cannot be encoded must not leave CUI
         // pointing at a block this class no longer owns.
         NativeStrings* built = Build();
         Retire(_block);
         _block = built;
-        for (int slot = 0; slot < Slots; slot++) _published[slot] = At(slot);
+        for (int slot = 0; slot < Slots; slot++)
+        {
+            _published[slot] = At(slot);
+        }
+
         return (nint)_block;
     }
 
@@ -152,7 +164,11 @@ public sealed unsafe class Localization : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
 
         if (_host is { } host)
@@ -173,7 +189,10 @@ public sealed unsafe class Localization : IDisposable
     // or one that was detached again; there is no frame to wait for.
     ~Localization()
     {
-        if (_block != null) NativeMemory.Free(_block);
+        if (_block != null)
+        {
+            NativeMemory.Free(_block);
+        }
     }
 
     /// <summary>One slot of the table as the managed arrays currently have it.</summary>
@@ -193,17 +212,32 @@ public sealed unsafe class Localization : IDisposable
     private bool Changed()
     {
         for (int slot = 0; slot < Slots; slot++)
+        {
             if (!ReferenceEquals(_published[slot], At(slot)))
+            {
                 return true;
+            }
+        }
+
         return false;
     }
 
     /// <summary>A replaced block goes to the surface that may still be reading it, or is freed here.</summary>
     private void Retire(NativeStrings* block)
     {
-        if (block == null) return;
-        if (_host is { } host) host.Retire((nint)block);
-        else NativeMemory.Free(block);
+        if (block == null)
+        {
+            return;
+        }
+
+        if (_host is { } host)
+        {
+            host.Retire((nint)block);
+        }
+        else
+        {
+            NativeMemory.Free(block);
+        }
     }
 
     /// <summary>The pointer table, then every name, NUL-terminated: one block, one free.</summary>
@@ -211,18 +245,30 @@ public sealed unsafe class Localization : IDisposable
     {
         int bytes = 0;
         for (int slot = 0; slot < Slots; slot++)
-            if (At(slot) is { } name) bytes = checked(bytes + Encoding.UTF8.GetByteCount(name) + 1);
-        if (bytes == 0) return null;   // nothing translated: a NULL table is English
+        {
+            if (At(slot) is { } name)
+            {
+                bytes = checked(bytes + Encoding.UTF8.GetByteCount(name) + 1);
+            }
+        }
 
-        var block = (NativeStrings*)NativeMemory.AllocZeroed(checked((nuint)sizeof(NativeStrings) + (nuint)bytes));
+        if (bytes == 0)
+        {
+            return null;   // nothing translated: a NULL table is English
+        }
+
+        NativeStrings* block = (NativeStrings*)NativeMemory.AllocZeroed(checked((nuint)sizeof(NativeStrings) + (nuint)bytes));
 
         // cui_strings is six pointer arrays in a row with nothing between them (the ABI test pins
         // their offsets), so the slot index is the pointer index, and the names follow the table.
-        var pointers = (nint*)block;
+        nint* pointers = (nint*)block;
         byte* text = (byte*)block + sizeof(NativeStrings);
         for (int slot = 0; slot < Slots; slot++)
         {
-            if (At(slot) is not { } name) continue;
+            if (At(slot) is not { } name)
+            {
+                continue;
+            }
 
             int length = Encoding.UTF8.GetBytes(name, new Span<byte>(text, bytes));
             text[length] = 0;
@@ -237,6 +283,8 @@ public sealed unsafe class Localization : IDisposable
     private static void Check(string?[]? names, int count)
     {
         if (names is not null && names.Length != count)
+        {
             throw new ArgumentException($"{count} names expected, {names.Length} given.", nameof(names));
+        }
     }
 }

@@ -25,16 +25,20 @@ internal sealed partial class GalleryApp
     {
         // Still in you at bedtime: three cups, each taken over half an hour and cleared at
         // 100 mg an hour afterwards. One value every quarter hour from 06:00 to 06:00.
-        var cups = new (double At, float Mg)[] { (6.5, 90), (11, 90), (15.5, 120) };
-        var values = new float[96];
+        (double At, float Mg)[] cups = new (double At, float Mg)[] { (6.5, 90), (11, 90), (15.5, 120) };
+        float[] values = new float[96];
         for (int i = 0; i < values.Length; i++)
         {
             double hour = 6 + i * 0.25;
             double mg = 0;
-            foreach (var (at, dose) in cups)
+            foreach ((double at, float dose) in cups)
             {
                 double since = hour - at;
-                if (since <= 0) continue;
+                if (since <= 0)
+                {
+                    continue;
+                }
+
                 double left = since < 0.5 ? dose * (since / 0.5) : dose - 100 * (since - 0.5);
                 mg += Math.Max(0, left);
             }
@@ -51,7 +55,7 @@ internal sealed partial class GalleryApp
         {
             // The series go in inline: the wrapper only reads them, so a span built on the stack
             // costs nothing and the frame allocates nothing here.
-            var result = ui.DotChart("caffeine", [new(Caffeine, "Caffeine", accent: true)], Caffeine.Length, new DotChartOpts
+            DotChartResult result = ui.DotChart("caffeine", [new(Caffeine, "Caffeine", accent: true)], Caffeine.Length, new DotChartOpts
             {
                 Height = 168,
                 XMin = 6,
@@ -61,14 +65,16 @@ internal sealed partial class GalleryApp
                 Annotations = Thresholds,
             });
             if (result.Hovered >= 0)
+            {
                 ui.Secondary($"Sample {result.Hovered} at {result.X:0.00}: {result.Value:0} mg");
+            }
         }
 
         Section(ui, "Event track", "Click an empty spot to add a cup, double-click a dot to " +
             "remove it, drag to move one; the keys do the same from the keyboard.");
         using (ui.Card(new Card()))
         {
-            var result = ui.EventTrack("cups", _cups, ref _cupCount, 6, 30, ref _cupSelected,
+            EventTrackResult result = ui.EventTrack("cups", _cups, ref _cupCount, 6, 30, ref _cupSelected,
                 new EventTrackOpts { Step = 0.25, Units = AxisUnits.Hours });
             ui.Secondary(result.Changed
                 ? $"added {result.Added}, removed {result.Removed}, selected {result.Selected}"
@@ -91,7 +97,9 @@ internal sealed partial class GalleryApp
             ui.DotDisplay("23:00", new DotDisplayOpts { Pitch = 6 });
             ui.DotDisplay("54 MG", new DotDisplayOpts { Accent = true });
             using (ui.Box(new Box { Width = Size.Px(120) }))
+            {
                 ui.DotDisplay("SCROLLING", new DotDisplayOpts { Marquee = true });
+            }
         }
     }
 }

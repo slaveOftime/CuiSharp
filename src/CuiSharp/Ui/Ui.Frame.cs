@@ -50,7 +50,7 @@ public unsafe ref partial struct Ui
     {
         get
         {
-            var p = Native.MousePos(Handle);
+            NativeVec2 p = Native.MousePos(Handle);
             return (p.X, p.Y);
         }
     }
@@ -140,7 +140,7 @@ public unsafe ref partial struct Ui
     /// <summary>Rectangle of any widget by id, for hit tests and overlays.</summary>
     public RectF RectOf(uint id)
     {
-        var r = Native.GetRect(Handle, id);
+        NativeRect r = Native.GetRect(Handle, id);
         return new RectF(r.X, r.Y, r.W, r.H);
     }
 
@@ -194,7 +194,9 @@ public unsafe ref partial struct Ui
     private readonly void CheckStyleChange()
     {
         if (_frame?.HasStyleOverride == true)
+        {
             throw new InvalidOperationException("close the OverrideStyle scope before changing the theme, accent or reduced motion");
+        }
     }
 
     /// <summary>
@@ -219,7 +221,9 @@ public unsafe ref partial struct Ui
         get
         {
             if (Handle == 0)
+            {
                 throw new InvalidOperationException("a theme belongs to a frame; there is no context to read it from");
+            }
 
             return new ThemeStyle((NativeTheme*)Native.ThemeGet(Handle));
         }
@@ -262,7 +266,9 @@ public unsafe ref partial struct Ui
     public readonly StyleScope OverrideStyle()
     {
         if (Handle == 0)
+        {
             throw new InvalidOperationException("a theme belongs to a frame; there is no context to borrow it from");
+        }
 
         return _frame.PushStyle(Handle);
     }
@@ -270,7 +276,11 @@ public unsafe ref partial struct Ui
     /// <summary>Resolves a semantic token to its channels; other colors come back unchanged.</summary>
     public Color ColorOf(Color color)
     {
-        if (!color.IsToken) return color;
+        if (!color.IsToken)
+        {
+            return color;
+        }
+
         return UiMarshal.FromNative(Native.ColorOf(Handle, UiMarshal.ToNative(color)));
     }
 
@@ -299,7 +309,11 @@ public ref struct DisabledScope : IDisposable
     public void Dispose()
     {
         nint ui = _ui;
-        if (ui == 0) return;
+        if (ui == 0)
+        {
+            return;
+        }
+
         _ui = 0;
         Native.PopDisabled(ui);
     }

@@ -19,7 +19,7 @@ internal sealed partial class GalleryApp
 
     private static float[] BuildClip()
     {
-        var levels = new float[180];
+        float[] levels = new float[180];
         for (int i = 0; i < levels.Length; i++)
         {
             double t = (double)i / levels.Length;
@@ -33,9 +33,12 @@ internal sealed partial class GalleryApp
 
     private static byte[] BuildOwners()
     {
-        var owners = new byte[180];
+        byte[] owners = new byte[180];
         for (int i = 0; i < owners.Length; i++)
+        {
             owners[i] = i < 96 ? (byte)VoiceOwner.You : (byte)VoiceOwner.Reply;
+        }
+
         return owners;
     }
 
@@ -83,7 +86,9 @@ internal sealed partial class GalleryApp
         Section(ui, "Typing indicator", "Three bouncing dots with a name, for a reply that is being " +
             "written; they hold still with reduced motion.");
         using (ui.Card(new Card()))
+        {
             ui.TypingIndicator("Assistant");
+        }
 
         Section(ui, "Spinners", "A busy ring in the styles a button, a chip or a search field needs.");
         using (ui.Card(new Card()))

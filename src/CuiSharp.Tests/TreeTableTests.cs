@@ -15,21 +15,24 @@ public class TreeTableTests
     [Fact]
     public void RowsComeFromTheModelAndOpenNodesShowTheirChildren()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         //  0 root
         //   1 alpha (open)     2 beta
         //    3 alpha-1
-        var nodes = new TreeNode[4];
+        TreeNode[] nodes = new TreeNode[4];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = 3, NextSibling = 2, Flags = TreeNodeFlags.Open };
         nodes[2] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = -1 };
         nodes[3] = new TreeNode { Parent = 1, FirstChild = -1, NextSibling = -1 };
         string[] names = ["root", "alpha", "beta", "alpha-1"];
 
-        using var surface = CuiSurface.Create(600, 400);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var visited = new List<(int Node, int Depth)>();
+        using CuiSurface surface = CuiSurface.Create(600, 400);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        List<(int Node, int Depth)> visited = new();
         TreeTableEvents events = default;
 
         surface.Draw(ui =>
@@ -65,10 +68,13 @@ public class TreeTableTests
     [Fact]
     public void ExpandingANodeWithNoChildrenAsksForThem()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A node with HasChildren and nothing loaded: opening it is what asks for the children.
-        var nodes = new TreeNode[2];
+        TreeNode[] nodes = new TreeNode[2];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode
         {
@@ -78,9 +84,9 @@ public class TreeTableTests
             Flags = TreeNodeFlags.HasChildren,
         };
 
-        using var surface = CuiSurface.Create(600, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var sort = new TableSort();
+        using CuiSurface surface = CuiSurface.Create(600, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        TableSort sort = new();
         int cursor = 0;
         TreeTableEvents events = default;
 
@@ -122,10 +128,13 @@ public class TreeTableTests
     [Fact]
     public void SortRelinksSiblingsAndKeepsTheRoot()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         //  0 root -> children 1, 2, 3 (beta, gamma, alpha)
-        var nodes = new TreeNode[4];
+        TreeNode[] nodes = new TreeNode[4];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1 };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = 2 };
         nodes[2] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = 3 };
@@ -136,21 +145,29 @@ public class TreeTableTests
         Assert.Equal(0, root);
 
         // Walk the relinked list: alpha, beta, gamma.
-        var order = new List<int>();
-        for (int n = nodes[root].FirstChild; n >= 0; n = nodes[n].NextSibling) order.Add(n);
+        List<int> order = new();
+        for (int n = nodes[root].FirstChild; n >= 0; n = nodes[n].NextSibling)
+        {
+            order.Add(n);
+        }
+
         Assert.Equal([3, 1, 2], order);
         Assert.All(order, n => Assert.Equal(0, nodes[n].Parent));
 
         // And the table then draws that order.
-        using var surface = CuiSurface.Create(600, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var drawn = new List<int>();
+        using CuiSurface surface = CuiSurface.Create(600, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        List<int> drawn = new();
         surface.Draw(ui =>
         {
             nodes[0].Flags |= TreeNodeFlags.Open;
             ui.TreeTable("tree", Columns, nodes, (ui, node, depth) =>
             {
-                if (depth > 0) drawn.Add(node);
+                if (depth > 0)
+                {
+                    drawn.Add(node);
+                }
+
                 ui.TreeTableName(names[node], "");
             }, new TreeTableOpts { Height = 160, Root = root });
         }, pixels);
@@ -162,17 +179,20 @@ public class TreeTableTests
     [Fact]
     public void TypingJumpsToTheNodeWhoseNameMatches()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var nodes = new TreeNode[3];
+        TreeNode[] nodes = new TreeNode[3];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = 2 };
         nodes[2] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = -1 };
         string[] names = ["root", "alpha", "beta"];
 
-        using var surface = CuiSurface.Create(600, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var sort = new TableSort();
+        using CuiSurface surface = CuiSurface.Create(600, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        TableSort sort = new();
         int cursor = 0;
 
         // The label callback is what type-ahead reads; the first frame registers it.
@@ -217,7 +237,7 @@ public class TreeTableTests
 
     private static TreeNode[] NewDragModel()
     {
-        var nodes = new TreeNode[4];
+        TreeNode[] nodes = new TreeNode[4];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = 3, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = 2 };
         nodes[2] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = -1 };
@@ -228,8 +248,8 @@ public class TreeTableTests
     private static TreeTableEvents DragFromAlphaToBeta(CuiSurface surface, TreeNode[] nodes,
         TreeTableOpts o, Func<int, string?>? label = null, Func<int, TreeDrop, bool>? canDrop = null)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var sort = new TableSort();
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        TableSort sort = new();
         int cursor = 0;
         TreeTableEvents events = default, reported = default;
 
@@ -243,7 +263,10 @@ public class TreeTableTests
                     (ui, node, depth) => ui.TreeTableName(DragNames[node], ""), ref sort, ref cursor, o,
                     label, canDrop);
                 // The drop is reported on the frame the release lands in; later frames report nothing.
-                if (!events.Dropped.IsEmpty) reported = events;
+                if (!events.Dropped.IsEmpty)
+                {
+                    reported = events;
+                }
             }, pixels);
             File.AppendAllText("tt-debug.txt",
                 $"  draw: dropped=[{string.Join(',', events.Dropped.ToArray())}] target={events.DropTarget} sel={string.Join(',', Enumerable.Range(0, nodes.Length).Where(n => (nodes[n].Flags & TreeNodeFlags.Selected) != 0))} px={surface.PixelWidth}\n");
@@ -275,12 +298,15 @@ public class TreeTableTests
     [Fact]
     public void ADragDropsWhereTheButtonWentUpAndTheModelIsUnchangedUntilMove()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var nodes = NewDragModel();
-        using var surface = CuiSurface.Create(600, 400);
+        TreeNode[] nodes = NewDragModel();
+        using CuiSurface surface = CuiSurface.Create(600, 400);
         File.AppendAllText("tt-debug.txt", $"surface {surface.PixelWidth}x{surface.PixelHeight}\n");
-        var events = DragFromAlphaToBeta(surface, nodes, new TreeTableOpts { Height = 300, Draggable = true });
+        TreeTableEvents events = DragFromAlphaToBeta(surface, nodes, new TreeTableOpts { Height = 300, Draggable = true });
 
         Assert.NotEmpty(events.Dropped.ToArray());
         Assert.Equal(1, events.Dropped[0]);       // the row that was dragged
@@ -302,12 +328,15 @@ public class TreeTableTests
     [Fact]
     public void ARefusedDropLeavesTheModelUnchanged()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var nodes = NewDragModel();
-        using var surface = CuiSurface.Create(600, 400);
-        var attempts = new List<(int Target, TreeDrop Where)>();
-        var events = DragFromAlphaToBeta(surface, nodes, new TreeTableOpts { Height = 300, Draggable = true },
+        TreeNode[] nodes = NewDragModel();
+        using CuiSurface surface = CuiSurface.Create(600, 400);
+        List<(int Target, TreeDrop Where)> attempts = new();
+        TreeTableEvents events = DragFromAlphaToBeta(surface, nodes, new TreeTableOpts { Height = 300, Draggable = true },
             label: node => DragNames[node], canDrop: (target, where) =>
             {
                 attempts.Add((target, where));
@@ -323,20 +352,23 @@ public class TreeTableTests
     [Fact]
     public void TheContextMenuBelongsToTheTableAndReportsTheClickedRow()
     {
-        using var surface = CuiSurface.Create(600, 400);
-        var nodes = NewDragModel();
+        using CuiSurface surface = CuiSurface.Create(600, 400);
+        TreeNode[] nodes = NewDragModel();
         int contextNode = -1;
         bool opened = false;
         void Draw()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             ui.TreeTable("tree", Columns, nodes, (draw, node, _) => draw.TreeTableName(DragNames[node], ""),
                 new TreeTableOpts { Height = 240 });
-            using (var menu = ui.TreeTableMenu("tree", ref contextNode))
+            using (OpenScope menu = ui.TreeTableMenu("tree", ref contextNode))
             {
                 opened = menu.Open;
-                if (menu) ui.MenuItem("Inspect");
+                if (menu)
+                {
+                    ui.MenuItem("Inspect");
+                }
             }
             surface.EndFrame();
         }
@@ -357,11 +389,14 @@ public class TreeTableTests
     [Fact]
     public void MoveRelinksTheModelAndRejectsACycle()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         //  0 root -> 1 alpha, 2 beta
         //   1 alpha -> 3 alpha-1
-        var nodes = new TreeNode[4];
+        TreeNode[] nodes = new TreeNode[4];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = 3, NextSibling = 2 };
         nodes[2] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = -1 };
@@ -377,7 +412,7 @@ public class TreeTableTests
         Assert.Equal(1, nodes[3].Parent); // the subtree travels along
 
         // Moving a node into itself or its own subtree moves nothing.
-        var before = (TreeNode[])nodes.Clone();
+        TreeNode[] before = (TreeNode[])nodes.Clone();
         root = CuiTree.Move(nodes, 0, [1], 1, TreeDrop.Inside);
         Assert.Equal(0, root);
         Assert.Equal(before, nodes);

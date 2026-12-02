@@ -12,7 +12,9 @@ internal static class TestPaths
     {
         string? directory = AppContext.BaseDirectory;
         while (directory is not null && !File.Exists(Path.Combine(directory, "CuiSharp.slnx")))
+        {
             directory = Path.GetDirectoryName(directory);
+        }
 
         return directory ?? throw new InvalidOperationException("the repository root was not found");
     }

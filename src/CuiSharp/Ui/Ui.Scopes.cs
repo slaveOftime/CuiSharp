@@ -44,7 +44,11 @@ public unsafe ref struct LayoutScope : IDisposable
     public void Dispose()
     {
         nint ui = _ui;
-        if (ui == 0) return;
+        if (ui == 0)
+        {
+            return;
+        }
+
         _ui = 0;
         WidgetRecorder.Pop();
         _end(ui);

@@ -18,9 +18,12 @@ public class HotReloadWakeTests
     [Fact]
     public void AReloadNotificationDrawsAFrameWithoutAnyInput()
     {
-        if (!CanOpenWindow) return;
+        if (!CanOpenWindow)
+        {
+            return;
+        }
 
-        using var window = new IdleWindow();
+        using IdleWindow window = new();
         int idle = window.WaitUntilIdle(TimeSpan.FromSeconds(30));
 
         // Nothing animates, nothing is clicked and nothing is reloaded: the loop must sleep. A
@@ -40,9 +43,12 @@ public class HotReloadWakeTests
     [Fact]
     public void AWindowsWindowNeverPollsEvenUnderAWatchSession()
     {
-        if (!CanOpenWindow) return;
+        if (!CanOpenWindow)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(160, 120);
+        using CuiSurface surface = CuiSurface.Create(160, 120);
         surface.Draw(_ => { }, new byte[160 * 120 * 4]);
 
         WithWatchSession(watch: true, () =>
@@ -61,9 +67,12 @@ public class HotReloadWakeTests
     [Fact]
     public void APlainRunSleepsUntilInput()
     {
-        if (!CanOpenWindow) return;
+        if (!CanOpenWindow)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(160, 120);
+        using CuiSurface surface = CuiSurface.Create(160, 120);
         surface.Draw(_ => { }, new byte[160 * 120 * 4]);
 
         WithWatchSession(watch: false, () =>
@@ -92,7 +101,7 @@ public class HotReloadWakeTests
     /// </summary>
     private static void WithWatchSession(bool watch, Action check)
     {
-        var saved = Environment.GetEnvironmentVariable("DOTNET_WATCH");
+        string? saved = Environment.GetEnvironmentVariable("DOTNET_WATCH");
         try
         {
             Environment.SetEnvironmentVariable("DOTNET_WATCH", watch ? "1" : null);
@@ -159,14 +168,17 @@ public class HotReloadWakeTests
         /// <summary>Waits for the loop to go quiet on its own, and answers the count it stopped at.</summary>
         internal int WaitUntilIdle(TimeSpan timeout)
         {
-            var deadline = DateTime.UtcNow + timeout;
+            DateTime deadline = DateTime.UtcNow + timeout;
             while (DateTime.UtcNow < deadline)
             {
                 int seen = Frames;
                 if (seen > 0)
                 {
                     Thread.Sleep(TimeSpan.FromMilliseconds(600));
-                    if (Frames == seen) return seen;
+                    if (Frames == seen)
+                    {
+                        return seen;
+                    }
                 }
                 else
                 {
@@ -174,7 +186,9 @@ public class HotReloadWakeTests
                 }
 
                 if (_closed.Task.IsCompleted)
+                {
                     throw new InvalidOperationException("The proof window closed before it settled.", _error);
+                }
             }
 
             throw new TimeoutException($"The proof window never settled; it drew {Frames} frames.");
@@ -182,11 +196,19 @@ public class HotReloadWakeTests
 
         internal bool WaitForFrames(int target, TimeSpan timeout)
         {
-            var deadline = DateTime.UtcNow + timeout;
+            DateTime deadline = DateTime.UtcNow + timeout;
             while (DateTime.UtcNow < deadline)
             {
-                if (Frames >= target) return true;
-                if (_closed.Task.IsCompleted) return Frames >= target;
+                if (Frames >= target)
+                {
+                    return true;
+                }
+
+                if (_closed.Task.IsCompleted)
+                {
+                    return Frames >= target;
+                }
+
                 Thread.Sleep(TimeSpan.FromMilliseconds(20));
             }
 
@@ -198,13 +220,18 @@ public class HotReloadWakeTests
             if (!_closed.Task.IsCompleted)
             {
                 nint hwnd = Volatile.Read(ref _hwnd);
-                if (hwnd != 0) Win32.RequestClose(hwnd);
+                if (hwnd != 0)
+                {
+                    Win32.RequestClose(hwnd);
+                }
             }
 
             _closed.Task.Wait(TimeSpan.FromSeconds(15));
             _thread.Join(TimeSpan.FromSeconds(5));
             if (_error is not null)
+            {
                 throw new InvalidOperationException("The proof window died before it closed.", _error);
+            }
         }
     }
 }

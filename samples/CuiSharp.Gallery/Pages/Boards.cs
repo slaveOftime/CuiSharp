@@ -54,13 +54,27 @@ internal sealed class BoardModel
 
     public Tile? TileById(int id)
     {
-        for (int i = 0; i < TileCount; i++) if (_tiles[i].Id == id) return _tiles[i];
+        for (int i = 0; i < TileCount; i++)
+        {
+            if (_tiles[i].Id == id)
+            {
+                return _tiles[i];
+            }
+        }
+
         return null;
     }
 
     public Edge? EdgeById(int id)
     {
-        for (int i = 0; i < EdgeCount; i++) if (_edges[i].Id == id) return _edges[i];
+        for (int i = 0; i < EdgeCount; i++)
+        {
+            if (_edges[i].Id == id)
+            {
+                return _edges[i];
+            }
+        }
+
         return null;
     }
 
@@ -68,14 +82,19 @@ internal sealed class BoardModel
     public Edge? EdgeBetween(int from, int to)
     {
         for (int i = 0; i < EdgeCount; i++)
+        {
             if ((_edges[i].From == from && _edges[i].To == to) || (_edges[i].From == to && _edges[i].To == from))
+            {
                 return _edges[i];
+            }
+        }
+
         return null;
     }
 
     public int Add(float x, float y, string title, string detail = "", Tone tone = Tone.Neutral)
     {
-        var tile = new Tile
+        Tile tile = new()
         {
             Id = _nextTile++,
             Rect = new RectF(x, y, 190, 104),
@@ -84,7 +103,11 @@ internal sealed class BoardModel
             Tone = tone,
         };
 
-        if (TileCount < _tiles.Length) _tiles[TileCount++] = tile;
+        if (TileCount < _tiles.Length)
+        {
+            _tiles[TileCount++] = tile;
+        }
+
         return tile.Id;
     }
 
@@ -93,19 +116,36 @@ internal sealed class BoardModel
     {
         for (int i = 0; i < TileCount; i++)
         {
-            if (_tiles[i].Id != tileId) continue;
-            for (int j = i; j < TileCount - 1; j++) _tiles[j] = _tiles[j + 1];
+            if (_tiles[i].Id != tileId)
+            {
+                continue;
+            }
+
+            for (int j = i; j < TileCount - 1; j++)
+            {
+                _tiles[j] = _tiles[j + 1];
+            }
+
             _tiles[--TileCount] = null!;
             break;
         }
 
         for (int i = EdgeCount - 1; i >= 0; i--)
-            if (_edges[i].From == tileId || _edges[i].To == tileId) RemoveEdge(_edges[i].Id);
+        {
+            if (_edges[i].From == tileId || _edges[i].To == tileId)
+            {
+                RemoveEdge(_edges[i].Id);
+            }
+        }
     }
 
     public void Duplicate(int tileId)
     {
-        if (TileById(tileId) is not { } tile) return;
+        if (TileById(tileId) is not { } tile)
+        {
+            return;
+        }
+
         int copy = Add(tile.Rect.X + 24, tile.Rect.Y + 24, tile.Title, tile.Detail, tile.Tone);
         Join(tileId, copy);
         Note = "the menu copied a tile and joined the copy to the original";
@@ -113,7 +153,11 @@ internal sealed class BoardModel
 
     public void Join(int from, int to)
     {
-        if (from == to || EdgeCount == _edges.Length || EdgeBetween(from, to) is not null) return;
+        if (from == to || EdgeCount == _edges.Length || EdgeBetween(from, to) is not null)
+        {
+            return;
+        }
+
         _edges[EdgeCount++] = new Edge { Id = _nextEdge++, From = from, To = to };
     }
 
@@ -121,8 +165,16 @@ internal sealed class BoardModel
     {
         for (int i = 0; i < EdgeCount; i++)
         {
-            if (_edges[i].Id != edgeId) continue;
-            for (int j = i; j < EdgeCount - 1; j++) _edges[j] = _edges[j + 1];
+            if (_edges[i].Id != edgeId)
+            {
+                continue;
+            }
+
+            for (int j = i; j < EdgeCount - 1; j++)
+            {
+                _edges[j] = _edges[j + 1];
+            }
+
             _edges[--EdgeCount] = null!;
             return;
         }
@@ -130,7 +182,11 @@ internal sealed class BoardModel
 
     public void Reverse(int edgeId)
     {
-        if (EdgeById(edgeId) is not { } edge) return;
+        if (EdgeById(edgeId) is not { } edge)
+        {
+            return;
+        }
+
         (edge.From, edge.To) = (edge.To, edge.From);
         Note = "the line now runs the other way";
     }
@@ -184,7 +240,9 @@ internal sealed class BoardModel
         }
 
         while (ui.BoardLabelChanged(out int relabelled))
+        {
             Note = $"line {relabelled} now reads «{EdgeById(relabelled)?.Label}»";
+        }
     }
 }
 
@@ -194,7 +252,7 @@ internal static class BoardDrawing
     /// <summary>Draws the board and everything in it, and reads what it reported.</summary>
     public static void Draw(Ui ui, BoardModel model, ref NodeView view)
     {
-        using (var board = ui.Board("project", ref view, new BoardOpts
+        using (OpenScope board = ui.Board("project", ref view, new BoardOpts
         {
             Height = Size.Px(420),
             Snap = 8,
@@ -204,11 +262,21 @@ internal static class BoardDrawing
             MaxZoom = 2f,
         }))
         {
-            if (!board) return;
+            if (!board)
+            {
+                return;
+            }
 
             model.ReadReports(ui);
-            for (int i = 0; i < model.TileCount; i++) DrawTile(ui, model[i]);
-            for (int i = 0; i < model.EdgeCount; i++) DrawEdge(ui, model, model.EdgeAt(i));
+            for (int i = 0; i < model.TileCount; i++)
+            {
+                DrawTile(ui, model[i]);
+            }
+
+            for (int i = 0; i < model.EdgeCount; i++)
+            {
+                DrawEdge(ui, model, model.EdgeAt(i));
+            }
         }
     }
 
@@ -216,15 +284,22 @@ internal static class BoardDrawing
     public static void Menu(Ui ui, BoardModel model, ref NodeView view)
     {
         BoardTarget target = default;
-        using (var menu = ui.BoardMenu("project", ref target))
+        using (OpenScope menu = ui.BoardMenu("project", ref target))
         {
-            if (!menu) return;
+            if (!menu)
+            {
+                return;
+            }
 
             if (target.Item >= 0)
             {
                 BoardModel.Tile? tile = model.TileById(target.Item);
                 ui.MenuLabel(tile?.Title ?? "Tile");
-                if (ui.MenuItem("Rename…", new MenuItemOpts { Shortcut = "Enter" })) model.RenameRequest = target.Item;
+                if (ui.MenuItem("Rename…", new MenuItemOpts { Shortcut = "Enter" }))
+                {
+                    model.RenameRequest = target.Item;
+                }
+
                 if (ui.MenuItem(tile?.Locked == true ? "Unlock tile" : "Lock tile", new MenuItemOpts
                 {
                     Icon = tile?.Locked == true ? Icons.Unlock : Icons.Lock,
@@ -232,7 +307,11 @@ internal static class BoardDrawing
                 {
                     tile.Locked = !tile.Locked;
                 }
-                if (ui.MenuItem("Duplicate tile", new MenuItemOpts { Icon = Icons.Copy })) model.Duplicate(target.Item);
+                if (ui.MenuItem("Duplicate tile", new MenuItemOpts { Icon = Icons.Copy }))
+                {
+                    model.Duplicate(target.Item);
+                }
+
                 ui.MenuSeparator();
                 if (ui.MenuItem("Delete tile", new MenuItemOpts { Icon = Icons.Trash2, Danger = true }))
                 {
@@ -243,7 +322,11 @@ internal static class BoardDrawing
             else if (target.Link >= 0)
             {
                 ui.MenuLabel($"Line {target.Link}");
-                if (ui.MenuItem("Reverse it")) model.Reverse(target.Link);
+                if (ui.MenuItem("Reverse it"))
+                {
+                    model.Reverse(target.Link);
+                }
+
                 if (ui.MenuItem("Dashed", new MenuItemOpts { Checked = model.EdgeById(target.Link)?.Dashed == true })
                     && model.EdgeById(target.Link) is { } edge)
                 {
@@ -274,7 +357,7 @@ internal static class BoardDrawing
 
     private static void DrawTile(Ui ui, BoardModel.Tile tile)
     {
-        using (var item = ui.BoardItem(tile.Id, ref tile.Rect, new BoardItemOpts
+        using (OpenScope item = ui.BoardItem(tile.Id, ref tile.Rect, new BoardItemOpts
         {
             Tone = tile.Tone,
             Locked = tile.Locked,
@@ -282,7 +365,10 @@ internal static class BoardDrawing
             Pad = 12,
         }))
         {
-            if (!item) return;
+            if (!item)
+            {
+                return;
+            }
 
             // The tile's own widgets need ids of their own, scoped to the tile they belong to.
             using (ui.Id(tile.Id))
@@ -292,9 +378,15 @@ internal static class BoardDrawing
                 ui.Secondary(tile.Detail);
                 using (ui.Row(new Box { Gap = 4, Wrap = true }))
                 {
-                    if (tile.Locked) ui.Badge("locked", new BadgeOpts { Size = ControlSize.Sm, Tone = Tone.Warning });
+                    if (tile.Locked)
+                    {
+                        ui.Badge("locked", new BadgeOpts { Size = ControlSize.Sm, Tone = Tone.Warning });
+                    }
+
                     if (ui.BoardSelected(tile.Id))
+                    {
                         ui.Badge("selected", new BadgeOpts { Size = ControlSize.Sm, Tone = tile.Tone, Dot = true });
+                    }
                 }
             }
         }
@@ -311,8 +403,14 @@ internal static class BoardDrawing
             Width = model.SelectedEdge == edge.Id ? 2.5f : 1.5f,
         });
 
-        if (selected) model.SetSelectedEdge(edge.Id);
-        else if (model.SelectedEdge == edge.Id) model.SetSelectedEdge(0);
+        if (selected)
+        {
+            model.SetSelectedEdge(edge.Id);
+        }
+        else if (model.SelectedEdge == edge.Id)
+        {
+            model.SetSelectedEdge(0);
+        }
     }
 }
 
@@ -367,7 +465,7 @@ internal sealed partial class GalleryApp
 
         Section(ui, "Read only", "A board that pans, zooms and selects and does nothing else: nothing moves, " +
             "nothing is joined, and the tiles keep the size the app gave them.");
-        using (var board = ui.Board("roadmap", ref _roadmapView, new BoardOpts
+        using (OpenScope board = ui.Board("roadmap", ref _roadmapView, new BoardOpts
         {
             Height = Size.Px(180),
             ReadOnly = true,
@@ -375,17 +473,24 @@ internal sealed partial class GalleryApp
             NoGrid = true,
         }))
         {
-            if (!board) return;
+            if (!board)
+            {
+                return;
+            }
 
             for (int i = 0; i < _milestones.Length; i++)
             {
-                using (var item = ui.BoardItem(100 + i, ref _milestones[i], new BoardItemOpts
+                using (OpenScope item = ui.BoardItem(100 + i, ref _milestones[i], new BoardItemOpts
                 {
                     FixedSize = true,
                     Tone = i == _milestones.Length - 1 ? Tone.Info : Tone.Success,
                 }))
                 {
-                    if (!item) continue;
+                    if (!item)
+                    {
+                        continue;
+                    }
+
                     using (ui.Id(100 + i))
                     using (ui.Column(new Box { Gap = 2 }))
                     {
@@ -396,21 +501,35 @@ internal sealed partial class GalleryApp
             }
 
             for (int i = 1; i < _milestones.Length; i++)
+            {
                 ui.BoardLink(200 + i, 99 + i, 100 + i, new BoardLinkOpts { EndCap = BoardCap.Arrow });
+            }
         }
     }
 
     private void DrawRenameDialog(Ui ui)
     {
-        using var dialog = ui.Dialog("Rename tile", ref _renameOpen);
-        if (!dialog) return;
+        using OpenScope dialog = ui.Dialog("Rename tile", ref _renameOpen);
+        if (!dialog)
+        {
+            return;
+        }
+
         ui.Input("rename-title", ref _renameTitle, new InputOpts { Label = "Tile title", Width = Size.Fill });
         using (ui.DialogFooter())
         {
-            if (ui.Button("Cancel##rename")) _renameOpen = false;
+            if (ui.Button("Cancel##rename"))
+            {
+                _renameOpen = false;
+            }
+
             if (ui.Button("Rename", new ButtonOpts { Variant = ButtonVariant.Primary }))
             {
-                if (_project.TileById(_renameTile) is { } tile) tile.Title = _renameTitle;
+                if (_project.TileById(_renameTile) is { } tile)
+                {
+                    tile.Title = _renameTitle;
+                }
+
                 _renameOpen = false;
                 _project.SetNote("the dialog renamed a tile");
             }
@@ -419,7 +538,10 @@ internal sealed partial class GalleryApp
 
     private void SeedBoard()
     {
-        if (_project.TileCount > 0) return;
+        if (_project.TileCount > 0)
+        {
+            return;
+        }
 
         int tokens = _project.Add(40, 32, "Audit the colour tokens", "Design · 3 days", Tone.Violet);
         int feed = _project.Add(264, 136, "Virtualize the activity feed", "Performance · 2 days", Tone.Teal);
@@ -429,8 +551,16 @@ internal sealed partial class GalleryApp
         _project.Join(tokens, feed);
         _project.Join(tokens, shots);
         _project.Join(shots, picker);
-        if (_project.EdgeBetween(tokens, feed) is { } blocks) blocks.Label = "blocks";
-        if (_project.EdgeBetween(shots, picker) is { } later) later.Dashed = true;
+        if (_project.EdgeBetween(tokens, feed) is { } blocks)
+        {
+            blocks.Label = "blocks";
+        }
+
+        if (_project.EdgeBetween(shots, picker) is { } later)
+        {
+            later.Dashed = true;
+        }
+
         _project.SetNote("drag a tile, pull its handle onto another, or right click the canvas");
     }
 }

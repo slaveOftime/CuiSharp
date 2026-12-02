@@ -38,7 +38,10 @@ public sealed class Progressive<T> : IDisposable where T : class
         init
         {
             if (!float.IsFinite(value) || value < 0f)
+            {
                 throw new ArgumentOutOfRangeException(nameof(value), value, "FrameRate must be zero or a finite positive number.");
+            }
+
             _frameRate = value;
         }
     }
@@ -55,27 +58,39 @@ public sealed class Progressive<T> : IDisposable where T : class
     /// <summary>Starts the configured work from the owning frame. Does nothing while running or after disposal.</summary>
     public void Run()
     {
-        if (_state.CanStart(replace: false)) Start(Work, initial: null);
+        if (_state.CanStart(replace: false))
+        {
+            Start(Work, initial: null);
+        }
     }
 
     /// <summary>Starts and remembers the supplied work if idle. Optionally seeds <see cref="Latest"/>.</summary>
     public void Run(Func<CancellationToken, Action<T>, Task> work, T? initial = null)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: false)) Start(work, initial);
+        if (_state.CanStart(replace: false))
+        {
+            Start(work, initial);
+        }
     }
 
     /// <summary>Supersedes the current run and starts the configured work again.</summary>
     public void Restart()
     {
-        if (_state.CanStart(replace: true)) Start(Work, initial: null);
+        if (_state.CanStart(replace: true))
+        {
+            Start(Work, initial: null);
+        }
     }
 
     /// <summary>Supersedes the current run and starts and remembers new work, with an optional seed.</summary>
     public void Restart(Func<CancellationToken, Action<T>, Task> work, T? initial = null)
     {
         ArgumentNullException.ThrowIfNull(work);
-        if (_state.CanStart(replace: true)) Start(work, initial);
+        if (_state.CanStart(replace: true))
+        {
+            Start(work, initial);
+        }
     }
 
     /// <summary>Requests cancellation and clears the snapshot and error. Does not wait.</summary>

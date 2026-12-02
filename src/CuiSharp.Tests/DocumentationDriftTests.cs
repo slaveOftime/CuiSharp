@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using CuiSharp.Tools;
 using Microsoft.CodeAnalysis;
@@ -21,14 +22,24 @@ public class DocumentationDriftTests
         string guide = Read("SKILL.md");
         string reference = Read("llms.txt");
 
-        var missing = new List<string>();
+        List<string> missing = new();
         foreach (string name in Regex.Matches(guide, @"\bui\.([A-Z][A-Za-z0-9]*)").Select(m => m.Groups[1].Value).Distinct())
         {
-            if (reference.Contains($"ui.{name}(", StringComparison.Ordinal)) continue;
-            if (reference.Contains($"ui.{name}`", StringComparison.Ordinal)) continue;
+            if (reference.Contains($"ui.{name}(", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (reference.Contains($"ui.{name}`", StringComparison.Ordinal))
+            {
+                continue;
+            }
 
             // A guide may show its own extension member: `public void Spark(...)`.
-            if (Regex.IsMatch(guide, $@"public\s+\S+\s+{name}\s*\(")) continue;
+            if (Regex.IsMatch(guide, $@"public\s+\S+\s+{name}\s*\("))
+            {
+                continue;
+            }
 
             missing.Add(name);
         }
@@ -47,9 +58,9 @@ public class DocumentationDriftTests
         Assert.True(example.Success, $"missing example: {heading}");
 
         string assemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-        var references = assemblies.Split(Path.PathSeparator).Append(typeof(CuiApp).Assembly.Location)
+        IEnumerable<PortableExecutableReference> references = assemblies.Split(Path.PathSeparator).Append(typeof(CuiApp).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create("HostingRecipe",
+        CSharpCompilation compilation = CSharpCompilation.Create("HostingRecipe",
             [CSharpSyntaxTree.ParseText(example.Groups["code"].Value)], references,
             new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
         Assert.Empty(compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
@@ -75,7 +86,7 @@ public class DocumentationDriftTests
             Find(Path.Combine("src", "CuiSharp.Templates", "CuiSharp.App", "README.md")),
         ];
 
-        var rejected = new List<string>();
+        List<string> rejected = new();
         foreach (string source in sources)
         {
             foreach (string raw in File.ReadAllLines(source))
@@ -84,17 +95,33 @@ public class DocumentationDriftTests
                 // line has to *be* a command line: one that starts with the command, not a
                 // sentence that mentions it in passing.
                 string line = Regex.Replace(raw, @"\s+#.*$", "").Trim();
-                if (!line.StartsWith("dotnet cui ", StringComparison.Ordinal)) continue;
-                if (CountDotnetCui(line) != 1) continue;
+                if (!line.StartsWith("dotnet cui ", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (CountDotnetCui(line) != 1)
+                {
+                    continue;
+                }
 
                 // Placeholders (`<topic>`, `tree|find`), elisions and pipes are not command lines.
-                if (line.Contains('<', StringComparison.Ordinal) || line.Contains('|', StringComparison.Ordinal)) continue;
-                if (line.Contains('…', StringComparison.Ordinal) || line.Contains("...", StringComparison.Ordinal)) continue;
+                if (line.Contains('<', StringComparison.Ordinal) || line.Contains('|', StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (line.Contains('…', StringComparison.Ordinal) || line.Contains("...", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
                 string[] argv = Split(line[(line.IndexOf("dotnet cui", StringComparison.Ordinal) + "dotnet cui".Length)..]);
                 Grammar.Parsed parsed = Grammar.Parse(argv);
                 if (parsed.Errors.Count > 0)
+                {
                     rejected.Add($"{Path.GetFileName(source)}: `{line}` -> {string.Join("; ", parsed.Errors)}");
+                }
             }
         }
 
@@ -124,8 +151,8 @@ public class DocumentationDriftTests
     /// </summary>
     private static string[] Split(string text)
     {
-        var words = new List<string>();
-        var current = new System.Text.StringBuilder();
+        List<string> words = new();
+        StringBuilder current = new();
         char quote = '\0';
 
         foreach (char c in text)
@@ -207,7 +234,7 @@ public class DocumentationDriftTests
     public void EveryOptionTypeInTheReferenceHasAFieldsPage()
     {
         string reference = Read("llms.txt");
-        var options = Regex.Matches(reference, @"\b([A-Z][A-Za-z0-9]*Opts)\b")
+        string[] options = Regex.Matches(reference, @"\b([A-Z][A-Za-z0-9]*Opts)\b")
             .Select(m => m.Groups[1].Value)
             .Distinct()
             .ToArray();
@@ -215,7 +242,7 @@ public class DocumentationDriftTests
         Assert.NotEmpty(options);
         string fields = Read(Path.Combine("api", "Options.md"));
 
-        var missing = options.Where(o => !fields.Contains($"## `{o}`", StringComparison.Ordinal)).ToArray();
+        string[] missing = options.Where(o => !fields.Contains($"## `{o}`", StringComparison.Ordinal)).ToArray();
         Assert.True(missing.Length == 0, "option types with no fields documented: " + string.Join(", ", missing));
     }
 

@@ -20,14 +20,25 @@ public class LayoutInspectionTests
         {
             using (ui.Column(new() { Id = "root", Width = Size.Fill, Height = Size.Fill, Pad = 12, Gap = 8 }))
             {
-                if (ui.Button("Go")) Clicks++;
+                if (ui.Button("Go"))
+                {
+                    Clicks++;
+                }
+
                 ui.Heading("Title", 2);
                 ui.Button("Second");
                 using (ui.Scroll(new() { Id = "area", Height = Size.Px(60) }))
+                {
                     ui.Button("Deep");
+                }
+
                 using (ui.VirtualList("rows", 1000, 28, Size.Px(90), out int first, out int last))
+                {
                     for (int r = first; r < last; r++)
+                    {
                         ui.ListItem($"Row {r}");
+                    }
+                }
             }
         }
 
@@ -40,9 +51,12 @@ public class LayoutInspectionTests
     [Fact]
     public void EveryLayoutViewStartsWithItsWarning()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new LayoutPage(), 420, 480);
+        using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         string[] lines = LayoutLines(app);
         // The disclaimer is line one, so no line below it can read as more than it is.
@@ -55,9 +69,12 @@ public class LayoutInspectionTests
     [Fact]
     public void ScrolledAndVirtualizedNodesReportTheirExtentAsUnknown()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new LayoutPage(), 420, 480);
+        using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         string scroll = Assert.Single(LayoutLines(app), l => l.Contains("Scroll \"area\"", StringComparison.Ordinal));
         string list = Assert.Single(LayoutLines(app), l => l.Contains("VirtualList \"rows\"", StringComparison.Ordinal));
@@ -74,9 +91,12 @@ public class LayoutInspectionTests
     [Fact]
     public void ATextOnlyWidgetHasNoVerifiedRect()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new LayoutPage(), 420, 480);
+        using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         // A heading after an action widget records under the button's id, so its rect is
         // someone else's and the view says so instead of printing it as a fact.
@@ -88,10 +108,13 @@ public class LayoutInspectionTests
     [Fact]
     public void ObservedBoundsAreTheUnionOfTheVerifiedRectsAndSaySo()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A page small enough for the union to be hand-checked: two buttons in a named box.
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "pair", Width = Size.Fill, Pad = 10, Gap = 6 }))
             {
@@ -104,7 +127,7 @@ public class LayoutInspectionTests
         RectF b = app.Tree.Find("B").Rect;
         float x = MathF.Min(a.X, b.X), y = MathF.Min(a.Y, b.Y);
         float right = MathF.Max(a.X + a.W, b.X + b.W), bottom = MathF.Max(a.Y + a.H, b.Y + b.H);
-        var expected = new RectF(x, y, right - x, bottom - y);
+        RectF expected = new(x, y, right - x, bottom - y);
 
         string pair = Assert.Single(
             app.PrintLayout().ReplaceLineEndings("\n").Split('\n'),
@@ -115,16 +138,25 @@ public class LayoutInspectionTests
     [Fact]
     public void TheTreeAndItsRankingAreNotRewrittenByTheLayoutView()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A frame whose heading repeats the button's label: the page is as ambiguous as the
         // ranking rule was built for.
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Heading("Save");
-            if (ui.Button("Save")) Counter++;
+            if (ui.Button("Save"))
+            {
+                Counter++;
+            }
+
             using (ui.Column(new() { Id = "pair", Width = Size.Fill }))
+            {
                 ui.Button("Later");
+            }
         }, 400, 300);
 
         string before = app.Print();
@@ -147,17 +179,22 @@ public class LayoutInspectionTests
     [Fact]
     public void RecordingOnAndOffDrawTheIdenticalFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(400, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
-        var captured = new byte[pixels.Length];
+        using CuiSurface surface = CuiSurface.Create(400, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] captured = new byte[pixels.Length];
         DrawFn draw = ui =>
         {
             ui.Heading("Title", 2);
             ui.Button("Go");
             using (ui.Column(new() { Id = "panel", Width = Size.Fill, Pad = 8 }))
+            {
                 ui.Button("Inside");
+            }
         };
 
         // The same surface, the same callback, the same frame time, recording toggled between
@@ -191,12 +228,15 @@ public class LayoutInspectionTests
     [Fact]
     public void TheSameInputOnSurfacesWatchedAndUnwatchedEndsIdentical()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var watchedPage = new AButton();
-        var plainPage = new AButton();
-        using var watched = TestApp.Start(watchedPage, 400, 300);
-        using var plain = TestApp.Start(plainPage, 400, 300);
+        AButton watchedPage = new();
+        AButton plainPage = new();
+        using TestApp watched = TestApp.Start(watchedPage, 400, 300);
+        using TestApp plain = TestApp.Start(plainPage, 400, 300);
         plain.Surface.RecordWidgets = false;
 
         // The script is fixed by the first frame's geometry, not by each run's tree: both
@@ -235,7 +275,10 @@ public class LayoutInspectionTests
             using (ui.Column(new() { Width = Size.Fill, Pad = 16, Gap = 8 }))
             {
                 ui.Label($"clicks {Clicks}");
-                if (ui.Button("Go")) Clicks++;
+                if (ui.Button("Go"))
+                {
+                    Clicks++;
+                }
             }
         }
     }
@@ -243,9 +286,12 @@ public class LayoutInspectionTests
     [Fact]
     public void TheHeadlessWireAnswersLayoutWithTheHeaderView()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new LayoutPage(), 420, 480);
+        using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
         string answer = Wire(app, "layout");
         Assert.StartsWith(LayoutFormatter.Header, answer, StringComparison.Ordinal);
         Assert.Contains("extent:UNKNOWN", answer, StringComparison.Ordinal);
@@ -256,14 +302,20 @@ public class LayoutInspectionTests
     {
         uint rowsId = 0, panesId = 0;
         float ratio = 0.5f;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("before");
             using (ui.Id(42))
             {
                 rowsId = ui.MakeId("rows");
                 using (ui.VirtualList("rows", 50, 24, Size.Px(100), out int first, out int last))
-                    for (int i = first; i < last; i++) ui.ListItem($"row {i}");
+                {
+                    for (int i = first; i < last; i++)
+                    {
+                        ui.ListItem($"row {i}");
+                    }
+                }
+
                 panesId = ui.MakeId("panes");
                 using (ui.Split("panes", ref ratio, new SplitOpts { Height = Size.Px(80) }))
                 {
@@ -287,7 +339,7 @@ public class LayoutInspectionTests
     [Fact]
     public void ObservedChildrenBeyondAFixedContainerAreMarkedAsOverflow()
     {
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new Box { Id = "clip", Height = Size.Px(40), Clip = true }))
             {
@@ -304,9 +356,12 @@ public class LayoutInspectionTests
     [Fact]
     public void AUnicodeLayoutPayloadRoundTripsExactlyByItsByteCount()
     {
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
-            using (ui.Column(new Box { Id = "布局" })) ui.Button("保存");
+            using (ui.Column(new Box { Id = "布局" }))
+            {
+                ui.Button("保存");
+            }
         }, 300, 200);
         Assert.Equal(app.PrintLayout(), Wire(app, "layout"));
     }
@@ -314,18 +369,25 @@ public class LayoutInspectionTests
     [Fact]
     public void AContainerThatOnlyBorrowsThePreviousIdPrintsItsRectAsUnverified()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_table_begin never publishes an id of its own, so after a button the table
         // records under the button's id. The layout view must not sell that as the table's,
         // and the column's bounds must rest on the button alone.
         int clicks = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             TableColumn[] columns = [new("Name", Size.Fill)];
             using (ui.Column(new() { Id = "host", Width = Size.Fill }))
             {
-                if (ui.Button("Mark")) clicks++;
+                if (ui.Button("Mark"))
+                {
+                    clicks++;
+                }
+
                 using (ui.Table("grid", columns))
                 {
                 }
@@ -355,10 +417,13 @@ public class LayoutInspectionTests
     [Fact]
     public void AFloatingDialogIsNotCountedIntoTheColumnThatDrawsIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         bool open = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Fill, Height = Size.Px(60), Pad = 4 }))
             {
@@ -367,7 +432,9 @@ public class LayoutInspectionTests
                 {
                     ui.Button("Deep");
                     using (ui.DialogFooter())
+                    {
                         ui.Button("Ok");
+                    }
                 }
             }
         }, 400, 300);
@@ -400,11 +467,14 @@ public class LayoutInspectionTests
     [Fact]
     public void TheKindsProvenToPublishTheirOwnIdPrintTheirOwnRects()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         bool check = true, sw = true, chip = true;
         int radio = 1, segment = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Card(new() { Id = "proven" }))
             {
@@ -415,7 +485,8 @@ public class LayoutInspectionTests
                 ui.Chip("H", ref chip);
                 ui.Link("L");
                 ui.Segmented("G", ["one", "two"], ref segment);
-                using (ui.Menu("M")) { }
+                using (ui.Menu("M"))
+                { }
             }
         }, 400, 340);
 
@@ -436,13 +507,16 @@ public class LayoutInspectionTests
     [Fact]
     public void AWidgetThatPublishesAPartIdIsNotGivenAnOwnedRect()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_slider_ex lays the slider out under one id and leaves the track leaf's id as
         // last_id: the recorded id is real and inside the slider, but it is not the slider's
         // own layout id, so the view prints doubt instead of a part's rect for the whole.
         float v = 0.5f;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Ref");
             ui.Slider("vol", ref v, 0f, 1f);
@@ -457,13 +531,16 @@ public class LayoutInspectionTests
     [Fact]
     public void AnEmptyGroupThatBuiltNothingBorrowsThePreviousRect()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui__segments and cui_toggle_group_ex return before creating a node or publishing
         // an id when given no items, so an empty group records under whoever drew before it.
         // Only the strip native actually built may claim its rect.
         bool[] none = [];
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             int segIndex = 0;
             ui.Button("Prior");
@@ -507,7 +584,10 @@ public class LayoutInspectionTests
     [Fact]
     public void AGroupThatSharesADrawnWidgetsIdStillBorrowsIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_make_id hashes only the "###id" part of a name, so a group that was never built can
         // find its very own hash already sitting in last_id, left there by somebody else. An id
@@ -515,7 +595,7 @@ public class LayoutInspectionTests
         bool[] none = [];
         bool[] two = [true, false];
         string[] labels = ["one", "two"];
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Open###shared");
             using (ui.Column(new() { Id = "host", Width = Size.Fill, Height = Size.Px(120), Pad = 4 }))
@@ -556,13 +636,16 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedUserMenuStaysOffTheColumnsBooks()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_user_menu_begin (cui_actions.c) draws a trigger in the flow, then opens its
         // body through cui__popup_begin: the body belongs to the popup's layer, not to the
         // column the app drew the trigger inside.
         RectF trigger = default;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Px(140), Height = Size.Px(60), Pad = 4 }))
             {
@@ -570,7 +653,9 @@ public class LayoutInspectionTests
                 // The trigger's own id, the same derivation the native widget uses.
                 trigger = ui.RectOf(ui.MakeId("me") ^ 0x05E4u);
                 using (ui.UserMenu("me"))
+                {
                     ui.Button("Sign out");
+                }
             }
         }, 400, 300);
 
@@ -602,11 +687,14 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedMenuBarMenuStaysOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_menu_bar_menu_begin (cui_chrome.c) opens its menu through cui__popup_begin.
         RectF trigger = default;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Px(240), Height = Size.Px(120), Pad = 4 }))
             {
@@ -616,7 +704,9 @@ public class LayoutInspectionTests
                     // cui_menu_bar_menu_begin does.
                     trigger = ui.RectOf(ui.MakeId("File"));
                     using (ui.MenuBarMenu("File"))
+                    {
                         ui.Button("New file");
+                    }
                 }
 
                 ui.Button("Body");
@@ -647,18 +737,21 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedMenuCountsItsTriggerInTheFlowAndItsItemsOnItsFloatingLayer()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // cui_menu_begin draws MenuButton in the flow and then opens the Menu body through
         // cui__popup_begin: the trigger belongs to the column's union, while the MenuItem
         // nodes inside the open popup belong to the floating Menu's union and must not make
         // the 90-point column overflow.
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Px(140), Height = Size.Px(90), Pad = 4, Gap = 4 }))
             {
                 ui.Button("Body");
-                using (var menu = ui.Menu("Actions"))
+                using (OpenScope menu = ui.Menu("Actions"))
                 {
                     if (menu)
                     {
@@ -703,34 +796,47 @@ public class LayoutInspectionTests
             "Toast", "Tooltip", "Tour", "MenuBarMenu", "UserMenu", "PathBarMenu",
         ];
         foreach (string kind in nativeLayers)
+        {
             Assert.True(GeometryProvenance.IsFloating(kind), $"{kind} draws on a cui__float_begin layer");
+        }
 
         // The things around a floating layer stay on the caller's layer: the bar that owns a
         // trigger, the button a menu draws in the flow, the footer inside a dialog, the item
         // inside a menu, and the commands that only poke a popup's open flag.
         foreach (string kind in new[] { "MenuBar", "MenuButton", "DialogFooter", "MenuItem", "MenuLabel", "PopoverOpen", "PathBar", "Button", "Column" })
+        {
             Assert.False(GeometryProvenance.IsFloating(kind), $"{kind} is drawn in the flow");
+        }
     }
 
     [Fact]
     public void UnnamedFloatingScopesKeepTheirContentOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // An unnamed dialog and an unnamed popover record no node of their own, but native
         // still draws their bodies on layers of their own: the recorder must carry that
         // boundary, or their buttons would land in the column's bounds by name of nothing.
         bool open = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Fill, Height = Size.Px(120), Pad = 4 }))
             {
                 ui.Button("Before");
                 ui.PopoverOpen(string.Empty);
                 using (ui.Dialog(string.Empty, ref open))
+                {
                     ui.Button("Modal move");
+                }
+
                 using (ui.Popover(string.Empty))
+                {
                     ui.Button("Quiet note");
+                }
+
                 ui.Button("After");
             }
         }, 400, 300);
@@ -748,7 +854,7 @@ public class LayoutInspectionTests
         // Both in-flow buttons count - including the one drawn after both layers closed -
         // and nothing else does: the union is exactly their own, although the off-layer
         // buttons are real content that would have widened it.
-        var expected = Union(snapshot.Find("Before").Rect, snapshot.Find("After").Rect);
+        RectF expected = Union(snapshot.Find("Before").Rect, snapshot.Find("After").Rect);
         Assert.NotEqual(expected, Union(expected, modal.Rect));
         Assert.NotEqual(expected, Union(expected, note.Rect));
         string hostLine = LineFor(lines, "Column \"host\"");
@@ -759,12 +865,15 @@ public class LayoutInspectionTests
     [Fact]
     public void ANestedPopupStaysOutOfItsDialogsOwnBounds()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // Layers stack: the dialog raises one, the popover raises another, and each scope's
         // bounds are its own layer's bounds - never the layer of something drawn inside it.
         bool open = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Anchor");
             using (ui.Dialog("named", ref open))
@@ -774,7 +883,9 @@ public class LayoutInspectionTests
                 // id scope, and read back under the same one.
                 ui.PopoverOpen("deep");
                 using (ui.Popover("deep"))
+                {
                     ui.Button("In popover");
+                }
             }
         }, 500, 400);
 
@@ -796,14 +907,17 @@ public class LayoutInspectionTests
     [Fact]
     public void ADeepUnnamedFloatingScopeKeepsItsBodyOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // CUI nests layouts as deep as its own parent stack, and the layer table is as deep, so a
         // floating scope is a boundary wherever the app happened to open it. Seventy unnamed
         // columns are pure nesting the semantic tree never sees: only the layer tells the dialog's
         // centered body apart from the column that drew it.
         bool open = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Px(180), Height = Size.Px(80), Pad = 4 }))
             {
@@ -822,7 +936,7 @@ public class LayoutInspectionTests
 
         // Both in-flow buttons count, the modal one does not - and its rect is real content that
         // would have moved the union, since the dialog is placed in the middle of the viewport.
-        var expected = Union(snapshot.Find("Before").Rect, snapshot.Find("After").Rect);
+        RectF expected = Union(snapshot.Find("Before").Rect, snapshot.Find("After").Rect);
         Assert.NotEqual(expected, Union(expected, modal.Rect));
         string hostLine = LineFor(lines, "Column \"host\"");
         Assert.Contains($"union≥[{expected}] (lower-bound", hostLine, StringComparison.Ordinal);
@@ -833,26 +947,34 @@ public class LayoutInspectionTests
             if (depth == 0)
             {
                 using (ui.Dialog(string.Empty, ref open))
+                {
                     ui.Button("Deep move");
+                }
+
                 return;
             }
 
             using (ui.Column(new() { Width = Size.Fill, Height = Size.Fill }))
+            {
                 NestUnnamedColumns(ui, depth - 1, ref open);
+            }
         }
     }
 
     [Fact]
     public void PastNativesOwnNestingLimitNothingIsCountedIntoTheFlow()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // Deeper than CUI's parent stack the recorder cannot remember which layer it was on, so
         // it claims none: what a too-deep frame draws belongs to no layer, and never to the flow
         // that enclosed it. CUI itself stops parenting here, which is why the depth is only ever
         // reached by an app that lost control of its nesting - the view loses a union, not a lie.
         bool open = true;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Column(new() { Id = "host", Width = Size.Px(180), Height = Size.Px(80), Pad = 4 }))
             {
@@ -878,12 +1000,17 @@ public class LayoutInspectionTests
             if (depth == 0)
             {
                 using (ui.Dialog(string.Empty, ref open))
+                {
                     ui.Button("Deep move");
+                }
+
                 return;
             }
 
             using (ui.Column(new() { Width = Size.Fill, Height = Size.Fill }))
+            {
                 NestUnnamedColumns(ui, depth - 1, ref open);
+            }
         }
     }
 
@@ -900,7 +1027,7 @@ public class LayoutInspectionTests
     /// <summary>One command down the headless protocol, the answer payload back — the loop's own wire.</summary>
     private static string Wire(HeadlessApp app, string command)
     {
-        var output = new StringWriter();
+        StringWriter output = new();
         HeadlessLoop.Run(app, new StringReader(command + "\nquit\n"), output);
         byte[] wire = Encoding.UTF8.GetBytes(output.ToString());
         int bannerEnd = Array.IndexOf(wire, (byte)'\n');

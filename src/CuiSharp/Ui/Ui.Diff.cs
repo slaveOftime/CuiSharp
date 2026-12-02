@@ -21,11 +21,19 @@ public static unsafe class DiffUiExtensions
         /// </remarks>
         public int DiffRows(UiText id, Span<DiffRow> rows, int first = 0)
         {
-            if (rows.IsEmpty) return 0;
-            var native = stackalloc NativeDiffRow[rows.Length];
+            if (rows.IsEmpty)
+            {
+                return 0;
+            }
+
+            NativeDiffRow* native = stackalloc NativeDiffRow[rows.Length];
             int total = Native.DiffViewRows(ui.Handle, Utf8.Get(id), (nint)native, first, rows.Length);
             int copy = Math.Min(total, rows.Length);
-            for (int i = 0; i < copy; i++) rows[i] = DiffRow.FromNative(native[i]);
+            for (int i = 0; i < copy; i++)
+            {
+                rows[i] = DiffRow.FromNative(native[i]);
+            }
+
             return total;
         }
     }

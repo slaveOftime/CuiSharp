@@ -24,8 +24,8 @@ public static unsafe class CuiFiles
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxEntries, 1);
 
-        var native = new NativeFileEntry[maxEntries];
-        var names = new byte[MaxNameBytes];
+        NativeFileEntry[] native = new NativeFileEntry[maxEntries];
+        byte[] names = new byte[MaxNameBytes];
         int count;
         // No frame is implied: give the arena's bytes back before returning.
         using (Utf8.Scope())
@@ -37,9 +37,12 @@ public static unsafe class CuiFiles
             }
         }
 
-        if (count <= 0) return [];
+        if (count <= 0)
+        {
+            return [];
+        }
 
-        var result = new FileEntry[count];
+        FileEntry[] result = new FileEntry[count];
         for (int i = 0; i < count; i++)
         {
             result[i] = FileEntry.FromNative(native[i]);
@@ -54,14 +57,24 @@ public static unsafe class CuiFiles
     /// <summary>Sorts flame graph spans by weight in place, the order the graph expects.</summary>
     public static void SortFlameSpans(Span<FlameSpan> spans)
     {
-        if (spans.IsEmpty) return;
+        if (spans.IsEmpty)
+        {
+            return;
+        }
 
         // No frame is implied: give the arena's bytes back before returning.
-        using var scope = Utf8.Scope();
-        var native = Utf8.AllocFrame<NativeFlameSpan>(spans.Length);
-        for (int i = 0; i < spans.Length; i++) native[i] = spans[i].ToNative();
+        using Utf8.FrameScope scope = Utf8.Scope();
+        NativeFlameSpan* native = Utf8.AllocFrame<NativeFlameSpan>(spans.Length);
+        for (int i = 0; i < spans.Length; i++)
+        {
+            native[i] = spans[i].ToNative();
+        }
+
         Native.FlameSort((nint)native, spans.Length);
-        for (int i = 0; i < spans.Length; i++) spans[i] = FlameSpan.FromNative(native[i]);
+        for (int i = 0; i < spans.Length; i++)
+        {
+            spans[i] = FlameSpan.FromNative(native[i]);
+        }
     }
 
     /// <summary>
@@ -70,13 +83,23 @@ public static unsafe class CuiFiles
     /// </summary>
     public static void SortTraceSpans(Span<TraceSpan> spans)
     {
-        if (spans.IsEmpty) return;
+        if (spans.IsEmpty)
+        {
+            return;
+        }
 
         // No frame is implied: give the arena's bytes back before returning.
-        using var scope = Utf8.Scope();
-        var native = Utf8.AllocFrame<NativeTraceSpan>(spans.Length);
-        for (int i = 0; i < spans.Length; i++) native[i] = spans[i].ToNative();
+        using Utf8.FrameScope scope = Utf8.Scope();
+        NativeTraceSpan* native = Utf8.AllocFrame<NativeTraceSpan>(spans.Length);
+        for (int i = 0; i < spans.Length; i++)
+        {
+            native[i] = spans[i].ToNative();
+        }
+
         Native.TraceSort((nint)native, spans.Length);
-        for (int i = 0; i < spans.Length; i++) spans[i] = TraceSpan.FromNative(native[i]);
+        for (int i = 0; i < spans.Length; i++)
+        {
+            spans[i] = TraceSpan.FromNative(native[i]);
+        }
     }
 }

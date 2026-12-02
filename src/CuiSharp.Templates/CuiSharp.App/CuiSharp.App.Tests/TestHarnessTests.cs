@@ -8,7 +8,7 @@ public class TestHarnessTests
     [Fact]
     public void ASteadyStateAllocationFailsTheBudgetGate()
     {
-        using var page = new AllocatingPage();
+        using AllocatingPage page = new();
 
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => TestHarness.AssertZeroAllocations(page));
     }
@@ -19,7 +19,7 @@ public class TestHarnessTests
     [InlineData(20)] // later measured batch
     public void ARenderFaultCannotMasqueradeAsAZeroAllocationFrame(int faultAt)
     {
-        using var page = new FaultingPage(faultAt);
+        using FaultingPage page = new(faultAt);
 
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => TestHarness.AssertZeroAllocations(page));
     }
@@ -27,8 +27,8 @@ public class TestHarnessTests
     [Fact]
     public void PreparationCannotClearAStartupFaultBeforeTheGateChecksIt()
     {
-        using var page = new FaultingPage(faultAt: 1);
-        var prepared = false;
+        using FaultingPage page = new(faultAt: 1);
+        bool prepared = false;
 
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => TestHarness.AssertZeroAllocations(page, prepare: app =>
         {

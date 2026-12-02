@@ -13,10 +13,13 @@ public class HandWrittenApiTests
     [Fact]
     public void DrawingPrimitivesMeasureAndDisabledDraw()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         TextMetrics metrics = default;
         bool wasDisabled = false;
 
@@ -68,13 +71,13 @@ public class HandWrittenApiTests
     [Fact]
     public void ColorMathsAndKeyNamesResolve()
     {
-        var oklch = Color.Oklch(0.6f, 0.12f, 250);
+        Color oklch = Color.Oklch(0.6f, 0.12f, 250);
         Assert.NotEqual(0, oklch.A);
 
-        var mid = Color.Mix(new Color(0, 0, 0), new Color(255, 255, 255), 0.5f);
+        Color mid = Color.Mix(new Color(0, 0, 0), new Color(255, 255, 255), 0.5f);
         Assert.InRange(mid.R, 95, 160);
 
-        var faded = new Color(10, 20, 30, 255).WithAlpha(0.5f);
+        Color faded = new Color(10, 20, 30, 255).WithAlpha(0.5f);
         Assert.InRange(faded.A, 100, 155);
 
         // A token has no channels to fade before a frame resolves it; WithAlpha must not turn
@@ -113,33 +116,33 @@ public class HandWrittenApiTests
     [Fact]
     public void CurveGradientAndDiffHelpersEvaluate()
     {
-        var curve = CuiMath.EvaluateCurve(
+        float curve = CuiMath.EvaluateCurve(
         [
             new CurveKey(0, 0),
             new CurveKey(1, 1),
         ], 0.5f);
         Assert.InRange(curve, 0.3f, 0.7f);
 
-        var gradient = CuiMath.EvaluateGradient(
+        Color gradient = CuiMath.EvaluateGradient(
         [
             new GradientStop(0, new Color(0, 0, 0, 255)),
             new GradientStop(1, new Color(255, 255, 255, 255)),
         ], 0.5f);
         Assert.InRange(gradient.R, 90, 180);
 
-        var (hunks, stats) = CuiMath.DiffLines("a\nb\nc\n", "a\nB\nc\n");
+        (DiffHunk[]? hunks, DiffStats stats) = CuiMath.DiffLines("a\nb\nc\n", "a\nB\nc\n");
         Assert.Equal(3, stats.OldLines);
         Assert.Equal(3, stats.NewLines);
         Assert.True(stats.Hunks >= 1, $"hunks={stats.Hunks}");
         Assert.NotEmpty(hunks);
 
-        var unchanged = CuiMath.DiffLines("same\n", "same\n");
+        (DiffHunk[] Hunks, DiffStats Stats) unchanged = CuiMath.DiffLines("same\n", "same\n");
         Assert.Empty(unchanged.Hunks);
 
         Assert.True(CuiMath.PathMatches("photo.png", "*.png;*.jpg"));
         Assert.False(CuiMath.PathMatches("notes.txt", "*.png;*.jpg"));
 
-        var words = CuiMath.DiffWords("the quick fox", "the slow fox");
+        (DiffRange[] Old, DiffRange[] New)? words = CuiMath.DiffWords("the quick fox", "the slow fox");
         Assert.NotNull(words);
         Assert.NotEmpty(words!.Value.Old);
     }
@@ -147,9 +150,12 @@ public class HandWrittenApiTests
     [Fact]
     public void LogBufferKeepsLinesAndDrawsItsView()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var log = new LogBuffer(maxLines: 50, maxChars: 4096);
+        using LogBuffer log = new(maxLines: 50, maxChars: 4096);
         log.Now = 12.5;
         log.AppendLine("first");
         log.AppendLine("careful", LogLevel.Warn);
@@ -158,8 +164,8 @@ public class HandWrittenApiTests
         Assert.Contains("first", log.Text(), StringComparison.Ordinal);
         Assert.Contains("careful", log.Text(), StringComparison.Ordinal);
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(ui =>
         {
             using (ui.Column(new Box { Width = Size.Fill, Pad = 12 }))
@@ -178,13 +184,20 @@ public class HandWrittenApiTests
     [Fact]
     public void EditableHexViewWritesIntoTheCallersSpan()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(Width, Height);
-        var bytes = new byte[64];
-        for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)i;
-        var selection = new HexSelection(0, 0, 0);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(Width, Height);
+        byte[] bytes = new byte[64];
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)i;
+        }
+
+        HexSelection selection = new(0, 0, 0);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
         HexResult result = default;
         surface.Draw(ui =>
@@ -205,19 +218,26 @@ public class HandWrittenApiTests
     [Fact]
     public void SurfaceInputDrivesAClickAndTyping()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(400, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(400, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int clicks = 0;
-        var text = "";
+        string text = "";
 
         // The button fills the top strip, so the click lands on it whatever the metrics.
         void Draw(Ui ui)
         {
             using (ui.Column(new Box { Width = Size.Fill, Gap = 8 }))
             {
-                if (ui.Button("Press me", new ButtonOpts { Width = Size.Fill })) clicks++;
+                if (ui.Button("Press me", new ButtonOpts { Width = Size.Fill }))
+                {
+                    clicks++;
+                }
+
                 ui.Input("name", ref text, new InputOpts { AutoFocus = true });
             }
         }
@@ -245,7 +265,10 @@ public class HandWrittenApiTests
     [Fact]
     public void DirectoryListingReturnsEntriesAndAMissingFolderIsEmpty()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         // A directory this test owns, so the result cannot race with other programs.
         string folder = Path.Combine(Path.GetTempPath(), "cuisharp-fs-" + Guid.NewGuid().ToString("N"));
@@ -254,7 +277,7 @@ public class HandWrittenApiTests
         File.WriteAllText(Path.Combine(folder, ".hidden"), "x");
         try
         {
-            var entries = CuiFiles.ListDirectory(folder);
+            FileEntry[] entries = CuiFiles.ListDirectory(folder);
             Assert.Equal(2, entries.Length);
             Assert.Equal("inner", entries[0].Name);
             Assert.True(entries[0].Dir);

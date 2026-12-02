@@ -197,7 +197,7 @@ public struct Date
 {
     public int Year, Month, Day;
     public Date(int y, int m, int d) { Year = y; Month = m; Day = d; }
-    public readonly override string ToString() => $"{Year:D4}-{Month:D2}-{Day:D2}";
+    public override readonly string ToString() => $"{Year:D4}-{Month:D2}-{Day:D2}";
 
     /// <summary>Days since 1970-01-01, which is what date arithmetic in CUI uses.</summary>
     public readonly int DayNumber => Native.DateToDays(UiMarshal.ToNative(this));

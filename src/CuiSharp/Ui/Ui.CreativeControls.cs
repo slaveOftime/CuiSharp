@@ -58,11 +58,11 @@ public unsafe ref partial struct Ui
             };
         }
 
-        var opts = o.ToNative();
+        NativeCanvasControlsOpts opts = o.ToNative();
         opts.Toggles = (nint)native;
         opts.ToggleCount = count;
 
-        var handle = view.ToNative();
+        NativeNodeView handle = view.ToNative();
         int result = Native.CanvasControls(Handle, Utf8.Get(id), ref handle, in opts);
         view = NodeView.FromNative(handle);
 
@@ -111,17 +111,25 @@ public unsafe ref partial struct Ui
     private WellEvents PaletteStripCore(UiText label, uint* seed, scoped Span<Color> colors, scoped Span<bool> locked, PaletteStripOpts o)
     {
         if (locked.Length != colors.Length)
+        {
             throw new ArgumentException("One lock flag is required per color.", nameof(locked));
+        }
 
         int count = colors.Length;
         NativeColor* nativeColors = (NativeColor*)UiMarshal.Colors(colors);
         byte* flags = count == 0 ? null : Utf8.AllocFrameBytes(count);
-        for (int i = 0; i < count; i++) flags[i] = (byte)(locked[i] ? 1 : 0);
+        for (int i = 0; i < count; i++)
+        {
+            flags[i] = (byte)(locked[i] ? 1 : 0);
+        }
 
-        var opts = o.ToNative((nint)seed);
+        NativePaletteStripOpts opts = o.ToNative((nint)seed);
         int result = Native.PaletteStrip(Handle, Utf8.Get(label), (nint)nativeColors, (nint)flags, count, in opts);
         UiMarshal.ReadColors(nativeColors, colors);
-        for (int i = 0; i < count; i++) locked[i] = flags[i] != 0;
+        for (int i = 0; i < count; i++)
+        {
+            locked[i] = flags[i] != 0;
+        }
 
         WidgetRecorder.Note(Handle, "PaletteStrip", label);
         return (WellEvents)result;
@@ -144,20 +152,29 @@ public unsafe ref partial struct Ui
     {
         int itemCount = selected.Length;
         byte* flags = itemCount == 0 ? null : Utf8.AllocFrameBytes(itemCount);
-        for (int i = 0; i < itemCount; i++) flags[i] = (byte)(selected[i] ? 1 : 0);
+        for (int i = 0; i < itemCount; i++)
+        {
+            flags[i] = (byte)(selected[i] ? 1 : 0);
+        }
 
         NativeSelectionAction* nativeActions = actions.IsEmpty
             ? null
             : Utf8.AllocFrame<NativeSelectionAction>(actions.Length);
-        for (int i = 0; i < actions.Length; i++) nativeActions[i] = actions[i].ToNative();
+        for (int i = 0; i < actions.Length; i++)
+        {
+            nativeActions[i] = actions[i].ToNative();
+        }
 
-        var opts = o.ToNative();
+        NativeSelectionBarOpts opts = o.ToNative();
         opts.Selected = (nint)flags;
         opts.ItemCount = itemCount;
 
         int result = Native.SelectionBar(Handle, Utf8.Get(id), itemCount, (nint)nativeActions, actions.Length, in opts);
 
-        for (int i = 0; i < itemCount; i++) selected[i] = flags[i] != 0;
+        for (int i = 0; i < itemCount; i++)
+        {
+            selected[i] = flags[i] != 0;
+        }
 
         WidgetRecorder.Note(Handle, "SelectionBar", id);
         return result;

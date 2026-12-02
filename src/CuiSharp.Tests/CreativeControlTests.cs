@@ -8,9 +8,9 @@ public class CreativeControlTests
     public void AVoiceNoteKeepsItsWaveformWhilePlaybackChanges()
     {
         float[] levels = [0.1f, 0.8f, CuiVoice.Silent, 0.4f];
-        var note = new VoiceNoteState(levels, Duration: 4, Speed: 1);
+        VoiceNoteState note = new(levels, Duration: 4, Speed: 1);
         uint id = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             id = ui.MakeId("note");
             ui.VoiceNote("note", ref note);
@@ -47,7 +47,7 @@ public class CreativeControlTests
         bool[] locked = [true, false];
         uint seed = 7, id = 0;
         WellEvents events = WellEvents.None;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             id = ui.MakeId("palette");
             events |= seeded
@@ -78,7 +78,7 @@ public class CreativeControlTests
     [InlineData(2, 1)]
     public void PaletteBuffersCannotDisagreeAboutTheirLength(int colorCount, int lockCount)
     {
-        using var surface = CuiSurface.Create(400, 200);
+        using CuiSurface surface = CuiSurface.Create(400, 200);
         surface.BeginFrame();
         Color[] colors = new Color[colorCount];
         bool[] locked = new bool[lockCount];
@@ -93,7 +93,7 @@ public class CreativeControlTests
     [Fact]
     public void StepLabelsCoverTheRangeNativeNormalizesToTwoStops()
     {
-        using var surface = CuiSurface.Create(400, 200);
+        using CuiSurface surface = CuiSurface.Create(400, 200);
         surface.BeginFrame();
         int value = 1;
         Assert.Throws<ArgumentException>(() => surface.Ui.StepSlider("bad", ref value, 1, 1,
@@ -109,7 +109,7 @@ public class CreativeControlTests
     [InlineData(int.MinValue, -1)]
     public void AStepRangeMustFitTheNativeStopCountEvenWithoutLabels(int min, int max)
     {
-        using var surface = CuiSurface.Create(400, 200);
+        using CuiSurface surface = CuiSurface.Create(400, 200);
         surface.BeginFrame();
         int value = min;
         Assert.Throws<ArgumentOutOfRangeException>(() => surface.Ui.StepSlider("bad", ref value, min, max));
@@ -124,7 +124,7 @@ public class CreativeControlTests
     public void AReversedStepRangeUsesTheSameTwoStopsAsCui(int min, int max)
     {
         int value = min;
-        using var app = TestApp.Start(ui => ui.StepSlider("step", ref value, min, max,
+        using TestApp app = TestApp.Start(ui => ui.StepSlider("step", ref value, min, max,
             new StepSliderOpts { Labels = ["first", "second"] }), 400, 200);
         Assert.Equal(min, value);
         Assert.Empty(app.Faults);
@@ -135,11 +135,14 @@ public class CreativeControlTests
     {
         bool[] selected = [true, false, true];
         int result = -1;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
             ui.Text("anchor");
             int action = ui.SelectionBar("selection", selected, [new SelectionAction(Icons.Copy, "Copy")]);
-            if (action != -1) result = action;
+            if (action != -1)
+            {
+                result = action;
+            }
         }, 500, 250);
         app.Key(Key.Escape);
         Assert.Equal(-2, result);
@@ -152,18 +155,19 @@ public class CreativeControlTests
     [Fact]
     public void CanvasToggleWritesBackTheFlagNativeFlipped()
     {
-        var toggles = new[] { new CanvasToggle(Icons.Grid3x3, "Grid") };
-        var view = new NodeView(0, 0, 1);
+        CanvasToggle[] toggles = new[] { new CanvasToggle(Icons.Grid3x3, "Grid") };
+        NodeView view = new(0, 0, 1);
         CanvasEvents events = CanvasEvents.None;
         uint railId = 0;
-        using var app = TestApp.Start(ui =>
+        using TestApp app = TestApp.Start(ui =>
         {
-            using (ui.Box(new Box { Id = "canvas", Width = Size.Fill, Height = 400 })) { }
+            using (ui.Box(new Box { Id = "canvas", Width = Size.Fill, Height = 400 }))
+            { }
             railId = ui.MakeId("controls");
             events |= ui.CanvasControls("controls", ref view, toggles);
         }, 500, 450);
         app.Frame(2);
-        var rail = app.Surface.Ui.RectOf(railId);
+        RectF rail = app.Surface.Ui.RectOf(railId);
         // The sole custom toggle is the rail's bottom button, below zoom and fit.
         Click(app, new RectF(rail.X, rail.Y + rail.H - 40, rail.W, 32));
         Assert.True(toggles[0].On);
@@ -176,12 +180,12 @@ public class CreativeControlTests
     [Fact]
     public void RelatedOptionArraysRejectShortInputsBeforeDrawing()
     {
-        using var surface = CuiSurface.Create(400, 200);
+        using CuiSurface surface = CuiSurface.Create(400, 200);
         surface.BeginFrame();
         int picked = 0;
         float progress = 0;
         bool muted = false;
-        var before = surface.Ui.LastId;
+        uint before = surface.Ui.LastId;
         Assert.Throws<ArgumentException>(() => surface.Ui.ToolbarRadio("radio", [Icons.Copy, Icons.Plus], ref picked,
             new ToolbarRadioOpts { Labels = ["one"] }));
         Assert.Throws<ArgumentException>(() => surface.Ui.VoiceWave("voice", [0.1f, 0.8f],
@@ -206,11 +210,11 @@ public class CreativeControlTests
         float value = 1;
         Color color = default;
         WellEvents result = WellEvents.None;
-        var options = new GradientSliderOpts
+        GradientSliderOpts options = new()
         {
             Stops = [new GradientStop(0, Color.Rgb(0x123456)), new GradientStop(1, Color.Rgb(0xABCDEF))],
         };
-        using var app = TestApp.Start(ui => result = ui.GradientSlider("gradient", ref value, 0, 1, ref color, options), 400, 200);
+        using TestApp app = TestApp.Start(ui => result = ui.GradientSlider("gradient", ref value, 0, 1, ref color, options), 400, 200);
         Assert.Equal(WellEvents.None, result);
         Assert.Equal(Color.Rgb(0xABCDEF), color);
         Assert.Equal(1f, value);

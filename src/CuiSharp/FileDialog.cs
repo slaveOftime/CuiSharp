@@ -64,7 +64,10 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
     {
         ArgumentNullException.ThrowIfNull(window);
 
-        if (window.NativeWindow == 0) return FilePickResult.Failed("there is no window yet");
+        if (window.NativeWindow == 0)
+        {
+            return FilePickResult.Failed("there is no window yet");
+        }
 
         // A folder is the one choice CUI answers on Windows with the legacy SHBrowseForFolderW tree,
         // so the shell's own folder picker is opened instead: the same question, asked by the dialog
@@ -85,7 +88,7 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
         // PATH_MAX on Linux, and Windows paths are far shorter: one buffer for both.
         const int Capacity = 4096;
         byte[] buffer = new byte[Capacity];
-        var native = options.ToNative();
+        NativeFileDialogOpts native = options.ToNative();
         try
         {
             unsafe
@@ -93,10 +96,16 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
                 fixed (byte* p = buffer)
                 {
                     if (Native.AppFileDialog(window.App, in native, (nint)p, Capacity) == 0)
+                    {
                         return FilePickResult.CancelledResult;
+                    }
 
                     int length = 0;
-                    while (length < Capacity && p[length] != 0) length++;
+                    while (length < Capacity && p[length] != 0)
+                    {
+                        length++;
+                    }
+
                     return FilePickResult.Chosen(System.Text.Encoding.UTF8.GetString(buffer, 0, length));
                 }
             }

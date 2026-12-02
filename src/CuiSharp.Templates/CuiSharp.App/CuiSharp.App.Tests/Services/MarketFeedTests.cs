@@ -10,9 +10,9 @@ public class MarketFeedTests
     [Fact]
     public void NothingTicksBeforeHistoryIsApplied()
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed();
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed();
 
-        for (var i = 0; i < 10; i++)
+        for (int i = 0; i < 10; i++)
         {
             clock.Advance(16.6);
             feed.Advance();
@@ -26,10 +26,10 @@ public class MarketFeedTests
     [Fact]
     public void AFramesShareOfTicksFollowsTheClockNotTheFrameCount()
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
         feed.Advance();
 
-        for (var i = 0; i < 60; i++)
+        for (int i = 0; i < 60; i++)
         {
             clock.Advance(1000.0 / 60);
             feed.Advance();
@@ -43,7 +43,7 @@ public class MarketFeedTests
     [Fact]
     public void AStallIsCountedOnceAndNotReplayed()
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
         feed.Advance();
 
         clock.Advance(2000);
@@ -52,7 +52,7 @@ public class MarketFeedTests
         Assert.InRange(feed.Ticks, 0, 4);
         Assert.InRange(feed.Skipped, 96, 100);
 
-        var skipped = feed.Skipped;
+        long skipped = feed.Skipped;
 
         clock.Advance(1000.0 / 60);
         feed.Advance();
@@ -64,7 +64,7 @@ public class MarketFeedTests
     [Fact]
     public void ABusyFrameIsCappedAndSurplusDebtIsDropped()
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed(historyPoints: 200);
         feed.Advance();
 
         clock.Advance(150);
@@ -73,9 +73,9 @@ public class MarketFeedTests
         Assert.Equal(4, feed.Ticks);
         Assert.InRange(feed.Skipped, 3, 4);
 
-        var skipped = feed.Skipped;
+        long skipped = feed.Skipped;
 
-        for (var i = 0; i < 10; i++)
+        for (int i = 0; i < 10; i++)
         {
             clock.Advance(1000.0 / 60);
             feed.Advance();
@@ -87,14 +87,14 @@ public class MarketFeedTests
     [Fact]
     public void ApplyingHistoryContinuesWalkFromItsLastPrice()
     {
-        var (feed, clock) = MarketTestData.CreateMarketFeed();
-        var snapshot = MarketTestData.CreateSnapshot(points: 200);
+        (MarketFeed? feed, FakeClock? clock) = MarketTestData.CreateMarketFeed();
+        MarketSnapshot snapshot = MarketTestData.CreateSnapshot(points: 200);
 
         feed.Apply(snapshot);
         clock.Advance(16.6);
         feed.Advance();
 
-        var loadedLast = snapshot.Last[0];
+        float loadedLast = snapshot.Last[0];
 
         Assert.InRange(feed.History.Last(0), loadedLast * 0.99f, loadedLast * 1.01f);
         Assert.Equal(200, feed.History.Count(0));

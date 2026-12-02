@@ -14,8 +14,12 @@ internal sealed partial class GalleryApp
 
     private static string[] BuildHourLabels()
     {
-        var labels = new string[24];
-        for (int h = 0; h < 24; h += 3) labels[h] = $"{h}h";
+        string[] labels = new string[24];
+        for (int h = 0; h < 24; h += 3)
+        {
+            labels[h] = $"{h}h";
+        }
+
         return labels;
     }
 
@@ -81,7 +85,10 @@ internal sealed partial class GalleryApp
 
     private void PageViz(Ui ui)
     {
-        if (!_vizSeeded) SeedViz(ui);
+        if (!_vizSeeded)
+        {
+            SeedViz(ui);
+        }
 
         using (ui.Row(new Box { Gap = 24, Align = Align.Start, Width = Size.Fill }))
         {

@@ -5,9 +5,13 @@ public class CanvasRuntimeTests
     [Fact]
     public void DeferredPaintersUseTheirOwningSurfaceAndFreshUiValues()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        using var first = CuiSurface.Create(320, 200);
-        using var second = CuiSurface.Create(640, 400);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface first = CuiSurface.Create(320, 200);
+        using CuiSurface second = CuiSurface.Create(640, 400);
         int firstPaints = 0, secondPaints = 0;
         nint firstHandle = 0, secondHandle = 0;
         nint firstPaintHandle = 0, secondPaintHandle = 0;
@@ -52,8 +56,12 @@ public class CanvasRuntimeTests
     [Fact]
     public void DisposedSurfaceCannotProduceANewUiValue()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        var surface = CuiSurface.Create(320, 200);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        CuiSurface surface = CuiSurface.Create(320, 200);
         surface.Dispose();
         Assert.Throws<ObjectDisposedException>(() => { _ = surface.Ui; });
     }
@@ -61,22 +69,26 @@ public class CanvasRuntimeTests
     [Fact]
     public void ScopedCanvasesWithTheSameLocalIdsOnlyTakeTheirOwnWheel()
     {
-        using var surface = CuiSurface.Create(320, 240);
-        var boxes = new RectF[2];
-        var takes = new bool[2];
-        var deltas = new (float X, float Y)[2];
+        using CuiSurface surface = CuiSurface.Create(320, 240);
+        RectF[] boxes = new RectF[2];
+        bool[] takes = new bool[2];
+        (float X, float Y)[] deltas = new (float X, float Y)[2];
 
         void DrawPlot(Ui ui, int key)
         {
-            using var scope = ui.Id(key);
+            using IdScope scope = ui.Id(key);
             uint wheelId = ui.MakeId("plot-wheel");
-            var canvas = ui.Canvas("plot", Size.Px(200), Size.Px(80), (paint, box) =>
+            CanvasResult canvas = ui.Canvas("plot", Size.Px(200), Size.Px(80), (paint, box) =>
             {
                 boxes[key] = box;
                 paint.WheelRegion(wheelId, box);
                 paint.DrawRect(box, Color.Surface);
             });
-            if (canvas.Hovered) ui.Cursor = Cursor.Move;
+            if (canvas.Hovered)
+            {
+                ui.Cursor = Cursor.Move;
+            }
+
             takes[key] = ui.TryTakeWheel("plot-wheel", out deltas[key]);
             Assert.False(ui.TryTakeWheel(wheelId, out _));
         }
@@ -93,7 +105,7 @@ public class CanvasRuntimeTests
         Assert.Equal(new[] { false, false }, takes);
         for (int target = 0; target < boxes.Length; target++)
         {
-            var box = boxes[target];
+            RectF box = boxes[target];
             surface.MouseMove(box.X + box.W / 2, box.Y + box.H / 2);
             surface.Scroll(3f, -1f);
             DrawFrame();
@@ -108,7 +120,7 @@ public class CanvasRuntimeTests
     [Fact]
     public void TheGeneralFocusRequestReachesAnOrdinaryControl()
     {
-        using var surface = CuiSurface.Create(320, 200);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.Focus(true);
         string text = "";
         bool focused = false;
@@ -117,7 +129,10 @@ public class CanvasRuntimeTests
         {
             ui.Button("Before");
             focused = ui.Input("search", ref text, new InputOpts { Label = "Search" }).Focused;
-            if (request) ui.Focus("search");   // ui.Focus, not RequestComponentFocus: a field, not a canvas
+            if (request)
+            {
+                ui.Focus("search");   // ui.Focus, not RequestComponentFocus: a field, not a canvas
+            }
         }
 
         // Nothing asked: the frame after builds the field without focus.
@@ -153,7 +168,7 @@ public class CanvasRuntimeTests
     [Fact]
     public void AComponentInputCanvasTakesFocusAndLosesEligibilityWhenUnfocused()
     {
-        using var surface = CuiSurface.Create(320, 200);
+        using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.Focus(true);
         bool focusRingVisible = false;
         uint editorId = 0;
@@ -161,7 +176,7 @@ public class CanvasRuntimeTests
         void Draw(Ui ui, bool requestFocus)
         {
             ui.Button("Before");
-            using var scope = ui.Id(42);
+            using IdScope scope = ui.Id(42);
             editorId = ui.MakeId("editor");
             uint paintId = editorId;
             ui.Canvas("editor", Size.Px(180), Size.Px(80), (paint, box) =>
@@ -169,7 +184,10 @@ public class CanvasRuntimeTests
                 focusRingVisible = paint.IsFocusVisible(paintId);
                 paint.DrawRect(box, Color.Surface);
             }, new CanvasOpts { ComponentInput = true });
-            if (requestFocus) ui.RequestComponentFocus("editor");
+            if (requestFocus)
+            {
+                ui.RequestComponentFocus("editor");
+            }
         }
 
         // RequestComponentFocus takes effect when the frame ends.
@@ -206,13 +224,17 @@ public class CanvasRuntimeTests
     [Fact]
     public void SignaturePointsReadsDrawnStrokesAndClearResetsThem()
     {
-        using var surface = CuiSurface.Create(400, 240);
+        using CuiSurface surface = CuiSurface.Create(400, 240);
         int pointsCount = -1, strokesCount = -1;
 
         void Draw(Ui ui, bool clear = false)
         {
             ui.SignaturePad("sig", new SignatureOpts { Width = Size.Px(300), Height = 160 });
-            if (clear) ui.SignatureClear("sig");
+            if (clear)
+            {
+                ui.SignatureClear("sig");
+            }
+
             pointsCount = ui.SignaturePoints("sig", out strokesCount);
         }
 

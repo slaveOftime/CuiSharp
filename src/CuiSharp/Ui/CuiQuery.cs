@@ -19,7 +19,11 @@ public static unsafe class CuiQuery
     public static int OperatorCount(QueryType type)
     {
         int count = 0;
-        while (Native.QueryOpName(type, count) != 0) count++;
+        while (Native.QueryOpName(type, count) != 0)
+        {
+            count++;
+        }
+
         return count;
     }
 
@@ -32,15 +36,27 @@ public static unsafe class CuiQuery
     /// <param name="capacity">The longest sentence to produce; a longer one is cut.</param>
     public static string Text(ReadOnlySpan<QueryField> fields, ReadOnlySpan<QueryNode> nodes, int capacity = 1024)
     {
-        if (nodes.IsEmpty) return "";
+        if (nodes.IsEmpty)
+        {
+            return "";
+        }
+
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
 
         // Called outside a frame, so the bytes it borrows are given back before it returns.
-        using var scope = Utf8.Scope();
-        var __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
-        for (int i = 0; i < fields.Length; i++) __fields[i] = fields[i].ToNative();
-        var __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
-        for (int i = 0; i < nodes.Length; i++) __nodes[i] = nodes[i].ToNative();
+        using Utf8.FrameScope scope = Utf8.Scope();
+        NativeQueryField* __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
+        for (int i = 0; i < fields.Length; i++)
+        {
+            __fields[i] = fields[i].ToNative();
+        }
+
+        NativeQueryNode* __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
+        for (int i = 0; i < nodes.Length; i++)
+        {
+            __nodes[i] = nodes[i].ToNative();
+        }
+
         byte* text = Utf8.AllocFrameBytes(capacity);
 
         nuint written = Native.QueryText((nint)__fields, fields.Length, (nint)__nodes, nodes.Length, (nint)text, (nuint)capacity);
@@ -53,13 +69,23 @@ public static unsafe class CuiQuery
     /// </summary>
     public static bool Match(ReadOnlySpan<QueryField> fields, ReadOnlySpan<QueryNode> nodes, ReadOnlySpan<string> values)
     {
-        if (nodes.IsEmpty) return true;
+        if (nodes.IsEmpty)
+        {
+            return true;
+        }
 
-        using var scope = Utf8.Scope();
-        var __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
-        for (int i = 0; i < fields.Length; i++) __fields[i] = fields[i].ToNative();
-        var __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
-        for (int i = 0; i < nodes.Length; i++) __nodes[i] = nodes[i].ToNative();
+        using Utf8.FrameScope scope = Utf8.Scope();
+        NativeQueryField* __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
+        for (int i = 0; i < fields.Length; i++)
+        {
+            __fields[i] = fields[i].ToNative();
+        }
+
+        NativeQueryNode* __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
+        for (int i = 0; i < nodes.Length; i++)
+        {
+            __nodes[i] = nodes[i].ToNative();
+        }
 
         return Native.QueryMatch((nint)__fields, fields.Length, (nint)__nodes, nodes.Length, UiMarshal.Strings(values)) != 0;
     }

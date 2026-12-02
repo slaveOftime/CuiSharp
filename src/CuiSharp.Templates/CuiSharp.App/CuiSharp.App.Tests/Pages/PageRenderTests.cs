@@ -1,3 +1,4 @@
+using CuiSharp;
 using CuiSharp.App.Pages;
 using CuiSharp.App.Services;
 using CuiSharp.Hosting;
@@ -12,7 +13,7 @@ public class PageRenderTests
     [Fact]
     public void TheTodoPageDrawsItsSeededItemsWithNoFaults()
     {
-        using var app = HeadlessApp.Start(new TodoPage(new TodoService()), TestHarness.Width, TestHarness.Height);
+        using HeadlessApp app = HeadlessApp.Start(new TodoPage(new TodoService()), TestHarness.Width, TestHarness.Height);
 
         Assert.True(app.PaintedAnything());
         Assert.Empty(app.Faults);
@@ -23,7 +24,7 @@ public class PageRenderTests
     [Fact]
     public void TheTodoPageAllocatesNothingPerFrame()
     {
-        using var page = new TodoPage(new TodoService());
+        using TodoPage page = new(new TodoService());
 
         TestHarness.AssertZeroAllocations(page);
     }
@@ -31,8 +32,8 @@ public class PageRenderTests
     [Fact]
     public void TheTodoPageAllocatesNothingOnceItHasBeenEdited()
     {
-        var todos = new TodoService();
-        using var page = new TodoPage(todos);
+        TodoService todos = new();
+        using TodoPage page = new(todos);
 
         // Keep the draft nonempty while measuring; Add would clear it and hide draft-only allocations.
         TestHarness.AssertZeroAllocations(page, prepare: app =>
@@ -49,8 +50,8 @@ public class PageRenderTests
     [Fact]
     public void TheTodoPageAllocatesNothingAfterAddingAnItem()
     {
-        var todos = new TodoService();
-        using var page = new TodoPage(todos);
+        TodoService todos = new();
+        using TodoPage page = new(todos);
 
         TestHarness.AssertZeroAllocations(page, prepare: app =>
         {
@@ -64,14 +65,14 @@ public class PageRenderTests
     [Fact]
     public void TheShellRegionsKeepPageControlsOutOfTheThemeSwitch()
     {
-        using var app = HeadlessApp.Start(
+        using HeadlessApp app = HeadlessApp.Start(
             new App((TodoPage.PageTitle, static () => new TodoPage(new TodoService()))),
             TestHarness.Width, TestHarness.Height);
 
-        var tree = app.Tree;
-        var header = tree.Find("header");
-        var page = tree.Find("page");
-        var footer = tree.Find("footer");
+        SemanticNode tree = app.Tree;
+        SemanticNode header = tree.Find("header");
+        SemanticNode page = tree.Find("page");
+        SemanticNode footer = tree.Find("footer");
 
         Assert.Same(header.Parent, page.Parent);
         Assert.Same(header.Parent, footer.Parent);
@@ -86,7 +87,7 @@ public class PageRenderTests
     [Fact]
     public void TheTodoShellAllocatesNothingPerSteadyFrame()
     {
-        using var shell = new App((TodoPage.PageTitle, static () => new TodoPage(new TodoService())));
+        using App shell = new((TodoPage.PageTitle, static () => new TodoPage(new TodoService())));
 
         TestHarness.AssertZeroAllocations(shell,
             verify: app => Assert.Equal(TodoPage.PageTitle, app.Find("Heading", TodoPage.PageTitle).Text));

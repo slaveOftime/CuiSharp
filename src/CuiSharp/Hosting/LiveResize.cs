@@ -70,11 +70,17 @@ internal static unsafe class LiveResize
     /// <summary>Hooks the window once. Safe to call from the frame loop: the second call does nothing.</summary>
     internal static void Install(nint hwnd, bool noVsync, UiFrameState frame)
     {
-        if (!OperatingSystem.IsWindows() || hwnd == 0 || Installed.ContainsKey(hwnd)) return;
+        if (!OperatingSystem.IsWindows() || hwnd == 0 || Installed.ContainsKey(hwnd))
+        {
+            return;
+        }
 
         _proc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&Proc;
         nint previous = Win32.HookWindowProc(hwnd, _proc);
-        if (previous == 0) return;
+        if (previous == 0)
+        {
+            return;
+        }
 
         Installed[hwnd] = new Hook(hwnd, previous, wantsVsync: !noVsync, frame);
     }
@@ -82,10 +88,16 @@ internal static unsafe class LiveResize
     /// <summary>Puts the window procedure back, and the display interval with it.</summary>
     internal static void Uninstall(nint hwnd)
     {
-        if (hwnd == 0 || !Installed.TryRemove(hwnd, out Hook? hook)) return;
+        if (hwnd == 0 || !Installed.TryRemove(hwnd, out Hook? hook))
+        {
+            return;
+        }
 
         Vsync(wants: hook.WantsVsync);
-        if (Win32.IsWindow(hwnd) != 0) Win32.UnhookWindowProc(hwnd, hook.Previous);
+        if (Win32.IsWindow(hwnd) != 0)
+        {
+            Win32.UnhookWindowProc(hwnd, hook.Previous);
+        }
     }
 
     /// <summary>True while the OS modal size/move drag loop is running for <paramref name="hwnd"/>.</summary>
@@ -95,7 +107,10 @@ internal static unsafe class LiveResize
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint Proc(nint hwnd, uint message, nint wparam, nint lparam)
     {
-        if (!Installed.TryGetValue(hwnd, out Hook? hook)) return 0;
+        if (!Installed.TryGetValue(hwnd, out Hook? hook))
+        {
+            return 0;
+        }
 
         switch (message)
         {
@@ -109,7 +124,11 @@ internal static unsafe class LiveResize
             case Win32.WmExitSizeMove:
                 hook.InSizeMove = false;
                 Vsync(wants: hook.WantsVsync);
-                if (hook.SizeChanged) DrawOnce(hook);
+                if (hook.SizeChanged)
+                {
+                    DrawOnce(hook);
+                }
+
                 return 0;
 
             case Win32.WmSize:
@@ -117,12 +136,20 @@ internal static unsafe class LiveResize
                 break;
 
             case Win32.WmDestroy:
-                if (Features.Live) LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
+                if (Features.Live)
+                {
+                    LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
+                }
+
                 break;
 
             case Win32.WmNcDestroy:
                 // The window is going away: stop holding its procedure, then let CUI clean up.
-                if (Features.Live) LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
+                if (Features.Live)
+                {
+                    LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
+                }
+
                 Installed.TryRemove(hwnd, out _);
                 break;
         }
@@ -137,7 +164,10 @@ internal static unsafe class LiveResize
         // Do not replace native hit targets, including resize edges and the native title bar.
         if (message == Win32.WmNcHitTest && result == Win32.HtClient &&
             hook.Frame.ComposedTitleBar is { } chrome)
+        {
             return chrome.HitTest(hwnd, lparam);
+        }
+
         return result;
     }
 
@@ -157,8 +187,15 @@ internal static unsafe class LiveResize
     private static void Vsync(bool wants)
     {
         int wanted = wants ? 1 : 0;
-        if (_interval == wanted) return;
-        if (SwapInterval(wanted)) _interval = wanted;
+        if (_interval == wanted)
+        {
+            return;
+        }
+
+        if (SwapInterval(wanted))
+        {
+            _interval = wanted;
+        }
     }
 
     private static bool SwapInterval(int interval)
@@ -166,9 +203,16 @@ internal static unsafe class LiveResize
         if (_swapInterval == 0)
         {
             nint opengl = Win32.GetModuleHandle("opengl32.dll");
-            if (opengl == 0) return false;
+            if (opengl == 0)
+            {
+                return false;
+            }
+
             _swapInterval = Win32.GetProcAddress(opengl, "wglSwapIntervalEXT");
-            if (_swapInterval == 0) return false;
+            if (_swapInterval == 0)
+            {
+                return false;
+            }
         }
 
         try

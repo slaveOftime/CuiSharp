@@ -19,15 +19,21 @@ public class AppSupportTests
         Assert.Contains("renderer:", report, StringComparison.Ordinal);
 
         // The floor is a Linux promise; printing it on another OS would be a lie.
-        if (OperatingSystem.IsLinux()) Assert.Contains(CuiNative.LinuxFloor, report, StringComparison.Ordinal);
-        else Assert.DoesNotContain("glibc floor", report, StringComparison.Ordinal);
+        if (OperatingSystem.IsLinux())
+        {
+            Assert.Contains(CuiNative.LinuxFloor, report, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.DoesNotContain("glibc floor", report, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
     public void AGoldenImageAcceptsItsOwnFrameAndRejectsADifferentOne()
     {
-        var page = new Counter();
-        using var app = TestApp.Start(page);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page);
 
         string path = Path.Combine(Path.GetTempPath(), $"cui-golden-{Guid.NewGuid():N}.png");
         string? written = null;
@@ -50,17 +56,20 @@ public class AppSupportTests
         finally
         {
             File.Delete(path);
-            if (written is not null) File.Delete(written);
+            if (written is not null)
+            {
+                File.Delete(written);
+            }
         }
     }
 
     [Fact]
     public void APickerUsesTheProviderItWasGiven()
     {
-        var provider = new StubPicker("/tmp/chosen.csv");
+        StubPicker provider = new("/tmp/chosen.csv");
 
         // A window with no native handle is enough: the provider is what answers.
-        var window = new CuiWindow(0) { FileDialog = provider };
+        CuiWindow window = new(0) { FileDialog = provider };
         FilePickResult result = window.PickFile(new FileDialogOpts { Kind = FileDialogKind.Open });
 
         Assert.True(result.Picked);
@@ -107,7 +116,11 @@ public class AppSupportTests
             using (ui.Column(new Box { Pad = 12, Gap = 8 }))
             {
                 ui.Heading("counter", 2);
-                if (ui.Button("Add")) _count++;
+                if (ui.Button("Add"))
+                {
+                    _count++;
+                }
+
                 ui.Label($"count {_count}");
             }
         }

@@ -14,8 +14,8 @@ public class DocsCommandTests
 {
     private static (int Exit, string Out, string Err) Run(params string[] args)
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
         int exit = Cli.Run(args, output, error);
         return (exit, output.ToString(), error.ToString());
     }
@@ -43,11 +43,15 @@ public class DocsCommandTests
         Assert.Contains("dotnet cui docs read", output, StringComparison.Ordinal);
         // The tasks an assistant arrives with, each a name it can pass back to `docs read`.
         foreach (string topic in new[] { "getting-started", "writing-ui", "testing", "debugging", "layout", "publishing" })
+        {
             Assert.Contains(topic, output, StringComparison.Ordinal);
+        }
 
         // The pages themselves, by the name a reader types.
         foreach (string document in new[] { "SKILL.md", "llms.txt", "widgets.md", "hosting.md", "native-abi.md" })
+        {
             Assert.Contains(document, output, StringComparison.Ordinal);
+        }
 
         // A page it carries must be reachable, or the index is advertising something absent.
         Assert.Contains("api/Layout", output, StringComparison.Ordinal);
@@ -349,9 +353,11 @@ public class DocsCommandTests
         // section than the one a search answer printed.
         foreach (Doc doc in docs.Docs)
         {
-            var seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> seen = new(StringComparer.Ordinal);
             foreach (Section s in doc.Sections)
+            {
                 Assert.True(seen.Add(s.Anchor), $"{doc.Id} repeats the anchor \"{s.Anchor}\"");
+            }
         }
 
         // A heading inside a fence is sample code, not a section: the C# a page shows is full of
@@ -363,8 +369,8 @@ public class DocsCommandTests
     [Fact]
     public void TheUsageScreenListsTheDocumentationCommands()
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
         int exit = Cli.Run(["docs", "--help"], output, error);
 
         Assert.Equal(0, exit);
@@ -386,7 +392,10 @@ public class DocsCommandTests
     {
         int count = 0;
         for (int at = text.IndexOf(value, StringComparison.Ordinal); at >= 0; at = text.IndexOf(value, at + value.Length, StringComparison.Ordinal))
+        {
             count++;
+        }
+
         return count;
     }
 }

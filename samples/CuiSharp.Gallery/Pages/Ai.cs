@@ -52,10 +52,21 @@ internal sealed partial class GalleryApp
     private void PageAi(Ui ui)
     {
         double now = ui.Time;
-        if (_aiBusy && _aiStarted < 0) _aiStarted = now;
-        if (!_aiBusy) _aiStarted = -1;
+        if (_aiBusy && _aiStarted < 0)
+        {
+            _aiStarted = now;
+        }
+
+        if (!_aiBusy)
+        {
+            _aiStarted = -1;
+        }
+
         float elapsed = _aiBusy ? (float)(now - _aiStarted) : 0;
-        if (_aiBusy && elapsed > 9) _aiBusy = false;
+        if (_aiBusy && elapsed > 9)
+        {
+            _aiBusy = false;
+        }
 
         using (ui.Row(new Box { Gap = 28, Align = Align.Start, Width = Size.Fill }))
         {
@@ -63,7 +74,7 @@ internal sealed partial class GalleryApp
             {
                 Section(ui, "Conversation", "Reasoning, tool calls, an answer with sources, and the composer.");
                 ui.ChatMessage("Why do immediate mode toolkits feel so fast? Cite a few sources.", new ChatOpts { Mine = true });
-                using (var think = ui.Reasoning("think", new ReasoningOpts { Thinking = _aiBusy, Seconds = _aiBusy ? elapsed : 8 }))
+                using (OpenScope think = ui.Reasoning("think", new ReasoningOpts { Thinking = _aiBusy, Seconds = _aiBusy ? elapsed : 8 }))
                 {
                     if (think.Open)
                     {
@@ -87,7 +98,11 @@ internal sealed partial class GalleryApp
                     Status = _aiBusy ? CuiTaskStatus.Running : CuiTaskStatus.Done,
                     Seconds = _aiBusy ? elapsed : 2.1f,
                 });
-                if (_aiBusy) ui.AgentStatus("Reading quarterly-report.pdf", new AgentStatusOpts { Status = CuiTaskStatus.Running, Seconds = elapsed });
+                if (_aiBusy)
+                {
+                    ui.AgentStatus("Reading quarterly-report.pdf", new AgentStatusOpts { Status = CuiTaskStatus.Running, Seconds = elapsed });
+                }
+
                 ui.Typewriter("answer",
                     "They do very little work per frame: the interface is rebuilt from your data, laid out once and drawn in a " +
                     "handful of batches, so there is no tree of objects to keep in sync. Text is the expensive part, which is " +
@@ -96,7 +111,10 @@ internal sealed partial class GalleryApp
                 using (ui.Row(new Box { Gap = 6, Align = Align.Center }))
                 {
                     ui.Text("Sources", new TextOpts { Size = 12, Color = Color.TextMuted });
-                    for (int k = 0; k < AiSources.Length; k++) ui.Citation(k + 1, AiSources[k]);
+                    for (int k = 0; k < AiSources.Length; k++)
+                    {
+                        ui.Citation(k + 1, AiSources[k]);
+                    }
                 }
                 ui.SourceList("sources", AiSources);
                 using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
@@ -105,7 +123,11 @@ internal sealed partial class GalleryApp
                     {
                         CopyText = "They do very little work per frame.",
                     });
-                    if ((ra & ResponseEvents.Regenerate) != 0) _aiBusy = true;
+                    if ((ra & ResponseEvents.Regenerate) != 0)
+                    {
+                        _aiBusy = true;
+                    }
+
                     ui.Spacer();
                     ui.ContextMeter("ctx", 113400, 200000, new ContextOpts
                     {
@@ -124,19 +146,29 @@ internal sealed partial class GalleryApp
                     _aiDraft = "";
                     _aiBusy = true;
                 }
-                if ((ce & ComposerEvents.Stop) != 0) _aiBusy = false;
+                if ((ce & ComposerEvents.Stop) != 0)
+                {
+                    _aiBusy = false;
+                }
+
                 if ((ce & ComposerEvents.Remove) != 0 && _aiRemoved >= 0 && _aiRemoved < _aiAttachments.Length)
                 {
                     // Dropping an attachment is rare; rebuilding the array then is honest.
-                    var files = new string[_aiAttachments.Length - 1];
+                    string[] files = new string[_aiAttachments.Length - 1];
                     int j = 0;
                     for (int k = 0; k < _aiAttachments.Length; k++)
                     {
-                        if (k != _aiRemoved) files[j++] = _aiAttachments[k];
+                        if (k != _aiRemoved)
+                        {
+                            files[j++] = _aiAttachments[k];
+                        }
                     }
                     _aiAttachments = files;
                 }
-                if ((ce & ComposerEvents.Attach) != 0) ui.Toast("Attach files", new ToastOpts { Description = "Drop files on the window, too." });
+                if ((ce & ComposerEvents.Attach) != 0)
+                {
+                    ui.Toast("Attach files", new ToastOpts { Description = "Drop files on the window, too." });
+                }
             }
 
             using (ui.Column(new Box { Width = Size.Grow(1), Gap = 14 }))
@@ -153,13 +185,20 @@ internal sealed partial class GalleryApp
                 using (ui.Column(new Box { Align = Align.Center, Gap = 12, Width = Size.Fill }))
                 {
                     float level = 0.35f + (0.35f * MathF.Sin((float)now * 5.1f) * MathF.Sin((float)now * 1.7f));
-                    if (ui.VoiceOrb("orb", (VoiceState)_orbState, level, new VoiceOrbOpts { Size = 170 })) _orbState = _orbState == 1 ? 0 : 1;
+                    if (ui.VoiceOrb("orb", (VoiceState)_orbState, level, new VoiceOrbOpts { Size = 170 }))
+                    {
+                        _orbState = _orbState == 1 ? 0 : 1;
+                    }
+
                     ui.Segmented("orb-state", VoiceStates, ref _orbState, new SegmentedOpts { Size = ControlSize.Sm });
                 }
 
                 Section(ui, "Suggestions", "Ways to start.");
                 int sg = ui.PromptSuggestions("sugg", AiSuggestions, new PromptSuggestionsOpts { Columns = 1 });
-                if (sg >= 0) _aiDraft = $"{AiSuggestions[sg].Title}: ";
+                if (sg >= 0)
+                {
+                    _aiDraft = $"{AiSuggestions[sg].Title}: ";
+                }
             }
         }
     }

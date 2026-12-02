@@ -39,9 +39,9 @@ public class LocalizationTests
     [Fact]
     public unsafe void EveryNameLandsInTheSlotCuiReads()
     {
-        using var table = Spanish();
+        using Localization table = Spanish();
 
-        var native = (NativeStrings*)table.Publish();
+        NativeStrings* native = (NativeStrings*)table.Publish();
 
         Assert.Equal("enero", Marshal.PtrToStringUTF8(native->Month[0]));
         Assert.Equal("diciembre", Marshal.PtrToStringUTF8(native->Month[11]));
@@ -60,9 +60,10 @@ public class LocalizationTests
     [Fact]
     public unsafe void AnEntryTheTableLeavesOutIsNull()
     {
-        using var table = new Localization { Months = MonthsWith(2, "marzo") };
+        using Localization table = new()
+        { Months = MonthsWith(2, "marzo") };
 
-        var native = (NativeStrings*)table.Publish();
+        NativeStrings* native = (NativeStrings*)table.Publish();
 
         Assert.Equal(0, native->Month[0]);
         Assert.Equal("marzo", Marshal.PtrToStringUTF8(native->Month[2]));
@@ -73,13 +74,13 @@ public class LocalizationTests
     [Fact]
     public unsafe void NamesKeepEveryByteOfTheirOwnEncoding()
     {
-        using var table = new Localization
+        using Localization table = new()
         {
             Months = MonthsWith(2, "märz"),
             Today = "今日",
         };
 
-        var native = (NativeStrings*)table.Publish();
+        NativeStrings* native = (NativeStrings*)table.Publish();
 
         Assert.Equal("märz", Marshal.PtrToStringUTF8(native->Month[2]));
         Assert.Equal("今日", Marshal.PtrToStringUTF8(native->Today));
@@ -88,7 +89,7 @@ public class LocalizationTests
     [Fact]
     public void ATableWithNothingInItIsEnglish()
     {
-        using var table = new Localization();
+        using Localization table = new();
 
         // Zero is the pointer CUI reads as "my own table", so an empty table costs no block at all.
         Assert.Equal(0, table.Publish());
@@ -101,8 +102,9 @@ public class LocalizationTests
     [Fact]
     public unsafe void ANameSwappedInPlaceRebuildsTheBlockAndNothingElseDoes()
     {
-        var months = MonthsWith(2, "marzo");
-        using var table = new Localization { Months = months };
+        string?[] months = MonthsWith(2, "marzo");
+        using Localization table = new()
+        { Months = months };
 
         nint first = table.Publish();
         Assert.NotEqual(0, first);
@@ -118,9 +120,13 @@ public class LocalizationTests
     [Fact]
     public void TheCalendarDrawsThePublishedNames()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        using var spanish = Spanish();
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        using Localization spanish = Spanish();
 
         byte[] english = Draw(surface, null);
         byte[] translated = Draw(surface, spanish);
@@ -131,9 +137,13 @@ public class LocalizationTests
     [Fact]
     public void PublishingNullRestoresTheEnglishFrame()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        using var spanish = Spanish();
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        using Localization spanish = Spanish();
 
         byte[] english = Draw(surface, null);
         byte[] translated = Draw(surface, spanish);
@@ -150,10 +160,16 @@ public class LocalizationTests
     [Fact]
     public void AnEntryTheTableLeavesOutKeepsItsEnglishName()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        using var march = new Localization { Months = MonthsWith(2, "marzo") };
-        using var january = new Localization { Months = MonthsWith(0, "enero") };
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        using Localization march = new()
+        { Months = MonthsWith(2, "marzo") };
+        using Localization january = new()
+        { Months = MonthsWith(0, "enero") };
 
         byte[] english = Draw(surface, null);       // the calendar shows March
         byte[] translated = Draw(surface, march);
@@ -170,10 +186,15 @@ public class LocalizationTests
     [Fact]
     public void AChangedNameReachesTheNextFrameWithoutPublishingAgain()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        var months = MonthsWith(2, "marzo");
-        using var table = new Localization { Months = months };
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        string?[] months = MonthsWith(2, "marzo");
+        using Localization table = new()
+        { Months = months };
 
         byte[] march = Draw(surface, table);
 
@@ -191,15 +212,21 @@ public class LocalizationTests
     [Fact]
     public void PublishingANewTableMidFrameDrawsItAndRetiresTheOldBlock()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        using var first = new Localization { Months = MonthsWith(2, "marzo") };
-        using var second = new Localization { Months = MonthsWith(2, "MARZO") };
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        using Localization first = new()
+        { Months = MonthsWith(2, "marzo") };
+        using Localization second = new()
+        { Months = MonthsWith(2, "MARZO") };
 
         byte[] before = Draw(surface, first);
 
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         ui.SetLocalization(second);                 // the block the frame began with is now retired
         Calendar(ui);
         surface.EndFrame();
@@ -216,8 +243,12 @@ public class LocalizationTests
     [Fact]
     public void TheSurfaceKeepsThePublishedTableAlive()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
 
         WeakReference<Localization> published = Publish(surface);
         GC.Collect();
@@ -239,14 +270,18 @@ public class LocalizationTests
     [Fact]
     public void DisposingAPublishedTableIsDeferredToTheNextFrameBoundary()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
 
         byte[] english = Draw(surface, null);
 
-        var table = Spanish();
+        Localization table = Spanish();
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         ui.SetLocalization(table);
         Calendar(ui);
         table.Dispose();                 // still published, and this frame has not painted yet
@@ -257,7 +292,7 @@ public class LocalizationTests
         Assert.Equal(english, Frame(surface));
 
         // The surface let go of it, so the app can publish another table.
-        using var another = Spanish();
+        using Localization another = Spanish();
         Assert.NotEqual(english, Draw(surface, another));
     }
 
@@ -268,15 +303,19 @@ public class LocalizationTests
     [Fact]
     public void PublishingToASecondSurfaceIsRefused()
     {
-        if (!NativeReady) return;
-        using var first = CuiSurface.Create(700, 420);
-        using var second = CuiSurface.Create(700, 420);
-        using var table = Spanish();
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface first = CuiSurface.Create(700, 420);
+        using CuiSurface second = CuiSurface.Create(700, 420);
+        using Localization table = Spanish();
 
         byte[] english = Draw(first, null);
         Assert.NotEqual(english, Draw(first, table));
 
-        var error = Assert.Throws<InvalidOperationException>(() => second.Ui.SetLocalization(table));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => second.Ui.SetLocalization(table));
         Assert.Contains("another surface", error.Message, StringComparison.Ordinal);
         Assert.Null(second.Ui.Localization);
         Assert.Same(table, first.Ui.Localization);
@@ -286,10 +325,14 @@ public class LocalizationTests
     [Fact]
     public void ATableCanBePublishedAgainAfterTheFirstSurfaceLetsGo()
     {
-        if (!NativeReady) return;
-        using var first = CuiSurface.Create(700, 420);
-        using var second = CuiSurface.Create(700, 420);
-        using var table = Spanish();
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface first = CuiSurface.Create(700, 420);
+        using CuiSurface second = CuiSurface.Create(700, 420);
+        using Localization table = Spanish();
 
         first.Ui.SetLocalization(table);
         first.Ui.SetLocalization(null);
@@ -302,26 +345,37 @@ public class LocalizationTests
     [Fact]
     public void PublishingTheSameTableEveryFrameAllocatesNothing()
     {
-        if (!NativeReady) return;
-        using var surface = CuiSurface.Create(700, 420);
-        using var spanish = Spanish();
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(700, 420);
+        using Localization spanish = Spanish();
 
         void FrameOnce()
         {
             surface.BeginFrame();
-            var ui = surface.Ui;
+            Ui ui = surface.Ui;
             ui.SetLocalization(spanish);   // the language picker's frame: same table every time
             Calendar(ui);
             surface.EndFrame();
         }
 
-        for (int i = 0; i < 10; i++) FrameOnce();   // JIT, arena growth, font atlas
+        for (int i = 0; i < 10; i++)
+        {
+            FrameOnce();   // JIT, arena growth, font atlas
+        }
 
-        var perFrame = new long[5];
+        long[] perFrame = new long[5];
         for (int batch = 0; batch < perFrame.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 20; i++) FrameOnce();
+            for (int i = 0; i < 20; i++)
+            {
+                FrameOnce();
+            }
+
             perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
         }
 
@@ -340,14 +394,14 @@ public class LocalizationTests
 
     private static string?[] MonthsWith(int index, string name)
     {
-        var months = new string?[12];
+        string?[] months = new string?[12];
         months[index] = name;
         return months;
     }
 
     private static WeakReference<Localization> Publish(CuiSurface surface)
     {
-        var table = Spanish();   // the app keeps no reference past this method
+        Localization table = Spanish();   // the app keeps no reference past this method
         surface.BeginFrame();
         surface.Ui.SetLocalization(table);
         surface.EndFrame();
@@ -357,9 +411,9 @@ public class LocalizationTests
     /// <summary>Draws one frame of the component the table exists for, and returns its pixels.</summary>
     private static byte[] Draw(CuiSurface surface, Localization? table)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.BeginFrame();
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         ui.SetLocalization(table);
         Calendar(ui);
         surface.EndFrame();
@@ -370,7 +424,7 @@ public class LocalizationTests
     /// <summary>One frame of the same component, publishing nothing: what the surface does by itself.</summary>
     private static byte[] Frame(CuiSurface surface)
     {
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.BeginFrame();
         Calendar(surface.Ui);
         surface.EndFrame();
@@ -380,8 +434,8 @@ public class LocalizationTests
 
     private static void Calendar(Ui ui)
     {
-        var month = new Date(2026, 3, 1);
-        var selected = default(Date);
+        Date month = new(2026, 3, 1);
+        Date selected = default(Date);
         ui.MonthCalendar("month", ref month, [], ref selected);
     }
 }

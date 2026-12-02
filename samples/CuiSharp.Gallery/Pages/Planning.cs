@@ -26,7 +26,7 @@ internal sealed partial class GalleryApp
     private readonly int[][] _board = [[1, 2, 3, 0, 0, 0, 0, 0], [4, 5, 0, 0, 0, 0, 0, 0], [6, 0, 0, 0, 0, 0, 0, 0], [7, 8, 0, 0, 0, 0, 0, 0]];
     private readonly int[] _boardLen = [3, 2, 1, 2];
 
-    private CalendarEvent[] _weekEvents =
+    private readonly CalendarEvent[] _weekEvents =
     [
         new("Standup", "Zoom", 0, 9.5f, 9.75f, Tone.Info),
         new("Design review", "Room 2", 0, 11, 12.5f, Tone.Violet),
@@ -41,7 +41,7 @@ internal sealed partial class GalleryApp
         new("Gym", null, 5, 10, 11.5f, Tone.Success),
     ];
 
-    private GanttTask[] _ganttTasks =
+    private readonly GanttTask[] _ganttTasks =
     [
         new("Research", "Maya Okafor", 0, 5, 1, Tone.Teal, -1),
         new("Wireframes", "Aiko Tanaka", 4, 10, 1, Tone.Teal, 0),
@@ -61,7 +61,10 @@ internal sealed partial class GalleryApp
     private void PagePlanning(Ui ui)
     {
         Section(ui, "Kanban", "Drag cards within and between columns. Columns can carry a work-in-progress limit.");
-        if (ui.Kanban("board", out KanbanMove move, _boardBody ??= BoardBody)) ApplyMove(move);
+        if (ui.Kanban("board", out KanbanMove move, _boardBody ??= BoardBody))
+        {
+            ApplyMove(move);
+        }
 
         Section(ui, "Week calendar", "Drag events to move them in 15 minute steps, or pull the bottom edge to resize.");
         Date today = ui.DateToday(out Date now) ? now : new Date(2026, 11, 14);
@@ -73,7 +76,10 @@ internal sealed partial class GalleryApp
             EndHour = 19,
             Height = Size.Px(420),
         });
-        if (moved >= 0) ui.Toast(_weekEvents[moved].Title, new ToastOpts { Description = _weekEvents[moved].Detail });
+        if (moved >= 0)
+        {
+            ui.Toast(_weekEvents[moved].Title, new ToastOpts { Description = _weekEvents[moved].Detail });
+        }
 
         Section(ui, "Gantt", "Drag bars to reschedule, pull either end to change the length. Arrows follow dependencies.");
         Date origin = Date.FromDayNumber(monday - 7);
@@ -87,9 +93,16 @@ internal sealed partial class GalleryApp
         }
 
         Section(ui, "Month calendar", "Bars for days off and trips, timed events in time order, +N more when a day is full.");
-        if (!_monthSeeded) SeedMonth(Date.FromDayNumber(dayNumber));
+        if (!_monthSeeded)
+        {
+            SeedMonth(Date.FromDayNumber(dayNumber));
+        }
+
         MonthResult month = ui.MonthCalendar("month", ref _monthShown, _monthEvents, ref _monthPicked);
-        if (month.Event >= 0) ui.Toast(_monthEvents[month.Event].Title, new ToastOpts { Description = "Opened from the month calendar" });
+        if (month.Event >= 0)
+        {
+            ui.Toast(_monthEvents[month.Event].Title, new ToastOpts { Description = "Opened from the month calendar" });
+        }
     }
 
     // The board body runs through a DrawFn, so it is a fixed method over the page
@@ -105,17 +118,33 @@ internal sealed partial class GalleryApp
                 Width = 264,
             }, out bool addClicked))
             {
-                if (addClicked) ui.Toast("New card", new ToastOpts { Description = KanbanColumns[c] });
+                if (addClicked)
+                {
+                    ui.Toast("New card", new ToastOpts { Description = KanbanColumns[c] });
+                }
+
                 for (int k = 0; k < _boardLen[c]; k++)
                 {
                     BoardCard? card = FindCard(_board[c][k]);
-                    if (card is null) continue;
+                    if (card is null)
+                    {
+                        continue;
+                    }
+
                     using (ui.KanbanCard(card.Id, out bool clicked))
                     {
-                        if (clicked) ui.Toast(card.Title);
+                        if (clicked)
+                        {
+                            ui.Toast(card.Title);
+                        }
+
                         ui.Badge(card.Tag, new BadgeOpts { Tone = card.Tone, Size = ControlSize.Sm });
                         ui.Text(card.Title, new TextOpts { Font = Font.Medium, Size = 13.5f, LineHeight = 1.35f });
-                        if (card.Progress > 0 && card.Progress < 1) ui.Progress(card.Progress, new ProgressOpts { Height = 4 });
+                        if (card.Progress > 0 && card.Progress < 1)
+                        {
+                            ui.Progress(card.Progress, new ProgressOpts { Height = 4 });
+                        }
+
                         using (ui.Row(new Box { Gap = 10, Align = Align.Center, Width = Size.Fill }))
                         {
                             ui.Avatar(card.Who, new AvatarOpts { Size = 22 });
@@ -130,7 +159,10 @@ internal sealed partial class GalleryApp
                                 ui.Icon(Icons.MessageSquare, 12, Color.TextMuted);
                                 ui.Text($"{card.Comments % 10}", new TextOpts { Size = 12, Color = Color.TextMuted });
                             }
-                            if (card.Progress >= 1) ui.Icon(Icons.CircleCheck, 14, Color.Success);
+                            if (card.Progress >= 1)
+                            {
+                                ui.Icon(Icons.CircleCheck, 14, Color.Success);
+                            }
                         }
                     }
                 }
@@ -142,7 +174,10 @@ internal sealed partial class GalleryApp
     {
         foreach (BoardCard card in BoardCards)
         {
-            if (card.Id == id) return card;
+            if (card.Id == id)
+            {
+                return card;
+            }
         }
         return null;
     }
@@ -154,14 +189,29 @@ internal sealed partial class GalleryApp
         int at = -1;
         for (int k = 0; k < _boardLen[m.FromColumn]; k++)
         {
-            if (from[k] == m.Card) at = k;
+            if (from[k] == m.Card)
+            {
+                at = k;
+            }
         }
 
-        if (at < 0 || (m.ToColumn != m.FromColumn && _boardLen[m.ToColumn] >= 8)) return;
-        for (int k = at; k < _boardLen[m.FromColumn] - 1; k++) from[k] = from[k + 1];
+        if (at < 0 || (m.ToColumn != m.FromColumn && _boardLen[m.ToColumn] >= 8))
+        {
+            return;
+        }
+
+        for (int k = at; k < _boardLen[m.FromColumn] - 1; k++)
+        {
+            from[k] = from[k + 1];
+        }
+
         _boardLen[m.FromColumn]--;
         int idx = m.ToIndex < 0 ? 0 : m.ToIndex > _boardLen[m.ToColumn] ? _boardLen[m.ToColumn] : m.ToIndex;
-        for (int k = _boardLen[m.ToColumn]; k > idx; k--) to[k] = to[k - 1];
+        for (int k = _boardLen[m.ToColumn]; k > idx; k--)
+        {
+            to[k] = to[k - 1];
+        }
+
         to[idx] = m.Card;
         _boardLen[m.ToColumn]++;
     }

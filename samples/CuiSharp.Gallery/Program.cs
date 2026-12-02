@@ -13,7 +13,7 @@ internal static class Program
 
     public static int Main(string[] args)
     {
-        foreach (var arg in args)
+        foreach (string arg in args)
         {
             if (arg.StartsWith("--page=", StringComparison.Ordinal)
                 && int.TryParse(arg.AsSpan(7), out int page))
@@ -45,7 +45,10 @@ internal static class Program
     // Kept separate from Main so `dotnet watch` can hot reload the UI.
     private static void Draw(Ui ui)
     {
-        if (_failure is not null) return;
+        if (_failure is not null)
+        {
+            return;
+        }
 
         ui.UseSystemFontFallbacks();
 

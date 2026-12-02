@@ -22,7 +22,11 @@ public class HeadlessLoopTests
             using (ui.Column(new() { Width = Size.Fill, Pad = 16, Gap = 8 }))
             {
                 ui.Label($"clicks {Clicks}");
-                if (ui.Button("Add")) Clicks++;
+                if (ui.Button("Add"))
+                {
+                    Clicks++;
+                }
+
                 ui.Input("name", ref Name, new InputOpts { AutoFocus = true });
             }
         }
@@ -47,27 +51,44 @@ public class HeadlessLoopTests
 
     private static string Framed(HeadlessApp app, string command, string expectedStatus)
     {
-        var buffer = new MemoryStream();
-        using (var sink = new StreamWriter(buffer, new UTF8Encoding(false), leaveOpen: true))
+        MemoryStream buffer = new();
+        using (StreamWriter sink = new(buffer, new UTF8Encoding(false), leaveOpen: true))
+        {
             HeadlessLoop.Run(app, new StringReader(command + "\nquit\n"), sink);
+        }
+
         byte[] wire = buffer.ToArray();
 
         int offset = ReadLine(wire, 0, out string banner);
         if (!banner.StartsWith("CUI-READY ", StringComparison.Ordinal))
+        {
             throw new InvalidOperationException($"the loop never announced itself: {banner}");
+        }
 
         offset = ReadLine(wire, offset, out string header);
         int space = header.IndexOf(' ', StringComparison.Ordinal);
-        if (space < 0) throw new InvalidOperationException($"not an answer header: {header}");
+        if (space < 0)
+        {
+            throw new InvalidOperationException($"not an answer header: {header}");
+        }
+
         int length = int.Parse(header[(space + 1)..], CultureInfo.InvariantCulture);
         string payload = Read(wire, offset, length);
 
         if (!header.StartsWith(expectedStatus + " ", StringComparison.Ordinal))
+        {
             throw new InvalidOperationException($"\"{command}\" answered {header}: {payload}");
+        }
+
         if (Encoding.UTF8.GetByteCount(payload) != length)
+        {
             throw new InvalidOperationException($"the {length}-byte answer did not survive decoding whole");
+        }
+
         if (wire[offset + length] != (byte)'\n')
+        {
             throw new InvalidOperationException($"the answer did not end its block: {header}");
+        }
 
         return payload;
     }
@@ -77,7 +98,11 @@ public class HeadlessLoopTests
     private static int ReadLine(byte[] wire, int start, out string line)
     {
         int end = Array.IndexOf(wire, (byte)'\n', start);
-        if (end < 0) throw new InvalidOperationException("the wire ended in the middle of a line");
+        if (end < 0)
+        {
+            throw new InvalidOperationException("the wire ended in the middle of a line");
+        }
+
         line = Read(wire, start, end - start);
         return end + 1;
     }
@@ -85,10 +110,13 @@ public class HeadlessLoopTests
     [Fact]
     public void TheLoopAnnouncesItselfBeforeItReadsAnything()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
-        var output = new StringWriter();
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+        StringWriter output = new();
 
         // A client may not send until it has heard this, so a slow startup is never a timeout.
         HeadlessLoop.Run(app, new StringReader("quit\n"), output);
@@ -109,7 +137,7 @@ public class HeadlessLoopTests
         try
         {
             Environment.SetEnvironmentVariable(key, viewport);
-            var options = new CuiAppOptions
+            CuiAppOptions options = new()
             {
                 Width = 500,
                 Height = 400,
@@ -117,8 +145,8 @@ public class HeadlessLoopTests
                 MinHeight = minHeight,
                 Placement = new WindowPlacement { Width = savedWidth, Height = savedHeight, State = WindowState.Maximized },
             };
-            using var input = new StringReader("quit\n");
-            using var output = new StringWriter();
+            using StringReader input = new("quit\n");
+            using StringWriter output = new();
             Assert.Equal(0, HeadlessLoop.Run(static ui => ui.Label("Ready"), options, input, output));
             Assert.StartsWith($"CUI-READY {width} {height}\n", output.ToString(), StringComparison.Ordinal);
         }
@@ -131,10 +159,13 @@ public class HeadlessLoopTests
     [Fact]
     public void TreeDescribesTheFrameAndClickAnswersWithTheNextOne()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Counter();
-        using var app = TestApp.Start(page, 400, 300);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         Assert.Equal("Frame\n  Label \"clicks 0\"\n  Button \"Add\"\n  Input \"name\"", Wire(app, "tree"));
 
@@ -147,10 +178,13 @@ public class HeadlessLoopTests
     [Fact]
     public void TreeDetailsAndSemanticQueriesSpeakTheSameProtocol()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Counter();
-        using var app = TestApp.Start(page, 400, 300);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         string details = Wire(app, "tree details");
         Assert.Contains("Button \"Add\" role=button", details, StringComparison.Ordinal);
@@ -169,10 +203,13 @@ public class HeadlessLoopTests
     [Fact]
     public void TypingGoesToTheFocusedField()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Counter();
-        using var app = TestApp.Start(page, 400, 300);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         Wire(app, "focus");
         Wire(app, "type Milk");
@@ -185,9 +222,12 @@ public class HeadlessLoopTests
     [Fact]
     public void PngWritesTheFramesPixels()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
         string path = Path.Combine(Path.GetTempPath(), $"cui-loop-{Guid.NewGuid():N}.png");
 
         Assert.Equal(path, Wire(app, "png " + path));
@@ -205,10 +245,13 @@ public class HeadlessLoopTests
     [Fact]
     public void ACommandThatCannotBeObeyedAnswersWithWhy()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
-        var output = new StringWriter();
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+        StringWriter output = new();
 
         HeadlessLoop.Run(app, new StringReader("click Nope\nquit\n"), output);
         string answer = output.ToString().ReplaceLineEndings("\n");
@@ -222,10 +265,13 @@ public class HeadlessLoopTests
     [Fact]
     public void NonsenseIsRejectedWithTheCommandList()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
-        var output = new StringWriter();
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+        StringWriter output = new();
 
         HeadlessLoop.Run(app, new StringReader("dance\nquit\n"), output);
         string answer = output.ToString().ReplaceLineEndings("\n");
@@ -237,9 +283,12 @@ public class HeadlessLoopTests
     [Fact]
     public void WheelIsACommandAndAnswersWithTheFrameItProduced()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
 
         // Nothing here scrolls, but the command must still dispatch and answer with a frame;
         // the scrolling itself is proven in TestingHarnessTests.
@@ -253,10 +302,13 @@ public class HeadlessLoopTests
     [Fact]
     public void PulseDrawsFramesAndCarriesTheHeapInsteadOfTheTree()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Counter();
-        using var app = TestApp.Start(page, 400, 300);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         // The whole point of pulse: the frames are drawn, but no tree is serialised.
         string answer = Wire(app, "pulse 7");
@@ -276,10 +328,13 @@ public class HeadlessLoopTests
     [InlineData("frame 99999999999")]
     public void AFrameCountThatCannotMeanAnythingIsAnErrorNotASilentNop(string command)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
-        var output = new StringWriter();
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+        StringWriter output = new();
 
         HeadlessLoop.Run(app, new StringReader(command + "\nquit\n"), output);
         string answer = output.ToString().ReplaceLineEndings("\n");
@@ -298,17 +353,23 @@ public class HeadlessLoopTests
         protected override void Draw(Ui ui)
         {
             ui.Heading("Save");
-            if (ui.Button("Save")) Saves++;
+            if (ui.Button("Save"))
+            {
+                Saves++;
+            }
         }
     }
 
     [Fact]
     public void ClickOnAWordLandsOnTheControlNotTheHeading()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Ambiguous();
-        using var app = TestApp.Start(page, 400, 300);
+        Ambiguous page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         // `click Save` has two candidates and only one of them can be clicked.
         Wire(app, "click Save");
@@ -325,16 +386,23 @@ public class HeadlessLoopTests
 
         protected override void Draw(Ui ui)
         {
-            if (ui.Button("Save")) Saves++;
-            if (ui.Button("Save")) Saves++;
+            if (ui.Button("Save"))
+            {
+                Saves++;
+            }
+
+            if (ui.Button("Save"))
+            {
+                Saves++;
+            }
         }
     }
 
     [Fact]
     public void ClickRefusesTwoEquallyGoodMatches()
     {
-        var page = new TwoSaves();
-        using var app = TestApp.Start(page, 400, 300);
+        TwoSaves page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         string error = ErrorWire(app, "click Save");
         Assert.Contains("matches 2 controls", error, StringComparison.Ordinal);
@@ -352,15 +420,18 @@ public class HeadlessLoopTests
 
         protected override void Draw(Ui ui)
         {
-            if (ui.IconButton(Icons.Pause, new ButtonOpts { Tooltip = "Pause" })) Clicks++;
+            if (ui.IconButton(Icons.Pause, new ButtonOpts { Tooltip = "Pause" }))
+            {
+                Clicks++;
+            }
         }
     }
 
     [Fact]
     public void AnIconButtonIsFoundAndClickedByItsTooltip()
     {
-        var page = new IconPage();
-        using var app = TestApp.Start(page, 400, 300);
+        IconPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         Assert.StartsWith("IconButton \"Pause\"", Wire(app, "find Pause"), StringComparison.Ordinal);
         Wire(app, "click Pause");
@@ -390,7 +461,7 @@ public class HeadlessLoopTests
     /// <summary>Runs commands and returns the whole wire, headers included.</summary>
     private static string RawWire(HeadlessApp app, string commands)
     {
-        var output = new StringWriter();
+        StringWriter output = new();
         HeadlessLoop.Run(app, new StringReader(commands + "\nquit\n"), output);
         return output.ToString().ReplaceLineEndings("\n");
     }
@@ -398,10 +469,13 @@ public class HeadlessLoopTests
     [Fact]
     public void WaitAnswersWithTheFrameThatBecameReady()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new ReadyPage();
-        using var app = TestApp.Start(page, 400, 300);
+        ReadyPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         // The banner says the channel is open; `wait` says the app's data is there, and an app
         // that never marks ready is answered by the clock, not left hanging the session. The
@@ -416,10 +490,13 @@ public class HeadlessLoopTests
     [Fact]
     public void WaitTextDrawsWithWhateverTheUserTypedAndTimesOutWithWhatWasDrawn()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new ReadyPage();
-        using var app = TestApp.Start(page, 400, 300);
+        ReadyPage page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         // A miss is a framed CUI-ERR saying what was waited for and what the frame really drew,
         // so the client can retry without guessing — the payload sliced by its announced byte
@@ -459,9 +536,12 @@ public class HeadlessLoopTests
     [InlineData("waittext five data 7", "wait needs")]
     public void AWaitWindowThatCannotBoundAWaitIsAnAnswerNotACrash(string command, string refusal)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new ReadyPage(), 400, 300);
+        using TestApp app = TestApp.Start(new ReadyPage(), 400, 300);
 
         // The refusal is a framed CUI-ERR carrying its reason as the announced bytes — an error
         // that only looks like prose in the stream is not an answer — and the session is still
@@ -473,10 +553,13 @@ public class HeadlessLoopTests
     [Fact]
     public void AKeyIsNamedTheWayAPersonWould()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Counter();
-        using var app = TestApp.Start(page, 400, 300);
+        Counter page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
         Wire(app, "focus");
 
         // Both CUI's spelling and the enum's are accepted, in any case.
@@ -491,9 +574,12 @@ public class HeadlessLoopTests
     [Fact]
     public void WhatTheAppPrintsCannotLandInTheMiddleOfAFrame()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Counter(), 400, 300);
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
 
         // A loop the caller gave streams to leaves this process's console alone: a test's own
         // output is not the tool's business.

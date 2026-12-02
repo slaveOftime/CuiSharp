@@ -49,7 +49,9 @@ internal sealed partial class GalleryApp
         Section(ui, "Presence pill", "Who is here, as overlapping avatars in their colors. " +
             "Whoever is speaking gets a ring, moving level bars and their name.");
         using (ui.Card(new Card()))
+        {
             ui.PresencePill("people", Collaborators, new PresencePillOpts { Size = 30, MaxVisible = 3 });
+        }
 
         Section(ui, "Live cursors", "Other people's pointers over the previous component, each " +
             "gliding to its new position with the name it was given.");
@@ -89,7 +91,14 @@ internal sealed partial class GalleryApp
                 CountFormat = "%d cards selected",
             });
             int count = 0;
-            foreach (bool selected in _cardsSelected) if (selected) count++;
+            foreach (bool selected in _cardsSelected)
+            {
+                if (selected)
+                {
+                    count++;
+                }
+            }
+
             ui.Secondary($"{count} selected, last action {action}");
         }
 

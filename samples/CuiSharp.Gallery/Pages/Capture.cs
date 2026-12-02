@@ -17,7 +17,11 @@ internal sealed partial class GalleryApp
             Description = "PNG, JPG or PDF, up to 25 MB",
             Accept = "png;jpg;jpeg;pdf",
         });
-        if (ui.DroppedFileCount > 0) _dropped = ui.DroppedFile(0) ?? "";
+        if (ui.DroppedFileCount > 0)
+        {
+            _dropped = ui.DroppedFile(0) ?? "";
+        }
+
         using (ui.Row(new Box { Gap = 12, Wrap = true }))
         {
             using (ui.Box(new Box { Width = Size.Fill }))
@@ -41,7 +45,10 @@ internal sealed partial class GalleryApp
                 });
             }
         }
-        if (_dropped.Length > 0) ui.Muted(_dropped);
+        if (_dropped.Length > 0)
+        {
+            ui.Muted(_dropped);
+        }
 
         Section(ui, "Avatar upload", "Drop an image on the avatar.");
         using (ui.Row(new Box { Gap = 20, Align = Align.Center }))
@@ -62,6 +69,8 @@ internal sealed partial class GalleryApp
         }
         int signaturePoints = ui.SignaturePoints("signature", out int signatureStrokes);
         if (signaturePoints > 0)
+        {
             ui.Muted($"{signatureStrokes} stroke(s), {signaturePoints} points");
+        }
     }
 }

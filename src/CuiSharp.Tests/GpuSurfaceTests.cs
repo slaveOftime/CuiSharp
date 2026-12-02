@@ -30,12 +30,15 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void AFrameCarriesDrawDataAndUploadsTheFontAtlas()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
-        var calls = (TextureCalls*)NativeMemory.AllocZeroed((nuint)sizeof(TextureCalls));
+        TextureCalls* calls = (TextureCalls*)NativeMemory.AllocZeroed((nuint)sizeof(TextureCalls));
         try
         {
-            using var surface = CuiSurface.CreateGpu(320, 200, Iface(calls));
+            using CuiSurface surface = CuiSurface.CreateGpu(320, 200, Iface(calls));
 
             surface.BeginFrame();
             surface.Ui.Label("hello");
@@ -61,12 +64,15 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void RedrawingTextUpdatesTheExistingAtlasInsteadOfReplacingIt()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
-        var calls = (TextureCalls*)NativeMemory.AllocZeroed((nuint)sizeof(TextureCalls));
+        TextureCalls* calls = (TextureCalls*)NativeMemory.AllocZeroed((nuint)sizeof(TextureCalls));
         try
         {
-            using var surface = CuiSurface.CreateGpu(320, 200, Iface(calls));
+            using CuiSurface surface = CuiSurface.CreateGpu(320, 200, Iface(calls));
 
             surface.BeginFrame();
             surface.Ui.Label("aaa");
@@ -94,13 +100,16 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void SoftwareOnlyMembersRefuseAGpuSurface()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.CreateGpu(64, 64, Iface(null));
+        using CuiSurface surface = CuiSurface.CreateGpu(64, 64, Iface(null));
 
         Assert.Equal(RendererKind.Gpu, surface.Kind);
         Assert.Null(surface.LastDamage);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         Assert.Throws<InvalidOperationException>(() => surface.Render(pixels));
         Assert.Throws<InvalidOperationException>(() => surface.Incremental = true);
     }
@@ -108,9 +117,12 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void ASoftwareSurfaceStillReportsItsOwnKind()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(64, 64);
+        using CuiSurface surface = CuiSurface.Create(64, 64);
 
         Assert.Equal(RendererKind.Software, surface.Kind);
         Assert.NotEqual(0, surface.GetDrawData());
@@ -121,7 +133,7 @@ public sealed unsafe class GpuSurfaceTests
     {
         // CUI calls texture_create unconditionally for the font atlas, so a surface without
         // the callbacks would fail on the first glyph instead of here.
-        var partial = new NativeRendererIface
+        NativeRendererIface partial = new()
         {
             TextureCreate = (nint)(delegate* unmanaged[Cdecl]<void*, int, int, int, void*, nuint>)&CreateTexture,
             TextureUpdate = (nint)(delegate* unmanaged[Cdecl]<void*, nuint, int, int, int, int, void*, int, void>)&UpdateTexture,
@@ -133,9 +145,12 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void DrawDataIsNotReadableAfterDispose()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
-        var surface = CuiSurface.CreateGpu(64, 64, Iface(null));
+        CuiSurface surface = CuiSurface.CreateGpu(64, 64, Iface(null));
         surface.Dispose();
 
         // cui_get_draw_data returns &ui->draw_data, so a destroyed context yields the field's
@@ -146,11 +161,14 @@ public sealed unsafe class GpuSurfaceTests
     [Fact]
     public void PixelSizeRoundsTheWayCuiRoundsTheFrame()
     {
-        if (!NativeReady) return;
+        if (!NativeReady)
+        {
+            return;
+        }
 
         // cui_draw_data.width_px is vw * scale + 0.5f; a surface that truncated would disagree
         // by a pixel at 1.5 and a renderer comparing the two would refuse every frame.
-        using var surface = CuiSurface.Create(1001, 601, scale: 1.5f);
+        using CuiSurface surface = CuiSurface.Create(1001, 601, scale: 1.5f);
 
         Assert.Equal(1502, surface.PixelWidth);
         Assert.Equal(902, surface.PixelHeight);
@@ -187,7 +205,7 @@ public sealed unsafe class GpuSurfaceTests
     {
         if (user != null)
         {
-            var calls = (TextureCalls*)user;
+            TextureCalls* calls = (TextureCalls*)user;
             calls->Created++;
             calls->LastCreateFormat = format;
             calls->LastCreateWidth = w;
@@ -203,8 +221,12 @@ public sealed unsafe class GpuSurfaceTests
     private static void UpdateTexture(
         void* user, nuint texture, int x, int y, int w, int h, void* pixels, int stride)
     {
-        if (user == null) return;
-        var calls = (TextureCalls*)user;
+        if (user == null)
+        {
+            return;
+        }
+
+        TextureCalls* calls = (TextureCalls*)user;
         calls->Updated++;
         calls->LastUpdateWidth = w;
         calls->LastUpdateHeight = h;
@@ -215,7 +237,11 @@ public sealed unsafe class GpuSurfaceTests
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void DestroyTexture(void* user, nuint texture)
     {
-        if (user == null) return;
+        if (user == null)
+        {
+            return;
+        }
+
         ((TextureCalls*)user)->Destroyed++;
     }
 }

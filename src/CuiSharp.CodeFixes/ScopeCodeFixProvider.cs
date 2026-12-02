@@ -27,14 +27,34 @@ public sealed class ScopeCodeFixProvider : CodeFixProvider
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         SyntaxNode? root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null) return;
-        var statement = root.FindNode(context.Span, getInnermostNodeForTie: true).FirstAncestorOrSelf<StatementSyntax>();
-        if (statement is null) return;
+        if (root is null)
+        {
+            return;
+        }
+
+        StatementSyntax? statement = root.FindNode(context.Span, getInnermostNodeForTie: true).FirstAncestorOrSelf<StatementSyntax>();
+        if (statement is null)
+        {
+            return;
+        }
+
         Diagnostic diagnostic = context.Diagnostics[0];
         bool dispose = diagnostic.Id == "CUI002";
-        if (dispose && statement is not (LocalDeclarationStatementSyntax or ExpressionStatementSyntax)) return;
-        if (!dispose && statement is not (LocalDeclarationStatementSyntax or UsingStatementSyntax)) return;
-        if (statement is not UsingStatementSyntax && statement.Parent is not BlockSyntax) return;
+        if (dispose && statement is not (LocalDeclarationStatementSyntax or ExpressionStatementSyntax))
+        {
+            return;
+        }
+
+        if (!dispose && statement is not (LocalDeclarationStatementSyntax or UsingStatementSyntax))
+        {
+            return;
+        }
+
+        if (statement is not UsingStatementSyntax && statement.Parent is not BlockSyntax)
+        {
+            return;
+        }
+
         VariableDeclarationSyntax? variables = statement switch
         {
             LocalDeclarationStatementSyntax local => local.Declaration,
@@ -44,18 +64,28 @@ public sealed class ScopeCodeFixProvider : CodeFixProvider
         // The analyzer currently diagnoses single initializers only. Keep the provider bounded
         // too, including while the editor is updating a declaration under an existing diagnostic.
         if (statement is not ExpressionStatementSyntax &&
-            (variables?.Variables.Count != 1 || variables.Variables[0].Initializer is null)) return;
+            (variables?.Variables.Count != 1 || variables.Variables[0].Initializer is null))
+        {
+            return;
+        }
 
         Document changed = await FixAsync(context.Document, statement, dispose, context.CancellationToken).ConfigureAwait(false);
         SemanticModel? before = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
         SemanticModel? after = await changed.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (before is null || after is null) return;
-        var oldErrors = new HashSet<string>(before.GetDiagnostics(cancellationToken: context.CancellationToken)
+        if (before is null || after is null)
+        {
+            return;
+        }
+
+        HashSet<string> oldErrors = new(before.GetDiagnostics(cancellationToken: context.CancellationToken)
             .Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id + d.GetMessage()), StringComparer.Ordinal);
         // Adding a guard can change definite assignment or leave a value-returning method without
         // a return. Do not offer a rewrite that creates a compiler error the user must repair.
         if (after.GetDiagnostics(cancellationToken: context.CancellationToken).Any(d =>
-            d.Severity == DiagnosticSeverity.Error && !oldErrors.Contains(d.Id + d.GetMessage()))) return;
+            d.Severity == DiagnosticSeverity.Error && !oldErrors.Contains(d.Id + d.GetMessage())))
+        {
+            return;
+        }
 
         context.RegisterCodeFix(CodeAction.Create(
             dispose ? "Dispose the scope with using" : "Guard the conditional scope's body",
@@ -74,21 +104,21 @@ public sealed class ScopeCodeFixProvider : CodeFixProvider
             return document.WithSyntaxRoot(root.ReplaceNode(statement, replacement.WithAdditionalAnnotations(Formatter.Annotation)));
         }
 
-        var block = (BlockSyntax)statement.Parent!;
+        BlockSyntax block = (BlockSyntax)statement.Parent!;
         int index = block.Statements.IndexOf(statement);
         string scopeName;
         LocalDeclarationStatementSyntax declaration;
         ITypeSymbol? scopeType;
         if (statement is LocalDeclarationStatementSyntax local)
         {
-            var variable = local.Declaration.Variables[0];
+            VariableDeclaratorSyntax variable = local.Declaration.Variables[0];
             scopeName = variable.Identifier.Text;
             scopeType = model.GetTypeInfo(variable.Initializer!.Value, token).Type;
             declaration = local.WithUsingKeyword(SyntaxFactory.Token(SyntaxKind.UsingKeyword));
         }
         else
         {
-            var expression = ((ExpressionStatementSyntax)statement).Expression;
+            ExpressionSyntax expression = ((ExpressionStatementSyntax)statement).Expression;
             scopeType = model.GetTypeInfo(expression, token).Type;
             scopeName = FreshName(block, model, statement.SpanStart);
             declaration = SyntaxFactory.LocalDeclarationStatement(
@@ -101,11 +131,16 @@ public sealed class ScopeCodeFixProvider : CodeFixProvider
 
         bool guard = !dispose || SymbolEqualityComparer.Default.Equals(scopeType, model.Compilation.GetTypeByMetadataName("CuiSharp.OpenScope")) ||
             SymbolEqualityComparer.Default.Equals(scopeType, model.Compilation.GetTypeByMetadataName("CuiSharp.GridScope"));
-        var statements = block.Statements.Take(index).Append(declaration);
+        IEnumerable<StatementSyntax> statements = block.Statements.Take(index).Append(declaration);
         if (guard)
+        {
             statements = statements.Append(Guard(scopeName, SyntaxFactory.Block(block.Statements.Skip(index + 1))));
+        }
         else
+        {
             statements = statements.Concat(block.Statements.Skip(index + 1));
+        }
+
         replacement = block.WithStatements(SyntaxFactory.List(statements));
         return document.WithSyntaxRoot(root.ReplaceNode(block, replacement.WithAdditionalAnnotations(Formatter.Annotation)));
     }
@@ -117,10 +152,14 @@ public sealed class ScopeCodeFixProvider : CodeFixProvider
 
     private static string FreshName(BlockSyntax block, SemanticModel model, int position)
     {
-        var used = new HashSet<string>(block.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText), StringComparer.Ordinal);
+        HashSet<string> used = new(block.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText), StringComparer.Ordinal);
         used.UnionWith(model.LookupSymbols(position).Select(symbol => symbol.Name));
         string name = "scope";
-        for (int suffix = 1; used.Contains(name); suffix++) name = "scope" + suffix;
+        for (int suffix = 1; used.Contains(name); suffix++)
+        {
+            name = "scope" + suffix;
+        }
+
         return name;
     }
 }

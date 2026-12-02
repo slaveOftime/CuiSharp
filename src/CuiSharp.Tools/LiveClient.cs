@@ -37,7 +37,10 @@ internal static class LiveClient
     internal static IReadOnlyList<LiveTarget> List()
     {
         string directory = GetDiscoveryDirectory();
-        if (!Directory.Exists(directory)) return [];
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
 
         string[] files;
         try
@@ -49,11 +52,15 @@ internal static class LiveClient
             return [];
         }
 
-        var targets = new List<LiveTarget>(files.Length);
+        List<LiveTarget> targets = new(files.Length);
         foreach (string file in files)
         {
             LiveTarget? target = TryReadTarget(file);
-            if (target is null) continue;
+            if (target is null)
+            {
+                continue;
+            }
+
             if (!IsProcessAlive(target.Pid))
             {
                 TryDelete(file);
@@ -83,7 +90,10 @@ internal static class LiveClient
             if (int.TryParse(wanted, NumberStyles.None, CultureInfo.InvariantCulture, out int pid))
             {
                 LiveTarget? byPid = running.FirstOrDefault(t => t.Pid == pid);
-                if (byPid is not null) return byPid;
+                if (byPid is not null)
+                {
+                    return byPid;
+                }
             }
 
             LiveTarget[] matches =
@@ -95,7 +105,11 @@ internal static class LiveClient
                     || t.WorkingDirectory.Contains(wanted, StringComparison.OrdinalIgnoreCase)),
             ];
 
-            if (matches.Length == 1) return matches[0];
+            if (matches.Length == 1)
+            {
+                return matches[0];
+            }
+
             if (matches.Length == 0)
             {
                 throw new ToolException(
@@ -122,7 +136,11 @@ internal static class LiveClient
                     || (name.Length > 0 && Path.GetFileNameWithoutExtension(t.ProcessPath).Equals(name, StringComparison.OrdinalIgnoreCase))),
             ];
 
-            if (byProject.Length == 1) return byProject[0];
+            if (byProject.Length == 1)
+            {
+                return byProject[0];
+            }
+
             if (byProject.Length == 0)
             {
                 throw new ToolException(
@@ -134,11 +152,17 @@ internal static class LiveClient
                 "Choose one with `--attach=<pid>`.");
         }
 
-        if (running.Count == 1) return running[0];
+        if (running.Count == 1)
+        {
+            return running[0];
+        }
 
         string cwd = Directory.GetCurrentDirectory();
         LiveTarget[] inCwd = [.. running.Where(t => PathEqualsOrUnder(t.WorkingDirectory, cwd))];
-        if (inCwd.Length == 1) return inCwd[0];
+        if (inCwd.Length == 1)
+        {
+            return inCwd[0];
+        }
 
         throw new ToolException(
             $"More than one live CuiSharp window is running:{Environment.NewLine}{FormatList(running, json: false)}{Environment.NewLine}" +
@@ -149,7 +173,7 @@ internal static class LiveClient
     internal static HeadlessClient Connect(Cli.Options options, TextWriter error)
     {
         LiveTarget target = Resolve(options.AttachTarget, options.Project);
-        var pipe = new NamedPipeClientStream(".", target.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
+        NamedPipeClientStream pipe = new(".", target.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
         try
         {
             pipe.Connect(timeout: 5000);
@@ -178,8 +202,8 @@ internal static class LiveClient
     {
         if (json)
         {
-            using var stream = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(stream))
+            using MemoryStream stream = new();
+            using (Utf8JsonWriter writer = new(stream))
             {
                 writer.WriteStartArray();
                 foreach (LiveTarget target in targets)
@@ -201,12 +225,19 @@ internal static class LiveClient
             return Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        if (targets.Count == 0) return "No live CuiSharp windows.";
+        if (targets.Count == 0)
+        {
+            return "No live CuiSharp windows.";
+        }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         for (int i = 0; i < targets.Count; i++)
         {
-            if (i > 0) sb.Append('\n');
+            if (i > 0)
+            {
+                sb.Append('\n');
+            }
+
             LiveTarget t = targets[i];
             sb.Append(CultureInfo.InvariantCulture, $"{t.Pid}  \"{t.Title}\"  {t.Width}x{t.Height}  {t.WorkingDirectory}");
         }
@@ -216,7 +247,11 @@ internal static class LiveClient
 
     private static bool PathEqualsOrUnder(string candidate, string directory)
     {
-        if (string.IsNullOrEmpty(candidate) || string.IsNullOrEmpty(directory)) return false;
+        if (string.IsNullOrEmpty(candidate) || string.IsNullOrEmpty(directory))
+        {
+            return false;
+        }
+
         try
         {
             string fullCandidate = Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -238,9 +273,20 @@ internal static class LiveClient
             byte[] bytes = File.ReadAllBytes(file);
             using JsonDocument doc = JsonDocument.Parse(bytes);
             JsonElement root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return null;
-            if (!root.TryGetProperty("pid", out JsonElement pidEl) || !pidEl.TryGetInt32(out int pid)) return null;
-            if (!root.TryGetProperty("pipe", out JsonElement pipeEl) || pipeEl.GetString() is not { Length: > 0 } pipe) return null;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            if (!root.TryGetProperty("pid", out JsonElement pidEl) || !pidEl.TryGetInt32(out int pid))
+            {
+                return null;
+            }
+
+            if (!root.TryGetProperty("pipe", out JsonElement pipeEl) || pipeEl.GetString() is not { Length: > 0 } pipe)
+            {
+                return null;
+            }
 
             string title = root.TryGetProperty("title", out JsonElement titleEl) ? titleEl.GetString() ?? "" : "";
             string processPath = root.TryGetProperty("processPath", out JsonElement pathEl) ? pathEl.GetString() ?? "" : "";
@@ -273,7 +319,11 @@ internal static class LiveClient
         try
         {
             Process process = Process.GetProcessById(pid);
-            if (!process.HasExited) return process;
+            if (!process.HasExited)
+            {
+                return process;
+            }
+
             process.Dispose();
             return null;
         }

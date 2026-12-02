@@ -73,14 +73,21 @@ public class UiTextTests
             _ = text.GetPointer(out _);
             _ = text.GetPointer(out _);
         }
-        for (int i = 0; i < 10; i++) Format();
+        for (int i = 0; i < 10; i++)
+        {
+            Format();
+        }
 
         // Median of several batches: a one-off runtime allocation is not a formatting cost.
-        var perBatch = new long[5];
+        long[] perBatch = new long[5];
         for (int batch = 0; batch < perBatch.Length; batch++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 200; i++) Format();
+            for (int i = 0; i < 200; i++)
+            {
+                Format();
+            }
+
             perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
         }
 

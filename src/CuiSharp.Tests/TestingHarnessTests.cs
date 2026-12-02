@@ -23,10 +23,16 @@ public class TestingHarnessTests
             using (ui.Column(new() { Width = Size.Fill, Pad = 16, Gap = 8 }))
             {
                 ui.Heading("Form", 2);
-                if (ui.Button("Count")) Clicks++;
+                if (ui.Button("Count"))
+                {
+                    Clicks++;
+                }
 
                 ui.Input("name", ref Name, new InputOpts { AutoFocus = true });
-                if (ui.Button("Accept")) Accepted = true;
+                if (ui.Button("Accept"))
+                {
+                    Accepted = true;
+                }
 
                 foreach (string item in Items)
                 {
@@ -52,7 +58,10 @@ public class TestingHarnessTests
             {
                 for (int i = 0; i < 40; i++)
                 {
-                    if (ui.Button($"Row {i}")) Clicks++;
+                    if (ui.Button($"Row {i}"))
+                    {
+                        Clicks++;
+                    }
                 }
             }
         }
@@ -61,10 +70,13 @@ public class TestingHarnessTests
     [Fact]
     public void FindAControlByItsLabelAndClickIt()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Form();
-        using var app = TestApp.Start(page, 480, 360);
+        Form page = new();
+        using TestApp app = TestApp.Start(page, 480, 360);
 
         // The first frame recorded the widgets; the button is findable by what it says.
         Assert.Contains(app.Widgets, w => w.Kind == "Button" && w.Text == "Count");
@@ -79,10 +91,13 @@ public class TestingHarnessTests
     [Fact]
     public void TypeIntoAFieldAndSeeItInTheModel()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Form();
-        using var app = TestApp.Start(page, 480, 360);
+        Form page = new();
+        using TestApp app = TestApp.Start(page, 480, 360);
 
         // AutoFocus is how a page says "this field starts with the keyboard"; the harness
         // only has to say the window has focus.
@@ -95,11 +110,14 @@ public class TestingHarnessTests
     [Fact]
     public void TheHarnessFindsWhatTheFrameDrewAndNothingElse()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Form();
+        Form page = new();
         page.Items.AddRange(["first", "second"]);
-        using var app = TestApp.Start(page, 480, 360);
+        using TestApp app = TestApp.Start(page, 480, 360);
 
         Assert.True(app.TryFind("Accept", out WidgetTarget accept));
         Assert.Equal("Button", accept.Kind);
@@ -116,10 +134,13 @@ public class TestingHarnessTests
     [Fact]
     public void ARectLeadsToAClickThatHitsTheWidget()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Form();
-        using var app = TestApp.Start(page, 480, 360);
+        Form page = new();
+        using TestApp app = TestApp.Start(page, 480, 360);
         WidgetTarget accept = app.FindButton("Accept");
 
         // The recorded rect is where the widget really is: a click at its centre lands.
@@ -136,10 +157,13 @@ public class TestingHarnessTests
     [Fact]
     public void TheWheelReachesAControlBelowTheFold()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new LongList();
-        using var app = TestApp.Start(page, 400, 300);
+        LongList page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
         // Row 39 starts out under the 300 px viewport, where a click would hit something else.
         float before = app.FindButton("Row 39").Rect.Y;
@@ -173,7 +197,11 @@ public class TestingHarnessTests
 
                 // The step is the tour's, written through the ref: its return value is the action
                 // the user took, and assigning it here would replace the step with that code.
-                if (Step >= 0) _ = ui.Tour("tour", _steps, ref Step);
+                if (Step >= 0)
+                {
+                    _ = ui.Tour("tour", _steps, ref Step);
+                }
+
                 Running = Step >= 0;
             }
         }
@@ -182,10 +210,13 @@ public class TestingHarnessTests
     [Fact]
     public void TheTourMovesItsStepThroughTheRefAndEndsItself()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var page = new Guided();
-        using var app = TestApp.Start(page, 500, 400);
+        Guided page = new();
+        using TestApp app = TestApp.Start(page, 500, 400);
         app.Settle();
 
         Assert.Equal(0, page.Step);
@@ -205,9 +236,12 @@ public class TestingHarnessTests
     [Fact]
     public void AFailingComponentReportsItsFaultInsteadOfCrashing()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(new Broken(), 320, 200);
+        using TestApp app = TestApp.Start(new Broken(), 320, 200);
 
         Assert.Single(app.Faults);
         Assert.Contains("boom", app.Faults[0], StringComparison.Ordinal);
@@ -218,9 +252,12 @@ public class TestingHarnessTests
     [Fact]
     public void ScreenshotsAreRealPngFiles()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var app = TestApp.Start(ui => ui.Heading("hello", 1), 200, 100);
+        using TestApp app = TestApp.Start(ui => ui.Heading("hello", 1), 200, 100);
         string path = app.SavePng();
         try
         {
@@ -241,10 +278,13 @@ public class TestingHarnessTests
     [Fact]
     public void RecordingCostsNothingWhenItIsOff()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        using var surface = CuiSurface.Create(400, 300);
-        var pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+        using CuiSurface surface = CuiSurface.Create(400, 300);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         DrawFn draw = ui =>
         {
             using (ui.Column(new() { Width = Size.Fill }))
@@ -267,11 +307,15 @@ public class TestingHarnessTests
         // batches so a one-off tiered-JIT promotion on the test thread does not masquerade as
         // a per-frame allocation.
         surface.RecordWidgets = false;
-        var batches = new long[5];
+        long[] batches = new long[5];
         for (int b = 0; b < batches.Length; b++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++) surface.Draw(draw, pixels);
+            for (int i = 0; i < 10; i++)
+            {
+                surface.Draw(draw, pixels);
+            }
+
             batches[b] = GC.GetAllocatedBytesForCurrentThread() - before;
         }
 

@@ -39,7 +39,7 @@ public sealed class CuiWindow
     {
         get
         {
-            var name = Native.AppBackend(_app);
+            nint name = Native.AppBackend(_app);
             return System.Runtime.InteropServices.Marshal.PtrToStringUTF8(name) ?? "unknown";
         }
     }
@@ -55,8 +55,12 @@ public sealed class CuiWindow
     {
         get
         {
-            if (_app == 0) return (0, 0);
-            var size = Native.AppSize(_app);
+            if (_app == 0)
+            {
+                return (0, 0);
+            }
+
+            NativeVec2 size = Native.AppSize(_app);
             return ((int)size.X, (int)size.Y);
         }
     }
@@ -72,7 +76,10 @@ public sealed class CuiWindow
     public void SetTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);
-        if (_app != 0) Native.AppSetTitle(_app, Utf8.Get(title));
+        if (_app != 0)
+        {
+            Native.AppSetTitle(_app, Utf8.Get(title));
+        }
     }
 
     /// <summary>
@@ -81,7 +88,10 @@ public sealed class CuiWindow
     /// </summary>
     public void SetSize(int width, int height)
     {
-        if (_app != 0) Native.AppSetSize(_app, width, height);
+        if (_app != 0)
+        {
+            Native.AppSetSize(_app, width, height);
+        }
     }
 
     /// <summary>
@@ -91,7 +101,10 @@ public sealed class CuiWindow
     /// </summary>
     public void SetPosition(int x, int y)
     {
-        if (_app != 0) Native.AppSetPosition(_app, x, y);
+        if (_app != 0)
+        {
+            Native.AppSetPosition(_app, x, y);
+        }
     }
 
     /// <summary>
@@ -122,7 +135,10 @@ public sealed class CuiWindow
     /// </summary>
     public void SetFollowSystemTheme(bool follow)
     {
-        if (_app != 0) Native.AppFollowSystemTheme(_app, (byte)(follow ? 1 : 0));
+        if (_app != 0)
+        {
+            Native.AppFollowSystemTheme(_app, (byte)(follow ? 1 : 0));
+        }
     }
 
     /// <summary>
@@ -153,7 +169,10 @@ public sealed class CuiWindow
     /// </summary>
     public void SetOpacity(byte opacity)
     {
-        if (_app != 0) Native.AppSetOpacity(_app, opacity);
+        if (_app != 0)
+        {
+            Native.AppSetOpacity(_app, opacity);
+        }
     }
 
     /// <summary>
@@ -167,7 +186,11 @@ public sealed class CuiWindow
     /// </remarks>
     public bool SetCustomTitleBar(bool custom)
     {
-        if (_app == 0 || Native.AppSetCustomTitleBar(_app, (byte)(custom ? 1 : 0)) == 0) return false;
+        if (_app == 0 || Native.AppSetCustomTitleBar(_app, (byte)(custom ? 1 : 0)) == 0)
+        {
+            return false;
+        }
+
         CaptionChanged?.Invoke(custom);
         return true;
     }
@@ -179,24 +202,47 @@ public sealed class CuiWindow
     /// manager does not support it.</summary>
     public void Minimize()
     {
-        if (_app != 0) Native.AppMinimize(_app);
+        if (_app != 0)
+        {
+            Native.AppMinimize(_app);
+        }
     }
 
     /// <summary>Maximizes the window, or restores it when it is already maximized.</summary>
     /// <remarks>A fixed-size window has no maximized state, so this does nothing for one.</remarks>
     public void ToggleMaximize()
     {
-        if (_app == 0) return;
-        if (Native.AppWindowState(_app) == WindowState.Maximized) Native.AppRestore(_app);
-        else Native.AppMaximize(_app);
+        if (_app == 0)
+        {
+            return;
+        }
+
+        if (Native.AppWindowState(_app) == WindowState.Maximized)
+        {
+            Native.AppRestore(_app);
+        }
+        else
+        {
+            Native.AppMaximize(_app);
+        }
     }
 
     /// <summary>Closes the window, exactly as its own close button would.</summary>
     public void RequestClose()
     {
-        if (_app == 0) return;
-        if (OperatingSystem.IsWindows()) Win32.RequestClose(NativeWindow);
-        else Native.AppQuit(_app);
+        if (_app == 0)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            Win32.RequestClose(NativeWindow);
+        }
+        else
+        {
+            Native.AppQuit(_app);
+        }
     }
 
     /// <summary>

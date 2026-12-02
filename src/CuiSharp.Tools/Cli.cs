@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using System.CommandLine.Parsing;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace CuiSharp.Tools;
@@ -38,7 +39,11 @@ internal static class Cli
 
         if (parsed.Errors.Count > 0)
         {
-            foreach (string message in parsed.Errors) error.WriteLine(message);
+            foreach (string message in parsed.Errors)
+            {
+                error.WriteLine(message);
+            }
+
             error.WriteLine(Grammar.UsageHint);
             return 2;
         }
@@ -66,10 +71,14 @@ internal static class Cli
             // The offline answers return before any project is resolved: they read resources in
             // this assembly, so they work in an empty directory with nothing built or running.
             if (options.Command is "docs" or "docs.read" or "docs.search")
+            {
                 return AnswerDocs(options, output);
+            }
 
             if (options.Command is "api" or "icons")
+            {
                 return AnswerCatalog(options, output);
+            }
 
             if (options.Command == "ps")
             {
@@ -77,26 +86,46 @@ internal static class Cli
                 return 0;
             }
 
-            if (options.Command == "doctor") return Doctor.Run(options, output);
+            if (options.Command == "doctor")
+            {
+                return Doctor.Run(options, output);
+            }
 
             if (options.Command == "session" && options.Script is { Length: > 0 } script)
+            {
                 input = new StringReader(ReadScript(script));
+            }
 
             if (options.Viewports.Length > 0)
+            {
                 return RunViewports(options, output, error);
+            }
 
             using HeadlessClient client = options.Attach
                 ? LiveClient.Connect(options, error)
                 : StartHeadless(options, error);
 
-            if (!CheckViewport(client, options, error)) return 1;
-            if (!PassPreconditions(client, options, error)) return 1;
+            if (!CheckViewport(client, options, error))
+            {
+                return 1;
+            }
 
-            if (options.Command == "session") return Relay(client, input, output, error);
+            if (!PassPreconditions(client, options, error))
+            {
+                return 1;
+            }
+
+            if (options.Command == "session")
+            {
+                return Relay(client, input, output, error);
+            }
 
             // `dwell` is the one command the tool answers itself: it keeps the app drawing and
             // reports what that cost.
-            if (options.Command == "dwell") return Dwell(client, output, error, options.Seconds) ? 0 : 1;
+            if (options.Command == "dwell")
+            {
+                return Dwell(client, output, error, options.Seconds) ? 0 : 1;
+            }
 
             Answer answer = Ask(client, options.Line);
             if (!answer.Ok)
@@ -159,8 +188,12 @@ internal static class Cli
                     $"No app found at \"{options.Project ?? Directory.GetCurrentDirectory()}\": " +
                     "no .csproj and no file-based .cs app there.");
 
-        var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach ((string key, string value) in options.Environment) environment[key] = value;
+        Dictionary<string, string> environment = new(StringComparer.OrdinalIgnoreCase);
+        foreach ((string key, string value) in options.Environment)
+        {
+            environment[key] = value;
+        }
+
         if (options.State is { Length: > 0 } state)
         {
             string full;
@@ -177,7 +210,10 @@ internal static class Cli
             environment["CUISHARP_STATE_HOME"] = full;
         }
 
-        if (options.Viewport is { } viewport) environment["CUISHARP_VIEWPORT"] = viewport.ToString();
+        if (options.Viewport is { } viewport)
+        {
+            environment["CUISHARP_VIEWPORT"] = viewport.ToString();
+        }
 
         return HeadlessClient.Start(
             host, hostArgs, echo: options.Quiet ? null : error.WriteLine, environment: environment);
@@ -190,8 +226,15 @@ internal static class Cli
     /// </summary>
     private static bool CheckViewport(HeadlessClient client, Options options, TextWriter error)
     {
-        if (options.Viewport is not { } viewport) return true;
-        if (string.Equals(client.Size, viewport.ToString(), StringComparison.Ordinal)) return true;
+        if (options.Viewport is not { } viewport)
+        {
+            return true;
+        }
+
+        if (string.Equals(client.Size, viewport.ToString(), StringComparison.Ordinal))
+        {
+            return true;
+        }
 
         error.WriteLine(
             $"The app started at {client.Size}, not {viewport}. This CuiSharp build does not apply " +
@@ -206,8 +249,10 @@ internal static class Cli
     private static int RunViewports(Options options, TextWriter output, TextWriter error)
     {
         if (options.Command != "png")
+        {
             throw new ToolException(
                 "--sizes is for `png`; run another command once per --size.");
+        }
 
         bool built = false;
         foreach (Viewport viewport in options.Viewports)
@@ -220,8 +265,15 @@ internal static class Cli
             };
             using HeadlessClient client = StartHeadless(single, error);
             built = true;
-            if (!CheckViewport(client, single, error)) return 1;
-            if (!PassPreconditions(client, single, error)) return 1;
+            if (!CheckViewport(client, single, error))
+            {
+                return 1;
+            }
+
+            if (!PassPreconditions(client, single, error))
+            {
+                return 1;
+            }
 
             string path = PngPath(single.Argument, viewport);
             Answer answer = Ask(client, $"png {path}");
@@ -244,7 +296,11 @@ internal static class Cli
             : Path.GetFullPath(argument);
         string directory = Path.GetDirectoryName(path) ?? Directory.GetCurrentDirectory();
         string extension = Path.GetExtension(path);
-        if (extension.Length == 0) extension = ".png";
+        if (extension.Length == 0)
+        {
+            extension = ".png";
+        }
+
         string stem = Path.GetFileNameWithoutExtension(path);
         return Path.Combine(directory, $"{stem}-{viewport}{extension}");
     }
@@ -313,10 +369,18 @@ internal static class Cli
         while (source.ReadLine() is { } line)
         {
             string trimmed = line.Trim();
-            if (trimmed.Length == 0) continue;
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+
             if (TryReadDwell(trimmed, out double seconds))
             {
-                if (!Dwell(client, output, error, seconds)) return 1;
+                if (!Dwell(client, output, error, seconds))
+                {
+                    return 1;
+                }
+
                 continue;
             }
 
@@ -338,12 +402,20 @@ internal static class Cli
     {
         seconds = 0;
         string[] parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 2 || parts[0] != "dwell") return false;
+        if (parts.Length != 2 || parts[0] != "dwell")
+        {
+            return false;
+        }
+
         if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds))
+        {
             throw new ToolException($"dwell needs a number of seconds, not \"{parts[1]}\".");
+        }
 
         if (!double.IsFinite(seconds) || seconds <= 0)
+        {
             throw new ToolException($"dwell needs a positive number of seconds, not \"{parts[1]}\".");
+        }
 
         return true;
     }
@@ -351,9 +423,9 @@ internal static class Cli
     private static bool Dwell(HeadlessClient client, TextWriter output, TextWriter error, double seconds)
     {
         const int perPulse = 240;
-        var before = client.Sample();
+        (TimeSpan Cpu, long WorkingSetBytes, long PrivateBytes) before = client.Sample();
         long heap = 0;
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
         long frames = 0;
         while (watch.Elapsed.TotalSeconds < seconds)
         {
@@ -366,7 +438,10 @@ internal static class Cli
 
             frames += perPulse;
             int at = answer.Payload.IndexOf("heap ", StringComparison.Ordinal);
-            if (at >= 0 && long.TryParse(answer.Payload[(at + 5)..].Trim(), out long bytes)) heap = bytes;
+            if (at >= 0 && long.TryParse(answer.Payload[(at + 5)..].Trim(), out long bytes))
+            {
+                heap = bytes;
+            }
         }
 
         watch.Stop();

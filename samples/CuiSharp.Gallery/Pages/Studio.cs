@@ -113,19 +113,28 @@ internal sealed partial class GalleryApp
                 Height = 300,
                 Format = "$%.0f",
             });
-            if (hovered >= 0) ui.Muted($"Candle {PriceLabels[hovered]}");
+            if (hovered >= 0)
+            {
+                ui.Muted($"Candle {PriceLabels[hovered]}");
+            }
         }
 
         Section(ui, "Month calendar", "Events paint onto the days; the arrows and Today move the month.");
         using (ui.Card(new Card()))
         {
-            var result = ui.MonthCalendar("month", ref _month, Events, ref _day, new MonthOpts
+            MonthResult result = ui.MonthCalendar("month", ref _month, Events, ref _day, new MonthOpts
             {
                 FirstWeekday = 0,
                 CellHeight = 92,
             });
-            if (result.DayActivated) ui.Muted($"New event on {_day.Year}-{_day.Month}-{_day.Day}");
-            else if (result.Event >= 0) ui.Muted($"Event {Events[result.Event].Time:0.#}h selected");
+            if (result.DayActivated)
+            {
+                ui.Muted($"New event on {_day.Year}-{_day.Month}-{_day.Day}");
+            }
+            else if (result.Event >= 0)
+            {
+                ui.Muted($"Event {Events[result.Event].Time:0.#}h selected");
+            }
         }
     }
 

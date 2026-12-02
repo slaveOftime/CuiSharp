@@ -60,7 +60,10 @@ internal sealed partial class GalleryApp
                 ui.Text("Deploying to", new TextOpts { Font = Font.Display, Size = 26 });
                 ui.WordRotate("rot", RotateWords, 2.2f, new TextFxOpts { Font = Font.Display, Size = 26 });
             }
-            if (ui.Button("Replay", new ButtonOpts { Size = ControlSize.Sm, Icon = Icons.RotateCcw, Variant = ButtonVariant.Outline })) _replay++;
+            if (ui.Button("Replay", new ButtonOpts { Size = ControlSize.Sm, Icon = Icons.RotateCcw, Variant = ButtonVariant.Outline }))
+            {
+                _replay++;
+            }
         }
 
         Section(ui, "Gradient text and spotlight cards", "A light follows the pointer across a card and along its edge. A beam marks the one card that is live.");
@@ -98,7 +101,11 @@ internal sealed partial class GalleryApp
         {
             using (ui.Dock("dock"))
             {
-                if (ui.DockItem(Icons.Folder, "Files", new DockItemOpts { Color = Color.Rgb(0x3b82f6), Running = true })) ui.Toast("Files");
+                if (ui.DockItem(Icons.Folder, "Files", new DockItemOpts { Color = Color.Rgb(0x3b82f6), Running = true }))
+                {
+                    ui.Toast("Files");
+                }
+
                 ui.DockItem(Icons.Mail, "Mail", new DockItemOpts { Color = Color.Rgb(0x0ea5e9), Badge = 3, Running = true });
                 ui.DockItem(Icons.Calendar, "Calendar", new DockItemOpts { Color = Color.Rgb(0xef4444) });
                 ui.DockItem(Icons.Music, "Music", new DockItemOpts { Color = Color.Rgb(0xec4899), Running = true });
@@ -129,12 +136,20 @@ internal sealed partial class GalleryApp
             {
                 Section(ui, "Now playing", "Artwork, a scrubber and transport.");
                 PlayerEvents ev = ui.NowPlaying("np", ref _nowPlaying);
-                if ((ev & PlayerEvents.Next) != 0) ui.Toast("Next track");
+                if ((ev & PlayerEvents.Next) != 0)
+                {
+                    ui.Toast("Next track");
+                }
+
                 if (_nowPlaying.Playing)
                 {
                     // The scrubber only moves if the page keeps asking for frames.
                     _nowPlaying.Position += ui.DeltaTime;
-                    if (_nowPlaying.Position > _nowPlaying.Duration) _nowPlaying.Position = 0;
+                    if (_nowPlaying.Position > _nowPlaying.Duration)
+                    {
+                        _nowPlaying.Position = 0;
+                    }
+
                     ui.RequestRedraw();
                 }
 
@@ -160,8 +175,12 @@ internal sealed partial class GalleryApp
 
     private static float[] BuildPeaks()
     {
-        var peaks = new float[96];
-        for (int k = 0; k < 96; k++) peaks[k] = 0.18f + (0.8f * MathF.Abs(MathF.Sin(k * 0.37f) * MathF.Sin((k * 0.11f) + 1.3f)));
+        float[] peaks = new float[96];
+        for (int k = 0; k < 96; k++)
+        {
+            peaks[k] = 0.18f + (0.8f * MathF.Abs(MathF.Sin(k * 0.37f) * MathF.Sin((k * 0.11f) + 1.3f)));
+        }
+
         return peaks;
     }
 }

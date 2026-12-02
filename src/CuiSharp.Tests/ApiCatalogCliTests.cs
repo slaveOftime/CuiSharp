@@ -21,8 +21,8 @@ public class ApiCatalogCliTests
 
     private static (int Exit, string Out, string Err) Run(params string[] args)
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        StringWriter output = new();
+        StringWriter error = new();
         int exit = Cli.Run(args, output, error);
         return (exit, output.ToString(), error.ToString());
     }
@@ -271,8 +271,8 @@ public class ApiCatalogCliTests
     {
         // A value that merely looks like a flag is still a value — `--wait-text -loading` needs
         // that rule — so what is refused is a value the option's declared type cannot hold.
-        var output = new StringWriter();
-        var errors = new StringWriter();
+        StringWriter output = new();
+        StringWriter errors = new();
         int exit = Cli.Run(["tree", "--wait-timeout", "abc"], output, errors);
         Assert.Equal(2, exit);
         Assert.Contains("'--wait-timeout'", errors.ToString(), StringComparison.Ordinal);
@@ -289,8 +289,8 @@ public class ApiCatalogCliTests
     {
         // `--wait ready --wait invalid` used to be decided by whichever came last. Two answers
         // to the same question mean the line was not settled, so neither answer is acted on.
-        var output = new StringWriter();
-        var errors = new StringWriter();
+        StringWriter output = new();
+        StringWriter errors = new();
 
         Assert.Equal(2, Cli.Run(["tree", "--frames", "2", "--frames", "3"], output, errors));
         Assert.Contains("'--frames'", errors.ToString(), StringComparison.Ordinal);
@@ -310,7 +310,9 @@ public class ApiCatalogCliTests
         (int exit, string output, _) = Run("api", "ChartOpts", "--json");
         Assert.Equal(0, exit);
         using (JsonDocument json = JsonDocument.Parse(output))
+        {
             Assert.Equal("exact", json.RootElement.GetProperty("match").GetString());
+        }
 
         // The same name in text, from the same call, with nothing built or started: an app flag
         // is not accepted at all now, so there is no "ignored" path left to be identical to.
@@ -369,7 +371,11 @@ public class ApiCatalogCliTests
             foreach (string file in Directory.GetFiles(Path.GetDirectoryName(source)!))
             {
                 string name = Path.GetFileName(file);
-                if (name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)) continue;
+                if (name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 File.Copy(file, Path.Combine(directory, name), overwrite: true);
             }
 
@@ -393,7 +399,9 @@ public class ApiCatalogCliTests
         }
         finally
         {
-            try { Directory.Delete(directory, recursive: true); } catch (IOException) { }
+            try
+            { Directory.Delete(directory, recursive: true); }
+            catch (IOException) { }
         }
     }
 
@@ -404,7 +412,12 @@ public class ApiCatalogCliTests
         ArgumentException.ThrowIfNullOrEmpty(directory);
         string[] parts = directory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         for (int i = 0; i < parts.Length - 1; i++)
-            if (parts[i].Equals("bin", StringComparison.OrdinalIgnoreCase)) return parts[i + 1];
+        {
+            if (parts[i].Equals("bin", StringComparison.OrdinalIgnoreCase))
+            {
+                return parts[i + 1];
+            }
+        }
 
         throw new InvalidOperationException($"{directory} does not live under a bin{Path.DirectorySeparatorChar}<configuration> directory");
     }
@@ -415,13 +428,16 @@ public class ApiCatalogCliTests
     /// </summary>
     private static (int Exit, string Out, string Error) RunChild(string toolDll, string[] arguments)
     {
-        var info = new ProcessStartInfo("dotnet")
+        ProcessStartInfo info = new("dotnet")
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        foreach (string argument in new string[] { toolDll }.Concat(arguments)) info.ArgumentList.Add(argument);
+        foreach (string argument in new string[] { toolDll }.Concat(arguments))
+        {
+            info.ArgumentList.Add(argument);
+        }
 
         using Process process = Process.Start(info) ?? throw new InvalidOperationException("could not start the child");
         Task<string> output = process.StandardOutput.ReadToEndAsync();

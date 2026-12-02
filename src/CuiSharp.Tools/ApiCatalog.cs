@@ -51,37 +51,52 @@ internal sealed class ApiCatalog
         using (doc)
         {
             JsonElement root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) throw Bad("$", "an object");
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw Bad("$", "an object");
+            }
 
             int schema = RequireInt(root, "schema", "$");
             if (schema != SupportedSchema)
+            {
                 throw new InvalidDataException(
                     $"the API catalog uses schema {schema}; this build of cui reads schema {SupportedSchema}. " +
                     "Update CuiSharp.Tools, or regenerate the catalog with tools/export-api.cs.");
+            }
 
             string version = RequireString(root, "version", "$");
-            var types = new List<CatalogType>();
+            List<CatalogType> types = new();
             int atType = 0;
             foreach (JsonElement t in RequireArray(root, "types", "$"))
             {
                 string typePath = "$.types[" + atType++ + "]";
-                if (t.ValueKind != JsonValueKind.Object) throw Bad(typePath, "an object");
+                if (t.ValueKind != JsonValueKind.Object)
+                {
+                    throw Bad(typePath, "an object");
+                }
 
-                var members = new List<CatalogMember>();
+                List<CatalogMember> members = new();
                 int atMember = 0;
                 foreach (JsonElement m in RequireArray(t, "members", typePath))
                 {
                     string memberPath = typePath + ".members[" + atMember++ + "]";
-                    if (m.ValueKind != JsonValueKind.Object) throw Bad(memberPath, "an object");
+                    if (m.ValueKind != JsonValueKind.Object)
+                    {
+                        throw Bad(memberPath, "an object");
+                    }
 
-                    var parameters = new List<CatalogParameter>();
+                    List<CatalogParameter> parameters = new();
                     if (m.TryGetProperty("parameters", out JsonElement ps))
                     {
                         int atParameter = 0;
                         foreach (JsonElement p in RequireValue(ps, memberPath + ".parameters", JsonValueKind.Array).EnumerateArray())
                         {
                             string parameterPath = memberPath + ".parameters[" + atParameter++ + "]";
-                            if (p.ValueKind != JsonValueKind.Object) throw Bad(parameterPath, "an object");
+                            if (p.ValueKind != JsonValueKind.Object)
+                            {
+                                throw Bad(parameterPath, "an object");
+                            }
+
                             parameters.Add(new CatalogParameter(
                                 RequireString(p, "name", parameterPath),
                                 RequireString(p, "type", parameterPath),
@@ -124,13 +139,11 @@ internal sealed class ApiCatalog
     /// </summary>
     internal static ApiCatalog LoadEmbedded()
     {
-        using Stream? data = typeof(ApiCatalog).Assembly.GetManifestResourceStream(EmbeddedResourceName);
-        if (data is null)
-            throw new ToolException(
+        using Stream? data = typeof(ApiCatalog).Assembly.GetManifestResourceStream(EmbeddedResourceName) ?? throw new ToolException(
                 $"this build of cui carries no embedded API catalog (resource \"{EmbeddedResourceName}\"); " +
                 "the CuiSharp.Tools package is broken — reinstall it.");
 
-        using var reader = new StreamReader(data);
+        using StreamReader reader = new(data);
         return Load(reader.ReadToEnd());
     }
 
@@ -142,14 +155,22 @@ internal sealed class ApiCatalog
 
     private static JsonElement Require(JsonElement parent, string name, string path)
     {
-        if (!parent.TryGetProperty(name, out JsonElement value)) throw Bad(path + "." + name, "present");
+        if (!parent.TryGetProperty(name, out JsonElement value))
+        {
+            throw Bad(path + "." + name, "present");
+        }
+
         return value;
     }
 
     private static int RequireInt(JsonElement parent, string name, string path)
     {
         JsonElement value = RequireValue(Require(parent, name, path), path + "." + name, JsonValueKind.Number);
-        if (!value.TryGetInt32(out int number)) throw Bad(path + "." + name, "a 32-bit number");
+        if (!value.TryGetInt32(out int number))
+        {
+            throw Bad(path + "." + name, "a 32-bit number");
+        }
+
         return number;
     }
 
@@ -174,15 +195,24 @@ internal sealed class ApiCatalog
         // `Ui.LineChart(UiText, ChartOpts)` asks about the same member as `Ui.LineChart`.
         string clean = term.Trim();
         int paren = clean.IndexOf('(');
-        if (paren > 0) clean = clean[..paren].TrimEnd();
+        if (paren > 0)
+        {
+            clean = clean[..paren].TrimEnd();
+        }
 
-        if (clean.Length == 0) return CatalogResult.Unknown(term, []);
+        if (clean.Length == 0)
+        {
+            return CatalogResult.Unknown(term, []);
+        }
 
         // `CuiSharp.ChartOpts` is a type name, not an owner and a member: the whole term
         // resolves as a type before anything is split, or the qualified name reads as a failed
         // owner lookup and answers with suggestions instead of the type the caller asked for.
         CatalogType? whole = FindType(clean);
-        if (whole is not null) return CatalogResult.Exact(term, TypeLines(whole));
+        if (whole is not null)
+        {
+            return CatalogResult.Exact(term, TypeLines(whole));
+        }
 
         string[] parts = clean.Split('.');
         if (parts.Length > 1)
@@ -200,7 +230,11 @@ internal sealed class ApiCatalog
                 return CatalogResult.Unknown(term, [.. Suggest(last).Concat(Suggest(ownerLeaf)).Distinct().Take(3)]);
             }
 
-            if (HasMember(owner, last)) return CatalogResult.Exact(term, MemberLines(owner, last));
+            if (HasMember(owner, last))
+            {
+                return CatalogResult.Exact(term, MemberLines(owner, last));
+            }
+
             return CatalogResult.Unknown(term, [.. SuggestWithin(last, owner.Members.Select(m => m.Name))]);
         }
 
@@ -213,23 +247,39 @@ internal sealed class ApiCatalog
         if (hits.Count > 0)
         {
             List<CatalogType> owners = [.. hits.Select(h => h.Owner).Distinct()];
-            if (owners.Count == 1) return CatalogResult.Exact(term, MemberLines(owners[0], clean));
+            if (owners.Count == 1)
+            {
+                return CatalogResult.Exact(term, MemberLines(owners[0], clean));
+            }
 
-            var lines = new List<string>();
+            List<string> lines = new();
             foreach (CatalogType owner in owners)
             {
                 foreach (CatalogMember member in owner.Members.Where(m => Equal(m.Name, clean) || Equal(m.SourceName ?? "", clean)))
+                {
                     lines.Add($"{owner.DisplayName}.{member.Name}  {member.Signature}");
-                if (lines.Count >= MaxCandidates) break;
+                }
+
+                if (lines.Count >= MaxCandidates)
+                {
+                    break;
+                }
             }
 
             if (owners.Count > MaxCandidates)
+            {
                 lines.Add($"… {owners.Count} owners in all; name the owner to narrow it (`{owners[0].DisplayName}.{clean}`).");
+            }
+
             return CatalogResult.Ambiguous(term, [.. lines.Distinct().Take(MaxCandidates + 1)]);
         }
 
         List<string> candidates = Candidates(clean);
-        if (candidates.Count > 0) return CatalogResult.Ambiguous(term, candidates);
+        if (candidates.Count > 0)
+        {
+            return CatalogResult.Ambiguous(term, candidates);
+        }
+
         return CatalogResult.Unknown(term, [.. Suggest(clean)]);
     }
 
@@ -253,16 +303,28 @@ internal sealed class ApiCatalog
 
     private List<string> TypeLines(CatalogType type)
     {
-        var lines = new List<string> { $"{type.DisplayName}  [{type.Kind}]" };
-        if (type.Summary.Length > 0) lines.Add($"  {type.Summary}");
+        List<string> lines = new()
+        { $"{type.DisplayName}  [{type.Kind}]" };
+        if (type.Summary.Length > 0)
+        {
+            lines.Add($"  {type.Summary}");
+        }
+
         foreach (CatalogMember member in type.Members)
         {
             // The declaration is the answer: return type, parameter types, defaults, values.
             // A hoisted extension gets its call form as an example beneath it, never in place
             // of the signature — a field rendered as `ui.Width` is neither declaration nor call.
             lines.Add($"  {member.Signature}");
-            if (member.ExtensionOn is not null) lines.Add($"      call: {Call(member)}");
-            if (member.Summary.Length > 0) lines.Add($"      {member.Summary}");
+            if (member.ExtensionOn is not null)
+            {
+                lines.Add($"      call: {Call(member)}");
+            }
+
+            if (member.Summary.Length > 0)
+            {
+                lines.Add($"      {member.Summary}");
+            }
         }
 
         return lines;
@@ -270,7 +332,7 @@ internal sealed class ApiCatalog
 
     private List<string> MemberLines(CatalogType owner, string name)
     {
-        var lines = new List<string>();
+        List<string> lines = new();
         foreach (CatalogMember member in owner.Members.Where(m => Equal(m.Name, name) || Equal(m.SourceName ?? "", name)))
         {
             string line = member.ExtensionOn is not null
@@ -279,7 +341,10 @@ internal sealed class ApiCatalog
                     ? $"{owner.DisplayName}.{member.Name}  {member.Signature}"
                     : member.Signature;
             lines.Add(line);
-            if (member.Summary.Length > 0) lines.Add($"    {member.Summary}");
+            if (member.Summary.Length > 0)
+            {
+                lines.Add($"    {member.Summary}");
+            }
         }
 
         return lines;
@@ -307,12 +372,18 @@ internal sealed class ApiCatalog
     {
         CatalogType? icons = types.FirstOrDefault(t => Equal(t.Name, "CuiSharp.Icons"));
         if (icons is null)
+        {
             return CatalogResult.Answer(CatalogMatch.Unknown, "icons", ["the catalog has no icon constants."]);
+        }
 
-        var lines = new List<string>();
+        List<string> lines = new();
         foreach (CatalogMember member in icons.Members.Where(m => m.Kind == "constant"))
         {
-            if (filter is { Length: > 0 } && !member.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
+            if (filter is { Length: > 0 } && !member.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             string codepoint = member.Value is { Length: > 0 } glyph
                 ? $"U+{(int)glyph[0]:X4}"
                 : "?";
@@ -333,19 +404,32 @@ internal sealed class ApiCatalog
     /// </summary>
     private static string JsonString(string value)
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer)) writer.WriteStringValue(value);
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            writer.WriteStringValue(value);
+        }
+
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
     private List<string> Candidates(string clean)
     {
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        SortedSet<string> names = new(StringComparer.OrdinalIgnoreCase);
         foreach (CatalogType type in types)
         {
-            if (type.DisplayName.Contains(clean, StringComparison.OrdinalIgnoreCase)) names.Add(type.DisplayName);
+            if (type.DisplayName.Contains(clean, StringComparison.OrdinalIgnoreCase))
+            {
+                names.Add(type.DisplayName);
+            }
+
             foreach (CatalogMember member in type.Members)
-                if (member.Name.Contains(clean, StringComparison.OrdinalIgnoreCase)) names.Add(member.Name);
+            {
+                if (member.Name.Contains(clean, StringComparison.OrdinalIgnoreCase))
+                {
+                    names.Add(member.Name);
+                }
+            }
         }
 
         return [.. names.Take(20)];
@@ -361,12 +445,19 @@ internal sealed class ApiCatalog
     {
         int budget = Math.Max(2, term.Length / 2);
         string needle = term.ToLowerInvariant();
-        var scored = new List<(int Distance, string Name)>();
+        List<(int Distance, string Name)> scored = new();
         foreach (string name in names)
         {
-            if (Math.Abs(name.Length - term.Length) > budget) continue;
+            if (Math.Abs(name.Length - term.Length) > budget)
+            {
+                continue;
+            }
+
             int distance = EditDistance(needle, name.ToLowerInvariant());
-            if (distance <= budget) scored.Add((distance, name));
+            if (distance <= budget)
+            {
+                scored.Add((distance, name));
+            }
         }
 
         return scored
@@ -381,14 +472,21 @@ internal sealed class ApiCatalog
         foreach (CatalogType type in types)
         {
             yield return type.DisplayName;
-            foreach (CatalogMember member in type.Members) yield return member.Name;
+            foreach (CatalogMember member in type.Members)
+            {
+                yield return member.Name;
+            }
         }
     }
 
     private static int EditDistance(string a, string b)
     {
         int[] row = new int[b.Length + 1];
-        for (int j = 0; j <= b.Length; j++) row[j] = j;
+        for (int j = 0; j <= b.Length; j++)
+        {
+            row[j] = j;
+        }
+
         for (int i = 1; i <= a.Length; i++)
         {
             int previous = row[0];
@@ -456,8 +554,8 @@ internal sealed class CatalogResult
     /// </summary>
     internal string RenderJson()
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
         {
             writer.WriteStartObject();
             writer.WriteString("match", Match.ToString().ToLowerInvariant());
@@ -472,7 +570,11 @@ internal sealed class CatalogResult
         static void WriteArray(Utf8JsonWriter writer, string name, IReadOnlyList<string> values)
         {
             writer.WriteStartArray(name);
-            foreach (string value in values) writer.WriteStringValue(value);
+            foreach (string value in values)
+            {
+                writer.WriteStringValue(value);
+            }
+
             writer.WriteEndArray();
         }
     }
@@ -497,13 +599,17 @@ internal sealed class CatalogResult
     /// </summary>
     internal static CatalogResult Unknown(string term, IReadOnlyList<string> suggestions)
     {
-        var lines = new List<string>
+        List<string> lines = new()
         {
             suggestions.Count > 0
                 ? $"nothing named \"{term}\" is in the CuiSharp catalog."
                 : $"nothing named \"{term}\" is in the CuiSharp catalog, and no name is close.",
         };
-        if (suggestions.Count > 0) lines.Add("nearest: " + string.Join(", ", suggestions));
+        if (suggestions.Count > 0)
+        {
+            lines.Add("nearest: " + string.Join(", ", suggestions));
+        }
+
         lines.Add("name the owner to narrow it — `api Ui.Button`, `api ChartOpts` — or `cui icons` for glyphs.");
         return new(CatalogMatch.Unknown, term, lines, suggestions);
     }

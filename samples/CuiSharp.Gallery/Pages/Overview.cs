@@ -21,12 +21,19 @@ internal sealed partial class GalleryApp
                 {
                     Variant = ButtonVariant.Primary,
                     IconRight = Icons.ArrowRight,
-                })) Page = 1;
+                }))
+                {
+                    Page = 1;
+                }
+
                 if (ui.Button("Open command palette", new ButtonOpts
                 {
                     Variant = ButtonVariant.Outline,
                     Icon = Icons.Command,
-                })) _paletteOpen = true;
+                }))
+                {
+                    _paletteOpen = true;
+                }
             }
         }
 

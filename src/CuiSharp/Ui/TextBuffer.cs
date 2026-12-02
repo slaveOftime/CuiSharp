@@ -39,10 +39,17 @@ public sealed unsafe class TextBuffer : IDisposable
     {
         get
         {
-            if (_buf == null) return default;
+            if (_buf == null)
+            {
+                return default;
+            }
 
             int len = 0;
-            while (_buf[len] != 0) len++;
+            while (_buf[len] != 0)
+            {
+                len++;
+            }
+
             return new ReadOnlySpan<byte>(_buf, len);
         }
     }
@@ -97,14 +104,18 @@ public sealed unsafe class TextBuffer : IDisposable
 
     private string Decode()
     {
-        var span = Utf8;
+        ReadOnlySpan<byte> span = Utf8;
         return span.IsEmpty ? string.Empty : Encoding.UTF8.GetString(span);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_buf == null) return;
+        if (_buf == null)
+        {
+            return;
+        }
+
         NativeMemory.Free(_buf);
         _buf = null;
         _value = null;
