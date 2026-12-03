@@ -20,7 +20,7 @@
 
   <!-- Package metadata, inherited by every packable project. -->
   <PropertyGroup>
-    <Version>0.6.0-preview.5</Version>
+    <Version>0.6.0-preview.6</Version>
     <Authors>slaveoftime</Authors>
     <Copyright>Copyright (c) 2026 slaveoftime</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -4,6 +4,47 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.6] — unreleased
+
+This preview pins CUI to `c44a272`, the `master` branch of
+[the fork](https://github.com/yappologistic/CUI). `.gitmodules` names that branch and uses HTTPS so
+CI can clone the public fork without a key. The pin carries the rebased backdrop work and
+upstream's optional text-shaping and right-to-left editing; no C declaration, field or managed API
+changed, so the submodule moves without a binding edit.
+
+### Added
+
+- **`samples/theme-generator.cs` replaces `backdrop.cs` as the window-material sample.** Every token
+  CUI draws with — radii, control heights, the type scale, motion, the 34 palette colours, the four
+  tones and the six shadow layers — is edited live beside a preview of the controls that carry them,
+  with the window's own backdrop, opacity and caption. Ten presets start a design system, `ui.Scrub`
+  inputs accept a drag, a Shift-drag or a typed number, the printed theme survives `dotnet watch`,
+  and the state copies out as `CuiAppOptions` and a `Design.Apply(ui)` class. `music.cs`, `stock.cs`
+  and `file.cs` use the same `AppTheme` pattern, and the sample publishes as one self-contained
+  executable.
+- **`CuiAppOptions.RuntimeBackdropSwitching` keeps a window on the composition path when it opens
+  opaque but may switch to a material later.** Without it, an opaque window no longer pays
+  DirectComposition's memory cost, because the plain entry point creates it outside that path.
+
+### Changed
+
+- **The performance and size pages lead with tables**: one history row per measured pin, the gallery
+  size and its delta beside the frame mean, and the size snapshot in one place. The frame and
+  gallery rows `budget-check.ps1` reads keep their exact syntax.
+- **The maintainer scripts are file-based C# apps** (`format.cs`, `page-costs.cs`,
+  `release-notes.cs`, `snapshots.cs`, `startup-report.cs`), and `startup-report.cs` measures how
+  long the smallest AOT app takes to show its first frame. The format gate now runs beside the build
+  across the solution and every sample and tool, with `var` and braceless bodies rejected at the
+  severity `dotnet format` enforces.
+
+### Fixed
+
+- **A software window that changes backdrop keeps the app's opacity.** The opaque path restores the
+  configured opacity, so a later switch to a translucent role keeps the app's alpha; tests cover the
+  new default, the opt-in, and opacity through both `Create` and `Run`.
+- **The gallery's navigation nudge scales with the page number**, so all 33 pages are reachable
+  without overshooting the last one.
+
 ## [0.6.0-preview.5] — 2026-12-01
 
 This preview pins CUI to `cac9b7d`, four commits past the `0.6.0-preview.4` pin on the fork's

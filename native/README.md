@@ -64,10 +64,10 @@ using the minimal C standard headers in `tools/clang-include`.
 `native/CUI/` stays at a clean upstream revision. There are no local native patches: native
 behaviour belongs upstream, not in a build copy. See D2 in [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
-The pinned revision is currently `8c8ff45`, the `feature/window-backdrop` branch of
-<https://github.com/albertwoo/CUI> — a fork of CUI, one branch, fetched as a revision and never
-edited. `.gitmodules` names that fork and branch so a clone and CI can reach the preview pin. For
-stable CuiSharp `0.6.0`, restore the original CUI repository and verify its official `v1.6.0` pin.
+The pinned revision is currently `c44a272`, the `master` branch of
+<https://github.com/yappologistic/CUI> — a fork of CUI, fetched as a revision and never edited.
+`.gitmodules` names that fork and branch so a clone and CI can reach the preview pin. For stable
+CuiSharp `0.6.0`, restore the original CUI repository and verify its official `v1.6.0` pin.
 
 Overrides for the generated binding (renames, promoted anonymous enums,
 `[SuppressGCTransition]`) live in `bindings/overrides.json`, not here.
