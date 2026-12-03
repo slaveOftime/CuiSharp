@@ -36,9 +36,21 @@ changed, so the submodule moves without a binding edit.
   long the smallest AOT app takes to show its first frame. The format gate now runs beside the build
   across the solution and every sample and tool, with `var` and braceless bodies rejected at the
   severity `dotnet format` enforces.
+- **`ui.Checklist` takes `Span<CheckStep>` and `ui.TraceView` takes `Span<TraceTrack>`**, because both
+  widgets edit those arrays: a click on a step's circle flips its `Done`, and a click on a lane's
+  name folds it. A call site passing an array or a collection expression compiles unchanged; one
+  passing a `ReadOnlySpan` does not.
 
 ### Fixed
 
+- **A widget that edits the array it is given now brings the edit back.** The wrapper copied an
+  edited record array back only when the call returned a value that named the change, which a week
+  calendar's drag does not: `cui_week_calendar_ex` returns the event it *activated*, and a drag
+  returns -1, so the move lived in the frame's copy and the caller's event snapped back (issue 44).
+  The same gate dropped Gantt drags and arrow-key nudges in both charts. Checklist circles and
+  trace lane folds were never copied back at all. The wrappers now compare the live records with a
+  snapshot and convert only edited or newly live entries, leaving unrelated caller data untouched.
+  Idle frames still allocate nothing.
 - **A software window that changes backdrop keeps the app's opacity.** The opaque path restores the
   configured opacity, so a later switch to a translucent role keeps the app's alpha; tests cover the
   new default, the opt-in, and opacity through both `Create` and `Run`.

@@ -70,15 +70,15 @@ internal sealed partial class GalleryApp
         Date today = ui.DateToday(out Date now) ? now : new Date(2026, 11, 14);
         int dayNumber = today.DayNumber;
         int monday = dayNumber - ((dayNumber + 3) % 7 + 7) % 7;
-        int moved = ui.WeekCalendar("week", Date.FromDayNumber(monday), _weekEvents, new WeekOpts
+        int activated = ui.WeekCalendar("week", Date.FromDayNumber(monday), _weekEvents, new WeekOpts
         {
             StartHour = 8,
             EndHour = 19,
             Height = Size.Px(420),
         });
-        if (moved >= 0)
+        if (activated >= 0)
         {
-            ui.Toast(_weekEvents[moved].Title, new ToastOpts { Description = _weekEvents[moved].Detail });
+            ui.Toast(_weekEvents[activated].Title, new ToastOpts { Description = _weekEvents[activated].Detail });
         }
 
         Section(ui, "Gantt", "Drag bars to reschedule, pull either end to change the length. Arrows follow dependencies.");

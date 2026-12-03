@@ -21,13 +21,20 @@ public static unsafe class QueryBuilderUiExtensions
             var __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
             for (int i = 0; i < nodes.Length; i++) __nodes[i] = nodes[i].ToNative();
             int __nodesCount = count;
+            var __nodesSent = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
+            new Span<NativeQueryNode>(__nodes, nodes.Length).CopyTo(new Span<NativeQueryNode>(__nodesSent, nodes.Length));
+            int __nodesSentCount = __nodesCount;
             var __opts = o.ToNative();
             var __result = Native.QueryBuilder(ui.Handle, Utf8.Get(id), (nint)__fields, (int)(fields.Length), (nint)__nodes, ref __nodesCount, (int)(nodes.Length), in __opts);
-            if (__result != 0)
+            int __nodesLive = Math.Clamp(__nodesCount, 0, nodes.Length);
+            if (__nodesLive > __nodesSentCount || UiMarshal.BlockChanged(__nodesSent, __nodes, __nodesLive))
             {
-                for (int i = 0; i < Math.Min(__nodesCount, nodes.Length); i++) nodes[i] = QueryNode.FromNative(__nodes[i]);
-                count = __nodesCount;
+                for (int i = 0; i < __nodesLive; i++)
+                {
+                    if (i >= __nodesSentCount || UiMarshal.BlockChanged(__nodesSent + i, __nodes + i, 1)) nodes[i] = QueryNode.FromNative(__nodes[i]);
+                }
             }
+            count = __nodesCount;
             WidgetRecorder.Note(ui.Handle, "QueryBuilder", id);
             return __result != 0;
         }

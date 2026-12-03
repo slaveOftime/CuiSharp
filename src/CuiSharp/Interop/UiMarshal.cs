@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace CuiSharp;
 
 // Shared, allocation-free conversion primitives for generated options/wrappers.
@@ -32,6 +34,15 @@ internal static unsafe class UiMarshal
         values.CopyTo(new Span<T>(target, values.Length));
         return (nint)target;
     }
+
+    /// <summary>
+    /// Compares the inline native bytes left after the call with the snapshot taken before it.
+    /// An equal record can stay in managed form, avoiding allocations and lossy round-trips.
+    /// </summary>
+    internal static bool BlockChanged<T>(T* sent, T* live, int count) where T : unmanaged =>
+        count > 0
+        && !MemoryMarshal.AsBytes(new ReadOnlySpan<T>(sent, count))
+            .SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(live, count)));
 
     internal static Interop.NativeSize ToNative(Size value) => new() { Kind = value.Kind, Value = value.Value };
     internal static Interop.NativeColor ToNative(Color value) => new() { R = value.R, G = value.G, B = value.B, A = value.A };

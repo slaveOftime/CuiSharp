@@ -14,15 +14,24 @@ public static unsafe class TraceViewerUiExtensions
     extension(Ui ui)
     {
         /// <summary>Draw the trace and report changes to its range, scroll position, or measurement.</summary>
-        public TraceResult TraceView(UiText id, ReadOnlySpan<TraceTrack> tracks, ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
+        public TraceResult TraceView(UiText id, Span<TraceTrack> tracks, ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
         {
             var __tracks = Utf8.AllocFrame<NativeTraceTrack>(tracks.Length);
             for (int i = 0; i < tracks.Length; i++) __tracks[i] = tracks[i].ToNative();
+            var __tracksSent = Utf8.AllocFrame<NativeTraceTrack>(tracks.Length);
+            new Span<NativeTraceTrack>(__tracks, tracks.Length).CopyTo(new Span<NativeTraceTrack>(__tracksSent, tracks.Length));
             var __spans = Utf8.AllocFrame<NativeTraceSpan>(spans.Length);
             for (int i = 0; i < spans.Length; i++) __spans[i] = spans[i].ToNative();
             var __view = view.ToNative();
             var __opts = o.ToNative();
             var __result = Native.TraceView(ui.Handle, Utf8.Get(id), (nint)__tracks, (int)(tracks.Length), (nint)__spans, (int)(spans.Length), ref __view, ref selected, in __opts);
+            if (UiMarshal.BlockChanged(__tracksSent, __tracks, tracks.Length))
+            {
+                for (int i = 0; i < tracks.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__tracksSent + i, __tracks + i, 1)) tracks[i] = TraceTrack.FromNative(__tracks[i]);
+                }
+            }
             view = TraceViewState.FromNative(__view);
             WidgetRecorder.NoteValue(ui.Handle, "TraceView", id, (double)selected);
             return TraceResult.FromNative(__result);

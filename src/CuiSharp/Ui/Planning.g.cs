@@ -68,11 +68,16 @@ public static unsafe class PlanningUiExtensions
         {
             var __events = Utf8.AllocFrame<NativeCalEvent>(events.Length);
             for (int i = 0; i < events.Length; i++) __events[i] = events[i].ToNative();
+            var __eventsSent = Utf8.AllocFrame<NativeCalEvent>(events.Length);
+            new Span<NativeCalEvent>(__events, events.Length).CopyTo(new Span<NativeCalEvent>(__eventsSent, events.Length));
             var __opts = o.ToNative();
             var __result = Native.WeekCalendar(ui.Handle, Utf8.Get(id), UiMarshal.ToNative(weekStart), (nint)__events, (int)(events.Length), in __opts);
-            if (__result >= 0)
+            if (UiMarshal.BlockChanged(__eventsSent, __events, events.Length))
             {
-                for (int i = 0; i < events.Length; i++) events[i] = CalendarEvent.FromNative(__events[i]);
+                for (int i = 0; i < events.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__eventsSent + i, __events + i, 1)) events[i] = CalendarEvent.FromNative(__events[i]);
+                }
             }
             WidgetRecorder.Note(ui.Handle, "WeekCalendar", id);
             return __result;
@@ -102,11 +107,16 @@ public static unsafe class PlanningUiExtensions
         {
             var __tasks = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
             for (int i = 0; i < tasks.Length; i++) __tasks[i] = tasks[i].ToNative();
+            var __tasksSent = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
+            new Span<NativeGanttTask>(__tasks, tasks.Length).CopyTo(new Span<NativeGanttTask>(__tasksSent, tasks.Length));
             var __opts = o.ToNative();
             var __result = Native.Gantt(ui.Handle, Utf8.Get(id), (nint)__tasks, (int)(tasks.Length), UiMarshal.ToNative(origin), days, in __opts);
-            if (__result >= 0)
+            if (UiMarshal.BlockChanged(__tasksSent, __tasks, tasks.Length))
             {
-                for (int i = 0; i < tasks.Length; i++) tasks[i] = GanttTask.FromNative(__tasks[i]);
+                for (int i = 0; i < tasks.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__tasksSent + i, __tasks + i, 1)) tasks[i] = GanttTask.FromNative(__tasks[i]);
+                }
             }
             WidgetRecorder.Note(ui.Handle, "Gantt", id);
             return __result;
