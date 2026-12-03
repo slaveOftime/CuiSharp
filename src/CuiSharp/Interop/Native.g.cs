@@ -300,7 +300,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_font_add_fallback")]
     public static partial void FontAddFallback(nint ui, Font font, Font fallback);
 
-    /// <summary>CUI_TEXT_SHAPING optionally shapes static RTL lines; see docs/integration.md. Container direction sets the paragraph base. Editing and explicit bidi formatting are unsupported; the shaper implements an experimental OpenType subset.</summary>
+    /// <summary>CUI_TEXT_SHAPING optionally shapes static RTL lines; see docs/integration.md. Container direction sets the paragraph base. A single-line text field edits right-to-left and mixed text by reading order; text areas, IME composition and explicit bidi formatting are unsupported; the shaper implements an experimental OpenType subset.</summary>
     [LibraryImport("cui", EntryPoint = "cui_measure_text")]
     public static partial NativeTextMetrics MeasureText(nint ui, Font font, float size, nint text, int len);
 
