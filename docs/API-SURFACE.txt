@@ -5690,13 +5690,13 @@ class CuiSharp.MoreComponentsUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
 class CuiSharp.MoreComponentsUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 class CuiSharp.MoreFeedbackUiExtensions
   static Boolean Banner(Ui, UiText, ref Boolean, BannerOpts)
-  static Int32 Checklist(Ui, UiText, ReadOnlySpan<CheckStep>, ChecklistOpts)
+  static Int32 Checklist(Ui, UiText, Span<CheckStep>, ChecklistOpts)
   static OpenScope Veil(Ui, UiText, ref Boolean, VeilOpts)
   static Void Countdown(Ui, UiText, Double, CountdownOpts)
   static Void Veil(Ui, UiText, ref Boolean, DrawFn, VeilOpts)
 class CuiSharp.MoreFeedbackUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Boolean Banner(UiText, ref Boolean, BannerOpts)
-  Int32 Checklist(UiText, ReadOnlySpan<CheckStep>, ChecklistOpts)
+  Int32 Checklist(UiText, Span<CheckStep>, ChecklistOpts)
   OpenScope Veil(UiText, ref Boolean, VeilOpts)
   Void Countdown(UiText, Double, CountdownOpts)
   Void Veil(UiText, ref Boolean, DrawFn, VeilOpts)
@@ -7112,10 +7112,10 @@ struct CuiSharp.TraceViewState
   field Single Scroll
 class CuiSharp.TraceViewerUiExtensions
   static RectF TraceSpanRect(Ui, UInt32, in TraceSpan)
-  static TraceResult TraceView(Ui, UiText, ReadOnlySpan<TraceTrack>, ReadOnlySpan<TraceSpan>, ref TraceViewState, ref Int32, TraceOpts)
+  static TraceResult TraceView(Ui, UiText, Span<TraceTrack>, ReadOnlySpan<TraceSpan>, ref TraceViewState, ref Int32, TraceOpts)
 class CuiSharp.TraceViewerUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   RectF TraceSpanRect(UInt32, in TraceSpan)
-  TraceResult TraceView(UiText, ReadOnlySpan<TraceTrack>, ReadOnlySpan<TraceSpan>, ref TraceViewState, ref Int32, TraceOpts)
+  TraceResult TraceView(UiText, Span<TraceTrack>, ReadOnlySpan<TraceSpan>, ref TraceViewState, ref Int32, TraceOpts)
 class CuiSharp.TraceViewerUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 enum CuiSharp.TreeDrop
   After

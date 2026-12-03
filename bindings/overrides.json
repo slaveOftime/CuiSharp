@@ -1968,49 +1968,50 @@
   "inOutArrays": {
     "cui_curve_editor_ex.keys": {
       "count": "count",
-      "why": "The editor moves, adds and removes keys: the wrapper copies the array and its count back, on the frames it reports a change.",
-      "changedWhen": "__result.Changed != 0"
+      "why": "The editor moves, adds and removes keys in the caller's array; the wrapper copies the keys and their count back on the frames the call changed the block."
     },
     "cui_gradient_editor_ex.stops": {
       "count": "count",
-      "why": "The editor moves, adds and removes stops: the wrapper copies the array and its count back, on the frames it reports a change.",
-      "changedWhen": "__result.Changed != 0"
+      "why": "The editor moves, adds and removes stops in the caller's array; the wrapper copies the stops and their count back on the frames the call changed the block."
     },
     "cui_kv_editor_ex.pairs": {
       "count": "count",
-      "why": "The editor adds, edits and removes pairs: the wrapper copies the array and its count back, on the frames it reports a change, because converting a pair allocates its key and value strings.",
-      "changedWhen": "__result != 0"
+      "why": "The editor adds, edits and removes pairs, typing into the caller's key and value buffers; the wrapper copies pairs and count back on the frames the call changed the block, because converting a pair allocates its two strings."
     },
     "cui_query_builder_ex.nodes": {
       "count": "count",
-      "why": "The builder adds, edits and removes nodes: the wrapper copies the array and its count back, on the frames it reports a change, because converting a node allocates its value string.",
-      "changedWhen": "__result != 0"
+      "why": "The builder adds, edits and removes nodes in the caller's array; the wrapper copies nodes and count back on the frames the call changed the block, because converting a node allocates its value string."
     },
     "cui_feature_flags_ex.flags": {
       "count": "count",
-      "why": "The widget flips switches and sets rollouts: the wrapper copies the flags back on the frame the result names a changed flag, because converting one allocates its switch and rollout arrays.",
-      "changedWhen": "__result.Flag >= 0"
+      "why": "The widget flips switches and sets rollouts in the caller's array; the wrapper copies the flags back on the frames the call changed the block, because converting one allocates its switch and rollout arrays."
     },
     "cui_reactions.items": {
       "count": "count",
-      "why": "Clicking a reaction toggles it and rolls its count in the array: the wrapper copies the pills back on the frame one changed, because converting every pill every frame would allocate strings for nothing.",
-      "changedWhen": "__result >= 0"
+      "why": "Clicking a reaction toggles it and rolls its count in the caller's array; the wrapper copies the pills back on the frames the call changed the block, because converting one allocates its icon string."
     },
     "cui_week_calendar_ex.events": {
       "count": "count",
-      "why": "Dragging moves an event in place: the wrapper copies the events back on the frame the widget names a moved one, because converting every event every frame would allocate strings for nothing.",
-      "changedWhen": "__result >= 0"
+      "why": "Dragging an event, or nudging the focused one with the arrows, moves it in the caller's array, and the call returns the event it activated rather than the one it moved; the wrapper copies the events back on the frames the call changed the block, because converting every event every frame would allocate its title and detail strings."
     },
     "cui_gantt_ex.tasks": {
       "count": "count",
-      "why": "Dragging reschedules a task in place: the wrapper copies the tasks back on the frame the widget names a moved one, because converting every task every frame would allocate strings for nothing.",
-      "changedWhen": "__result >= 0"
+      "why": "Dragging a bar, or nudging the focused one with the arrows, reschedules it in the caller's array, and the call returns the task it activated rather than the one it moved; the wrapper copies the tasks back on the frames the call changed the block, because converting every task every frame would allocate its name and owner strings."
+    },
+    "cui_checklist_ex.steps": {
+      "count": "count",
+      "why": "Clicking a step's circle flips that step's done in the caller's array, and the call returns the action button's index instead; the wrapper copies the steps back on the frames the call changed the block, because converting a step allocates its three strings."
+    },
+    "cui_trace_view_ex.tracks": {
+      "count": "track_count",
+      "why": "A click on a lane's name folds it in the caller's track array, and the call reports the view and the selection instead; the wrapper copies the tracks back on the frames the call changed the block, because converting a track allocates its name."
     },
     "cui_event_track_ex.times": {
       "count": "count",
       "why": "The track sorts and clamps its input even when Changed is false; always copy back the live prefix and count."
     }
   },
+  "inputOnlyArrays": {},
   "hiddenOptionFields": {
     "cui_title_bar_opts.title": {
       "why": "Ui.TitleBar accepts the title as UiText; a second title in the options could disagree."

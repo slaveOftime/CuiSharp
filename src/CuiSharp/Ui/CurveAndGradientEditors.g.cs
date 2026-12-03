@@ -19,14 +19,21 @@ public static unsafe class CurveAndGradientEditorsUiExtensions
             var __keys = Utf8.AllocFrame<NativeCurveKey>(keys.Length);
             for (int i = 0; i < keys.Length; i++) __keys[i] = keys[i].ToNative();
             int __keysCount = count;
+            var __keysSent = Utf8.AllocFrame<NativeCurveKey>(keys.Length);
+            new Span<NativeCurveKey>(__keys, keys.Length).CopyTo(new Span<NativeCurveKey>(__keysSent, keys.Length));
+            int __keysSentCount = __keysCount;
             int __selected = (int)(selected);
             var __opts = o.ToNative((nint)(&__selected));
             var __result = Native.CurveEditor(ui.Handle, Utf8.Get(id), (nint)__keys, ref __keysCount, (int)(keys.Length), in __opts);
-            if (__result.Changed != 0)
+            int __keysLive = Math.Clamp(__keysCount, 0, keys.Length);
+            if (__keysLive > __keysSentCount || UiMarshal.BlockChanged(__keysSent, __keys, __keysLive))
             {
-                for (int i = 0; i < Math.Min(__keysCount, keys.Length); i++) keys[i] = CurveKey.FromNative(__keys[i]);
-                count = __keysCount;
+                for (int i = 0; i < __keysLive; i++)
+                {
+                    if (i >= __keysSentCount || UiMarshal.BlockChanged(__keysSent + i, __keys + i, 1)) keys[i] = CurveKey.FromNative(__keys[i]);
+                }
             }
+            count = __keysCount;
             selected = __selected;
             WidgetRecorder.NoteValue(ui.Handle, "CurveEditor", id, (double)selected);
             return CurveResult.FromNative(__result);
@@ -38,14 +45,21 @@ public static unsafe class CurveAndGradientEditorsUiExtensions
             var __stops = Utf8.AllocFrame<NativeGradientStop>(stops.Length);
             for (int i = 0; i < stops.Length; i++) __stops[i] = stops[i].ToNative();
             int __stopsCount = count;
+            var __stopsSent = Utf8.AllocFrame<NativeGradientStop>(stops.Length);
+            new Span<NativeGradientStop>(__stops, stops.Length).CopyTo(new Span<NativeGradientStop>(__stopsSent, stops.Length));
+            int __stopsSentCount = __stopsCount;
             int __selected = (int)(selected);
             var __opts = o.ToNative((nint)(&__selected));
             var __result = Native.GradientEditor(ui.Handle, Utf8.Get(id), (nint)__stops, ref __stopsCount, (int)(stops.Length), in __opts);
-            if (__result.Changed != 0)
+            int __stopsLive = Math.Clamp(__stopsCount, 0, stops.Length);
+            if (__stopsLive > __stopsSentCount || UiMarshal.BlockChanged(__stopsSent, __stops, __stopsLive))
             {
-                for (int i = 0; i < Math.Min(__stopsCount, stops.Length); i++) stops[i] = GradientStop.FromNative(__stops[i]);
-                count = __stopsCount;
+                for (int i = 0; i < __stopsLive; i++)
+                {
+                    if (i >= __stopsSentCount || UiMarshal.BlockChanged(__stopsSent + i, __stops + i, 1)) stops[i] = GradientStop.FromNative(__stops[i]);
+                }
             }
+            count = __stopsCount;
             selected = __selected;
             WidgetRecorder.NoteValue(ui.Handle, "GradientEditor", id, (double)selected);
             return GradientResult.FromNative(__result);

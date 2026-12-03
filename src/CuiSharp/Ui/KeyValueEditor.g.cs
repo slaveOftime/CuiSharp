@@ -19,13 +19,20 @@ public static unsafe class KeyValueEditorUiExtensions
             var __pairs = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
             for (int i = 0; i < pairs.Length; i++) __pairs[i] = pairs[i].ToNative();
             int __pairsCount = count;
+            var __pairsSent = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
+            new Span<NativeKvPair>(__pairs, pairs.Length).CopyTo(new Span<NativeKvPair>(__pairsSent, pairs.Length));
+            int __pairsSentCount = __pairsCount;
             var __opts = o.ToNative();
             var __result = Native.KvEditor(ui.Handle, Utf8.Get(id), (nint)__pairs, ref __pairsCount, (int)(pairs.Length), in __opts);
-            if (__result != 0)
+            int __pairsLive = Math.Clamp(__pairsCount, 0, pairs.Length);
+            if (__pairsLive > __pairsSentCount || UiMarshal.BlockChanged(__pairsSent, __pairs, __pairsLive))
             {
-                for (int i = 0; i < Math.Min(__pairsCount, pairs.Length); i++) pairs[i] = KeyValue.FromNative(__pairs[i]);
-                count = __pairsCount;
+                for (int i = 0; i < __pairsLive; i++)
+                {
+                    if (i >= __pairsSentCount || UiMarshal.BlockChanged(__pairsSent + i, __pairs + i, 1)) pairs[i] = KeyValue.FromNative(__pairs[i]);
+                }
             }
+            count = __pairsCount;
             WidgetRecorder.Note(ui.Handle, "KvEditor", id);
             return __result != 0;
         }

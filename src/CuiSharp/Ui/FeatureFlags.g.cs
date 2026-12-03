@@ -18,11 +18,16 @@ public static unsafe class FeatureFlagsUiExtensions
         {
             var __flags = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
             for (int i = 0; i < flags.Length; i++) __flags[i] = flags[i].ToNative();
+            var __flagsSent = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
+            new Span<NativeFeatureFlag>(__flags, flags.Length).CopyTo(new Span<NativeFeatureFlag>(__flagsSent, flags.Length));
             var __opts = o.ToNative();
             var __result = Native.FeatureFlags(ui.Handle, Utf8.Get(id), (nint)__flags, (int)(flags.Length), UiMarshal.Strings(envs), (int)(envs.Length), in __opts);
-            if (__result.Flag >= 0)
+            if (UiMarshal.BlockChanged(__flagsSent, __flags, flags.Length))
             {
-                for (int i = 0; i < flags.Length; i++) flags[i] = FeatureFlag.FromNative(__flags[i]);
+                for (int i = 0; i < flags.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__flagsSent + i, __flags + i, 1)) flags[i] = FeatureFlag.FromNative(__flags[i]);
+                }
             }
             WidgetRecorder.Note(ui.Handle, "FeatureFlags", id);
             return FeatureFlagsResult.FromNative(__result);
