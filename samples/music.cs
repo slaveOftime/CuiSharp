@@ -167,7 +167,7 @@ internal sealed class MusicApp : IDisposable
         // A stack lays its children on top of each other and takes the size of
         // the largest one. The panels fill the viewport; the chrome below is a
         // second layer pinned to its top edge, so it costs no layout space.
-        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
+        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill }))
         {
             // A narrow window still has room for the library when it is tall enough
             // to give the player a card and keep a list under it.
@@ -3898,8 +3898,8 @@ internal sealed class Visualizer
 
         if (Frost != 0 && (rect.W - width > 2f || rect.H - height > 2f))
         {
-            ui.DrawImage(Frost, rect, default, 10f);
-            ui.DrawRect(rect, Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.58f), 10f);
+            ui.DrawImage(Frost, rect, default, 0f);
+            ui.DrawRect(rect, Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.58f), 0f);
         }
 
         RectF box = new(
@@ -3913,7 +3913,7 @@ internal sealed class Visualizer
             box,
             Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.18f),
             Color.Oklch(0.08f, 0.02f, Hue).WithAlpha(0.62f),
-            10f);
+            0f);
     }
 
     private void Bars(Ui ui, RectF rect)
