@@ -25,7 +25,7 @@ Announcement banner across the top of a view. Collapses smoothly when dismissed 
 ## `Checklist`
 
 ```csharp
-public int Checklist(UiText id, ReadOnlySpan<CheckStep> steps, ChecklistOpts o = default)
+public int Checklist(UiText id, Span<CheckStep> steps, ChecklistOpts o = default)
 ```
 
 Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step's circle toggles done. Returns the index whose action was clicked, or -1.

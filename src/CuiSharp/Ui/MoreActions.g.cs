@@ -54,10 +54,15 @@ public static unsafe class MoreActionsUiExtensions
         {
             var __items = Utf8.AllocFrame<NativeReaction>(items.Length);
             for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+            var __itemsSent = Utf8.AllocFrame<NativeReaction>(items.Length);
+            new Span<NativeReaction>(__items, items.Length).CopyTo(new Span<NativeReaction>(__itemsSent, items.Length));
             var __result = Native.Reactions(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length));
-            if (__result >= 0)
+            if (UiMarshal.BlockChanged(__itemsSent, __items, items.Length))
             {
-                for (int i = 0; i < items.Length; i++) items[i] = Reaction.FromNative(__items[i]);
+                for (int i = 0; i < items.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__itemsSent + i, __items + i, 1)) items[i] = Reaction.FromNative(__items[i]);
+                }
             }
             WidgetRecorder.Note(ui.Handle, "Reactions", id);
             return __result;

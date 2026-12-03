@@ -33,12 +33,21 @@ public static unsafe class MoreFeedbackUiExtensions
         }
 
         /// <summary>Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step&apos;s circle toggles done. Returns the index whose action was clicked, or -1.</summary>
-        public int Checklist(UiText id, ReadOnlySpan<CheckStep> steps, ChecklistOpts o = default)
+        public int Checklist(UiText id, Span<CheckStep> steps, ChecklistOpts o = default)
         {
             var __steps = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
             for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
+            var __stepsSent = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
+            new Span<NativeCheckStep>(__steps, steps.Length).CopyTo(new Span<NativeCheckStep>(__stepsSent, steps.Length));
             var __opts = o.ToNative();
             var __result = Native.Checklist(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), in __opts);
+            if (UiMarshal.BlockChanged(__stepsSent, __steps, steps.Length))
+            {
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    if (UiMarshal.BlockChanged(__stepsSent + i, __steps + i, 1)) steps[i] = CheckStep.FromNative(__steps[i]);
+                }
+            }
             WidgetRecorder.Note(ui.Handle, "Checklist", id);
             return __result;
         }

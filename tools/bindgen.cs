@@ -575,10 +575,17 @@ internal sealed record ArrayParamOverride(string Why);
 internal sealed record OptionArrayCheck(string AtLeast, string Why, string[]? Prepare = null);
 
 /// <summary>
-/// A record array the widget edits in place. <c>ChangedWhen</c> is the condition the widget reports
-/// an edit by (<c>__result.Changed</c>, <c>__result != 0</c>): the copy back only runs then, because
-/// converting every record every frame allocates the strings and arrays it holds.
+/// A record array the widget edits in place: the wrapper copies it into the frame arena, hands the
+/// block over, and converts only edited or newly live records back.
 /// </summary>
+/// <remarks>
+/// <c>ChangedWhen</c> is retired. It named the condition a widget reported an edit by, which is a
+/// claim about what native means by its return value: <c>cui_week_calendar_ex</c> returns the event
+/// it <em>activated</em>, so a gate of <c>__result &gt;= 0</c> dropped every drag (issue 44). The
+/// wrapper now asks its own copy — <c>UiMarshal.BlockChanged</c> compares the bytes it sent with the
+/// bytes the call left behind — so no return value can contradict it and no upstream rename can
+/// point it at another meaning. A key that is still present fails the run.
+/// </remarks>
 internal sealed record InOutArrayOverride(string Count, string Why, string? ChangedWhen = null);
 
 
@@ -747,6 +754,14 @@ internal sealed class Overrides
 
     /// <summary>Record arrays the widget edits in place.</summary>
     public Dictionary<string, InOutArrayOverride> InOutArrays { get; set; } = new();
+
+    /// <summary>
+    /// Non-const array parameters the widget never writes. Native qualifies an array it only reads
+    /// with <c>const</c>, so anything else is state the widget may edit, and mapping it read-only
+    /// drops those edits: <c>cui_checklist_ex</c> flips a step's <c>done</c> in the array it is
+    /// given, and <c>cui_trace_view_ex</c> folds a lane in its <c>tracks</c>.
+    /// </summary>
+    public Dictionary<string, ReasonOverride> InputOnlyArrays { get; set; } = new();
 
     /// <summary>A `capacity` parameter that is the array's own length, and so leaves the signature.</summary>
     public Dictionary<string, CapacityOverride> CapacityParams { get; set; } = new();
@@ -2183,6 +2198,27 @@ internal sealed class Idiomatic
             {
                 throw new InvalidOperationException($"Unknown parameter: {key}");
             }
+
+            if (value.ChangedWhen is not null)
+            {
+                throw new InvalidOperationException($"{key}: changedWhen is retired. The wrapper compares the block it sent with the block the call left, so a widget's return value cannot contradict it; drop the key.");
+            }
+        }
+        foreach ((string? key, ReasonOverride? value) in _overrides.InputOnlyArrays)
+        {
+            RequireReason(key, value.Why);
+            int dot = key.IndexOf('.');
+            FunctionModel? function = dot < 0 ? null : _api.Functions.SingleOrDefault(f => f.CName == key[..dot]);
+            ParamModel? parameter = function?.Params.SingleOrDefault(p => p.CName == key[(dot + 1)..]);
+            if (function is null || parameter is null)
+            {
+                throw new InvalidOperationException($"Unknown parameter: {key}");
+            }
+
+            if (parameter.Type.Kind != "Pointer")
+            {
+                throw new InvalidOperationException($"{key}: inputOnlyArrays names an array parameter, and this one is not a pointer");
+            }
         }
         foreach ((string? key, CapacityOverride? value) in _overrides.CapacityParams)
         {
@@ -3366,6 +3402,18 @@ internal sealed class Idiomatic
             else if (IsArrayParam(function, i, p)
                 && !_overrides.InOutArrays.ContainsKey(function.CName + "." + p.CName))
             {
+                // A non-const array is state the widget may write, and mapping one read-only drops
+                // every edit it makes: `cui_checklist_ex` flips a step's `done` in the array it is
+                // handed, `cui_trace_view_ex` folds a lane in `tracks`. Native qualifies an array it
+                // only reads with `const`, so this is a decision to write down, never a default.
+                if (p.Type.Element?.IsConst != true
+                    && !_overrides.InputOnlyArrays.ContainsKey(function.CName + "." + p.CName))
+                {
+                    throw new InvalidOperationException(
+                        $"{function.CName}.{p.CName}: a non-const array is state the widget writes. List it in inOutArrays, "
+                        + "or in inputOnlyArrays with the reason native never writes it.");
+                }
+
                 // The length is derived, never supplied: either the adjacent count
                 // parameter (which disappears from the signature) or the expression an
                 // override names, e.g. `rows * cols` for a matrix.
@@ -3473,6 +3521,18 @@ internal sealed class Idiomatic
                     prepare.Add($"int __{name}Count = {countParam.CsName};");
                 }
 
+                if (element is not null)
+                {
+                    // The bytes handed over, kept so the write-back can ask what the call did with
+                    // them. A bump allocation in the frame arena: nothing managed, nothing to free.
+                    prepare.Add($"var {block}Sent = Utf8.AllocFrame<{csElement}>({name}.Length);");
+                    prepare.Add($"new Span<{csElement}>({block}, {name}.Length).CopyTo(new Span<{csElement}>({block}Sent, {name}.Length));");
+                    if (countIsRef)
+                    {
+                        prepare.Add($"int {block}SentCount = __{name}Count;");
+                    }
+                }
+
                 arguments.Add($"(nint){block}");
                 // A pointer count is consumed here (it is the address to write the new length
                 // through). A by-value count cannot change, so the wrapper derives it from the
@@ -3492,40 +3552,46 @@ internal sealed class Idiomatic
                     arguments.Add($"({countParam.CsType})({name}.Length)");
                     i++;
                 }
-                // Copying back is not free when the element is a record: converting one allocates
-                // the strings and arrays it holds, so that happens only on the frame the widget
-                // says something changed. A primitive span costs a memcpy, and it has to come back
-                // every frame: native sorts and clamps the array it is given, and a wrapper that
-                // kept the caller's unsorted copy would disagree with the index it reports.
-                bool gated = inOut.ChangedWhen is not null && element is not null;
-                if (gated)
-                {
-                    writeBack.Add($"if ({inOut.ChangedWhen})");
-                    writeBack.Add("{");
-                }
-                string indent = gated ? "    " : "";
+                string live = $"{name}.Length";
                 if (element is null)
                 {
-                    writeBack.Add(indent + (countIsRef
-                        ? $"new Span<{csElement}>({block}, Math.Min(__{name}Count, {name}.Length)).CopyTo({name});"
-                        : $"new Span<{csElement}>({block}, {name}.Length).CopyTo({name});"));
+                    // Native sorts and clamps primitive values even without reporting a change.
+                    string length = countIsRef ? $"Math.Min(__{name}Count, {live})" : live;
+                    writeBack.Add($"new Span<{csElement}>({block}, {length}).CopyTo({name});");
                 }
                 else
                 {
-                    writeBack.Add(indent + (countIsRef
-                        ? $"for (int i = 0; i < Math.Min(__{name}Count, {name}.Length); i++) {name}[i] = {element.Name}.FromNative({block}[i]);"
-                        : $"for (int i = 0; i < {name}.Length; i++) {name}[i] = {element.Name}.FromNative({block}[i]);"));
+                    // The live prefix excludes native scratch space (e.g. the KV editor's empty row).
+                    // Compare the block first to keep idle frames cheap, then convert only changed
+                    // records: UTF-8 round-trips can lose managed data as well as allocate strings.
+                    if (countIsRef)
+                    {
+                        live = $"{block}Live";
+                        writeBack.Add($"int {live} = Math.Clamp(__{name}Count, 0, {name}.Length);");
+                    }
+
+                    string changed = $"UiMarshal.BlockChanged({block}Sent, {block}, {live})";
+                    string edited = $"UiMarshal.BlockChanged({block}Sent + i, {block} + i, 1)";
+                    if (countIsRef)
+                    {
+                        // A formerly unused slot becomes output even if it already had these bytes.
+                        changed = $"{live} > {block}SentCount || " + changed;
+                        edited = $"i >= {block}SentCount || " + edited;
+                    }
+
+                    writeBack.Add($"if ({changed})");
+                    writeBack.Add("{");
+                    writeBack.Add($"    for (int i = 0; i < {live}; i++)");
+                    writeBack.Add("    {");
+                    writeBack.Add($"        if ({edited}) {name}[i] = {element.Name}.FromNative({block}[i]);");
+                    writeBack.Add("    }");
+                    writeBack.Add("}");
                 }
                 if (countIsRef)
                 {
+                    writeBack.Add($"{countParam.CsName} = __{name}Count;");
                     consumedArgs.Add(countParam.CName);
                     rewrittenCounts.Add(countParam.CName);
-                    writeBack.Add(indent + $"{countParam.CsName} = __{name}Count;");
-                }
-
-                if (gated)
-                {
-                    writeBack.Add("}");
                 }
             }
             else if (_overrides.OutParams.ContainsKey(function.CName + "." + p.CName))
@@ -4598,6 +4664,12 @@ internal static class BindgenChecks
         bad = Clone(overrides);
         bad.AxisLabels["cui_event_track_opts.label"] = new("format", "Synthetic non-user field.");
         Check("axis labels require a void pointer in their own options", Rejects(() => new Idiomatic(api, bad)));
+        bad = Clone(overrides);
+        bad.InOutArrays.Remove("cui_week_calendar_ex.events");
+        Check("an array the widget writes must be declared", Rejects(() => new Idiomatic(api, bad).Widgets()));
+        bad = Clone(overrides);
+        bad.InOutArrays["cui_week_calendar_ex.events"] = new("count", "Synthetic retired gate.", "__result >= 0");
+        Check("a retired changedWhen is rejected rather than ignored", Rejects(() => new Idiomatic(api, bad)));
 
         StructModel box = api.Structs.Single(s => s.CName == "cui_box");
         FieldModel flag = new("future_flag", "FutureFlag", "byte", "_Bool", 0, false, 0,
@@ -4620,6 +4692,14 @@ internal static class BindgenChecks
             && !unresolved.Options().Contains("public nint", StringComparison.Ordinal));
 
         Dictionary<string, string> modules = first.Widgets();
+        Check("only edited or newly live records come back",
+            modules["Planning"].Contains("UiMarshal.BlockChanged(__eventsSent, __events, events.Length)", StringComparison.Ordinal)
+            && modules["Planning"].Contains("if (UiMarshal.BlockChanged(__eventsSent + i, __events + i, 1))", StringComparison.Ordinal)
+            && !modules["Planning"].Contains("if (__result >= 0)", StringComparison.Ordinal)
+            && modules["MoreFeedback"].Contains("Checklist(UiText id, Span<CheckStep> steps", StringComparison.Ordinal)
+            && modules["TraceViewer"].Contains("Span<TraceTrack> tracks", StringComparison.Ordinal)
+            && modules["KeyValueEditor"].Contains("__pairsLive > __pairsSentCount || UiMarshal.BlockChanged(__pairsSent, __pairs, __pairsLive)", StringComparison.Ordinal)
+            && modules["KeyValueEditor"].Contains("i >= __pairsSentCount || UiMarshal.BlockChanged(__pairsSent + i, __pairs + i, 1)", StringComparison.Ordinal));
         Check("scope pairing and retained pointer semantics", modules["Layout"].Contains("&Native.BoxEnd", StringComparison.Ordinal)
             && !modules["Layout"].Contains("public OpenScope Card", StringComparison.Ordinal)
             && modules["Layout"].Contains("Utf8.AllocFrame<float>(1)", StringComparison.Ordinal)

@@ -25,7 +25,7 @@ Where a span is drawn, in points (zero size when out of view or in a folded lane
 ## `TraceView`
 
 ```csharp
-public TraceResult TraceView(UiText id, ReadOnlySpan<TraceTrack> tracks, ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
+public TraceResult TraceView(UiText id, Span<TraceTrack> tracks, ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
 ```
 
 Draw the trace and report changes to its range, scroll position, or measurement.

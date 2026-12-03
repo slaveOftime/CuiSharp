@@ -1262,7 +1262,7 @@
         },
         {
           "name": "Checklist",
-          "signature": "int Checklist(UiText id, ReadOnlySpan\u003CCheckStep\u003E steps, ChecklistOpts o = default)"
+          "signature": "int Checklist(UiText id, Span\u003CCheckStep\u003E steps, ChecklistOpts o = default)"
         },
         {
           "name": "Countdown",
@@ -1755,7 +1755,7 @@
         },
         {
           "name": "TraceView",
-          "signature": "TraceResult TraceView(UiText id, ReadOnlySpan\u003CTraceTrack\u003E tracks, ReadOnlySpan\u003CTraceSpan\u003E spans, ref TraceViewState view, ref int selected, TraceOpts o = default)"
+          "signature": "TraceResult TraceView(UiText id, Span\u003CTraceTrack\u003E tracks, ReadOnlySpan\u003CTraceSpan\u003E spans, ref TraceViewState view, ref int selected, TraceOpts o = default)"
         }
       ]
     },
