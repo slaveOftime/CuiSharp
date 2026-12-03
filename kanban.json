@@ -73,21 +73,8 @@
       "notes": "Drop files or folders onto a card to attach them."
     },
     {
-      "id": 4,
-      "columnId": "d3546d86a0734cc8b8fd26a3d874371f",
-      "priority": 1,
-      "references": [],
-      "createdUtc": "2026-11-29T11:14:19.5826251Z",
-      "updatedUtc": "2026-11-29T11:14:19.5826252Z",
-      "outlookEventId": "",
-      "outlookCalendarId": "",
-      "calendarFingerprint": "",
-      "title": "Set up the board",
-      "notes": ""
-    },
-    {
       "id": 5,
-      "columnId": "56ac41b14f184fc9a00e85e2612faacb",
+      "columnId": "2bb6883b3a474faaba11862cfb126675",
       "priority": 1,
       "references": [
         {
@@ -98,11 +85,24 @@
         }
       ],
       "createdUtc": "2026-12-03T06:10:51.0588314Z",
-      "updatedUtc": "2026-12-03T06:10:51.0588317Z",
+      "updatedUtc": "2026-12-03T06:11:16.939092Z",
       "outlookEventId": "",
       "outlookCalendarId": "",
       "calendarFingerprint": "",
       "title": "shader.cs",
+      "notes": ""
+    },
+    {
+      "id": 4,
+      "columnId": "d3546d86a0734cc8b8fd26a3d874371f",
+      "priority": 1,
+      "references": [],
+      "createdUtc": "2026-11-29T11:14:19.5826251Z",
+      "updatedUtc": "2026-11-29T11:14:19.5826252Z",
+      "outlookEventId": "",
+      "outlookCalendarId": "",
+      "calendarFingerprint": "",
+      "title": "Set up the board",
       "notes": ""
     }
   ],
