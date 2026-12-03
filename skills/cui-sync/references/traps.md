@@ -37,7 +37,7 @@ when something is odd, or before debugging anything you are about to blame on th
 ## PowerShell
 
 - **Variable names are case-insensitive**: a local `$notes` *is* the `-Notes` switch. `cui-api-diff.ps1`
-  names its local `$section` for that reason; the same trap is documented in `tools/snapshots.ps1`.
+  names its local `$section` for that reason.
 - **A function called `Git` recurses into itself** when it calls `git`. `Invoke-Git` is named that way.
 - **`[System.IO.File]::ReadAllLines` is not a legal MSBuild property function.** The provenance step
   uses `ReadLinesFromFile`. If `verify-template.ps1` dies at "packing CuiSharp", that is where to look.

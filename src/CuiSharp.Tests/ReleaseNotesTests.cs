@@ -28,7 +28,7 @@ public class ReleaseNotesTests
 
     /// <summary>
     /// The changelog may carry a numbered section marked unreleased — that is work in progress —
-    /// but the release must never publish one: the guard lives in <c>release-notes.ps1</c>, which
+    /// but the release must never publish one: the guard lives in <c>release-notes.cs</c>, which
     /// <c>release.yml</c> runs, and this proves it refuses an unreleased section and accepts the
     /// dated one. Checked against a fixture, so the test survives the real section being dated.
     /// </summary>
@@ -40,7 +40,7 @@ public class ReleaseNotesTests
         try
         {
             string path = Path.Combine(dir, "CHANGELOG.md");
-            string script = Path.Combine(TestPaths.RepositoryRoot, "tools", "release-notes.ps1");
+            string script = Path.Combine(TestPaths.RepositoryRoot, "tools", "release-notes.cs");
 
             File.WriteAllText(path, Unreleased + "\n" + Dated + "\n");
             (int code, string output) = Run(script, "-Version", "0.3.1", "-Path", path);
@@ -82,13 +82,14 @@ public class ReleaseNotesTests
     {
         ProcessStartInfo info = new()
         {
-            FileName = "pwsh",
+            FileName = "dotnet",
+            WorkingDirectory = TestPaths.RepositoryRoot,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        info.ArgumentList.Add("-NoProfile");
-        info.ArgumentList.Add("-File");
+        info.ArgumentList.Add("run");
         info.ArgumentList.Add(script);
+        info.ArgumentList.Add("--");
         foreach (string argument in arguments)
         {
             info.ArgumentList.Add(argument);
@@ -96,16 +97,16 @@ public class ReleaseNotesTests
 
         using Process process = System.Diagnostics.Process.Start(info)!;
 
-        // Both pipes are drained at once: reading them in turn deadlocks as soon as the script
-        // fills the one nobody is reading, which a pwsh error record does on its own.
+        // Both pipes are drained at once: reading them in turn deadlocks as soon as the tool
+        // fills the one nobody is reading, which a build or an error record does on its own.
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
         Task<string> stderr = process.StandardError.ReadToEndAsync();
 
         // A test that waits forever hides the failure it was written to find.
-        if (!process.WaitForExit(60_000))
+        if (!process.WaitForExit(120_000))
         {
             process.Kill(entireProcessTree: true);
-            Assert.Fail($"{Path.GetFileName(script)} did not exit within 60 s");
+            Assert.Fail($"{Path.GetFileName(script)} did not exit within 120 s");
         }
 
         return (process.ExitCode, stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult());
@@ -117,8 +118,8 @@ public class ReleaseNotesTests
         string workflow = Workflow();
 
         // The body comes from the changelog, through the one script that reads it…
-        Assert.Contains("tools/release-notes.ps1", workflow, StringComparison.Ordinal);
-        Assert.True(File.Exists(Path.Combine(TestPaths.RepositoryRoot, "tools", "release-notes.ps1")));
+        Assert.Contains("tools/release-notes.cs", workflow, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(TestPaths.RepositoryRoot, "tools", "release-notes.cs")));
 
         // …and not from a second file edited alongside it.
         Assert.DoesNotContain(".github/release-notes.md", workflow, StringComparison.Ordinal);
@@ -143,7 +144,7 @@ public class ReleaseNotesTests
         Assert.True(push > pack, "the push job must run after the pack job");
 
         string before = workflow[pack..push];
-        Assert.Contains("tools/release-notes.ps1", before, StringComparison.Ordinal);
+        Assert.Contains("tools/release-notes.cs", before, StringComparison.Ordinal);
 
         // The push job must stay the one that needs pack: a notes check in a job that runs later
         // would still be after the push.

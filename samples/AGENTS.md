@@ -22,7 +22,7 @@ Rules for the file itself:
 
 ## C# style
 
-`.editorconfig` is the source of truth and `pwsh tools/format.ps1` applies it; these are the rules
+`.editorconfig` is the source of truth and `dotnet run tools/format.cs` applies it; these are the rules
 that matter when you read the diff:
 
 - **Braces on everything.** An `if`, a `for`, a `while` gets a block even for one statement.
@@ -60,7 +60,7 @@ that matter when you read the diff:
 
 ```sh
 dotnet build <file>.cs -c Release -o .                     # the analyzers run with it
-pwsh ../tools/format.ps1                                   # .editorconfig, samples included
+dotnet run ../tools/format.cs                              # .editorconfig, samples included
 dotnet cui png artifacts/shot.png -p samples/<file>.cs --size 1280x840
 dotnet cui session -p samples/<file>.cs --script steps.txt  # click, frame, print, png, faults
 dotnet cui faults -p samples/<file>.cs                      # must print nothing
@@ -68,4 +68,4 @@ dotnet cui faults -p samples/<file>.cs                      # must print nothing
 
 Look at the picture before saying a layout works, and drive the interaction you changed: a widget
 query that matches nothing fails the whole script, which is the cheap way to find out that a control
-moved. Run `pwsh ../tools/format.ps1 -Verify` before you push.
+moved. Run `dotnet run ../tools/format.cs -- -Verify` before you push.

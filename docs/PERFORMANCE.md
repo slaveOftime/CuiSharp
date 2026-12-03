@@ -7,7 +7,8 @@ Re-measure before quoting; treat absolute values as indicative and trust the sha
 dotnet run -c Release --project src/CuiSharp.Benchmarks     # BenchmarkDotNet suites
 dotnet run -c Release --project src/CuiSharp.Benchmarks -- --scale    # 1k..1M points, one shot
 dotnet run -c Release --project src/CuiSharp.Benchmarks -- --fps 900  # live-chart frame times
-pwsh tools/page-costs.ps1                                   # every gallery page, 3 s each
+dotnet run tools/page-costs.cs                              # every gallery page, 3 s each
+dotnet run tools/startup-report.cs                           # first frame, per version
 ```
 
 Benchmark runs are manual — Actions → CI → Run workflow → **benchmarks** (all suites) or
@@ -67,9 +68,45 @@ Reading the table:
 - Ceilings are round numbers ~3% above the measurement, so a compiler or linker patch still fits
   and a new component quietly arriving in every app still fails the gate.
 
+## Startup
+
+`tools/startup-report.cs` publishes the smallest CUI window (480x320, a heading and a line of
+text) for a package or for this checkout, then times process start to the beginning of the second
+draw callback. CUI presents a frame after the callback returns, so the second callback begins once
+the first frame has been handed to the OS and the rest of its pacing period has elapsed (at most
+one 120 Hz period). Two runs of each executable are discarded, because a fresh binary pays the file
+cache and the antivirus scan once. The rows are then interleaved, and the table quotes the median
+of nine runs.
+
+The app pins `Renderer = Renderer.Software`, as `samples/file.cs` does. With `Auto`, CUI brings up
+OpenGL before the first frame; on the reference machine the NVIDIA driver's first use costs about
+190 ms, more than either presentation path, so it would hide what the table measures. An opaque
+app that does not need GPU rasterization should pin `Renderer.Software` when startup matters: its
+first frame then lands at the 45 ms row above instead of after the GL driver is ready.
+
+| Build | CUI | First frame | vs 0.5.1 |
+|---|---|---:|---:|
+| 0.5.1 | `6864776` | 45.6 ms | — |
+| 0.6.0-preview.5 | `cac9b7d` | 336.1 ms | +290.5 ms |
+| 0.6.0-preview.6, opaque default | `8104b88` | 45.4 ms | −0.2 ms |
+| 0.6.0-preview.6, `RuntimeBackdropSwitching` | `8104b88` | 143.9 ms | +98.3 ms |
+
+preview.5 made software-rendered windows compose through a hardware D3D11 device, and creating
+that device is most of the +290 ms. WARP drops the composed path to 143.9 ms; the opaque default
+does not compose at all and is back at the 0.5.1 number. A window that opts into runtime backdrop
+switching, or that draws a material, takes the composed path and pays about 98 ms over the default.
+Almost all of that is the first `D3D11CreateDevice` (~100 ms with WARP on the reference machine);
+the swap chain, target, visual and commit together take ~3 ms. The hardware device is ~320 ms, so
+WARP-first is the cheaper path, not merely the smaller one.
+
+```sh
+dotnet run tools/startup-report.cs
+dotnet run tools/startup-report.cs -- -Version 0.5.1,local -Runs 15 -Csv artifacts/startup.csv
+```
+
 ## Gallery, page by page
 
-`tools/page-costs.ps1` walks every page in one headless process: click, prove the heading, park
+`tools/page-costs.cs` walks every page in one headless process: click, prove the heading, park
 the pointer, then *dwell* — three seconds of real drawing through the silent `pulse` command, so
 the measurement never pays for serialising the tree. Historical run: 29-page gallery, light theme,
 reference machine. The three pages added since have steady-state allocation tested by
@@ -118,8 +155,8 @@ of the page's own frame.
 | The +21 MB at Tools | `seguiemj.ttf` (12.3 MB on disk, outlines kept whole, +7.1 MB COLR); first emoji anywhere loads it; a new pixel size adds an atlas (1 MB ≤40 px, 4 MB above) |
 
 ```sh
-pwsh tools/page-costs.ps1                      # the whole walk, 3 s per page
-pwsh tools/page-costs.ps1 -Each 5 -Csv .tmp/page-costs.csv
+dotnet run tools/page-costs.cs                      # the whole walk, 3 s per page
+dotnet run tools/page-costs.cs -- -Each 5 -Csv .tmp/page-costs.csv
 ```
 
 ## Scale: a million of something

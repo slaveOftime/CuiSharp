@@ -28,6 +28,14 @@
           Condition="'$(MSBuildProjectName)' == 'CuiSharp.App' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
 
   <!--
+    The measuring instruments under tools/ publish the way an app publishes, so they import the
+    shipped profile too. A copy of the switches would keep passing after the package changed them,
+    which is exactly the regression the size budget exists to catch.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Size.targets"
+          Condition="'$(MSBuildProjectName)' == 'size-matrix.cs' or '$(MSBuildProjectName)' == 'startup-matrix.cs'" />
+
+  <!--
     A package delivers the analyzers in analyzers/dotnet/cs, which a ProjectReference does
     not carry. Inside the repository the projects that demonstrate the API (the gallery, the
     template, the tests) reference the analyzer project directly, so a violation in sample

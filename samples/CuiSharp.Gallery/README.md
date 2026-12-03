@@ -39,10 +39,10 @@ dotnet cui frame 6                  # let an animation settle
 dotnet cui png docs/images/gallery/09-charts.png
 ```
 
-The screenshots in `../docs/images/gallery` come from exactly that; `pwsh tools/snapshots.ps1`
+The screenshots in `../docs/images/gallery` come from exactly that; `dotnet run tools/snapshots.cs`
 regenerates all of them (and `-Theme dark` the dark set).
 
-`pwsh tools/page-costs.ps1` uses the same driving to walk every page and measure what the app
+`dotnet run tools/page-costs.cs` uses the same driving to walk every page and measure what the app
 costs while it shows each one — the page-by-page table in `docs/PERFORMANCE.md` is its output.
 
 ## Files
@@ -77,7 +77,7 @@ spotlight, dock, now playing, waveform), **AI** (composer, reasoning, tool calls
 voice orb), **Audio** (knobs, faders, meters, tour) and **Files** (browser, dialogs, terminal).
 
 Some nav items sit below the sidebar's fold; `dotnet cui wheel 120 400 -8` scrolls it before the
-click, which is also how `tools/snapshots.ps1` reaches them.
+click, which is also how `tools/snapshots.cs` reaches them.
 
 ## A page
 

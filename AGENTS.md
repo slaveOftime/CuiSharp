@@ -40,13 +40,14 @@ registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
   `MANUAL` and names the member and the file.
 - **Do not commit secrets or PII.** No tokens, keys, personal email or internal paths in code,
   comments, commit messages or fixtures.
+- **Scripts** prefer to use dotnet file scoped csharp file instead of powershell, python or sh etc. when can.
 
 ## Verify before saying a step is done
 
 ```sh
 dotnet build CuiSharp.slnx -c Release -warnaserror
 dotnet test  CuiSharp.slnx -c Release
-pwsh tools/format.ps1 -Verify                # .editorconfig, over the solution, samples and tools
+dotnet run tools/format.cs -- -Verify        # .editorconfig, over the solution, samples and tools
 pwsh tools/regen.ps1 -NoNative -NoDiff      # generated output is fresh
 pwsh tools/verify-template.ps1              # dotnet new -> build -> test -> AOT -> dotnet cui
 pwsh tools/budget-check.ps1 -Benchmark b.txt -AotBytes 3461120   # frame time + size, against PERFORMANCE.md

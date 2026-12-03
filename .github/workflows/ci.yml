@@ -56,7 +56,7 @@ env:
 jobs:
   # Formatting is style-only and touches no native library, so it runs as its own job in
   # parallel with everything else instead of as a serial step inside the build leg. The
-  # sweep covers the solution plus every file-based sample and tool — `tools/format.ps1`
+  # sweep covers the solution plus every file-based sample and tool — `tools/format.cs`
   # formats each until it verifies clean — and its wall time is the solution's ~80 s, with
   # the file-based workspaces hidden inside that window by its internal throttling.
   format:
@@ -83,7 +83,7 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Verify formatting
-        run: pwsh tools/format.ps1 -Verify
+        run: dotnet run tools/format.cs -- -Verify
 
   # The suite draws real frames through the native library, so it needs CUI built
   # first (many tests fail with DllNotFoundException without it). Every leg builds CUI

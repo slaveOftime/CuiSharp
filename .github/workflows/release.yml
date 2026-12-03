@@ -203,7 +203,9 @@ jobs:
           }
           if (-not $version) { throw 'no release version: tag v*.*.* or pass the version input' }
 
-          $notes = pwsh tools/release-notes.ps1 -Version $version
+          dotnet build tools/release-notes.cs -c Release --nologo -v quiet
+          if ($LASTEXITCODE) { throw 'release-notes.cs does not build' }
+          $notes = dotnet run --no-build -c Release tools/release-notes.cs -- -Version $version
           if ($LASTEXITCODE -ne 0) { throw "no release notes for $version" }
           "Release notes for **$version** found" | Out-File $env:GITHUB_STEP_SUMMARY -Append
           $notes | Write-Host
@@ -356,7 +358,7 @@ jobs:
       # from it: a version with no section, or one still under [Unreleased], fails here.
       - name: Release notes
         shell: pwsh
-        run: pwsh tools/release-notes.ps1 -Version '${{ github.ref_name }}' -OutFile release-notes.md
+        run: dotnet run tools/release-notes.cs -- -Version '${{ github.ref_name }}' -OutFile release-notes.md
 
       - uses: softprops/action-gh-release@v3.0.4
         with:

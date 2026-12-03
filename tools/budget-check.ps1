@@ -8,7 +8,7 @@
     see is a budget nobody trusts:
 
       docs/PERFORMANCE.md  the mean frame time of the `--fps 900` harness, and the gallery executable
-      docs/SIZE.md         the executable of each app shape in tools/size-matrix
+      docs/SIZE.md         the executable of each app shape in tools/size-matrix.cs
 
     The shape budgets are checked against the CSV `tools/size-report.ps1 -Csv` writes, so the app
     that is measured and the app that is gated are the same one. A shape in the table with no

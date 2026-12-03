@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     The numbers in docs/SIZE.md come from here. Each row is one published single-file exe built
-    from tools/size-matrix: the same frame (a column, a heading, a button, a line of text) plus one
-    widget family, so the difference between two rows is what that family costs.
+    from tools/size-matrix.cs: the same frame (a column, a heading, a button, a line of text) plus
+    one widget family, so the difference between two rows is what that family costs.
 
     Two widths are measured: what the package ships — its size profile, on by default for a
     self-contained AOT publish — and what the repository did before that profile existed. MIN is
@@ -48,7 +48,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$matrix = Join-Path $root 'tools/size-matrix'
+$matrix = Join-Path $root 'tools/size-matrix.cs'
 $native = Join-Path $root 'native'
 
 if (-not $IsWindows -and ($PSVersionTable.PSVersion.Major -ge 6)) {
@@ -67,13 +67,13 @@ $beforeWidth = @{ CuiSharpSizeProfile = 'false'; CuiSharpHeadless = 'true' }
 $widths = @($Widths)
 
 function Publish-Shape([string] $name, [string] $width) {
-    $publish = Join-Path $matrix 'bin/Release/net10.0'
-    Remove-Item -Recurse -Force (Join-Path $matrix 'obj'), $publish -ErrorAction SilentlyContinue
-    $arguments = @('publish', (Join-Path $matrix 'Shapes.csproj'), '-c', 'Release', '-r', $Rid, '--nologo', "-p:Shape=$name")
+    $out = Join-Path $root "artifacts/size/$name-$width"
+    Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
+    $arguments = @('publish', $matrix, '-c', 'Release', '-r', $Rid, '--nologo', '-o', $out, "-p:Shape=$name")
     if ($width -eq 'before') { $arguments += @($beforeWidth.GetEnumerator() | ForEach-Object { "-p:$($_.Key)=$($_.Value)" }) }
     $output = & dotnet @arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "size-report: shape $name ($width) does not build:`n$($output | Select-Object -Last 12)" }
-    $exe = Join-Path $publish "$Rid/publish/Shape$name.exe"
+    $exe = Join-Path $out "Shape$name.exe"
     if (-not (Test-Path $exe)) { throw "size-report: no exe for shape $name at $exe" }
     return (Get-Item $exe).Length
 }
@@ -153,6 +153,6 @@ if ($Csv) {
     # The last thing a multi-minute run does must not be the thing that fails on a missing folder.
     $folder = Split-Path -Parent $Csv
     if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Force -Path $folder | Out-Null }
-    $rows | Export-Csv -NoTypeInformation -Path $Csv
+    $rows | Export-Csv -Path $Csv
     Write-Host "wrote $Csv" -ForegroundColor Cyan
 }

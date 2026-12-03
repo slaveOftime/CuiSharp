@@ -46,7 +46,7 @@ src/CuiSharp.Tests/           ABI, enums, marshalling, frame behaviour, hosting,
 src/CuiSharp.Benchmarks/      BenchmarkDotNet suites + --fps and --scale harnesses
 samples/CuiSharp.Gallery/     thirty-three pages of every component, one file per page
 native/                       submodule + the two build scripts
-tools/                        bindgen.cs, regen.ps1, verify-template.ps1, api-surface.ps1, snapshots.ps1
+tools/                        bindgen.cs, regen.ps1, verify-template.ps1, api-surface.ps1, format.cs, snapshots.cs
 bindings/                     api.json (generated IR), overrides.json (inputs), coverage.txt (report)
 docs/                         maintainer notes: PLAN, ARCHITECTURE, PERFORMANCE, SIZE, RELEASING, images/
 skills/cui-dotnet/            what an app needs: SKILL.md, llms.txt, api/*.md, widgets, hosting, ABI

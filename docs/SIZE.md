@@ -141,10 +141,12 @@ from an ordinary AOT publish; merely not opening a listener does not let the tri
 
 ## Reproducing
 
-`tools/size-report.ps1` builds `tools/size-matrix` and prints the tables above; it imports
-`build/CuiSharp.Size.targets` rather than restating the switches, and needs `native/cui.lib`
-already built (`pwsh native/build-native.ps1`) — it does not rebuild it. The archive breakdowns
-come from a link map: publish with `-p:IlcGenerateMapFile=true` and read
-`obj/Release/net10.0/<rid>/native/<assembly>.map.xml` for the managed side, or add
+`tools/size-report.ps1` publishes `tools/size-matrix.cs` and prints the tables above; the
+file-based app imports `build/CuiSharp.Size.targets` through the repository's
+`Directory.Build.targets` rather than restating the switches, and needs `native/cui.lib` already
+built (`pwsh native/build-native.ps1`) — it does not rebuild it. The archive breakdowns come from a
+link map: publish with `-p:IlcGenerateMapFile=true` and read
+`obj/Release/net10.0/<rid>/native/<assembly>.map.xml` for the managed side (for a file-based app,
+the intermediate `obj` is under `%TEMP%/dotnet/runfile/`), or add
 `<LinkerArg Include="/MAP:$(MSBuildProjectDirectory)\aot.map" />` and read the `cui:*` objects
 for the native side.

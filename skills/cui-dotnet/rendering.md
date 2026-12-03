@@ -14,6 +14,10 @@ purpose, and drawing the pixels yourself.
 | `Renderer.Software` | force the CPU rasterizer — works in VMs and over remote desktop |
 | `Renderer.Gpu` | the platform GPU renderer, in builds compiled with one (see below) |
 
+`Auto` brings up the GL driver before the first frame; on a cold driver that can add a few hundred
+milliseconds to startup. Pin `Software` when startup matters and the app does not need the GPU
+rasterization.
+
 After the window exists, `app.IsSoftwareRenderer` says whether CUI fell back to the software
 rasterizer and `app.Backend` names the window layer (`win32`, `x11`, `cocoa`). Log both: they
 explain a frame rate nobody can reproduce later.
