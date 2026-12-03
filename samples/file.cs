@@ -2720,23 +2720,6 @@ internal sealed class FileApp : IDisposable
 
 internal static class AppTheme
 {
-    // Shape & motion and typography: one line per number in NumberTokens.
-    public static float RadiusControl => 4f;
-    public static float RadiusPanel => 8f;
-    public static float RadiusSurface => 8f;
-    public static float ControlSm => 30f;
-    public static float ControlMd => 36f;
-    public static float ControlLg => 44f;
-    public static float Motion => 1f;
-    public static float TextXs => 11f;
-    public static float TextSm => 12f;
-    public static float TextBody => 13f;
-    public static float TextLg => 15f;
-    public static float Heading1 => 36f;
-    public static float Heading2 => 28f;
-    public static float Heading3 => 22f;
-    public static float Heading4 => 17f;
-    public static float FontScale => 1f;
     private static bool _initialized;
 
     public static void ApplyAppTheme(this Ui ui)
@@ -2747,8 +2730,9 @@ internal static class AppTheme
         {
             ApplyShape(style);
             ApplyTypography(style);
-            // Comment below line out for hot reload to work
+#if !DEBUG
             _initialized = true;
+#endif
         }
 
         if (ui.Theme == Theme.Dark)
@@ -2760,74 +2744,83 @@ internal static class AppTheme
             ApplyLightPalette(style);
         }
 
-        // Rebuilt by a theme switch and not kept by CUI, unlike the metrics above.
         ApplyElevation(style);
     }
 
     private static void ApplyShape(ThemeStyle style)
     {
-        style.RadiusControl = RadiusControl;
-        style.RadiusPanel = RadiusPanel;
-        style.RadiusSurface = RadiusSurface;
-        style.ControlSm = ControlSm;
-        style.ControlMd = ControlMd;
-        style.ControlLg = ControlLg;
-        style.Motion = Motion;
+        style.RadiusControl = 4;
+        style.RadiusPanel = 6;
+        style.RadiusSurface = 8;
+        style.ControlSm = 24;
+        style.ControlMd = 28;
+        style.ControlLg = 34;
+        style.Motion = 1;
     }
 
     private static void ApplyTypography(ThemeStyle style)
     {
-        style.TextXs = TextXs;
-        style.TextSm = TextSm;
-        style.TextBody = TextBody;
-        style.TextLg = TextLg;
-        style.SetHeading(1, Heading1);
-        style.SetHeading(2, Heading2);
-        style.SetHeading(3, Heading3);
-        style.SetHeading(4, Heading4);
-        style.FontScale = FontScale;
+        style.TextXs = 10;
+        style.TextSm = 11;
+        style.TextBody = 13;
+        style.TextLg = 16;
+        style.SetHeading(1, 30);
+        style.SetHeading(2, 24);
+        style.SetHeading(3, 20);
+        style.SetHeading(4, 16);
+        style.FontScale = 1;
     }
 
     private static void ApplyLightPalette(ThemeStyle style)
     {
-        // Untouched tokens follow CUI's palette and active accent.
+        style[Token.Background] = Color.Rgb(0xF7F6F3);
+        style[Token.Surface] = Color.Rgb(0xFFFFFF);
+        style[Token.SurfaceRaised] = Color.Rgb(0xFFFFFF);
+        style[Token.SurfaceMuted] = Color.Rgb(0xF1F0EE);
+        style[Token.Foreground] = Color.Rgb(0x37352F);
+        style[Token.TextSecondary] = Color.Rgb(0x615D59);
+        style[Token.TextMuted] = Color.Rgb(0x78736F);
+        style[Token.Border] = Color.Rgb(0xDFDCD9);
+        style[Token.BorderSubtle] = Color.Rgb(0xEDEBE8);
+        style[Token.BorderStrong] = Color.Rgb(0xCFCBC6);
+        style[Token.Accent] = Color.Rgb(0x2383E2);
+        style[Token.AccentStrong] = Color.Rgb(0x1A7AC0);
+        style[Token.AccentSubtle] = Color.Rgb(0xEAF3FC);
+        style[Token.AccentForeground] = Color.Rgb(0xFFFFFF);
+        style[Token.Hover] = Color.Rgba(0x37352F0D);
+        style[Token.Active] = Color.Rgba(0x37352F1F);
+        style[Token.Scrim] = Color.Rgba(0x37352F1E);
     }
 
     private static void ApplyDarkPalette(ThemeStyle style)
     {
-        style[Token.Background] = Color.Rgba(0x121212D5);
-        style[Token.Surface] = Color.Rgba(0x18181881);
-        style[Token.SurfaceRaised] = Color.Rgba(0x1F1F1F91);
-        style[Token.SurfaceMuted] = Color.Rgba(0x24242479);
-        style[Token.Border] = Color.Rgba(0x2B2B2BE3);
-        style[Token.BorderSubtle] = Color.Rgba(0x222222E9);
-        style[Token.BorderStrong] = Color.Rgba(0x676767F3);
-        style[Token.ControlOn] = Color.Rgba(0xE8E8E8D9);
-        style[Token.ControlGlyph] = Color.Rgba(0x141414D7);
-        style[Token.ControlTrack] = Color.Rgba(0x353535D6);
-        style[Token.ControlTrackHover] = Color.Rgba(0x404040D5);
-        style[Token.ControlThumb] = Color.Rgba(0xF5F5F5E2);
-        style[Token.ControlThumbOn] = Color.Rgba(0x141414D9);
-        style[Token.Series1] = Color.Rgba(0x73AFF1EC);
-        style[Token.Series2] = Color.Rgba(0xE7936CEC);
-        style[Token.Series3] = Color.Rgba(0x5AC299E8);
-        style[Token.Series4] = Color.Rgba(0xA3A0F1EB);
-        style[Token.Series5] = Color.Rgba(0xD1A24FE5);
-        style[Token.Series6] = Color.Rgba(0xE18CB5EC);
-        style.ToneInfo = Color.Rgba(0x7CC4F0EC);
-        style.ToneTeal = Color.Rgba(0x37D5C1EE);
-        style.ToneViolet = Color.Rgba(0xAA9DF4F0);
-        style.ToneRose = Color.Rgba(0xDD8FE9F1);
+        style[Token.Background] = Color.Rgba(0x19191855);
+        style[Token.Surface] = Color.Rgba(0x2020204B);
+        style[Token.SurfaceRaised] = Color.Rgba(0x2A2A283B);
+        style[Token.SurfaceMuted] = Color.Rgba(0x23232275);
+        style[Token.Foreground] = Color.Rgb(0xEDEDEC);
+        style[Token.TextSecondary] = Color.Rgb(0xA39E98);
+        style[Token.TextMuted] = Color.Rgb(0xAEA9A2);
+        style[Token.Border] = Color.Rgba(0x3333313D);
+        style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF0D);
+        style[Token.BorderStrong] = Color.Rgba(0x4A4A4773);
+        style[Token.Accent] = Color.Rgb(0x3EA5E8);
+        style[Token.AccentStrong] = Color.Rgb(0x6BBBF0);
+        style[Token.AccentSubtle] = Color.Rgb(0x12283A);
+        style[Token.AccentForeground] = Color.Rgb(0xFFFFFF);
+        style[Token.Hover] = Color.Rgba(0xFFFFFF0F);
+        style[Token.Active] = Color.Rgba(0xFFFFFF1A);
+        style[Token.Scrim] = Color.Rgba(0x0000001E);
     }
 
     private static void ApplyElevation(ThemeStyle style)
     {
-        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 1f, blur: 1f, spread: 0f, alpha: 0.18f));
-        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 0f, blur: 0f, spread: 0f, alpha: 0f));
-        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 8f, blur: 22f, spread: 0f, alpha: 0.22f));
-        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 0f, blur: 0f, spread: 0f, alpha: 0f));
-        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 14f, blur: 40f, spread: -1f, alpha: 0.46f));
-        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 1f, blur: 3f, spread: 0f, alpha: 0.24f));
+        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 0f, blur: 1f, spread: 0f, alpha: 0.06f));
+        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 1f, blur: 2f, spread: -1f, alpha: 0.05f));
+        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 0f, blur: 2f, spread: 0f, alpha: 0.08f));
+        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 4f, blur: 12f, spread: -3f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 2f, blur: 6f, spread: -1f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 14f, blur: 40f, spread: -12f, alpha: 0.18f));
     }
 }
 

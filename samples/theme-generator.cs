@@ -261,6 +261,7 @@ internal sealed class ThemeGenerator
                 Width = 26,
                 Height = 26,
                 Radius = 8,
+                Gap = 8,
                 Bg = Color.Foreground,
                 Align = Align.Center,
                 Justify = Justify.Center,
@@ -269,11 +270,8 @@ internal sealed class ThemeGenerator
                 ui.Text("T", new TextOpts { Font = Font.Display, Size = 15, Color = Color.Surface, LineHeight = 1f });
             }
 
-            using (ui.Column(new Box { Gap = 0, Align = Align.Start }))
-            {
-                ui.Text(_title, new TextOpts { Font = Font.Medium, Size = 13, NoWrap = true });
-                ui.Muted($"{_theme} · {_accent} accent");
-            }
+            ui.Heading(_title, 3);
+            ui.Muted($"{_theme} · {_accent} accent");
 
             ui.Spacer();
 
@@ -1324,9 +1322,9 @@ internal sealed class ThemeGenerator
 
 /// <summary>
 /// The design tokens this app edits, and the model behind the AppTheme class the sheet prints.
-/// Both sides are generated from the same field list: <see cref="BuildAppThemeCode"/> prints one
-/// line per field, and <see cref="ReadFromCode"/> reads those lines back into the same fields, so
-/// a paste can never disagree with the editor about what a token is.
+/// Both sides are generated from the same token table: <see cref="BuildAppThemeCode"/> writes one
+/// style assignment per token, and <see cref="ReadFromCode"/> reads those assignments back into the
+/// same fields, so a paste can never disagree with the editor about what a token is.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -1352,8 +1350,8 @@ internal sealed class ThemeSpec
         "Surfaces", "Text", "Lines", "Accent", "Status", "Controls", "Series", "Tones",
     ];
 
-    // Shape & motion, in the order BuildAppThemeCode prints them: the print and the read walk
-    // NumberTokens, the one list of these fields that cannot drift from the declarations.
+    // Shape & motion, in the order BuildAppThemeCode writes them: NumberTokens is the one list of
+    // these fields, shared by the reader, the presets and the style demo.
     public float RadiusControl;
     public float RadiusPanel;
     public float RadiusSurface;
@@ -1379,10 +1377,10 @@ internal sealed class ThemeSpec
     private bool _metricsDirty = true;
 
     /// <summary>
-    /// One number the sheet prints as a field: its name and the pair of accesses that read and write
-    /// it on a <see cref="ThemeSpec"/>. Declared once, beside the field it names, and shared by
-    /// <see cref="BuildAppThemeCode"/> and <see cref="ReadFromCode"/> — a new token is one entry
-    /// here plus the field above, and both sides follow.
+    /// One number the sheet inlines into a style assignment: its name and the pair of accesses that
+    /// read and write it on a <see cref="ThemeSpec"/>. Declared once, beside the field it names, and
+    /// shared by <see cref="BuildAppThemeCode"/> and <see cref="ReadFromCode"/> — a new token is one
+    /// entry here plus the field above, and both sides follow.
     /// </summary>
     public sealed record NumberToken(string Name, Func<ThemeSpec, float> Get, Action<ThemeSpec, float> Set);
 
@@ -1570,8 +1568,8 @@ internal sealed class ThemeSpec
 
     /// <summary>
     /// The style demo: the preview's current look as a short block of <c>style.…</c> writes, the
-    /// same calls <see cref="BuildAppThemeCode"/>'s ApplyAppTheme makes. Copy it into an app, or
-    /// paste it back through <see cref="ReadFromCode"/>, which takes these lines as readily as the
+    /// same calls the generated ApplyShape and ApplyTypography make. Copy it into an app, or paste
+    /// it back through <see cref="ReadFromCode"/>, which takes these lines as readily as the
     /// generated ones.
     /// </summary>
     public string BuildStyleDemoCode(ThemeStyle style, Theme editing)
@@ -1620,11 +1618,6 @@ internal sealed class ThemeSpec
         code.AppendLine();
         code.AppendLine("internal static class AppTheme");
         code.AppendLine("{");
-        code.AppendLine("    // Shape & motion and typography: one line per number in NumberTokens.");
-        foreach (NumberToken token in NumberTokens)
-        {
-            code.AppendLine($"    public static float {token.Name} => {FormatFloat(token.Get(this))};");
-        }
         code.AppendLine("    private static bool _initialized;");
         code.AppendLine();
         code.AppendLine("    public static void ApplyAppTheme(this Ui ui)");
@@ -1635,8 +1628,9 @@ internal sealed class ThemeSpec
         code.AppendLine("        {");
         code.AppendLine("            ApplyShape(style);");
         code.AppendLine("            ApplyTypography(style);");
-        code.AppendLine("            // Comment below line out for hot reload to work");
+        code.AppendLine("            #if !DEBUG");
         code.AppendLine("            _initialized = true;");
+        code.AppendLine("            #endif");
         code.AppendLine("        }");
         code.AppendLine();
         code.AppendLine("        if (ui.Theme == Theme.Dark)");
@@ -1648,33 +1642,32 @@ internal sealed class ThemeSpec
         code.AppendLine("            ApplyLightPalette(style);");
         code.AppendLine("        }");
         code.AppendLine();
-        code.AppendLine("        // Rebuilt by a theme switch and not kept by CUI, unlike the metrics above.");
         code.AppendLine("        ApplyElevation(style);");
         code.AppendLine("    }");
         code.AppendLine();
         code.AppendLine("    private static void ApplyShape(ThemeStyle style)");
         code.AppendLine("    {");
-        code.AppendLine("        style.RadiusControl = RadiusControl;");
-        code.AppendLine("        style.RadiusPanel = RadiusPanel;");
-        code.AppendLine("        style.RadiusSurface = RadiusSurface;");
-        code.AppendLine("        style.ControlSm = ControlSm;");
-        code.AppendLine("        style.ControlMd = ControlMd;");
-        code.AppendLine("        style.ControlLg = ControlLg;");
-        code.AppendLine("        style.Motion = Motion;");
+        code.AppendLine($"        style.RadiusControl = {FormatFloat(RadiusControl)};");
+        code.AppendLine($"        style.RadiusPanel = {FormatFloat(RadiusPanel)};");
+        code.AppendLine($"        style.RadiusSurface = {FormatFloat(RadiusSurface)};");
+        code.AppendLine($"        style.ControlSm = {FormatFloat(ControlSm)};");
+        code.AppendLine($"        style.ControlMd = {FormatFloat(ControlMd)};");
+        code.AppendLine($"        style.ControlLg = {FormatFloat(ControlLg)};");
+        code.AppendLine($"        style.Motion = {FormatFloat(Motion)};");
         code.AppendLine("    }");
         code.AppendLine();
         code.AppendLine("    private static void ApplyTypography(ThemeStyle style)");
         code.AppendLine("    {");
-        code.AppendLine("        style.TextXs = TextXs;");
-        code.AppendLine("        style.TextSm = TextSm;");
-        code.AppendLine("        style.TextBody = TextBody;");
-        code.AppendLine("        style.TextLg = TextLg;");
+        code.AppendLine($"        style.TextXs = {FormatFloat(TextXs)};");
+        code.AppendLine($"        style.TextSm = {FormatFloat(TextSm)};");
+        code.AppendLine($"        style.TextBody = {FormatFloat(TextBody)};");
+        code.AppendLine($"        style.TextLg = {FormatFloat(TextLg)};");
         for (int level = 1; level <= 4; level++)
         {
-            code.AppendLine($"        style.SetHeading({level}, Heading{level});");
+            code.AppendLine($"        style.SetHeading({level}, {FormatFloat(Heading[level - 1])});");
         }
 
-        code.AppendLine("        style.FontScale = FontScale;");
+        code.AppendLine($"        style.FontScale = {FormatFloat(FontScale)};");
         code.AppendLine("    }");
 
         AppendPaletteMethod(code, Theme.Light, "ApplyLightPalette");
@@ -1725,24 +1718,31 @@ internal sealed class ThemeSpec
     private static string FormatFloat(float value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture) + "f";
 
-    // The printed numbers are static get-only properties, not fields or constants: dotnet watch
-    // replaces method bodies live but never re-runs a field initializer, so a field edit shows
-    // nothing until restart (ENC0118). An edit to the literal in a property body reaches the
-    // running app on the next frame — with the _initialized line commented out, that is the whole
-    // iteration loop. Static, so any code in the app reads AppTheme.RadiusControl directly.
+    // The numbers are literal method-body writes, not fields or constants: dotnet watch replaces
+    // method bodies live but never re-runs a field initializer, so a field edit shows nothing until
+    // restart (ENC0118). With the _initialized line commented out, editing a literal here is the
+    // whole iteration loop.
 
-    // Reading the generated code back, as a set of patterns that mirror what the NumberTokens
-    // printing, ColourSlot.Assignment and ApplyElevation write. Each one stands alone, so a pane
-    // holding a single edited line applies the same way as a paste of the whole class, and a
-    // hand-written variant of either still reads.
+    // Reading the generated code back, as a set of patterns that mirror the style writes
+    // BuildAppThemeCode, ColourSlot.Assignment and ApplyElevation make. Each one stands alone, so a
+    // pane holding a single edited line applies the same way as a paste of the whole class.
+
+    // Older exports kept each number in a public static property; a theme pasted from one still
+    // reads, so it does not have to be retyped in the inline form.
     private static readonly Regex NumberPattern = new(
         @"public\s+(?:(?:readonly|const|static)\s+)*float\s+(?<name>\w+)\s*(?:=\s*(?<assign>[-+0-9.eE]+)f?\s*;|=>\s*(?<arrow>[-+0-9.eE]+)f?\s*;)",
         RegexOptions.CultureInvariant);
 
-    // The style-demo form: one write per line, exactly as ApplyAppTheme makes them. Reads the same
-    // way a hand-edited line inside ApplyShape or ApplyTypography would.
+    // The inline form: one style write per line, exactly as ApplyShape and ApplyTypography make
+    // them, and the same shape the style demo prints.
     private static readonly Regex StyleAssignPattern = new(
         @"style\s*\.\s*(?<name>\w+)\s*=\s*(?<value>[-+0-9.eE]+)f?\s*;",
+        RegexOptions.CultureInvariant);
+
+    // Headings have no property to assign on the style, so the writer emits and the reader takes a
+    // SetHeading call.
+    private static readonly Regex HeadingPattern = new(
+        @"style\s*\.\s*SetHeading\(\s*(?<level>[1-4])\s*,\s*(?<value>[-+0-9.eE]+)f?\s*\)",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex ColourPattern = new(
@@ -1762,9 +1762,9 @@ internal sealed class ThemeSpec
         RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Read generated design-token code back into the tokens: a number wherever it appears, a colour
-    /// or a shadow in the mode block that holds it. Whatever the text does not mention keeps the value
-    /// it has, so pasting one changed line moves one setting. How many settings moved.
+    /// Read generated design-token code back into the tokens: a number wherever a style line writes
+    /// it, a colour or a shadow in the mode block that holds it. Whatever the text does not mention
+    /// keeps the value it has, so pasting one changed line moves one setting. How many settings moved.
     /// </summary>
     public int ReadFromCode(string code, Theme editing)
     {
@@ -1781,6 +1781,14 @@ internal sealed class ThemeSpec
         foreach (Match assign in StyleAssignPattern.Matches(code))
         {
             if (TrySetNumber(assign.Groups["name"].Value, assign.Groups["value"].Value))
+            {
+                taken++;
+            }
+        }
+
+        foreach (Match heading in HeadingPattern.Matches(code))
+        {
+            if (TrySetNumber("Heading" + heading.Groups["level"].Value, heading.Groups["value"].Value))
             {
                 taken++;
             }
@@ -1823,7 +1831,7 @@ internal sealed class ThemeSpec
         return taken;
     }
 
-    /// <summary>Set the number a line names, through the one token table the printing also walks.</summary>
+    /// <summary>Set the number a style line names, through the one token table the rest of the model walks.</summary>
     private bool TrySetNumber(string name, string text)
     {
         if (!TryFloat(text, out float value))

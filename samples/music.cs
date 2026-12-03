@@ -130,7 +130,7 @@ internal sealed class MusicApp : IDisposable
             // Only Windows replaces the system caption; the overlay in Draw is the
             // only way to move the window there. Other platforms keep their caption.
             CustomTitleBar = OperatingSystem.IsWindows(),
-            Backdrop = Backdrop.Popover,
+            Backdrop = Backdrop.BlurAlways,
             WindowCreated = x => _window = x
         };
 
@@ -147,10 +147,7 @@ internal sealed class MusicApp : IDisposable
         // name can be in another one or carry an emoji. Cached after the first call.
         ui.UseSystemFontFallbacks();
 
-        ThemeStyle theme = ui.Style;
-        theme.RadiusControl = 8;
-        theme.RadiusPanel = 8;
-        theme.RadiusSurface = 8;
+        ui.ApplyAppTheme();
 
         _player.Pump();
         _player.SetQueue(_library.Queue);
@@ -415,6 +412,118 @@ internal sealed class MusicApp : IDisposable
     {
         SyncPreferences();
         Store.Save(_preferences, _player, _library);
+    }
+}
+
+internal static class AppTheme
+{
+    private static bool _initialized;
+
+    public static void ApplyAppTheme(this Ui ui)
+    {
+        ThemeStyle style = ui.Style;
+
+        if (!_initialized)
+        {
+            ApplyShape(style);
+            ApplyTypography(style);
+#if !DEBUG
+            _initialized = true;
+#endif
+        }
+
+        if (ui.Theme == Theme.Dark)
+        {
+            ApplyDarkPalette(style);
+        }
+        else
+        {
+            ApplyLightPalette(style);
+        }
+
+        ApplyElevation(style);
+    }
+
+    private static void ApplyShape(ThemeStyle style)
+    {
+        style.RadiusControl = 8;
+        style.RadiusPanel = 8;
+        style.RadiusSurface = 8;
+        style.ControlSm = 24;
+        style.ControlMd = 28;
+        style.ControlLg = 34;
+        style.Motion = 1;
+    }
+
+    private static void ApplyTypography(ThemeStyle style)
+    {
+        style.TextXs = 10;
+        style.TextSm = 11;
+        style.TextBody = 13;
+        style.TextLg = 16;
+        style.SetHeading(1, 30);
+        style.SetHeading(2, 24);
+        style.SetHeading(3, 30);
+        style.SetHeading(4, 16);
+        style.FontScale = 1;
+    }
+
+    private static void ApplyLightPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgb(0xF7F6F3);
+        style[Token.Surface] = Color.Rgb(0xFFFFFF);
+        style[Token.SurfaceRaised] = Color.Rgb(0xFFFFFF);
+        style[Token.SurfaceMuted] = Color.Rgb(0xF1F0EE);
+        style[Token.Foreground] = Color.Rgb(0x37352F);
+        style[Token.TextSecondary] = Color.Rgb(0x615D59);
+        style[Token.TextMuted] = Color.Rgb(0x78736F);
+        style[Token.Border] = Color.Rgb(0xDFDCD9);
+        style[Token.BorderSubtle] = Color.Rgb(0xEDEBE8);
+        style[Token.BorderStrong] = Color.Rgb(0xCFCBC6);
+        style[Token.Accent] = Color.Rgb(0x2383E2);
+        style[Token.AccentStrong] = Color.Rgb(0x1A7AC0);
+        style[Token.AccentSubtle] = Color.Rgb(0xEAF3FC);
+        style[Token.AccentForeground] = Color.Rgb(0xFFFFFF);
+        style[Token.Hover] = Color.Rgba(0x37352F0D);
+        style[Token.Active] = Color.Rgba(0x37352F1F);
+        style[Token.Scrim] = Color.Rgba(0x37352F1E);
+    }
+
+    private static void ApplyDarkPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0x19191855);
+        style[Token.Surface] = Color.Rgba(0x20202037);
+        style[Token.SurfaceRaised] = Color.Rgba(0x2A2A2847);
+        style[Token.SurfaceMuted] = Color.Rgba(0x23232253);
+        style[Token.Foreground] = Color.Rgb(0xEDEDEC);
+        style[Token.TextSecondary] = Color.Rgb(0xA39E98);
+        style[Token.TextMuted] = Color.Rgb(0xAEA9A2);
+        style[Token.Border] = Color.Rgba(0x333331A1);
+        style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF1C);
+        style[Token.BorderStrong] = Color.Rgba(0x4A4A476A);
+        style[Token.Accent] = Color.Rgb(0x3EA5E8);
+        style[Token.AccentStrong] = Color.Rgb(0x6BBBF0);
+        style[Token.AccentSubtle] = Color.Rgb(0x12283A);
+        style[Token.AccentForeground] = Color.Rgb(0xFFFFFF);
+        style[Token.ControlOn] = Color.Rgba(0x8A66FFF2);
+        style[Token.ControlGlyph] = Color.Rgba(0xFFFFFFEE);
+        style[Token.ControlTrack] = Color.Rgba(0x353535B7);
+        style[Token.ControlTrackHover] = Color.Rgba(0x404040C5);
+        style[Token.ControlThumb] = Color.Rgba(0xF5F5F5F9);
+        style[Token.ControlThumbOn] = Color.Rgba(0xFFFFFFD3);
+        style[Token.Hover] = Color.Rgba(0xFFFFFF0F);
+        style[Token.Active] = Color.Rgba(0xFFFFFF1A);
+        style[Token.Scrim] = Color.Rgba(0x0000000F);
+    }
+
+    private static void ApplyElevation(ThemeStyle style)
+    {
+        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 0f, blur: 1f, spread: 0f, alpha: 0.06f));
+        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 1f, blur: 2f, spread: -1f, alpha: 0.05f));
+        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 0f, blur: 2f, spread: 0f, alpha: 0.08f));
+        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 4f, blur: 12f, spread: -3f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 2f, blur: 6f, spread: -1f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 14f, blur: 40f, spread: -12f, alpha: 0.18f));
     }
 }
 

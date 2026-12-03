@@ -92,7 +92,7 @@ internal sealed class Dashboard(MarketService service)
 
     public void Draw(Ui ui)
     {
-        ApplyStyle(ui);
+        ui.ApplyAppTheme();
 
         if (ui.KeyPressed(Key.Escape))
         {
@@ -135,14 +135,6 @@ internal sealed class Dashboard(MarketService service)
         {
             ui.RequestWakeup(MarketService.RefreshSeconds);
         }
-    }
-
-    private static void ApplyStyle(Ui ui)
-    {
-        ThemeStyle style = ui.Style;
-        style.RadiusSurface = 10;
-        style.RadiusControl = 6;
-        style.RadiusPanel = 8;
     }
 
     private void DrawWide(Ui ui, MarketView view, float width, float height)
@@ -248,6 +240,120 @@ internal sealed class DashboardState(int sourceIndex)
     public void Clear() => _selected.Clear();
 }
 
+internal static class AppTheme
+{
+    private static bool _initialized;
+
+    public static void ApplyAppTheme(this Ui ui)
+    {
+        ThemeStyle style = ui.Style;
+
+        if (!_initialized)
+        {
+            ApplyShape(style);
+            ApplyTypography(style);
+#if !DEBUG
+            _initialized = true;
+#endif
+        }
+
+        if (ui.Theme == Theme.Dark)
+        {
+            ApplyDarkPalette(style);
+        }
+        else
+        {
+            ApplyLightPalette(style);
+        }
+
+        ApplyElevation(style);
+    }
+
+    private static void ApplyShape(ThemeStyle style)
+    {
+        style.RadiusControl = 6;
+        style.RadiusPanel = 8;
+        style.RadiusSurface = 10;
+        style.ControlSm = 30;
+        style.ControlMd = 36;
+        style.ControlLg = 44;
+        style.Motion = 1;
+    }
+
+    private static void ApplyTypography(ThemeStyle style)
+    {
+        style.TextXs = 11;
+        style.TextSm = 12;
+        style.TextBody = 13;
+        style.TextLg = 16;
+        style.SetHeading(1, 26);
+        style.SetHeading(2, 22);
+        style.SetHeading(3, 18);
+        style.SetHeading(4, 16);
+        style.FontScale = 1;
+    }
+
+    private static void ApplyLightPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgb(0xFFFFFF);
+        style[Token.Surface] = Color.Rgba(0xF7F8F9F2);
+        style[Token.SurfaceRaised] = Color.Rgb(0xFFFFFF);
+        style[Token.SurfaceMuted] = Color.Rgba(0xEEF0F2F2);
+        style[Token.Foreground] = Color.Rgb(0x1C1C1C);
+        style[Token.TextSecondary] = Color.Rgb(0x5F6673);
+        style[Token.TextMuted] = Color.Rgb(0x747D88);
+        style[Token.Border] = Color.Rgb(0xE3E6E8);
+        style[Token.BorderSubtle] = Color.Rgb(0xEDEFF1);
+        style[Token.BorderStrong] = Color.Rgb(0xB9BFC6);
+        style[Token.Accent] = Color.Rgb(0x3ECF8E);
+        style[Token.AccentStrong] = Color.Rgb(0x009A63);
+        style[Token.AccentSubtle] = Color.Rgb(0xE3F9EF);
+        style[Token.AccentForeground] = Color.Rgb(0x00301F);
+        style[Token.Hover] = Color.Rgba(0x1C1C1C0D);
+        style[Token.Active] = Color.Rgba(0x1C1C1C1F);
+        style[Token.Scrim] = Color.Rgba(0x1C1C1C1E);
+        style[Token.Series1] = Color.Rgb(0x16A97A);
+        style[Token.Series2] = Color.Rgb(0x8B6FE0);
+        style[Token.Series3] = Color.Rgb(0xE89A63);
+        style[Token.Series4] = Color.Rgb(0xD08C00);
+    }
+
+    private static void ApplyDarkPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0x0F1517DE);
+        style[Token.Surface] = Color.Rgba(0x161D1F75);
+        style[Token.SurfaceRaised] = Color.Rgba(0x1C25272D);
+        style[Token.SurfaceMuted] = Color.Rgba(0x131A1CA2);
+        style[Token.Foreground] = Color.Rgb(0xEDEDED);
+        style[Token.TextSecondary] = Color.Rgb(0xA0A0A0);
+        style[Token.TextMuted] = Color.Rgb(0x6B7378);
+        style[Token.Border] = Color.Rgba(0x2A3336E6);
+        style[Token.BorderSubtle] = Color.Rgba(0x1E2628CC);
+        style[Token.BorderStrong] = Color.Rgb(0x414B4F);
+        style[Token.Accent] = Color.Rgb(0x3ECF8E);
+        style[Token.AccentStrong] = Color.Rgb(0x7BE0AE);
+        style[Token.AccentSubtle] = Color.Rgb(0x10231C);
+        style[Token.AccentForeground] = Color.Rgb(0x00301F);
+        style[Token.Hover] = Color.Rgba(0xEDEDED14);
+        style[Token.Active] = Color.Rgba(0xEDEDED26);
+        style[Token.Scrim] = Color.Rgba(0x0000001E);
+        style[Token.Series1] = Color.Rgb(0x3ECF8E);
+        style[Token.Series2] = Color.Rgb(0xBDA4FF);
+        style[Token.Series3] = Color.Rgb(0xFFCDA1);
+        style[Token.Series4] = Color.Rgb(0xF1A10D);
+    }
+
+    private static void ApplyElevation(ThemeStyle style)
+    {
+        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 0f, blur: 1f, spread: 0f, alpha: 0.14f));
+        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 1f, blur: 4f, spread: -1f, alpha: 0.1f));
+        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 0f, blur: 2f, spread: 0f, alpha: 0.18f));
+        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 6f, blur: 18f, spread: -4f, alpha: 0.2f));
+        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 4f, blur: 12f, spread: -2f, alpha: 0.22f));
+        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 16f, blur: 44f, spread: -12f, alpha: 0.32f));
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 2. Views: MiniView (default compact window) and the full Dashboard panels.
 // ---------------------------------------------------------------------------
@@ -317,10 +423,10 @@ internal static class MiniView
 
     public static void Draw(Ui ui, MarketService service, MarketView view, DashboardState state)
     {
-        using (ui.Column(new() { Pad = 0, Gap = 8, Height = Size.Fill }))
+        using (ui.Column(new() { Pad = 0, Gap = 4, Height = Size.Fill }))
         {
             DrawHeader(ui, service, state);
-            using (ui.Column(new() { Pad = 8, Gap = 8, Height = Size.Fill }))
+            using (ui.Column(new() { PadX = 8, Gap = 8, Height = Size.Fill }))
             {
                 switch (view)
                 {
@@ -346,7 +452,7 @@ internal static class MiniView
     {
         bool busy = service.IsBusy;
 
-        using (ui.Row(new Box { Align = Align.Center, Gap = 8, PadLeft = 8 }))
+        using (ui.Row(new Box { Align = Align.Center, PadLeft = 8 }))
         {
             using (WindowChrome.Drag(ui))
             {
@@ -372,7 +478,7 @@ internal static class MiniView
 
             using (ui.Box(new Box { Width = Size.Px(104) }))
             {
-                ui.Segmented("mini-mode", DashboardState.CompactModeLabels, ref state.ModeIndex, new SegmentedOpts { FullWidth = true });
+                ui.Segmented("mini-mode", DashboardState.CompactModeLabels, ref state.ModeIndex, new() { Size = ControlSize.Sm, FullWidth = true });
             }
         }
     }
