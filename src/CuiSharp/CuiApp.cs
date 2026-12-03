@@ -67,9 +67,20 @@ public sealed record CuiAppOptions
     /// composition path keeps the native border, shadow and caption across every role; on the legacy
     /// layered fallback, <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/>
     /// have no system caption, so set <see cref="CustomTitleBar"/> and draw <see cref="Ui.TitleBar(UiText)"/>
-    /// for a title bar there.
+    /// for a title bar there. An app that starts on <see cref="Backdrop.None"/> and changes the
+    /// backdrop later sets <see cref="RuntimeBackdropSwitching"/>.
     /// </summary>
     public Backdrop Backdrop { get; set; } = Backdrop.None;
+
+    /// <summary>
+    /// Keep the window ready to change <see cref="Backdrop"/> while it is open. Only matters when
+    /// opening with <see cref="Backdrop.None"/>: a window that starts with a material is already
+    /// ready. This keeps the native border, shadow and caption when switching to
+    /// <see cref="Backdrop.Translucent"/> or <see cref="Backdrop.BlurAlways"/>, and costs a few MB
+    /// for the life of the window. Without it, those roles still switch through the legacy layered
+    /// path but lose the system caption. Creation-time only.
+    /// </summary>
+    public bool RuntimeBackdropSwitching { get; set; }
 
     /// <summary>
     /// How much of the desktop shows through a <see cref="Backdrop.Translucent"/> background: 0 is fully
@@ -214,6 +225,11 @@ public sealed unsafe class CuiApp : IDisposable
     /// </summary>
     public bool TryGetPlacement(out WindowPlacement placement) => _window.TryGetPlacement(out placement);
 
+    // DirectComposition is a creation-time choice, so a window that may change its backdrop has to
+    // opt in before it exists.
+    private static bool WantsComposition(CuiAppOptions options) =>
+        options.Backdrop != Backdrop.None || options.RuntimeBackdropSwitching;
+
     /// <summary>Creates the window. Returns null when the platform backend fails.</summary>
     public static CuiApp? Create(CuiAppOptions options)
     {
@@ -225,10 +241,18 @@ public sealed unsafe class CuiApp : IDisposable
             desc.Placement = (nint)(&placement);
         }
 
+        bool compose = WantsComposition(options);
         nint handle;
         try
         {
-            handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
+            if (compose)
+            {
+                handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
+            }
+            else
+            {
+                handle = Native.AppCreate(in desc);
+            }
         }
         catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
@@ -238,6 +262,13 @@ public sealed unsafe class CuiApp : IDisposable
         if (handle == 0)
         {
             return null;
+        }
+
+        if (!compose)
+        {
+            // The plain entry point stores opacity 0; a later switch to Translucent still needs
+            // the app's value.
+            Native.AppSetOpacity(handle, options.Opacity);
         }
 
         CuiApp app = new(handle, options);
@@ -522,8 +553,18 @@ public sealed unsafe class CuiApp : IDisposable
             {
                 try
                 {
-                    int code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
-                        (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk, (nint)handle);
+                    nint callback = (nint)(delegate* unmanaged[Cdecl]<nint, void*, void>)&RunThunk;
+                    int code;
+                    if (WantsComposition(options))
+                    {
+                        code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
+                            callback, (nint)handle);
+                    }
+                    else
+                    {
+                        code = Native.AppRun(in desc, callback, (nint)handle);
+                    }
+
                     if (code != 0)
                     {
                         throw new InvalidOperationException(
@@ -585,6 +626,13 @@ public sealed unsafe class CuiApp : IDisposable
                 // no CuiWindow on this platform; a live session binds to CUI's own "current app"
                 // and to the draw callback it is handed.
                 _hooked = true;
+                if (!WantsComposition(Options))
+                {
+                    // The plain entry point stores opacity 0; a later translucent switch still
+                    // needs the app's value. NULL means the app running this frame.
+                    Native.AppSetOpacity(0, Options.Opacity);
+                }
+
                 if (Features.Live)
                 {
                     Live?.Bind(0, ui, 0);
@@ -608,6 +656,11 @@ public sealed unsafe class CuiApp : IDisposable
             WindowHandle = Native.AppNativeWindow(app);
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
+            if (!WantsComposition(Options))
+            {
+                Window.SetOpacity(Options.Opacity);
+            }
+
             Frame.Window = Window;
             if (Frame.HasCustomTitleBar)
             {

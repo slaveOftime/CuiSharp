@@ -161,6 +161,11 @@ the native caption, border and shadow across every role, including `BlurAlways` 
 thread; on the legacy layered fallback, `Translucent` and `BlurAlways` have no system caption, so set
 `CustomTitleBar` and draw `ui.TitleBar` there.
 
+An app that opens with `Backdrop.None` uses the lighter legacy path and pays no composition memory.
+If it will switch to `Translucent` or `BlurAlways` later and wants the native border, shadow and
+caption to survive, set `RuntimeBackdropSwitching = true` when creating the window; it then stays
+composed for its whole life. Set it only when the switch can actually happen.
+
 A material is drawn behind the window, so it shows only where the app leaves the background clear.
 Windows replaces `Window`, `Sidebar`, `Popover` and `Blur` with a neutral colour while the window is
 inactive — its own policy, not a CUI setting — while `BlurAlways` and `Translucent` keep showing

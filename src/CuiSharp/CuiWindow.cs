@@ -147,7 +147,12 @@ public sealed class CuiWindow
     /// the window has visibly presented returns false while the request is pending: check
     /// <see cref="Backdrop"/> after presenting. A new valid request replaces a pending one.
     /// </summary>
-    /// <remarks>Read <see cref="Backdrop"/> to see the applied role after a fallback.</remarks>
+    /// <remarks>
+    /// Read <see cref="Backdrop"/> to see the applied role after a fallback. A window created with
+    /// <see cref="CuiAppOptions.Backdrop"/> set to <see cref="Backdrop.None"/> uses the legacy
+    /// layered path for <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/>
+    /// unless <see cref="CuiAppOptions.RuntimeBackdropSwitching"/> was set before creation.
+    /// </remarks>
     public bool SetBackdrop(Backdrop backdrop) => _app != 0 && Native.AppSetBackdrop(_app, backdrop) != 0;
 
     /// <summary>The applied backdrop, or <see cref="Backdrop.None"/> if the window is gone.</summary>

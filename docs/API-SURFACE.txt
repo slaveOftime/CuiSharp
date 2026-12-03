@@ -803,6 +803,7 @@ class CuiSharp.CuiAppOptions
   property Boolean Hidden { get; set; }
   property Boolean LiveAttach { get; set; }
   property Boolean NoVsync { get; set; }
+  property Boolean RuntimeBackdropSwitching { get; set; }
   property Byte Opacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property Int32 Height { get; set; }

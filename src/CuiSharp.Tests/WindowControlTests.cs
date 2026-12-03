@@ -28,6 +28,12 @@ public partial class WindowControlTests
     [LibraryImport("user32.dll")]
     private static partial int ClientToScreen(nint hwnd, ref Point point);
 
+    private const int GwlExStyle = -20;
+    private const int WsExNoRedirectionBitmap = 0x00200000;
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static partial int GetWindowLong(nint hwnd, int index);
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -358,6 +364,7 @@ public partial class WindowControlTests
             Hidden = true,
             Renderer = Renderer.Software,
             Backdrop = Backdrop.None,
+            RuntimeBackdropSwitching = true,
         });
         Assert.NotNull(app);
         Assert.Equal(Backdrop.None, app.Backdrop);
@@ -380,6 +387,82 @@ public partial class WindowControlTests
     }
 
     [Fact]
+    public void AnOpaqueWindowOnlyPaysForCompositionWhenItMaySwitchBackdrops()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiApp? plain = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Renderer = Renderer.Software,
+            Opacity = 123,
+        });
+        Assert.NotNull(plain);
+        Assert.Equal(123, plain.Opacity);
+        Assert.Equal(0, GetWindowLong(plain.NativeWindow, GwlExStyle) & WsExNoRedirectionBitmap);
+
+        using CuiApp? ready = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Renderer = Renderer.Software,
+            RuntimeBackdropSwitching = true,
+        });
+        Assert.NotNull(ready);
+
+        // Composition needs Windows 11 22H2+; older systems fall back to the legacy window.
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
+        {
+            Assert.NotEqual(0, GetWindowLong(ready.NativeWindow, GwlExStyle) & WsExNoRedirectionBitmap);
+        }
+    }
+
+    [Fact]
+    public void TheCallbackLoopKeepsOpacityOnTheOpaquePath()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        byte seen = 0;
+        CuiWindow? window = null;
+        int frames = 0;
+        using Timer watchdog = new(_ =>
+        {
+            try
+            { window?.RequestClose(); }
+            catch (ObjectDisposedException) { }
+        }, null, TimeSpan.FromSeconds(10), System.Threading.Timeout.InfiniteTimeSpan);
+
+        int code = CuiApp.Run(new CuiAppOptions
+        {
+            Width = 320,
+            Height = 240,
+            Hidden = true,
+            Renderer = Renderer.Software,
+            Opacity = 77,
+            WindowCreated = created => window = created,
+        }, ui =>
+        {
+            if (frames++ == 0)
+            {
+                seen = ui.Window!.Opacity;
+                ui.Window.RequestClose();
+            }
+        });
+
+        Assert.Equal(0, code);
+        Assert.Equal(77, seen);
+    }
+
+    [Fact]
     public void OpacitySurvivesAnOpaqueStartAndDisposedWindowsCannotChangeAnotherBackdrop()
     {
         if (!OperatingSystem.IsWindows())
@@ -388,7 +471,14 @@ public partial class WindowControlTests
         }
 
         CuiAppOptions options = new()
-        { Width = 420, Height = 320, Hidden = true, Continuous = true, Renderer = Renderer.Software };
+        {
+            Width = 420,
+            Height = 320,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+            RuntimeBackdropSwitching = true,
+        };
         using CuiApp? old = CuiApp.Create(options);
         Assert.NotNull(old);
         old.Dispose();
