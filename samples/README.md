@@ -18,7 +18,6 @@ and the commands that verify a sample before you say it works.
 | [`download.cs`](download.cs) | A magnet + HTTP download manager: newest-first queue, peers, speed and a details pane. |
 | [`file.cs`](file.cs) | A file preview: markdown with inline images, CSV grids, images to zoom, and git-tracked text edited with the HEAD diff beside it. |
 | [`hotkey.cs`](hotkey.cs) | A Windows hotkey manager: bind a global key to an app, optionally capturing the foreground selection first. |
-| [`shader.cs`](shader.cs) | The same box shaded nine ways by a rasterizer written beside the toolkit: glass, frosted acrylic, brushed steel, neon, matte plastic, emboss, hologram, carbon fibre and anodised titanium. One analytic room — sky, horizon, a receding floor, two spheres under the lamp — is solved into a grid per box and solved again blurred, and every point of every surface answers with a normal and a reflectance that is then solved: GGX with Schlick Fresnel and Smith visibility, Beer-Lambert along the path light takes through the material, interference at three wavelengths for the oxide, and a silhouette anti-aliased off the same signed distance the GPU shader reads. Six dials, and the pointer is the lamp. |
 | [`theme-generator.cs`](theme-generator.cs) | A theme generator: every design token CUI draws with — radii, control heights, the type scale, motion, all 34 palette colours with their alpha, the four tones and the six shadow layers — edited live beside a preview of the controls that carry them, with the window's own backdrop, opacity and caption, and the state copied out as `CuiAppOptions` and `Design.Apply(ui)` C#. References the repository's CuiSharp project directly, so it always runs the native build in `native/`, and publishes to one self-contained executable. |
 
 The six packaged samples that print what the machine holds call `ui.UseSystemFontFallbacks()` every frame: the bundled faces are Latin, and a
@@ -38,7 +37,6 @@ dotnet run music.cs
 dotnet run download.cs
 dotnet run file.cs
 dotnet run hotkey.cs
-dotnet run shader.cs
 dotnet run theme-generator.cs
 ```
 

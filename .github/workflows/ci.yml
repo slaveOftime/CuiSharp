@@ -71,9 +71,8 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6.1.0
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
+          # A file-based workspace is only a project to `dotnet format` from SDK 11 on.
+          dotnet-version: 11.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -83,7 +82,13 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Verify formatting
-        run: dotnet run tools/format.cs -- -Verify
+        shell: pwsh
+        run: |
+          $sdk = dotnet --version
+          if (-not $sdk.StartsWith('11.')) {
+            throw "format needs the .NET 11 SDK for file-based workspaces, found $sdk"
+          }
+          dotnet run tools/format.cs -- -Verify
 
   # The suite draws real frames through the native library, so it needs CUI built
   # first (many tests fail with DllNotFoundException without it). Every leg builds CUI

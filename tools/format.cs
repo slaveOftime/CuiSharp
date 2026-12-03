@@ -242,7 +242,24 @@ internal static class FormatTool
 
     private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string source = "")
     {
-        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, ".."));
+        // A file-based app on a Windows runner can hand [CallerFilePath] a synthetic root, so the
+        // directory the command was started in wins. The source path stays as the fallback for a
+        // tool invoked by absolute path from outside the repository.
+        for (DirectoryInfo? dir = new(Environment.CurrentDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "CuiSharp.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        string besideSource = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, ".."));
+        if (File.Exists(Path.Combine(besideSource, "CuiSharp.slnx")))
+        {
+            return besideSource;
+        }
+
+        throw new InvalidOperationException("CuiSharp.slnx was not found above the current directory or beside the tool");
     }
 
     private sealed class Releaser : IDisposable

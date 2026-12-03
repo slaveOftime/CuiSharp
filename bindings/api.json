@@ -35477,7 +35477,7 @@
         "Kind": "Record"
       },
       "Module": "Fonts",
-      "Doc": "CUI_TEXT_SHAPING optionally shapes static RTL lines; see docs/integration.md. Container direction sets the paragraph base. Editing and explicit bidi formatting are unsupported; the shaper implements an experimental OpenType subset."
+      "Doc": "CUI_TEXT_SHAPING optionally shapes static RTL lines; see docs/integration.md. Container direction sets the paragraph base. A single-line text field edits right-to-left and mixed text by reading order; text areas, IME composition and explicit bidi formatting are unsupported; the shaper implements an experimental OpenType subset."
     },
     {
       "CName": "cui_box_begin",
