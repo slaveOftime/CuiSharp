@@ -67,6 +67,74 @@ public class ReadinessTests
         }
     }
 
+    /// <summary>A page that is ready while a background operation stays in flight.</summary>
+    private sealed class ReadyButBusy : Component
+    {
+        private readonly TaskCompletionSource _finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Mutation _work;
+
+        public ReadyButBusy() => _work = new Mutation(ct => _finish.Task.WaitAsync(ct));
+
+        public void Finish() => _finish.TrySetResult();
+
+        protected override void OnInitialized() => _work.Run();
+
+        protected override void Draw(Ui ui)
+        {
+            ui.Label("ready");
+            ui.MarkReady();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _finish.TrySetResult();
+                _work.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    [Fact]
+    public void AReadyFrameWinsEvenWhileBackgroundWorkIsStillRunning()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using ReadyButBusy page = new();
+        using HeadlessApp app = HeadlessApp.Start(page, 400, 300);
+
+        Assert.False(app.IsIdle);
+        Assert.True(app.WaitReady(TimeSpan.FromSeconds(5)).Satisfied);
+        Assert.True(app.WaitFor("ready", TimeSpan.FromSeconds(5)).Satisfied);
+
+        page.Finish();
+        Assert.True(app.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+    }
+
+    [Fact]
+    public void OneAppsBackgroundWorkDoesNotMakeAnotherAppBusy()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using ReadyButBusy page = new();
+        using HeadlessApp busy = HeadlessApp.Start(page, 400, 300);
+        using HeadlessApp calm = HeadlessApp.Start(ui => ui.Label("calm"), 400, 300);
+
+        Assert.False(busy.IsIdle);
+        Assert.True(calm.IsIdle);
+
+        page.Finish();
+        Assert.True(busy.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+    }
+
     [Fact]
     public void ACompletedFrameThatAlreadyAnswersEndsTheWaitWithoutDrawing()
     {

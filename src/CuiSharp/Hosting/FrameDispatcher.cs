@@ -17,6 +17,18 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
     internal static int PendingOperations => Volatile.Read(ref _pendingOperations);
     public float NextFrameSeconds => Volatile.Read(ref _nextFrameSeconds);
 
+    /// <summary>True when no worker is running and no apply callback is queued for the next frame.</summary>
+    public bool IsIdle
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _running.Count == 0 && _queued.Count == 0 && !Volatile.Read(ref _due);
+            }
+        }
+    }
+
     // There is no thread-wide fallback: the same thread can draw several independent surfaces.
     internal static FrameDispatcher ForCurrentFrame()
     {

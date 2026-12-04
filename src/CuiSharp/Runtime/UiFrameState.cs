@@ -368,6 +368,7 @@ internal sealed class UiFrameState
 internal interface IFrameWork
 {
     float NextFrameSeconds { get; }
+    bool IsIdle { get; }
     void Drain();
     void Close();
 }

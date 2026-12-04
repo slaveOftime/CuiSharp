@@ -25,7 +25,9 @@ public sealed class SemanticNode
     private SemanticNode(
         string kind, string text, RectF rect, int depth, SemanticNode? parent, uint id = 0,
         bool hasOwnRect = false, bool detached = false, int layer = 0,
-        string? automationId = null, string? value = null, SemanticState state = SemanticState.None)
+        string? automationId = null, string? value = null, SemanticState state = SemanticState.None,
+        SemanticRole? role = null, string? roleName = null, string? tooltip = null,
+        bool hasExplicitRect = false)
     {
         Kind = kind;
         Text = text;
@@ -34,11 +36,15 @@ public sealed class SemanticNode
         Parent = parent;
         Id = id;
         HasOwnRect = hasOwnRect;
+        HasExplicitRect = hasExplicitRect;
         Detached = detached;
         Layer = layer;
         AutomationId = automationId;
         Value = value;
         State = state;
+        RoleOverride = role;
+        RoleName = roleName;
+        Tooltip = tooltip;
     }
 
     /// <summary>The wrapper that drew it: <c>Button</c>, <c>Input</c>, <c>Card</c>.</summary>
@@ -54,7 +60,15 @@ public sealed class SemanticNode
     /// The role this wrapper plays, e.g. <see cref="SemanticRole.Button"/>. The exact wrapper is
     /// still <see cref="Kind"/>; the role is what an accessibility tree, an agent or a query groups by.
     /// </summary>
-    public SemanticRole Role => SemanticRoles.Of(Kind);
+    public SemanticRole Role => RoleOverride ?? SemanticRoles.Of(Kind);
+
+    /// <summary>The original role name supplied by a custom-drawn region, when one was supplied.</summary>
+    public string? RoleName { get; }
+
+    /// <summary>A tooltip or extra description, when one was recorded.</summary>
+    public string? Tooltip { get; }
+
+    private SemanticRole? RoleOverride { get; }
 
     /// <summary>
     /// A stable id the app (or a <c>ui.Id</c> / <c>ui.Automation</c> scope) gave this widget,
@@ -99,6 +113,9 @@ public sealed class SemanticNode
     /// not a fact. This is geometry provenance, unrelated to how queries rank the node.
     /// </summary>
     public bool HasOwnRect { get; }
+
+    /// <summary>True when the app supplied this node's rectangle instead of CUI laying it out.</summary>
+    internal bool HasExplicitRect { get; }
 
     /// <summary>
     /// True when CUI draws this node on a floating layer of its own — a dialog, popover, menu,
@@ -465,7 +482,7 @@ public sealed class SemanticNode
     public string Describe()
     {
         StringBuilder text = new(Label);
-        text.Append(" role=").Append(SemanticRoles.Name(Role));
+        text.Append(" role=").Append(RoleName ?? SemanticRoles.Name(Role));
         if (AutomationId is { Length: > 0 } id)
         {
             text.Append(" id=").Append(id);
@@ -479,6 +496,11 @@ public sealed class SemanticNode
         if (State != SemanticState.None)
         {
             text.Append(" state=").Append(SemanticStates.Format(State));
+        }
+
+        if (Tooltip is { Length: > 0 } tip)
+        {
+            text.Append(" tooltip=\"").Append(Escape(tip)).Append('"');
         }
 
         return text.ToString();
@@ -546,14 +568,16 @@ public sealed class SemanticNode
                 open[^1]._children.Add(new SemanticNode(
                     entry.Kind, entry.Text, entry.Rect, entry.Depth, open[^1], entry.Id,
                     entry.HasOwnRect, entry.Detached, entry.Layer,
-                    entry.AutomationId, entry.Value, entry.State));
+                    entry.AutomationId, entry.Value, entry.State, entry.Role, entry.RoleName, entry.Tooltip,
+                    entry.HasExplicitRect));
                 continue;
             }
 
             SemanticNode container = new(
                 entry.Kind, entry.Text, entry.Rect, entry.Depth, open[^1], entry.Id,
                 entry.HasOwnRect, entry.Detached, entry.Layer,
-                entry.AutomationId, entry.Value, entry.State)
+                entry.AutomationId, entry.Value, entry.State, entry.Role, entry.RoleName, entry.Tooltip,
+                entry.HasExplicitRect)
             {
                 IsContainer = true,
             };

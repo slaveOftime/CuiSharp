@@ -426,6 +426,14 @@ public HexResult HexView(UiText id, Span<byte> bytes, ref HexSelection selection
 
 Draws bytes and lets the user overwrite them in place.
 
+## `HitRegion`
+
+```csharp
+public HitRegionResult HitRegion(UiText id, RectF rect, HitRegionOpts o = default)
+```
+
+Registers a custom-drawn hit target and semantic node for this frame. Call inside or outside a canvas; rect is in window logical points. The region is not hit-tested twice by app code.
+
 ## `Icon`
 
 ```csharp
@@ -787,6 +795,14 @@ public int SelectionBar(UiText id, Span<bool> selected, ReadOnlySpan<SelectionAc
 ```
 
 A bar that says how many items are selected, with the actions that apply to them, over the component it belongs to. Returns the action index, -1 when nothing happened, or -2 when the clear button or Esc cleared the selection.
+
+## `Semantic`
+
+```csharp
+public void Semantic(string kind, UiText label, RectF rect, SemanticState state = SemanticState.None, string? role = null, string? value = null, string? tooltip = null, string? automationId = null)
+```
+
+Records a custom-drawn semantic node without making it an input target.
 
 ## `SetClipboard`
 

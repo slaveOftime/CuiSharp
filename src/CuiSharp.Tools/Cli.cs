@@ -342,6 +342,18 @@ internal static class Cli
             }
         }
 
+        // Keyboard work should not require a separate `focus` command. A session may type at
+        // any point in its script, so it gets the same window focus a one-shot keyboard command does.
+        if (options.Command is "session" or "type" or "key" or "clear" or "select-all")
+        {
+            Answer focused = Ask(client, "focus");
+            if (!focused.Ok)
+            {
+                error.WriteLine(focused.Payload);
+                return false;
+            }
+        }
+
         return true;
     }
 

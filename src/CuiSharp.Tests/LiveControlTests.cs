@@ -260,6 +260,61 @@ public class LiveControlTests
     }
 
     [Fact]
+    public void ALivePressTakesALabelAndReleaseTakesTheCurrentPointer()
+    {
+        if (!CanRun)
+        {
+            return;
+        }
+
+        int count = 0;
+        using LiveWindow window = LiveWindow.StartLive(ui =>
+        {
+            if (ui.Button("Increase"))
+            {
+                count++;
+            }
+
+            ui.Text($"Count: {count}");
+        });
+
+        Await(window.Session.SnapshotAsync(pixels: false));
+        Await(window.Session.ExecuteCommandAsync("press", "Increase"));
+        string answer = Await(window.Session.ExecuteCommandAsync("release", ""));
+
+        Assert.Equal(1, count);
+        Assert.Contains("Count: 1", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALiveDoubleClickResolvesItsTargetBeforeTheFirstClickCanRemoveIt()
+    {
+        if (!CanRun)
+        {
+            return;
+        }
+
+        int clicks = 0;
+        bool show = true;
+        using LiveWindow window = LiveWindow.StartLive(ui =>
+        {
+            if (show && ui.Button("Remove"))
+            {
+                clicks++;
+                show = false;
+            }
+
+            ui.Text($"Clicks: {clicks}");
+        });
+
+        Await(window.Session.SnapshotAsync(pixels: false));
+        string answer = Await(window.Session.ExecuteCommandAsync("double-click", "Remove"));
+
+        Assert.Equal(1, clicks);
+        Assert.Contains("Clicks: 1", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnIdleWindowWakesForACommandWithoutDrawingFramesOnItsOwn()
     {
         if (!CanRun)

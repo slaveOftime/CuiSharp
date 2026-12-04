@@ -13,7 +13,7 @@ namespace CuiSharp.Hosting;
 /// </remarks>
 public sealed class Mutation<T> : IDisposable
 {
-    private readonly OperationState _state = new();
+    private readonly OperationState _state = new("Mutation<T>");
     private readonly Action<T>? _apply;
     private Func<CancellationToken, Task<T>>? _work;
     private T? _latest;
@@ -32,6 +32,13 @@ public sealed class Mutation<T> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(work);
         _work = work;
+    }
+
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null uses a generated id.</summary>
+    public string? Name
+    {
+        get => _state.Name;
+        set => _state.SetName(value);
     }
 
     /// <summary>True while the current worker is in flight; its apply callback may still be queued afterwards.</summary>
@@ -79,7 +86,7 @@ public sealed class Mutation<T> : IDisposable
     {
         if (_state.CanStart(replace: true))
         {
-            Start(Work);
+            Start(Work, restart: true);
         }
     }
 
@@ -89,7 +96,7 @@ public sealed class Mutation<T> : IDisposable
         ArgumentNullException.ThrowIfNull(work);
         if (_state.CanStart(replace: true))
         {
-            Start(work);
+            Start(work, restart: true);
         }
     }
 
@@ -106,21 +113,29 @@ public sealed class Mutation<T> : IDisposable
     private Func<CancellationToken, Task<T>> Work => _work ?? throw new InvalidOperationException(
         "This Mutation has no work yet; pass work to the constructor, Run or Restart.");
 
-    private void Start(Func<CancellationToken, Task<T>> work)
+    private void Start(Func<CancellationToken, Task<T>> work, bool restart = false)
     {
-        _state.Start(work, Store, _apply);
+        _state.Start(work, Store, _apply, restart);
         _work = work;
     }
 
-    private void Store(T value) => _latest = value;
+    private void Store(T value)
+    {
+        _latest = value;
+        _state.SetLatest(value);
+    }
 
-    private void Clear() => _latest = default;
+    private void Clear()
+    {
+        _latest = default;
+        _state.SetLatest(null);
+    }
 }
 
 /// <summary>A <see cref="Mutation{T}"/> whose work has no result. The same frame ownership rules apply.</summary>
 public sealed class Mutation : IDisposable
 {
-    private readonly OperationState _state = new();
+    private readonly OperationState _state = new("Mutation");
     private readonly Action? _onSuccess;
     private Func<CancellationToken, Task>? _work;
 
@@ -138,6 +153,13 @@ public sealed class Mutation : IDisposable
     {
         ArgumentNullException.ThrowIfNull(work);
         _work = work;
+    }
+
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null uses a generated id.</summary>
+    public string? Name
+    {
+        get => _state.Name;
+        set => _state.SetName(value);
     }
 
     /// <summary>True while the worker is in flight; a success callback may still be queued.</summary>
@@ -170,7 +192,7 @@ public sealed class Mutation : IDisposable
     {
         if (_state.CanStart(replace: true))
         {
-            Start(Work);
+            Start(Work, restart: true);
         }
     }
 
@@ -180,7 +202,7 @@ public sealed class Mutation : IDisposable
         ArgumentNullException.ThrowIfNull(work);
         if (_state.CanStart(replace: true))
         {
-            Start(work);
+            Start(work, restart: true);
         }
     }
 
@@ -197,9 +219,9 @@ public sealed class Mutation : IDisposable
     private Func<CancellationToken, Task> Work => _work ?? throw new InvalidOperationException(
         "This Mutation has no work yet; pass work to the constructor, Run or Restart.");
 
-    private void Start(Func<CancellationToken, Task> work)
+    private void Start(Func<CancellationToken, Task> work, bool restart = false)
     {
-        _state.Start(run => work(run.Token), onSuccess: _onSuccess);
+        _state.Start(run => work(run.Token), onSuccess: _onSuccess, restart: restart);
         _work = work;
     }
 }

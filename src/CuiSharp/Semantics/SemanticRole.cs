@@ -35,6 +35,12 @@ public enum SemanticRole
     Table,
     TableRow,
     TableCell,
+    /// <summary>A table cell in a grid, including a custom-drawn cell recorded with <see cref="Ui.HitRegion(UiText, RectF, HitRegionOpts)"/>.</summary>
+    GridCell,
+    /// <summary>An event or appointment drawn inside a calendar or custom schedule.</summary>
+    Event,
+    /// <summary>A disclosure header that expands or collapses a body.</summary>
+    Disclosure,
     Tree,
     TreeItem,
     Image,
@@ -109,8 +115,9 @@ public static class SemanticRoles
     {
         "Frame" => SemanticRole.Frame,
         "Card" or "Box" or "Row" or "Column" or "Scroll" or "Split" or "Dockspace" or "DockPanel" or
-        "Inspector" or "InspectorGroup" or "Accordion" or "ExpandableCard" or "Reasoning" or
+        "Inspector" or "InspectorGroup" or "Reasoning" or
         "Toolbar" or "StatusBar" or "DialogFooter" or "Panel" or "Header" or "Footer" or "Page" => SemanticRole.Container,
+        "Accordion" or "ExpandableCard" or "Disclosure" => SemanticRole.Disclosure,
 
         "Button" or "IconButton" or "MenuButton" or "SplitButton" or "ConfirmButton" or "StatusButton" or
         "HoldButton" or "CopyButton" or "ToolbarButton" or "SpeedDial" or "ControlTile" or "Chip" => SemanticRole.Button,
@@ -140,6 +147,8 @@ public static class SemanticRoles
         "Table" or "DataGrid" => SemanticRole.Table,
         "TableRow" or "DataGridRow" => SemanticRole.TableRow,
         "TableCell" or "TableCellText" or "DataGridCellText" or "TreeCell" => SemanticRole.TableCell,
+        "GridCell" => SemanticRole.GridCell,
+        "Event" => SemanticRole.Event,
         "TreeTableName" => SemanticRole.TreeItem,
         "Image" or "Avatar" or "Emoji" or "ImageViewer" or "Cropper" => SemanticRole.Image,
         "Heading" => SemanticRole.Heading,

@@ -113,7 +113,7 @@ internal sealed class LiveSession : IDisposable
     private ulong _lastInjectedFrame;
     private bool _armed;
     private int _callbackDepth;
-    private bool _injectedPress;
+    private uint _heldButtons;
     private Key _injectedKey;
     private bool _timerArmed;
     private volatile bool _closeRequested;
@@ -259,6 +259,45 @@ internal sealed class LiveSession : IDisposable
             new(StepKind.Capture),
         ], pixels, cancellation);
 
+    /// <summary>
+    /// Clicks the same point twice before one captured frame. CUI counts presses that arrive
+    /// before the next begin-frame together, so the two clicks are one double click and the
+    /// target cannot move or disappear between them.
+    /// </summary>
+    internal Task<LiveSnapshot> DoubleClickAsync(float x, float y, bool pixels = false, CancellationToken cancellation = default) =>
+        Submit(
+        [
+            new(StepKind.Move, x, y),
+            new(StepKind.Down),
+            new(StepKind.Up),
+            new(StepKind.Down),
+            new(StepKind.Up),
+            new(StepKind.Capture),
+        ], pixels, cancellation);
+
+    internal Task<LiveSnapshot> PressAsync(float x, float y, MouseButton button = MouseButton.Left, bool pixels = false, CancellationToken cancellation = default) =>
+        Submit([new(StepKind.Move, x, y), new(StepKind.Down, Button: button), new(StepKind.Capture)], pixels, cancellation);
+
+    internal Task<LiveSnapshot> ReleaseAsync(float x, float y, MouseButton button = MouseButton.Left, bool pixels = false, CancellationToken cancellation = default) =>
+        Submit([new(StepKind.Move, x, y), new(StepKind.Up, Button: button), new(StepKind.Capture)], pixels, cancellation);
+
+    internal Task<LiveSnapshot> DragAsync(float x1, float y1, float x2, float y2, int steps = 8, MouseButton button = MouseButton.Left, CancellationToken cancellation = default)
+    {
+        steps = Math.Max(1, steps);
+        Step[] seq = new Step[steps + 4];
+        seq[0] = new(StepKind.Move, x1, y1);
+        seq[1] = new(StepKind.Down, Button: button);
+        for (int i = 1; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            seq[i + 1] = new(StepKind.Move, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+        }
+
+        seq[steps + 2] = new(StepKind.Up, Button: button);
+        seq[steps + 3] = new(StepKind.Capture);
+        return Submit(seq, pixels: false, cancellation);
+    }
+
     /// <summary>Scrolls at a point and answers with the frame that reacted.</summary>
     internal Task<LiveSnapshot> WheelAsync(float x, float y, float dx, float dy, CancellationToken cancellation = default) =>
         Submit([new(StepKind.Move, x, y), new(StepKind.Wheel, dx, dy), new(StepKind.Capture)], pixels: false, cancellation);
@@ -267,9 +306,36 @@ internal sealed class LiveSession : IDisposable
     internal Task<LiveSnapshot> FocusAsync(CancellationToken cancellation = default) =>
         Submit([new(StepKind.Focus), new(StepKind.Capture)], pixels: false, cancellation);
 
+    internal async Task<string> WaitForIdleAsync(double seconds, CancellationToken cancellation = default)
+    {
+        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            LiveSnapshot snap = await FrameAsync(1, capture: true, cancellation).ConfigureAwait(false);
+            // Idleness is the window's own dispatcher: it counts running work, queued applies
+            // and a due frame, and nothing another window in this process is doing.
+            if (_frameState.Work?.IsIdle ?? true)
+            {
+                return snap.Print();
+            }
+
+            if (clock.Elapsed.TotalSeconds >= seconds)
+            {
+                throw new InvalidOperationException($"Background work did not become idle within {seconds}s. Operations:\n{OperationRegistry.Format()}");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(2), cancellation).ConfigureAwait(false);
+        }
+    }
+
+    private static uint ButtonBit(MouseButton button) => 1u << (int)button;
+
     /// <summary>Presses and releases a key across two frames, then captures the reacted frame.</summary>
     internal Task<LiveSnapshot> KeyAsync(Key key, CancellationToken cancellation = default) =>
-        Submit([new(StepKind.KeyDown, Key: key), new(StepKind.KeyUp, Key: key), new(StepKind.Capture)], pixels: false, cancellation);
+        KeyAsync(key, default, cancellation);
+
+    internal Task<LiveSnapshot> KeyAsync(Key key, Mods mods, CancellationToken cancellation = default) =>
+        Submit([new(StepKind.KeyDown, Key: key, Mods: mods), new(StepKind.KeyUp, Key: key, Mods: mods), new(StepKind.Capture)], pixels: false, cancellation);
 
     /// <summary>Focuses and types UTF-8 text into the active input, then captures the reacted frame.</summary>
     internal Task<LiveSnapshot> TypeAsync(string text, CancellationToken cancellation = default) =>
@@ -552,14 +618,14 @@ internal sealed class LiveSession : IDisposable
                 _lastInjectedFrame = frame;
                 break;
             case StepKind.Down:
-                Native.InputMouseButton(_ctx, MouseButton.Left, 1);
-                _injectedPress = true;
+                Native.InputMouseButton(_ctx, step.Button, 1);
+                _heldButtons |= ButtonBit(step.Button);
                 _lastInjectedFrame = frame;
                 AfterPressHookForTests?.Invoke();
                 break;
             case StepKind.Up:
-                Native.InputMouseButton(_ctx, MouseButton.Left, 0);
-                _injectedPress = false;
+                Native.InputMouseButton(_ctx, step.Button, 0);
+                _heldButtons &= ~ButtonBit(step.Button);
                 _lastInjectedFrame = frame;
                 AfterReleaseHookForTests?.Invoke();
                 break;
@@ -575,7 +641,7 @@ internal sealed class LiveSession : IDisposable
                 // Do not take ownership of a key the human already holds.
                 if (Native.KeyDown(_ctx, step.Key) == 0)
                 {
-                    Native.InputKey(_ctx, step.Key, 1, 0);
+                    Native.InputKey(_ctx, step.Key, 1, (int)step.Mods);
                     _injectedKey = step.Key;
                 }
                 _lastInjectedFrame = frame;
@@ -583,7 +649,7 @@ internal sealed class LiveSession : IDisposable
             case StepKind.KeyUp:
                 if (_injectedKey == step.Key && _injectedKey != Key.None)
                 {
-                    Native.InputKey(_ctx, step.Key, 0, 0);
+                    Native.InputKey(_ctx, step.Key, 0, (int)step.Mods);
                     _injectedKey = Key.None;
                 }
                 _lastInjectedFrame = frame;
@@ -791,9 +857,9 @@ internal sealed class LiveSession : IDisposable
     {
         command.Discard();
         ulong currentFrame = _bound ? Native.FrameCount(_ctx) : 0;
-        if (_injectedPress || _injectedKey != Key.None)
+        if (_heldButtons != 0 || _injectedKey != Key.None)
         {
-            if (_injectedPress)
+            if (_heldButtons != 0)
             {
                 Native.InputMouseLeave(_ctx);
             }
@@ -822,11 +888,16 @@ internal sealed class LiveSession : IDisposable
             return;
         }
 
-        if (_injectedPress)
+        for (int value = (int)MouseButton.Left; value <= (int)MouseButton.Middle; value++)
         {
-            Native.InputMouseButton(_ctx, MouseButton.Left, 0);
-            _injectedPress = false;
+            MouseButton button = (MouseButton)value;
+            if ((_heldButtons & ButtonBit(button)) != 0)
+            {
+                Native.InputMouseButton(_ctx, button, 0);
+            }
         }
+
+        _heldButtons = 0;
         if (_injectedKey != Key.None)
         {
             Native.InputKey(_ctx, _injectedKey, 0, 0);
@@ -1086,13 +1157,168 @@ internal sealed class LiveSession : IDisposable
 
             case "click":
                 {
-                    ArgumentException.ThrowIfNullOrEmpty(argument);
+                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (parts.Length == 0)
+                    {
+                        NativeVec2 p = Native.MousePos(_ctx);
+                        LiveSnapshot pressed = await ClickAsync(p.X, p.Y, pixels: false, ct).ConfigureAwait(false);
+                        return pressed.Print();
+                    }
+
+                    if (parts.Length == 2
+                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y))
+                    {
+                        LiveSnapshot coordinate = await ClickAsync(x, y, pixels: false, ct).ConfigureAwait(false);
+                        return coordinate.Print();
+                    }
+
                     LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
                     SemanticNode node = FindNode(before, argument);
                     float cx = node.Rect.X + (node.Rect.W * 0.5f);
                     float cy = node.Rect.Y + (node.Rect.H * 0.5f);
                     LiveSnapshot after = await ClickAsync(cx, cy, pixels: false, ct).ConfigureAwait(false);
                     return after.Print();
+                }
+
+            case "double-click":
+                {
+                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    float x;
+                    float y;
+                    if (parts.Length == 0)
+                    {
+                        NativeVec2 p = Native.MousePos(_ctx);
+                        x = p.X;
+                        y = p.Y;
+                    }
+                    else if (parts.Length == 2
+                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out x)
+                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out y))
+                    {
+                    }
+                    else
+                    {
+                        // Resolve the target once: the first click may remove or rename it.
+                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
+                        SemanticNode node = FindNode(before, argument);
+                        x = node.Rect.X + (node.Rect.W * 0.5f);
+                        y = node.Rect.Y + (node.Rect.H * 0.5f);
+                    }
+
+                    LiveSnapshot snap = await DoubleClickAsync(x, y, cancellation: ct).ConfigureAwait(false);
+                    return snap.Print();
+                }
+
+            case "right-click":
+                {
+                    float x;
+                    float y;
+                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (parts.Length == 2
+                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out x)
+                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out y))
+                    {
+                    }
+                    else if (parts.Length == 0)
+                    {
+                        NativeVec2 p = Native.MousePos(_ctx);
+                        x = p.X;
+                        y = p.Y;
+                    }
+                    else
+                    {
+                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
+                        SemanticNode node = FindNode(before, argument);
+                        x = node.Rect.X + (node.Rect.W * 0.5f);
+                        y = node.Rect.Y + (node.Rect.H * 0.5f);
+                    }
+
+                    await PressAsync(x, y, MouseButton.Right, cancellation: ct).ConfigureAwait(false);
+                    LiveSnapshot after = await ReleaseAsync(x, y, MouseButton.Right, cancellation: ct).ConfigureAwait(false);
+                    return after.Print();
+                }
+
+            case "press":
+            case "hold":
+                {
+                    float x;
+                    float y;
+                    MouseButton button = MouseButton.Left;
+                    if (HeadlessLoop.TryCoordinates(argument, out float px, out float py, out string rest))
+                    {
+                        x = px;
+                        y = py;
+                        button = HeadlessLoop.ParseButton(rest);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(argument))
+                    {
+                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
+                        SemanticNode node = FindNode(before, argument);
+                        x = node.Rect.X + (node.Rect.W * 0.5f);
+                        y = node.Rect.Y + (node.Rect.H * 0.5f);
+                    }
+                    else
+                    {
+                        NativeVec2 p = Native.MousePos(_ctx);
+                        x = p.X;
+                        y = p.Y;
+                    }
+
+                    LiveSnapshot snap = await PressAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                    return snap.Print();
+                }
+
+            case "release":
+                {
+                    float x;
+                    float y;
+                    MouseButton button;
+                    if (HeadlessLoop.TryCoordinates(argument, out float px, out float py, out string rest))
+                    {
+                        x = px;
+                        y = py;
+                        button = HeadlessLoop.ParseButton(rest);
+                    }
+                    else
+                    {
+                        NativeVec2 p = Native.MousePos(_ctx);
+                        x = p.X;
+                        y = p.Y;
+                        button = HeadlessLoop.ParseButton(argument);
+                    }
+
+                    LiveSnapshot snap = await ReleaseAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                    return snap.Print();
+                }
+
+            case "drag":
+                {
+                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (parts.Length < 4
+                        || !float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x1)
+                        || !float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y1)
+                        || !float.TryParse(parts[2], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x2)
+                        || !float.TryParse(parts[3], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y2))
+                    {
+                        throw new ArgumentException("drag needs `drag x1 y1 x2 y2 [steps] [button]`.", nameof(argument));
+                    }
+
+                    if (parts.Length > 6)
+                    {
+                        throw new ArgumentException("drag takes at most `x1 y1 x2 y2 [steps] [button]`.", nameof(argument));
+                    }
+
+                    int steps = 8;
+                    if (parts.Length >= 5
+                        && (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out steps) || steps < 1))
+                    {
+                        throw new ArgumentException($"drag steps must be a positive integer, not \"{parts[4]}\".", nameof(argument));
+                    }
+
+                    MouseButton button = parts.Length >= 6 ? HeadlessLoop.ParseButton(parts[5]) : MouseButton.Left;
+                    LiveSnapshot snap = await DragAsync(x1, y1, x2, y2, steps, button, ct).ConfigureAwait(false);
+                    return snap.Print();
                 }
 
             case "move":
@@ -1133,8 +1359,32 @@ internal sealed class LiveSession : IDisposable
 
             case "key":
                 {
-                    Key key = HeadlessLoop.ParseKey(argument);
-                    LiveSnapshot snap = await KeyAsync(key, ct).ConfigureAwait(false);
+                    (Key key, Mods mods) = HeadlessLoop.ParseKeyMods(argument);
+                    LiveSnapshot snap = await KeyAsync(key, mods, ct).ConfigureAwait(false);
+                    return snap.Print();
+                }
+
+            case "value":
+                {
+                    if (string.IsNullOrWhiteSpace(argument))
+                    {
+                        throw new ArgumentException("value needs a label, kind-and-label, id or path.", nameof(argument));
+                    }
+
+                    LiveSnapshot snap = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
+                    return FindNode(snap, argument).Value ?? "";
+                }
+
+            case "clear":
+                {
+                    await KeyAsync(Key.A, Mods.Primary, ct).ConfigureAwait(false);
+                    LiveSnapshot snap = await KeyAsync(Key.Backspace, ct).ConfigureAwait(false);
+                    return snap.Print();
+                }
+
+            case "select-all":
+                {
+                    LiveSnapshot snap = await KeyAsync(Key.A, Mods.Primary, ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
@@ -1176,6 +1426,14 @@ internal sealed class LiveSession : IDisposable
                     return await WaitReadyAsync(seconds, ct).ConfigureAwait(false);
                 }
 
+            case "wait-idle":
+                {
+                    double seconds = argument.Length == 0
+                        ? HeadlessLoop.DefaultWaitSeconds
+                        : HeadlessLoop.ParseWaitSeconds(argument);
+                    return await WaitForIdleAsync(seconds, ct).ConfigureAwait(false);
+                }
+
             case "waittext":
                 {
                     int space = argument.IndexOf(' ', StringComparison.Ordinal);
@@ -1196,11 +1454,29 @@ internal sealed class LiveSession : IDisposable
 
             case "faults":
                 {
+                    string drawing;
                     lock (_gate)
                     {
-                        return _faults.Count == 0 ? "" : string.Join("\n", _faults);
+                        drawing = _faults.Count == 0 ? "" : string.Join("\n", _faults);
                     }
+
+                    if (!argument.Contains("operations", StringComparison.OrdinalIgnoreCase)
+                        && !argument.Contains("all", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return drawing;
+                    }
+
+                    string operations = OperationRegistry.FormatFailures();
+                    if (operations.Length == 0)
+                    {
+                        return drawing;
+                    }
+
+                    return drawing.Length == 0 ? operations : drawing + "\n" + operations;
                 }
+
+            case "ops":
+                return OperationRegistry.Format();
 
             case "png":
                 {
@@ -1476,13 +1752,15 @@ internal sealed class LiveSession : IDisposable
         Capture,
     }
 
-    private readonly struct Step(StepKind kind, float x = 0, float y = 0, Key Key = default, string? Text = null)
+    private readonly struct Step(StepKind kind, float x = 0, float y = 0, Key Key = default, string? Text = null, Mods Mods = default, MouseButton Button = MouseButton.Left)
     {
         internal readonly StepKind Kind = kind;
         internal readonly float X = x;
         internal readonly float Y = y;
         internal readonly Key Key = Key;
         internal readonly string? Text = Text;
+        internal readonly Mods Mods = Mods;
+        internal readonly MouseButton Button = Button;
     }
 
     private sealed class Command(Step[] steps, bool pixels, nint messageHwnd)

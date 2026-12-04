@@ -47,6 +47,12 @@ public readonly struct SemanticWidget
     public readonly bool HasOwnRect;
 
     /// <summary>
+    /// True when the app supplied the rectangle itself (a custom hit region), so it is a fact
+    /// even though CUI gave the node no id to read a layout rectangle from.
+    /// </summary>
+    internal readonly bool HasExplicitRect;
+
+    /// <summary>
     /// True when CUI draws this widget on a floating layer of its own — a dialog, popover, menu,
     /// tooltip, toast or tour. The recorded nesting still shows where the app drew it, but its
     /// geometry belongs to its own layer, not to the containers it is nested under.
@@ -69,10 +75,21 @@ public readonly struct SemanticWidget
     /// <summary>The state observed while the control was drawn.</summary>
     public readonly SemanticState State;
 
+    /// <summary>An explicit semantic role, overriding the default for <see cref="Kind"/>.</summary>
+    public readonly SemanticRole? Role;
+
+    /// <summary>The original role name supplied by a custom-drawn region, when one was supplied.</summary>
+    public readonly string? RoleName;
+
+    /// <summary>A tooltip or extra description, when one was recorded.</summary>
+    public readonly string? Tooltip;
+
     internal SemanticWidget(
         string kind, string text, RectF rect, int depth, bool container, uint id,
         bool hasOwnRect, bool detached, int layer, string? automationId = null,
-        string? value = null, SemanticState state = SemanticState.None)
+        string? value = null, SemanticState state = SemanticState.None,
+        SemanticRole? role = null, string? roleName = null, string? tooltip = null,
+        bool hasExplicitRect = false)
     {
         Kind = kind;
         Text = text;
@@ -81,11 +98,15 @@ public readonly struct SemanticWidget
         IsContainer = container;
         Id = id;
         HasOwnRect = hasOwnRect;
+        HasExplicitRect = hasExplicitRect;
         Detached = detached;
         Layer = layer;
         AutomationId = automationId;
         Value = value;
         State = state;
+        Role = role;
+        RoleName = roleName;
+        Tooltip = tooltip;
     }
 
     /// <summary>The point at the middle: where a simulated click goes.</summary>
@@ -126,6 +147,9 @@ public static class WidgetRecorder
     /// <summary>True while some surface on this thread records what it draws.</summary>
     public static bool Enabled => _recording > 0;
 
+    /// <summary>True inside a frame that is actually collecting records on this thread.</summary>
+    internal static bool IsCapturing => _current is not null;
+
     /// <summary>
     /// Called by every generated wrapper (and by the hand-written ones) with the text that
     /// identifies the widget.
@@ -158,6 +182,24 @@ public static class WidgetRecorder
         }
 
         frame.Note(ui, kind, text, state);
+    }
+
+    /// <summary>
+    /// Records a custom-drawn semantic region with an explicit rectangle, for canvases and custom controls.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void NoteRegion(
+        nint ui, string kind, UiText text, RectF rect, SemanticState state = SemanticState.None,
+        SemanticRole? role = null, string? roleName = null, string? value = null, string? tooltip = null,
+        string? automationId = null)
+    {
+        FrameRecorder? frame = _current;
+        if (frame is null)
+        {
+            return;
+        }
+
+        frame.NoteRegion(ui, kind, text, rect, state, role, roleName, value, tooltip, automationId);
     }
 
     /// <summary>Records a text value, e.g. an input's current text.</summary>
@@ -284,10 +326,11 @@ public static class WidgetRecorder
     /// <remarks>
     /// <paramref name="nativeId"/> is the id CUI returned for this container when its begin
     /// reports one; <paramref name="deriveNamedId"/> marks a container whose id CUI derives
-    /// purely from the name (cui_make_id) although its begin returns void.
+    /// purely from the name (cui_make_id) although its begin returns void. <paramref name="extraState"/>
+    /// is state the container itself reports before its body draws, such as a disclosure being open.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Push(nint ui, string kind, string? id, uint? nativeId = null, bool deriveNamedId = false)
+    internal static void Push(nint ui, string kind, string? id, uint? nativeId = null, bool deriveNamedId = false, SemanticState extraState = SemanticState.None)
     {
         FrameRecorder? frame = _current;
         if (frame is null)
@@ -295,12 +338,12 @@ public static class WidgetRecorder
             return;
         }
 
-        frame.Push(ui, kind, id, nativeId, deriveNamedId);
+        frame.Push(ui, kind, id, nativeId, deriveNamedId, extraState);
     }
 
     /// <summary>A container opened under a markup id, which is the name most of them take.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Push(nint ui, string kind, UiText id, uint? nativeId = null, bool deriveNamedId = false)
+    internal static void Push(nint ui, string kind, UiText id, uint? nativeId = null, bool deriveNamedId = false, SemanticState extraState = SemanticState.None)
     {
         FrameRecorder? frame = _current;
         if (frame is null)
@@ -308,7 +351,7 @@ public static class WidgetRecorder
             return;
         }
 
-        frame.Push(ui, kind, id, nativeId, deriveNamedId);
+        frame.Push(ui, kind, id, nativeId, deriveNamedId, extraState);
     }
 
     /// <summary>Records the stable automation id for the widgets drawn inside a scope.</summary>
@@ -452,12 +495,19 @@ internal sealed class FrameRecorder
         internal readonly double? NumberValue;
         internal readonly bool? BoolValue;
         internal readonly SemanticState State;
+        internal readonly SemanticRole? Role;
+        internal readonly string? RoleName;
+        internal readonly string? Tooltip;
+        internal readonly RectF? ExplicitRect;
+        internal readonly string? AutomationId;
 
         internal Pending(
             string kind, nint pointer, int length, string? text, uint id, int depth, bool container,
             bool ownRect, bool detached, int layer, AutomationRef automation = default,
             string? textValue = null, double? numberValue = null, bool? boolValue = null,
-            SemanticState state = SemanticState.None)
+            SemanticState state = SemanticState.None, SemanticRole? role = null,
+            string? roleName = null, string? tooltip = null, RectF? explicitRect = null,
+            string? automationId = null)
         {
             Kind = kind;
             Pointer = pointer;
@@ -474,6 +524,11 @@ internal sealed class FrameRecorder
             NumberValue = numberValue;
             BoolValue = boolValue;
             State = state;
+            Role = role;
+            RoleName = roleName;
+            Tooltip = tooltip;
+            ExplicitRect = explicitRect;
+            AutomationId = automationId;
         }
 
         /// <summary>Already a managed string, or a copy of the frame arena.</summary>
@@ -601,7 +656,8 @@ internal sealed class FrameRecorder
                     widget.Kind, 0, 0, widget.Decode(), widget.Id, widget.Depth,
                     widget.Container, widget.OwnRect, widget.Detached, widget.Layer,
                     Seal(widget.Automation), widget.TextValue, widget.NumberValue,
-                    widget.BoolValue, widget.State);
+                    widget.BoolValue, widget.State, widget.Role, widget.RoleName, widget.Tooltip,
+                    widget.ExplicitRect, widget.AutomationId);
             }
         }
     }
@@ -637,7 +693,7 @@ internal sealed class FrameRecorder
         return floating;
     }
 
-    internal void Push(nint ui, string kind, string? id, uint? nativeId = null, bool deriveNamedId = false)
+    internal void Push(nint ui, string kind, string? id, uint? nativeId = null, bool deriveNamedId = false, SemanticState extraState = SemanticState.None)
     {
         bool floating = OpenLayer(kind);
         if (!string.IsNullOrEmpty(id))
@@ -654,12 +710,12 @@ internal sealed class FrameRecorder
             _pending.Add(new Pending(
                 kind, default, 0, id, native, _depth, container: true,
                 own, floating, _layer, CurrentAutomation,
-                state: Enabled(ui)));
+                state: Enabled(ui) | extraState));
         }
         _depth++;
     }
 
-    internal void Push(nint ui, string kind, UiText id, uint? nativeId = null, bool deriveNamedId = false)
+    internal void Push(nint ui, string kind, UiText id, uint? nativeId = null, bool deriveNamedId = false, SemanticState extraState = SemanticState.None)
     {
         bool floating = OpenLayer(kind);
         nint pointer = id.GetPointer(out int length);
@@ -670,7 +726,7 @@ internal sealed class FrameRecorder
             _pending.Add(new Pending(
                 kind, pointer, length, null, native, _depth, container: true,
                 own, floating, _layer, CurrentAutomation,
-                state: Enabled(ui)));
+                state: Enabled(ui) | extraState));
         }
         _depth++;
     }
@@ -720,6 +776,22 @@ internal sealed class FrameRecorder
             kind, pointer, length, null, Native.LastId(ui), _depth, container: false,
             GeometryProvenance.HasOwnLastId(kind), GeometryProvenance.IsFloating(kind),
             _layer, CurrentAutomation, state: state));
+    }
+
+    internal void NoteRegion(
+        nint ui, string kind, UiText text, RectF rect, SemanticState state, SemanticRole? role,
+        string? roleName, string? value, string? tooltip, string? automationId)
+    {
+        nint pointer = text.GetPointer(out int length);
+        if (length == 0)
+        {
+            return;
+        }
+
+        _pending.Add(new Pending(
+            kind, pointer, length, null, 0, _depth, container: false, ownRect: true,
+            GeometryProvenance.IsFloating(kind), _layer, CurrentAutomation, value, state: state | Enabled(ui),
+            role: role, roleName: roleName, tooltip: tooltip, explicitRect: rect, automationId: automationId));
     }
 
     internal void Note(nint ui, string kind, UiText text, int itemCount, SemanticState state = SemanticState.None,
@@ -831,16 +903,18 @@ internal sealed class FrameRecorder
 
         foreach (Pending widget in _pending)
         {
-            RectF rect = UiMarshal.FromNative(Native.GetRect(ui, widget.Id));
+            RectF rect = widget.ExplicitRect ?? UiMarshal.FromNative(Native.GetRect(ui, widget.Id));
             string? value = widget.TextValue
                 ?? (widget.NumberValue is { } number
                     ? number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
                     : widget.BoolValue is { } boolean ? (boolean ? "true" : "false") : null);
             string automation = widget.Automation.Decode();
+            string? automationId = widget.AutomationId ?? (automation.Length == 0 ? null : automation);
             SemanticWidget entry = new(
                 widget.Kind, widget.Decode(), rect, widget.Depth, widget.Container, widget.Id,
                 widget.OwnRect, widget.Detached, widget.Layer,
-                automation.Length == 0 ? null : automation, value, widget.State);
+                automationId, value, widget.State, widget.Role, widget.RoleName, widget.Tooltip,
+                hasExplicitRect: widget.ExplicitRect is not null);
             _entries.Add(entry);
             if (!widget.Container)
             {

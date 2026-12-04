@@ -18,13 +18,14 @@ public unsafe ref struct LayoutScope : IDisposable
     /// <param name="id">The name the app gave it, if any: only a named container is a node.</param>
     /// <param name="nativeId">The id CUI returned for this container, when its begin reports one.</param>
     /// <param name="deriveNamedId">True when CUI derives the id purely from the name (cui_make_id) but returns void.</param>
-    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, string? id = null, uint? nativeId = null, bool deriveNamedId = false)
+    /// <param name="state">State the container itself reports, such as a disclosure being open.</param>
+    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, string? id = null, uint? nativeId = null, bool deriveNamedId = false, SemanticState state = SemanticState.None)
     {
         _ui = ui;
         _end = end;
         // Recorded widgets are a tree, and the tree is the nesting the app wrote: a widget
         // drawn inside this container is one level deeper than the container itself.
-        WidgetRecorder.Push(ui, name, id, nativeId, deriveNamedId);
+        WidgetRecorder.Push(ui, name, id, nativeId, deriveNamedId, state);
     }
 
     /// <param name="ui">The frame the container belongs to.</param>
@@ -33,11 +34,12 @@ public unsafe ref struct LayoutScope : IDisposable
     /// <param name="id">The markup id the app gave it: the name a test finds it by.</param>
     /// <param name="nativeId">Explicit id for a container that sets last_id only when it closes.</param>
     /// <param name="deriveNamedId">Use the same name-derived id as native rather than last_id.</param>
-    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, UiText id, uint? nativeId = null, bool deriveNamedId = false)
+    /// <param name="state">State the container itself reports, such as a disclosure being open.</param>
+    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, UiText id, uint? nativeId = null, bool deriveNamedId = false, SemanticState state = SemanticState.None)
     {
         _ui = ui;
         _end = end;
-        WidgetRecorder.Push(ui, name, id, nativeId, deriveNamedId);
+        WidgetRecorder.Push(ui, name, id, nativeId, deriveNamedId, state);
     }
 
     /// <summary>Closes this container. Disposing the same instance again does nothing.</summary>
@@ -63,14 +65,31 @@ public unsafe ref struct OpenScope : IDisposable
     internal OpenScope(nint ui, delegate*<nint, void> end, string name, string? id, bool open, uint? nativeId = null, bool deriveNamedId = false)
     {
         Open = open;
-        _scope = open ? new LayoutScope(ui, end, name, id, nativeId, deriveNamedId) : default;
+        // A disclosure reports whether it is open on the node it opened, never on an ancestor:
+        // the state belongs to the widget whose begin returned this, not to the nearest
+        // container recorded before it.
+        SemanticState state = open && IsDisclosure(name) ? SemanticState.Expanded : SemanticState.None;
+        _scope = open ? new LayoutScope(ui, end, name, id, nativeId, deriveNamedId, state) : default;
     }
 
     internal OpenScope(nint ui, delegate*<nint, void> end, string name, UiText id, bool open, uint? nativeId = null, bool deriveNamedId = false)
     {
         Open = open;
-        _scope = open ? new LayoutScope(ui, end, name, id, nativeId, deriveNamedId) : default;
+        bool disclosure = IsDisclosure(name);
+        _scope = open
+            ? new LayoutScope(ui, end, name, id, nativeId, deriveNamedId,
+                disclosure ? SemanticState.Expanded : SemanticState.None)
+            : default;
+        if (!open && disclosure)
+        {
+            // A closed disclosure still exists on screen, but CUI built no container for it:
+            // record the trigger itself, with no Expanded bit, and no body below it.
+            WidgetRecorder.Note(ui, name, id, SemanticState.None);
+        }
     }
+
+    private static bool IsDisclosure(string name) =>
+        SemanticRoles.Of(name) == SemanticRole.Disclosure;
 
     /// <summary>Whether the native container opened and its body should be drawn.</summary>
     public bool Open { get; }

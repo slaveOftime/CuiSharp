@@ -109,7 +109,7 @@ public static class LayoutFormatter
     /// Nothing else counts: not the kind's rank in a query, not a label that looks trustworthy.
     /// </summary>
     private static bool HasVerifiedRect(SemanticNode node) =>
-        node.Id != 0 && node.HasOwnRect && node.Rect.W > 0 && node.Rect.H > 0;
+        node.HasOwnRect && (node.Id != 0 || node.HasExplicitRect) && node.Rect.W > 0 && node.Rect.H > 0;
 
     private static string RectDoubt(SemanticNode node) =>
         node.Id == 0 ? "[rect:none]" : "[rect:unverified]";

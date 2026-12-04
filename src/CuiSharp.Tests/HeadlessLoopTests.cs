@@ -263,6 +263,54 @@ public class HeadlessLoopTests
     }
 
     [Fact]
+    public void InputCommandsRejectUnknownButtonsAndBadDragSteps()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+
+        Assert.Contains("Unknown mouse button", ErrorWire(app, "press 10 20 sideways"), StringComparison.Ordinal);
+        Assert.Contains("drag steps must be a positive integer", ErrorWire(app, "drag 10 10 20 20 0"), StringComparison.Ordinal);
+        Assert.Contains("at most", ErrorWire(app, "drag 10 10 20 20 3 left extra"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADoubleClickResolvesItsTargetBeforeTheFirstClickCanRemoveIt()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(new DisappearingButton(), 400, 300);
+
+        // The first click hides the button before the second would look it up again. The target
+        // is resolved once and both clicks reach the frame together, so the command answers.
+        Wire(app, "double-click Remove");
+        Assert.DoesNotContain("Button \"Remove\"", Wire(app, "frame"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FaultsWithOperationsPrintsOnlyTheFailedOnes()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(new MixedOperations(), 400, 300);
+        Assert.True(app.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+
+        string answer = Wire(app, "faults operations");
+        Assert.Contains("bad-op", answer, StringComparison.Ordinal);
+        Assert.Contains("boom", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("good-op", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NonsenseIsRejectedWithTheCommandList()
     {
         if (!OperatingSystem.IsWindows())
@@ -436,6 +484,52 @@ public class HeadlessLoopTests
         Assert.StartsWith("IconButton \"Pause\"", Wire(app, "find Pause"), StringComparison.Ordinal);
         Wire(app, "click Pause");
         Assert.Equal(1, page.Clicks);
+    }
+
+    private sealed class MixedOperations : Component
+    {
+        private readonly Mutation _bad = new(_ => throw new InvalidOperationException("boom"));
+        private readonly Mutation _good = new(_ => Task.CompletedTask);
+
+        public MixedOperations()
+        {
+            _bad.Name = "bad-op";
+            _good.Name = "good-op";
+        }
+
+        protected override void OnInitialized()
+        {
+            _bad.Run();
+            _good.Run();
+        }
+
+        protected override void Draw(Ui ui) => ui.Label("ops");
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _bad.Dispose();
+                _good.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class DisappearingButton : Component
+    {
+        private bool _show = true;
+
+        protected override void Draw(Ui ui)
+        {
+            if (_show && ui.Button("Remove"))
+            {
+                _show = false;
+            }
+
+            ui.Label("after");
+        }
     }
 
     /// <summary>A page whose frames mark ready and draw a label only once a flag flips.</summary>

@@ -236,6 +236,56 @@ public class BackgroundWorkTests
     }
 
     [Fact]
+    public void MutationsPublishTheirKindNameAndLatestResult()
+    {
+        using Owner owner = new();
+        TaskCompletionSource<string> finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation<string> mutation = new(_ => finish.Task) { Name = "fetch-profile" };
+        owner.Draw(mutation.Run);
+        finish.SetResult("Ada");
+        Until(() => !mutation.IsRunning);
+
+        OperationSnapshot snapshot = Assert.IsType<OperationSnapshot>(SnapshotNamed("fetch-profile"));
+        Assert.Equal("Mutation<T>", snapshot.Kind);
+        Assert.Equal("Ada", snapshot.Latest);
+        Assert.NotNull(snapshot.LastStarted);
+        Assert.Null(snapshot.LastRestart);
+
+        owner.Draw(mutation.Restart);
+        Until(() => !mutation.IsRunning);
+        Assert.NotNull(SnapshotNamed("fetch-profile")?.LastRestart);
+    }
+
+    [Fact]
+    public void AVoidMutationAlsoPublishesItsKindAndName()
+    {
+        using Owner owner = new();
+        using Mutation mutation = new(_ => Task.CompletedTask) { Name = "cleanup-cache" };
+        owner.Draw(mutation.Run);
+        Until(() => !mutation.IsRunning);
+
+        OperationSnapshot snapshot = Assert.IsType<OperationSnapshot>(SnapshotNamed("cleanup-cache"));
+        Assert.Equal("Mutation", snapshot.Kind);
+        Assert.Null(snapshot.Latest);
+    }
+
+    [Fact]
+    public void AnOperationSnapshotEscapesItsTextAndNamesEveryTimestamp()
+    {
+        DateTimeOffset at = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        OperationSnapshot snapshot = new(
+            "2", "Mutation", "a\n\"b\"", true,
+            new InvalidOperationException("bad\n\"thing\""), "latest\nline",
+            at, null, null, null);
+
+        string text = snapshot.Format();
+        Assert.Contains("\\n", text, StringComparison.Ordinal);
+        Assert.Contains("\\\"b\\\"", text, StringComparison.Ordinal);
+        Assert.Contains("lastStarted=2026-01-02T03:04:05.0000000+00:00", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DisposeDropsAQueuedApplyAndPreventsFutureStarts()
     {
         using Owner owner = new();
@@ -359,6 +409,19 @@ public class BackgroundWorkTests
     {
         Until(() => task.IsCompleted);
         return task.GetAwaiter().GetResult();
+    }
+
+    private static OperationSnapshot? SnapshotNamed(string name)
+    {
+        foreach (OperationSnapshot operation in OperationRegistry.Snapshot())
+        {
+            if (operation.Name == name)
+            {
+                return operation;
+            }
+        }
+
+        return null;
     }
 
     private static void Until(Func<bool> condition) => Assert.True(SpinWait.SpinUntil(condition, Timeout));

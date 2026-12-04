@@ -68,6 +68,11 @@ public readonly struct WidgetTarget
         Hover();
         _app.Press();
         _app.Release();
+        if (Role == SemanticRole.TextBox)
+        {
+            _app.Focus(true);
+        }
+
         return this;
     }
 
@@ -146,6 +151,16 @@ public class HeadlessApp : IDisposable
     /// </summary>
     public bool Ready => _surface.LastFrameReady;
 
+    /// <summary>True when this app has no background operation running and no apply callback queued.</summary>
+    /// <remarks>
+    /// Idleness belongs to the surface that owns the work. Another app in the same process may
+    /// be busy without making this one wait.
+    /// </remarks>
+    public bool IsIdle => _surface.IsIdle;
+
+    /// <summary>Current background operation snapshots.</summary>
+    public IReadOnlyList<OperationSnapshot> Operations => OperationRegistry.Snapshot();
+
     /// <summary>
     /// The gap between the frames of a bounded wait. Frames are free but not instant, and a wait
     /// that never sleeps turns into a busy spin between real draws; a few milliseconds keeps the
@@ -170,6 +185,10 @@ public class HeadlessApp : IDisposable
     /// </param>
     public WaitOutcome WaitReady(TimeSpan timeout, CancellationToken cancellationToken = default) =>
         Wait(() => Ready, timeout, cancellationToken);
+
+    /// <summary>Draws frames until no <see cref="Mutation"/>, <see cref="Mutation{T}"/>, <see cref="Progressive{T}"/> or apply callback is pending.</summary>
+    public WaitOutcome WaitForIdle(TimeSpan timeout, CancellationToken cancellationToken = default) =>
+        Wait(() => IsIdle, timeout, cancellationToken);
 
     /// <summary>
     /// Draws real frames until one draws a control that answers <paramref name="query"/> (the
@@ -609,15 +628,36 @@ public class HeadlessApp : IDisposable
     }
 
     /// <summary>Presses the left button and draws the frame that sees the press.</summary>
-    public HeadlessApp Press()
+    public HeadlessApp Press(MouseButton button = MouseButton.Left)
     {
-        _surface.MouseDown();
+        _surface.MouseDown(button);
         return Frame();
     }
 
     /// <summary>Releases the left button and draws the frame that reports the click.</summary>
-    public HeadlessApp Release()
+    public HeadlessApp Release(MouseButton button = MouseButton.Left)
     {
+        _surface.MouseUp(button);
+        return Frame();
+    }
+
+    /// <summary>
+    /// Clicks twice at a point in one frame. CUI counts the two presses together when they
+    /// arrive before the next begin-frame, so the frame reports a double click rather than two
+    /// independent clicks.
+    /// </summary>
+    internal HeadlessApp DoubleClickAt(float x, float y)
+    {
+        _surface.MouseMove(x, y);
+        return DoubleClick();
+    }
+
+    /// <summary>Two clicks at the current pointer, batched before one frame.</summary>
+    internal HeadlessApp DoubleClick()
+    {
+        _surface.MouseDown();
+        _surface.MouseUp();
+        _surface.MouseDown();
         _surface.MouseUp();
         return Frame();
     }

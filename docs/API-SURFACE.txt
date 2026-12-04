@@ -883,6 +883,7 @@ class CuiSharp.CuiSurface
   Void Type(UiText)
   property Boolean FileDragActive { get; }
   property Boolean Incremental { get; set; }
+  property Boolean IsIdle { get; }
   property Boolean LastFrameReady { get; }
   property Boolean RecordWidgets { get; set; }
   property FrameSample LastFrame { get; set; }
@@ -1747,6 +1748,17 @@ struct CuiSharp.HistogramSeries
   field Single[] Counts
   field String Name
   field Tone Tone
+struct CuiSharp.HitRegionOpts
+  property Action OnClick { get; set; }
+  property Action OnDrag { get; set; }
+  property SemanticState State { get; set; }
+  property String Label { get; set; }
+  property String Role { get; set; }
+  property String Tooltip { get; set; }
+  property String Value { get; set; }
+struct CuiSharp.HitRegionResult
+  property Boolean Clicked { get; set; }
+  property Boolean Dragging { get; set; }
 struct CuiSharp.HoldOpts
   field ButtonVariant Variant
   field Single Duration
@@ -1754,6 +1766,7 @@ struct CuiSharp.HoldOpts
 class CuiSharp.Hosting.Component
   Void Dispose()
   Void Render(Ui)
+  property IReadOnlyList<OperationSnapshot> Operations { get; }
   property Int32 PendingOperations { get; }
   property String Title { get; }
 class CuiSharp.Hosting.ComponentExtensions
@@ -1809,8 +1822,8 @@ class CuiSharp.Hosting.HeadlessApp
   HeadlessApp Key(Key, Mods)
   HeadlessApp MoveTo(Single, Single)
   HeadlessApp ParkPointer()
-  HeadlessApp Press()
-  HeadlessApp Release()
+  HeadlessApp Press(MouseButton)
+  HeadlessApp Release(MouseButton)
   HeadlessApp ScrollAt(Single, Single, Single, Single)
   HeadlessApp Type(String)
   Int32 Settle(Int32, Nullable<TimeSpan>)
@@ -1820,6 +1833,7 @@ class CuiSharp.Hosting.HeadlessApp
   String ToString()
   Void Dispose()
   WaitOutcome WaitFor(String, TimeSpan, CancellationToken)
+  WaitOutcome WaitForIdle(TimeSpan, CancellationToken)
   WaitOutcome WaitReady(TimeSpan, CancellationToken)
   WidgetTarget Find(String)
   WidgetTarget Find(String, String)
@@ -1829,9 +1843,11 @@ class CuiSharp.Hosting.HeadlessApp
   WidgetTarget FindItem(String, Int32)
   WidgetTarget FindUnique(String)
   property Boolean Animating { get; }
+  property Boolean IsIdle { get; }
   property Boolean Ready { get; }
   property Component Root { get; }
   property CuiSurface Surface { get; }
+  property IReadOnlyList<OperationSnapshot> Operations { get; }
   property IReadOnlyList<SemanticWidget> Widgets { get; }
   property IReadOnlyList<String> Faults { get; }
   property Int32 Height { get; }
@@ -1865,6 +1881,7 @@ class CuiSharp.Hosting.Mutation
   ctor(Func<CancellationToken, Task>, Action)
   property Boolean IsRunning { get; }
   property Exception Error { get; }
+  property String Name { get; set; }
 class CuiSharp.Hosting.Mutation`1
   Void Cancel()
   Void Dispose()
@@ -1878,7 +1895,31 @@ class CuiSharp.Hosting.Mutation`1
   ctor(Func<CancellationToken, Task<T>>, Action<T>)
   property Boolean IsRunning { get; }
   property Exception Error { get; }
+  property String Name { get; set; }
   property T Latest { get; }
+class CuiSharp.Hosting.OperationRegistry
+  static IReadOnlyList<OperationSnapshot> Snapshot()
+  static String Format()
+  static String FormatFailures()
+class CuiSharp.Hosting.OperationSnapshot
+  Boolean Equals(Object)
+  Boolean Equals(OperationSnapshot)
+  Int32 GetHashCode()
+  OperationSnapshot <Clone>$()
+  String Format()
+  String ToString()
+  Void Deconstruct(out String, out String, out String, out Boolean, out Exception, out String, out Nullable<DateTimeOffset>, out Nullable<DateTimeOffset>, out Nullable<DateTimeOffset>, out Nullable<DateTimeOffset>)
+  ctor(String, String, String, Boolean, Exception, String, Nullable<DateTimeOffset>, Nullable<DateTimeOffset>, Nullable<DateTimeOffset>, Nullable<DateTimeOffset>)
+  property Boolean IsRunning { get; set; }
+  property Exception Error { get; set; }
+  property Nullable<DateTimeOffset> LastCancel { get; set; }
+  property Nullable<DateTimeOffset> LastCompleted { get; set; }
+  property Nullable<DateTimeOffset> LastRestart { get; set; }
+  property Nullable<DateTimeOffset> LastStarted { get; set; }
+  property String Id { get; set; }
+  property String Kind { get; set; }
+  property String Latest { get; set; }
+  property String Name { get; set; }
 class CuiSharp.Hosting.Progressive`1
   Void Cancel()
   Void Dispose()
@@ -1886,11 +1927,12 @@ class CuiSharp.Hosting.Progressive`1
   Void Restart(Func<CancellationToken, Action<T>, Task>, T)
   Void Run()
   Void Run(Func<CancellationToken, Action<T>, Task>, T)
-  ctor()
-  ctor(Func<CancellationToken, Action<T>, Task>)
+  ctor(Func<CancellationToken, Action<T>, Task>, String)
+  ctor(String)
   property Boolean IsRunning { get; }
   property Exception Error { get; }
   property Single FrameRate { get; set; }
+  property String Name { get; set; }
   property T Latest { get; }
 struct CuiSharp.Hosting.WidgetTarget
   HeadlessApp ClickAndFrame()
@@ -6376,7 +6418,9 @@ class CuiSharp.SemanticNode
   property String Kind { get; }
   property String Name { get; }
   property String Path { get; }
+  property String RoleName { get; }
   property String Text { get; }
+  property String Tooltip { get; }
   property String Value { get; }
   property UInt32 Id { get; }
 enum CuiSharp.SemanticRole
@@ -6385,7 +6429,10 @@ enum CuiSharp.SemanticRole
   ComboBox
   Container
   Dialog
+  Disclosure
+  Event
   Frame
+  GridCell
   Heading
   Image
   Link
@@ -6432,11 +6479,14 @@ struct CuiSharp.SemanticWidget
   field Boolean HasOwnRect
   field Boolean IsContainer
   field Int32 Depth
+  field Nullable<SemanticRole> Role
   field RectF Rect
   field SemanticState State
   field String AutomationId
   field String Kind
+  field String RoleName
   field String Text
+  field String Tooltip
   field String Value
   field UInt32 Id
   property ValueTuple<Single, Single> Center { get; }
@@ -7231,6 +7281,7 @@ struct CuiSharp.Ui
   DisabledScope Disabled(Boolean)
   DisabledScope Disabled(Boolean, DrawFn)
   DotChartResult DotChart(UiText, ReadOnlySpan<DotSeries>, Int32, DotChartOpts)
+  HitRegionResult HitRegion(UiText, RectF, HitRegionOpts)
   IdScope Id(Int32)
   IdScope Id(UiText)
   InputResult Input(UiText, ref String, InputOpts)
@@ -7286,6 +7337,7 @@ struct CuiSharp.Ui
   Void RequestComponentFocus(UInt32)
   Void RequestComponentFocus(UiText)
   Void RequestRedraw()
+  Void Semantic(String, UiText, RectF, SemanticState, String, String, String, String)
   Void SetClipboard(UiText)
   Void SetLocalization(Localization)
   Void SetReducedMotion(Boolean)
@@ -7485,6 +7537,7 @@ class CuiSharp.WidgetRecorder
   property Boolean Enabled { get; }
   static Void Note(IntPtr, String, UiText)
   static Void Note(IntPtr, String, UiText, SemanticState)
+  static Void NoteRegion(IntPtr, String, UiText, RectF, SemanticState, Nullable<SemanticRole>, String, String, String, String)
   static Void NoteValue(IntPtr, String, UiText, Boolean, SemanticState)
   static Void NoteValue(IntPtr, String, UiText, Double, SemanticState)
   static Void NoteValue(IntPtr, String, UiText, String, SemanticState)

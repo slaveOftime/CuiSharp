@@ -26,6 +26,17 @@ changed, so the submodule moves without a binding edit.
 - **`CuiAppOptions.RuntimeBackdropSwitching` keeps a window on the composition path when it opens
   opaque but may switch to a material later.** Without it, an opaque window no longer pays
   DirectComposition's memory cost, because the plain entry point creates it outside that path.
+- **Custom-drawn controls report themselves to the semantic tree and the input tools.**
+  `ui.HitRegion` records a role, automation id, tooltip and the rectangle the app supplied;
+  `ui.Semantic` records the same node without making it an input target. `SemanticRole` and
+  `SemanticState` name what a node is and what is true of it, `SemanticNode.Describe` prints the
+  role/id/value/state form, and `dotnet cui tree --details`, `layout`, `find` and role/id/path
+  queries read it. Disclosures, menus and popovers report `Expanded`; hit regions can be clicked
+  through the same protocol as a built-in control.
+- **Background operations are visible from the tool that drives the app.** `Mutation`,
+  `Mutation<T>` and `Progressive<T>` accept a `Name`, `OperationRegistry` snapshots what is
+  registered, and `dotnet cui ops`, `wait-idle` and `faults --operations` report the lifecycle
+  (start, restart, cancel, completion, error and latest result) without a debugger.
 
 ### Changed
 
@@ -44,6 +55,26 @@ changed, so the submodule moves without a binding edit.
 
 ### Fixed
 
+- **A disclosure's open state belongs to its own header.** `Accordion` and `ExpandableCard` record
+  `Expanded` on the node they opened, never on the nearest container before them, so a closed child
+  no longer clears an open parent. A closed disclosure still appears in the tree, without the bit.
+- **A custom hit region's rectangle is a verified fact.** `layout` prints the rectangle the app
+  supplied instead of `[rect:none]`, and a frame that records nothing no longer allocates a string
+  per region to decode an id nobody reads.
+- **Readiness and idleness are separate questions again.** `WaitReady` waits only for a frame that
+  called `ui.MarkReady`, `WaitFor` waits only for the control it was asked about, and `IsIdle` is
+  the work owned by that window — another app in the process being busy does not stall this one.
+  Live `wait-idle` reads the same dispatcher, including an apply callback queued for the next frame.
+- **The input commands accept what their help text promises.** Live `press`, `hold` and `release`
+  take a control label or the current pointer like the headless commands; an unknown button name and
+  a non-positive drag step count are rejected instead of silently becoming left/8; every held button
+  is released when a command is dropped or the window closes; and `double-click` resolves its target
+  once and sends both clicks before the frame can remove it. `faults --operations` prints only failed
+  operations, and the implicit window focus before typing is limited to keyboard commands.
+- **An operation snapshot is safe to print.** Names, latest values and error text are escaped, every
+  timestamp including `lastStarted` is named, ids sort numerically, `LastRestart` changes only when a
+  run is actually superseded, user `ToString` runs outside the operation's lock, and the diagnostics
+  registry holds operations weakly so a forgotten one is not kept alive by the tooling.
 - **A widget that edits the array it is given now brings the edit back.** The wrapper copied an
   edited record array back only when the call returned a value that named the change, which a week
   calendar's drag does not: `cui_week_calendar_ex` returns the event it *activated*, and a drag

@@ -434,6 +434,7 @@ Hand-written, because the wrapper needs state a C call cannot carry; they are pa
 - `ui.GetHeading(...)` — hand-written in `Ui/Ui.Style.cs`
 - `ui.GetShadow(...)` — hand-written in `Ui/Ui.Style.cs`
 - `ui.HexView(...)` — hand-written in `Ui/Ui.Hex.cs`
+- `ui.HitRegion(...)` — hand-written in `Ui/Ui.HitRegion.cs`
 - `ui.Icon(...)` — hand-written in `Ui/Ui.Overlays.cs`
 - `ui.Id(...)` — hand-written in `Ui/Ui.Overlays.cs`
 - `ui.IsFocusVisible(...)` — hand-written in `Ui/Ui.Draw.cs`
@@ -465,6 +466,7 @@ Hand-written, because the wrapper needs state a C call cannot carry; they are pa
 - `ui.RequestWakeup(...)` — hand-written in `Ui/Ui.Terminal.cs`
 - `ui.Segmented(...)` — hand-written in `Ui/Ui.Segmented.cs`
 - `ui.SelectionBar(...)` — hand-written in `Ui/Ui.CreativeControls.cs`
+- `ui.Semantic(...)` — hand-written in `Ui/Ui.HitRegion.cs`
 - `ui.SetFont(...)` — hand-written in `Ui/Ui.Fonts.cs`
 - `ui.SetHeading(...)` — hand-written in `Ui/Ui.Style.cs`
 - `ui.SetLocalization(...)` — hand-written in `Ui/Ui.Localization.cs`
