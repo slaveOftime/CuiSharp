@@ -422,8 +422,8 @@ public static class HeadlessLoop
         // read next, and it saves a round trip. CUI reports the click on the release frame, and
         // a widget drawn earlier in that frame still shows the state from before it, so one
         // more frame is what proves the handler ran.
-        (float x, float y) = ArgumentOrPointer(app, argument, out _);
-        return app.MoveTo(x, y).Press().Release().Frame().Print();
+        (float x, float y) = ArgumentOrPointer(app, argument, out MouseButton button);
+        return app.MoveTo(x, y).Press(button).Release(button).Frame().Print();
     }
 
     private static string Press(HeadlessApp app, string argument)

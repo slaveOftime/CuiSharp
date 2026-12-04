@@ -1182,6 +1182,14 @@ internal sealed class LiveSession : IDisposable
             case "click":
                 {
                     (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
+                    MouseButton button = ButtonOf(argument);
+                    if (button != MouseButton.Left)
+                    {
+                        await PressAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                        LiveSnapshot pressed = await ReleaseAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                        return pressed.Print();
+                    }
+
                     LiveSnapshot after = await ClickAsync(x, y, pixels: false, ct).ConfigureAwait(false);
                     return after.Print();
                 }
