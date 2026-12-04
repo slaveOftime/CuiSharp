@@ -8,8 +8,16 @@ namespace CuiSharp;
 /// <para>
 /// Native dialogs are modal and blocking on every platform, so call this from a button's click in a
 /// frame, never from work that has to keep drawing. The default implementation asks the OS — CUI's
-/// dialogs for a file or a save path, the shell's own picker for a folder — and a test replaces it,
-/// so a picker flow can be exercised without a display or a dialog.
+/// dialogs for a file or a save path, the shell's own picker for a folder, and on Windows comdlg32
+/// itself for <see cref="FileDialogKind.OpenOrCreate"/> — and a test replaces it, so a picker flow
+/// can be exercised without a display or a dialog.
+/// </para>
+/// <para>
+/// <see cref="FileDialogKind.OpenOrCreate"/> names a path that may not exist yet without asking to
+/// replace one that does, which is the picker for a file the app goes on to read. That holds on
+/// Windows and macOS; where the platform's save dialog always asks (zenity's
+/// <c>--confirm-overwrite</c> on Linux), it falls back to <see cref="FileDialogKind.Save"/> and the
+/// prompt is the cost.
 /// </para>
 /// </summary>
 public interface IFileDialogProvider
@@ -59,6 +67,15 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
     /// <summary>Shares the one implementation, which holds no state.</summary>
     public static NativeFileDialogProvider Instance { get; } = new();
 
+    /// <summary>
+    /// The CUI dialog a kind is asked for. <see cref="FileDialogKind.OpenOrCreate"/> is the binding's
+    /// own value, not CUI's, and native reads every kind that is not <c>CUI_FILE_SAVE</c> as Open — so
+    /// it may never be forwarded raw. Where the platform dialog cannot drop the replace prompt, the
+    /// closest thing CUI has is Save: a path may be named, and the prompt is the documented cost.
+    /// </summary>
+    internal static FileDialogKind NativeKind(FileDialogKind kind) =>
+        kind == FileDialogKind.OpenOrCreate ? FileDialogKind.Save : kind;
+
     /// <inheritdoc />
     public FilePickResult Pick(CuiWindow window, FileDialogOpts options)
     {
@@ -85,10 +102,22 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
             }
         }
 
+        // OpenOrCreate may name a file that does not exist yet and must not ask to replace one that
+        // does, and CUI's Save is the opposite on both counts: Windows is asked for the same dialog
+        // with the prompt left off, and a platform whose Save cannot drop it falls back to Save.
+        if (OperatingSystem.IsWindows() && options.Kind == FileDialogKind.OpenOrCreate)
+        {
+            string? named = Interop.SavePathDialog.Pick(window.NativeWindow, in options);
+            return named is null ? FilePickResult.CancelledResult : FilePickResult.Chosen(named);
+        }
+
+        FileDialogOpts chosen = options;
+        chosen.Kind = NativeKind(options.Kind);
+
         // PATH_MAX on Linux, and Windows paths are far shorter: one buffer for both.
         const int Capacity = 4096;
         byte[] buffer = new byte[Capacity];
-        NativeFileDialogOpts native = options.ToNative();
+        NativeFileDialogOpts native = chosen.ToNative();
         try
         {
             unsafe

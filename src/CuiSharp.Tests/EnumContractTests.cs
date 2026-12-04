@@ -134,4 +134,15 @@ public class EnumContractTests
         Assert.Equal(0, (int)Side.Right);
         Assert.Equal(1, (int)Side.Left);
     }
+
+    [Fact]
+    public void FileDialogKindsMatchCuiFileDialogKind()
+    {
+        // cui_file_dialog_kind: three CUI has, and the binding's own OpenOrCreate past them. Native
+        // reads every kind that is not CUI_FILE_SAVE as Open, so that value is never forwarded raw.
+        Assert.Equal(0, (int)FileDialogKind.Open);
+        Assert.Equal(1, (int)FileDialogKind.Save);
+        Assert.Equal(2, (int)FileDialogKind.Folder);
+        Assert.Equal(3, (int)FileDialogKind.OpenOrCreate);
+    }
 }

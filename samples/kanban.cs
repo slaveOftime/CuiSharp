@@ -2768,14 +2768,9 @@ internal sealed class KanbanApp
                 SaveNow();
             }
 
-            if (ui.Button("Choose JSON…", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Folder }))
+            if (ui.Button("Choose or create JSON…", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Folder }))
             {
-                ChooseDataFile(ui);
-            }
-
-            if (ui.Button("New JSON…", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Plus }))
-            {
-                CreateDataFile(ui);
+                PickDataFile(ui);
             }
 
             if (ui.Button("Open folder", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.FolderOpen }))
@@ -2788,7 +2783,7 @@ internal sealed class KanbanApp
                 BeginReload();
             }
         }
-        ui.Muted("Choose JSON switches to an existing board; New JSON starts an empty one in a new file.");
+        ui.Muted("Choose or create JSON switches to an existing board, or starts an empty one in a file the first save creates.");
         ui.Muted(_saveStatus);
     }
 
@@ -3828,16 +3823,11 @@ internal sealed class KanbanApp
     }
 
     /// <summary>
-    /// Picks an existing board and retargets to it. An Open dialog is deliberate: the Save dialog
-    /// asks to replace a file that already exists, and overwriting the board the user wants to
-    /// open is exactly what this button must not do.
+    /// Picks the board file: an existing one to switch to, or a name the board is created in on its
+    /// first save. One picker because both questions are the same one — an <c>Open</c> dialog cannot
+    /// name a new file, and a <c>Save</c> dialog asks to replace a board it would then read.
     /// </summary>
-    private void ChooseDataFile(Ui ui) => PickDataFile(ui, FileDialogKind.Open);
-
-    /// <summary>Starts a board in a file that may not exist yet; the Save dialog may create it.</summary>
-    private void CreateDataFile(Ui ui) => PickDataFile(ui, FileDialogKind.Save);
-
-    private void PickDataFile(Ui ui, FileDialogKind kind)
+    private void PickDataFile(Ui ui)
     {
         if (_window is null)
         {
@@ -3849,14 +3839,13 @@ internal sealed class KanbanApp
             return;
         }
 
-        bool save = kind == FileDialogKind.Save;
         FilePickResult pick = _window.PickFile(new FileDialogOpts
         {
-            Kind = kind,
-            Title = save ? "New board JSON" : "Open board JSON",
+            Kind = FileDialogKind.OpenOrCreate,
+            Title = "Board JSON",
             FilterName = "Kanban board",
             Filter = "json",
-            DefaultName = save ? "kanban.json" : null,
+            DefaultName = "kanban.json",
         });
 
         if (!pick.Picked || string.IsNullOrWhiteSpace(pick.Path))
@@ -3866,18 +3855,21 @@ internal sealed class KanbanApp
 
         string path = Path.GetFullPath(pick.Path);
 
-        if (save && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        // A name the user typed without an extension is a board all the same; an existing file that
+        // is not JSON is something else, and reading it as a board would overwrite it on the next save.
+        if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
-            path += ".json";
-        }
-        else if (!save && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-        {
-            ui.Toast("Not a board file", new ToastOpts
+            if (File.Exists(path))
             {
-                Description = "Choose a .json file to open.",
-                Tone = Tone.Warning,
-            });
-            return;
+                ui.Toast("Not a board file", new ToastOpts
+                {
+                    Description = "Choose a .json file to open.",
+                    Tone = Tone.Warning,
+                });
+                return;
+            }
+
+            path += ".json";
         }
 
         if (string.Equals(path, _dataPath, StringComparison.OrdinalIgnoreCase))

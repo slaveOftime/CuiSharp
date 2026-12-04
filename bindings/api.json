@@ -32373,6 +32373,12 @@
           "CsName": "Folder",
           "Value": "2",
           "Doc": ""
+        },
+        {
+          "CName": "OpenOrCreate",
+          "CsName": "OpenOrCreate",
+          "Value": "3",
+          "Doc": ""
         }
       ],
       "Doc": "Native file dialogs. Blocking; returns true and writes the chosen path (UTF-8) to out when the user confirms. On Linux this uses zenity or kdialog when installed. Pass NULL as app to use the current app (handy in cui_app_run callbacks). On Windows the folder chooser also works when the calling thread already uses a multithreaded COM apartment."
