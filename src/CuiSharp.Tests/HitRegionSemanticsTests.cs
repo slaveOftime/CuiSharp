@@ -165,6 +165,27 @@ public class HitRegionSemanticsTests
         Assert.False(app.Find("HitRegion", "Left").Node.IsEnabled);
     }
 
+    private static void DrawSemanticCell(Ui ui) =>
+        ui.Semantic("HeatCell", "heat-3", CellRect, new HitRegionOpts { Value = "42" });
+
+    [Fact]
+    public void ANodeThatTakesNoInputKeepsTheKindTheAppGaveIt()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(DrawSemanticCell, 320, 200);
+
+        SemanticNode node = app.Find("HeatCell", "heat-3").Node;
+        Assert.Equal("heat-3", node.AutomationId);
+        Assert.Equal(CellRect, node.Rect);
+        Assert.Equal("42", node.Value);
+        Assert.True(node.IsEnabled);
+        Assert.True(node.HasOwnRect);
+    }
+
     [Fact]
     public void RecordingARegionCostsTheFrameNothing()
     {
