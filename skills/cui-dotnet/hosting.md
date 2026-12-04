@@ -252,12 +252,42 @@ backends the already scheduled wake is the fallback.
   `TaskCreationOptions.RunContinuationsAsynchronously` so the worker cannot resume inline in Draw.
   Read `Latest` in Draw or use a mutation's `apply`.
 
+### Watching it from a tool
+
+An operation can name itself, and then a tool can say which one is stuck instead of showing a
+spinner nobody can explain:
+
+```csharp
+private readonly Mutation<IcsResult> _sync = new(SyncAsync) { Name = "calendar-sync" };
+```
+
+`dotnet cui ops` prints one line per operation: id, kind, name, running/idle, the last error, the
+last published value and every timestamp (`lastStarted`, `lastRestart`, `lastCancel`,
+`lastCompleted`). `dotnet cui faults --operations` prints only the ones that failed, because a
+background save that throws is the failure a smoke test would otherwise call a clean run.
+`dotnet cui wait-idle [seconds]` draws until no worker is running and no apply callback is queued
+for the next frame, which is what a script needs between a click that starts work and an assertion
+about what it produced.
+
+- **Idleness belongs to one app.** `HeadlessApp.IsIdle`, `HeadlessApp.Operations`,
+  `dotnet cui ops` and `wait-idle` answer for the window or surface that started the work; another
+  app in the same process being busy does not make this one wait, and another app's failure is not
+  reported as this one's. `OperationRegistry.Snapshot()` is the process-wide list, for diagnostics.
+- **A timestamp only means what it says.** `LastRestart` is set when a restart really superseded a
+  run, not when an idle operation was started again; `LastCancel` is set when a run was actually
+  abandoned, not when an operation that had already finished was disposed. A cancelled or
+  superseded run is not an error.
+- **An unnamed operation keeps its generated id** (`Mutation-3`), and setting `Name = null` goes back
+  to it.
+
 ## Testing a hosted app
 
 `TestApp` drives a component directly, without DI or a window. Use a controllable worker (for
 example, one that awaits a test-owned `TaskCompletionSource`) and assert what the frame actually
 shows. Complete the worker, then use `WaitFor` to wait for a label/query, or `WaitReady` for a frame
-that calls `ui.MarkReady()`. `Frame()` forces a draw. `Settle()` is for animation, **not** for waiting
+that calls `ui.MarkReady()`; `WaitForIdle` (`IsIdle`) is the third question — no worker and no queued
+apply left — and it is not the same as ready: a page is ready while a background operation keeps
+running. `Frame()` forces a draw. `Settle()` is for animation, **not** for waiting
 for worker results. These tests don't prove a sleeping OS window wakes; check that separately in a
 real window. `dotnet cui` can drive the real startup and services when needed.
 

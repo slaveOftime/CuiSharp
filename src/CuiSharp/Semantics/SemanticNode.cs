@@ -26,8 +26,7 @@ public sealed class SemanticNode
         string kind, string text, RectF rect, int depth, SemanticNode? parent, uint id = 0,
         bool hasOwnRect = false, bool detached = false, int layer = 0,
         string? automationId = null, string? value = null, SemanticState state = SemanticState.None,
-        SemanticRole? role = null, string? roleName = null, string? tooltip = null,
-        bool hasExplicitRect = false)
+        SemanticRole? role = null, string? tooltip = null, bool hasExplicitRect = false)
     {
         Kind = kind;
         Text = text;
@@ -43,7 +42,6 @@ public sealed class SemanticNode
         Value = value;
         State = state;
         RoleOverride = role;
-        RoleName = roleName;
         Tooltip = tooltip;
     }
 
@@ -61,9 +59,6 @@ public sealed class SemanticNode
     /// still <see cref="Kind"/>; the role is what an accessibility tree, an agent or a query groups by.
     /// </summary>
     public SemanticRole Role => RoleOverride ?? SemanticRoles.Of(Kind);
-
-    /// <summary>The original role name supplied by a custom-drawn region, when one was supplied.</summary>
-    public string? RoleName { get; }
 
     /// <summary>A tooltip or extra description, when one was recorded.</summary>
     public string? Tooltip { get; }
@@ -482,7 +477,7 @@ public sealed class SemanticNode
     public string Describe()
     {
         StringBuilder text = new(Label);
-        text.Append(" role=").Append(RoleName ?? SemanticRoles.Name(Role));
+        text.Append(" role=").Append(SemanticRoles.Name(Role));
         if (AutomationId is { Length: > 0 } id)
         {
             text.Append(" id=").Append(id);
@@ -518,7 +513,8 @@ public sealed class SemanticNode
     /// data it will read, so the app does not have to expose a second tree.
     /// </summary>
     public SemanticAccessibilityNode ToAccessibility() =>
-        new(Role, Name, Value, State, AutomationId, Rect, [.. _children.Select(child => child.ToAccessibility())]);
+        new(Role, Name, Value, State, AutomationId, Rect,
+            [.. _children.Select(child => child.ToAccessibility())], Tooltip);
 
     /// <inheritdoc />
     public override string ToString() => Label;
@@ -568,7 +564,7 @@ public sealed class SemanticNode
                 open[^1]._children.Add(new SemanticNode(
                     entry.Kind, entry.Text, entry.Rect, entry.Depth, open[^1], entry.Id,
                     entry.HasOwnRect, entry.Detached, entry.Layer,
-                    entry.AutomationId, entry.Value, entry.State, entry.Role, entry.RoleName, entry.Tooltip,
+                    entry.AutomationId, entry.Value, entry.State, entry.Role, entry.Tooltip,
                     entry.HasExplicitRect));
                 continue;
             }
@@ -576,7 +572,7 @@ public sealed class SemanticNode
             SemanticNode container = new(
                 entry.Kind, entry.Text, entry.Rect, entry.Depth, open[^1], entry.Id,
                 entry.HasOwnRect, entry.Detached, entry.Layer,
-                entry.AutomationId, entry.Value, entry.State, entry.Role, entry.RoleName, entry.Tooltip,
+                entry.AutomationId, entry.Value, entry.State, entry.Role, entry.Tooltip,
                 entry.HasExplicitRect)
             {
                 IsContainer = true,

@@ -13,23 +13,24 @@ namespace CuiSharp.Hosting;
 /// </remarks>
 public sealed class Progressive<T> : IDisposable where T : class
 {
-    private readonly OperationState _state;
+    // Named at construction like a Mutation, so an operation reads the same way whichever kind
+    // it is: `new Progressive<T>(work) { Name = "scan" }`.
+    private readonly OperationState _state = new("Progressive<T>");
     private Func<CancellationToken, Action<T>, Task>? _work;
     private T? _latest;
     private readonly float _frameRate;
 
     /// <summary>Creates an operation whose work is supplied at its first start.</summary>
-    public Progressive(string? name = null) => _state = new OperationState("Progressive<T>", name);
+    public Progressive() { }
 
     /// <summary>Creates an operation around the work it runs.</summary>
-    public Progressive(Func<CancellationToken, Action<T>, Task> work, string? name = null)
+    public Progressive(Func<CancellationToken, Action<T>, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        _state = new OperationState("Progressive<T>", name);
         _work = work;
     }
 
-    /// <summary>A name reported by <c>dotnet cui ops</c>; null uses a generated id.</summary>
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null goes back to the generated id.</summary>
     public string? Name
     {
         get => _state.Name;

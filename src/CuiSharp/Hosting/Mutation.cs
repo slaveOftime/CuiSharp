@@ -34,7 +34,7 @@ public sealed class Mutation<T> : IDisposable
         _work = work;
     }
 
-    /// <summary>A name reported by <c>dotnet cui ops</c>; null uses a generated id.</summary>
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null goes back to the generated id.</summary>
     public string? Name
     {
         get => _state.Name;
@@ -155,7 +155,7 @@ public sealed class Mutation : IDisposable
         _work = work;
     }
 
-    /// <summary>A name reported by <c>dotnet cui ops</c>; null uses a generated id.</summary>
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null goes back to the generated id.</summary>
     public string? Name
     {
         get => _state.Name;

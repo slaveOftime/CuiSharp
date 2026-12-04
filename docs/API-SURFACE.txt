@@ -1754,9 +1754,9 @@ struct CuiSharp.HistogramSeries
 struct CuiSharp.HitRegionOpts
   property Action OnClick { get; set; }
   property Action OnDrag { get; set; }
+  property Nullable<SemanticRole> Role { get; set; }
   property SemanticState State { get; set; }
   property String Label { get; set; }
-  property String Role { get; set; }
   property String Tooltip { get; set; }
   property String Value { get; set; }
 struct CuiSharp.HitRegionResult
@@ -1930,8 +1930,8 @@ class CuiSharp.Hosting.Progressive`1
   Void Restart(Func<CancellationToken, Action<T>, Task>, T)
   Void Run()
   Void Run(Func<CancellationToken, Action<T>, Task>, T)
-  ctor(Func<CancellationToken, Action<T>, Task>, String)
-  ctor(String)
+  ctor()
+  ctor(Func<CancellationToken, Action<T>, Task>)
   property Boolean IsRunning { get; }
   property Exception Error { get; }
   property Single FrameRate { get; set; }
@@ -6437,13 +6437,14 @@ class CuiSharp.SemanticAccessibilityNode
   Int32 GetHashCode()
   SemanticAccessibilityNode <Clone>$()
   String ToString()
-  Void Deconstruct(out SemanticRole, out String, out String, out SemanticState, out String, out RectF, out IReadOnlyList<SemanticAccessibilityNode>)
-  ctor(SemanticRole, String, String, SemanticState, String, RectF, IReadOnlyList<SemanticAccessibilityNode>)
+  Void Deconstruct(out SemanticRole, out String, out String, out SemanticState, out String, out RectF, out IReadOnlyList<SemanticAccessibilityNode>, out String)
+  ctor(SemanticRole, String, String, SemanticState, String, RectF, IReadOnlyList<SemanticAccessibilityNode>, String)
   property IReadOnlyList<SemanticAccessibilityNode> Children { get; set; }
   property RectF Bounds { get; set; }
   property SemanticRole Role { get; set; }
   property SemanticState State { get; set; }
   property String AutomationId { get; set; }
+  property String Description { get; set; }
   property String Name { get; set; }
   property String Value { get; set; }
 class CuiSharp.SemanticNode
@@ -6469,7 +6470,6 @@ class CuiSharp.SemanticNode
   property String Kind { get; }
   property String Name { get; }
   property String Path { get; }
-  property String RoleName { get; }
   property String Text { get; }
   property String Tooltip { get; }
   property String Value { get; }
@@ -6535,7 +6535,6 @@ struct CuiSharp.SemanticWidget
   field SemanticState State
   field String AutomationId
   field String Kind
-  field String RoleName
   field String Text
   field String Tooltip
   field String Value
@@ -7388,7 +7387,7 @@ struct CuiSharp.Ui
   Void RequestComponentFocus(UInt32)
   Void RequestComponentFocus(UiText)
   Void RequestRedraw()
-  Void Semantic(String, UiText, RectF, SemanticState, String, String, String, String)
+  Void Semantic(String, UiText, RectF, HitRegionOpts)
   Void SetClipboard(UiText)
   Void SetLocalization(Localization)
   Void SetReducedMotion(Boolean)
@@ -7588,7 +7587,7 @@ class CuiSharp.WidgetRecorder
   property Boolean Enabled { get; }
   static Void Note(IntPtr, String, UiText)
   static Void Note(IntPtr, String, UiText, SemanticState)
-  static Void NoteRegion(IntPtr, String, UiText, RectF, SemanticState, Nullable<SemanticRole>, String, String, String, String)
+  static Void NoteRegion(IntPtr, String, UiText, RectF, SemanticState, Nullable<SemanticRole>, String, String, UiText)
   static Void NoteValue(IntPtr, String, UiText, Boolean, SemanticState)
   static Void NoteValue(IntPtr, String, UiText, Double, SemanticState)
   static Void NoteValue(IntPtr, String, UiText, String, SemanticState)

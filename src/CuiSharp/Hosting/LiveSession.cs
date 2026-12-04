@@ -261,8 +261,8 @@ internal sealed class LiveSession : IDisposable
 
     /// <summary>
     /// Clicks the same point twice before one captured frame. CUI counts presses that arrive
-    /// before the next begin-frame together, so the two clicks are one double click and the
-    /// target cannot move or disappear between them.
+    /// before the next frame begins together, so the target cannot move or be renamed between
+    /// them - the two clicks are one gesture from the app's point of view.
     /// </summary>
     internal Task<LiveSnapshot> DoubleClickAsync(float x, float y, bool pixels = false, CancellationToken cancellation = default) =>
         Submit(
@@ -308,10 +308,16 @@ internal sealed class LiveSession : IDisposable
 
     internal async Task<string> WaitForIdleAsync(double seconds, CancellationToken cancellation = default)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
         System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        // The deadline bounds the frames this draws, not only the gap between them: a capture that
+        // is stuck behind a stalled draw has to give up like every other wait here does.
+        using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(TimeSpan.FromSeconds(seconds));
         while (true)
         {
-            LiveSnapshot snap = await FrameAsync(1, capture: true, cancellation).ConfigureAwait(false);
+            LiveSnapshot snap = await FrameAsync(1, capture: true, deadline.Token).ConfigureAwait(false);
+            cancellation.ThrowIfCancellationRequested();
             // Idleness is the window's own dispatcher: it counts running work, queued applies
             // and a due frame, and nothing another window in this process is doing.
             if (_frameState.Work?.IsIdle ?? true)
@@ -319,9 +325,10 @@ internal sealed class LiveSession : IDisposable
                 return snap.Print();
             }
 
-            if (clock.Elapsed.TotalSeconds >= seconds)
+            if (clock.Elapsed.TotalSeconds >= seconds || deadline.IsCancellationRequested)
             {
-                throw new InvalidOperationException($"Background work did not become idle within {seconds}s. Operations:\n{OperationRegistry.Format()}");
+                throw new InvalidOperationException(
+                    $"Background work did not become idle within {seconds}s. Operations:\n{OperationRegistry.FormatFor(_frameState.Work)}");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(2), cancellation).ConfigureAwait(false);
@@ -331,11 +338,24 @@ internal sealed class LiveSession : IDisposable
     private static uint ButtonBit(MouseButton button) => 1u << (int)button;
 
     /// <summary>Presses and releases a key across two frames, then captures the reacted frame.</summary>
+    /// <remarks>
+    /// The window is focused first: a live window may not have the OS focus when a tool drives it,
+    /// and a key that arrives at an unfocused window is dropped. The release is followed by an
+    /// empty key event, which is how CUI lets go of the modifiers a shortcut held - without it a
+    /// <c>select-all</c> would leave Ctrl down and the next typed character would arrive as one.
+    /// </remarks>
     internal Task<LiveSnapshot> KeyAsync(Key key, CancellationToken cancellation = default) =>
         KeyAsync(key, default, cancellation);
 
     internal Task<LiveSnapshot> KeyAsync(Key key, Mods mods, CancellationToken cancellation = default) =>
-        Submit([new(StepKind.KeyDown, Key: key, Mods: mods), new(StepKind.KeyUp, Key: key, Mods: mods), new(StepKind.Capture)], pixels: false, cancellation);
+        Submit(
+        [
+            new(StepKind.Focus),
+            new(StepKind.KeyDown, Key: key, Mods: mods),
+            new(StepKind.KeyUp, Key: key, Mods: mods),
+            new(StepKind.KeysReleased),
+            new(StepKind.Capture),
+        ], pixels: false, cancellation);
 
     /// <summary>Focuses and types UTF-8 text into the active input, then captures the reacted frame.</summary>
     internal Task<LiveSnapshot> TypeAsync(string text, CancellationToken cancellation = default) =>
@@ -652,6 +672,10 @@ internal sealed class LiveSession : IDisposable
                     Native.InputKey(_ctx, step.Key, 0, (int)step.Mods);
                     _injectedKey = Key.None;
                 }
+                _lastInjectedFrame = frame;
+                break;
+            case StepKind.KeysReleased:
+                Native.InputKey(_ctx, Key.None, 0, 0);
                 _lastInjectedFrame = frame;
                 break;
             case StepKind.Text:
@@ -1157,83 +1181,21 @@ internal sealed class LiveSession : IDisposable
 
             case "click":
                 {
-                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    if (parts.Length == 0)
-                    {
-                        NativeVec2 p = Native.MousePos(_ctx);
-                        LiveSnapshot pressed = await ClickAsync(p.X, p.Y, pixels: false, ct).ConfigureAwait(false);
-                        return pressed.Print();
-                    }
-
-                    if (parts.Length == 2
-                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
-                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y))
-                    {
-                        LiveSnapshot coordinate = await ClickAsync(x, y, pixels: false, ct).ConfigureAwait(false);
-                        return coordinate.Print();
-                    }
-
-                    LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
-                    SemanticNode node = FindNode(before, argument);
-                    float cx = node.Rect.X + (node.Rect.W * 0.5f);
-                    float cy = node.Rect.Y + (node.Rect.H * 0.5f);
-                    LiveSnapshot after = await ClickAsync(cx, cy, pixels: false, ct).ConfigureAwait(false);
+                    (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
+                    LiveSnapshot after = await ClickAsync(x, y, pixels: false, ct).ConfigureAwait(false);
                     return after.Print();
                 }
 
             case "double-click":
                 {
-                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    float x;
-                    float y;
-                    if (parts.Length == 0)
-                    {
-                        NativeVec2 p = Native.MousePos(_ctx);
-                        x = p.X;
-                        y = p.Y;
-                    }
-                    else if (parts.Length == 2
-                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out x)
-                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out y))
-                    {
-                    }
-                    else
-                    {
-                        // Resolve the target once: the first click may remove or rename it.
-                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
-                        SemanticNode node = FindNode(before, argument);
-                        x = node.Rect.X + (node.Rect.W * 0.5f);
-                        y = node.Rect.Y + (node.Rect.H * 0.5f);
-                    }
-
+                    (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
                     LiveSnapshot snap = await DoubleClickAsync(x, y, cancellation: ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
             case "right-click":
                 {
-                    float x;
-                    float y;
-                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    if (parts.Length == 2
-                        && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out x)
-                        && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out y))
-                    {
-                    }
-                    else if (parts.Length == 0)
-                    {
-                        NativeVec2 p = Native.MousePos(_ctx);
-                        x = p.X;
-                        y = p.Y;
-                    }
-                    else
-                    {
-                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
-                        SemanticNode node = FindNode(before, argument);
-                        x = node.Rect.X + (node.Rect.W * 0.5f);
-                        y = node.Rect.Y + (node.Rect.H * 0.5f);
-                    }
-
+                    (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
                     await PressAsync(x, y, MouseButton.Right, cancellation: ct).ConfigureAwait(false);
                     LiveSnapshot after = await ReleaseAsync(x, y, MouseButton.Right, cancellation: ct).ConfigureAwait(false);
                     return after.Print();
@@ -1242,81 +1204,21 @@ internal sealed class LiveSession : IDisposable
             case "press":
             case "hold":
                 {
-                    float x;
-                    float y;
-                    MouseButton button = MouseButton.Left;
-                    if (HeadlessLoop.TryCoordinates(argument, out float px, out float py, out string rest))
-                    {
-                        x = px;
-                        y = py;
-                        button = HeadlessLoop.ParseButton(rest);
-                    }
-                    else if (!string.IsNullOrWhiteSpace(argument))
-                    {
-                        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
-                        SemanticNode node = FindNode(before, argument);
-                        x = node.Rect.X + (node.Rect.W * 0.5f);
-                        y = node.Rect.Y + (node.Rect.H * 0.5f);
-                    }
-                    else
-                    {
-                        NativeVec2 p = Native.MousePos(_ctx);
-                        x = p.X;
-                        y = p.Y;
-                    }
-
-                    LiveSnapshot snap = await PressAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                    (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
+                    LiveSnapshot snap = await PressAsync(x, y, ButtonOf(argument), cancellation: ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
             case "release":
                 {
-                    float x;
-                    float y;
-                    MouseButton button;
-                    if (HeadlessLoop.TryCoordinates(argument, out float px, out float py, out string rest))
-                    {
-                        x = px;
-                        y = py;
-                        button = HeadlessLoop.ParseButton(rest);
-                    }
-                    else
-                    {
-                        NativeVec2 p = Native.MousePos(_ctx);
-                        x = p.X;
-                        y = p.Y;
-                        button = HeadlessLoop.ParseButton(argument);
-                    }
-
-                    LiveSnapshot snap = await ReleaseAsync(x, y, button, cancellation: ct).ConfigureAwait(false);
+                    (float x, float y) = await AimAsync(argument, ct).ConfigureAwait(false);
+                    LiveSnapshot snap = await ReleaseAsync(x, y, ButtonOf(argument), cancellation: ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
             case "drag":
                 {
-                    string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    if (parts.Length < 4
-                        || !float.TryParse(parts[0], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x1)
-                        || !float.TryParse(parts[1], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y1)
-                        || !float.TryParse(parts[2], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float x2)
-                        || !float.TryParse(parts[3], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float y2))
-                    {
-                        throw new ArgumentException("drag needs `drag x1 y1 x2 y2 [steps] [button]`.", nameof(argument));
-                    }
-
-                    if (parts.Length > 6)
-                    {
-                        throw new ArgumentException("drag takes at most `x1 y1 x2 y2 [steps] [button]`.", nameof(argument));
-                    }
-
-                    int steps = 8;
-                    if (parts.Length >= 5
-                        && (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out steps) || steps < 1))
-                    {
-                        throw new ArgumentException($"drag steps must be a positive integer, not \"{parts[4]}\".", nameof(argument));
-                    }
-
-                    MouseButton button = parts.Length >= 6 ? HeadlessLoop.ParseButton(parts[5]) : MouseButton.Left;
+                    (float x1, float y1, float x2, float y2, int steps, MouseButton button) = HeadlessLoop.ParseDrag(argument);
                     LiveSnapshot snap = await DragAsync(x1, y1, x2, y2, steps, button, ct).ConfigureAwait(false);
                     return snap.Print();
                 }
@@ -1377,14 +1279,14 @@ internal sealed class LiveSession : IDisposable
 
             case "clear":
                 {
-                    await KeyAsync(Key.A, Mods.Primary, ct).ConfigureAwait(false);
+                    await KeyAsync(Key.A, HeadlessLoop.Primary, ct).ConfigureAwait(false);
                     LiveSnapshot snap = await KeyAsync(Key.Backspace, ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
             case "select-all":
                 {
-                    LiveSnapshot snap = await KeyAsync(Key.A, Mods.Primary, ct).ConfigureAwait(false);
+                    LiveSnapshot snap = await KeyAsync(Key.A, HeadlessLoop.Primary, ct).ConfigureAwait(false);
                     return snap.Print();
                 }
 
@@ -1466,7 +1368,7 @@ internal sealed class LiveSession : IDisposable
                         return drawing;
                     }
 
-                    string operations = OperationRegistry.FormatFailures();
+                    string operations = OperationRegistry.FormatFailuresFor(_frameState.Work);
                     if (operations.Length == 0)
                     {
                         return drawing;
@@ -1476,7 +1378,7 @@ internal sealed class LiveSession : IDisposable
                 }
 
             case "ops":
-                return OperationRegistry.Format();
+                return OperationRegistry.FormatFor(_frameState.Work);
 
             case "png":
                 {
@@ -1503,6 +1405,36 @@ internal sealed class LiveSession : IDisposable
 
         throw new InvalidOperationException($"No widget matching \"{query}\". The frame drew:\n{tree.Print()}");
     }
+
+    /// <summary>
+    /// Where a pointer command lands: the point it named, the middle of the control it named, or
+    /// the pointer itself when it named neither - which is also what names only a button, as
+    /// <c>release right</c> does. A control is resolved from one snapshot, once: the gesture it is
+    /// aimed at may remove it.
+    /// </summary>
+    private async Task<(float X, float Y)> AimAsync(string argument, CancellationToken ct)
+    {
+        if (HeadlessLoop.TryPoint(argument, out float x, out float y, out _))
+        {
+            return (x, y);
+        }
+
+        if (string.IsNullOrWhiteSpace(argument) || HeadlessLoop.TryButtonName(argument, out _))
+        {
+            NativeVec2 pointer = Native.MousePos(_ctx);
+            return (pointer.X, pointer.Y);
+        }
+
+        LiveSnapshot before = await SnapshotAsync(pixels: false, ct).ConfigureAwait(false);
+        SemanticNode node = FindNode(before, argument);
+        return (node.Rect.X + (node.Rect.W * 0.5f), node.Rect.Y + (node.Rect.H * 0.5f));
+    }
+
+    /// <summary>The button a pointer command acts with: the one it named, and left when it named none.</summary>
+    private static MouseButton ButtonOf(string argument) =>
+        HeadlessLoop.TryPoint(argument, out _, out _, out MouseButton named) ? named
+        : HeadlessLoop.TryButtonName(argument, out MouseButton alone) ? alone
+        : MouseButton.Left;
 
     private Task<string> WaitReadyAsync(double seconds, CancellationToken ct) => WaitAsync(seconds, null, ct);
 
@@ -1748,6 +1680,10 @@ internal sealed class LiveSession : IDisposable
         Focus,
         KeyDown,
         KeyUp,
+        // Lets go of the modifiers the key held: cui_input_key(ui, CUI_KEY_NONE, false, 0), the
+        // same call a backend makes when a person lets go of Ctrl on its own. Without it a
+        // select-all leaves Ctrl down, and CUI ignores text typed while it is.
+        KeysReleased,
         Text,
         Capture,
     }

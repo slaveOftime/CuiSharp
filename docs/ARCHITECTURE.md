@@ -27,6 +27,7 @@ Settled. Reopening one is a design change, not a refactor.
 | D14 | **An editable record array writes back only changed or newly live records, independently of the widget's return value.** The generator refuses to map a recognised non-const array read-only unless `inputOnlyArrays` records why it is input anyway. `cui_week_calendar_ex` returns the event it *activated*, not the event it moved, so gating on the return value dropped drags (issue 44). The wrapper snapshots the inline native bytes in the frame arena and compares the live prefix after the call. If it differs, the wrapper compares individual records so one edit does not allocate strings for, or round-trip, unrelated records. An increased count also makes the newly live slots output even if their bytes already match; a decreased count leaves the retired slots alone. Native scratch writes beyond the live prefix are not caller edits. This compares inline bytes, not the contents of borrowed pointers. |
 | D15 | **A picker CUI has no kind for is a managed kind, answered by a managed dialog.** `FileDialogKind.OpenOrCreate` names a path that may not exist yet without asking to replace one that does — the picker for a file the app goes on to *read*, which is neither `Open` (existing files only) nor `Save` (`OFN_OVERWRITEPROMPT` on Windows, zenity's `--confirm-overwrite` on Linux). The value comes from `bindings/overrides.json`, not from a header edit (D2), and the provider answers it on Windows itself: comdlg32's `GetSaveFileNameW` with the replace prompt left off (`Interop/SavePathDialog`), because CUI's Windows Save forces the prompt on. Native reads every kind that is not `CUI_FILE_SAVE` as `Open`, so the value is never forwarded raw; a platform whose own save dialog cannot drop the prompt gets `Save`, and the prompt it shows is the documented cost. |
 | D16 | **Closing and Closed are a managed lifecycle over the window procedure, and remembering a window is a store above them.** A window is destroyed inside CUI's own loop and the `cui_app*` is freed before `CuiApp.Run` returns, so an app could not read its placement on the way out (issue 48). The window procedure the resize hook already subclasses sees the close request while the window still answers and the destroy before the pointer is freed, so that is where `Closing` can refuse and where the final `WindowPlacement` is read; `WindowLifecycle` makes the announcement happen exactly once whether the loop closed the window or `Dispose` did. `WindowPlacementStore` then owns the parts that are policy rather than platform — the settle save, the atomic write, the rebase onto a monitor that moved, the clamp back onto a work area — because every app that saved a window had written a slightly different version of them (issue 47). Monitors are managed P/Invoke on Windows and *unknown* elsewhere: `Monitors` answers an empty list and the placement is passed through, rather than a guessed identity on a backend where CUI publishes none (issue 51). Off Windows the `CuiWindow` handed out carries no pointer at all, because CUI's own accessors fall back to the app that is running; that is why the window object and `WindowCreated` exist on every backend while `NativeWindow` stays 0 there. A placement's position and size keep the units CUI gives them, documented rather than silently converted, because a wrong scale is a window in the wrong place at 125% DPI (issue 50). |
+| D17 | **Custom-drawn content reports itself into the same tree, and a tool's question is scoped to one app.** A canvas records one node, so the regions an app draws inside it are invisible to a query, a click and an accessibility adapter unless it says where they are: `ui.HitRegion` records the rectangle the app computed — a fact rather than a layout guess — the role and the state, and answers the gesture it saw. `Clicked` is a press released on the region and `Dragging` belongs to the region the press began in, so dragging an event across a week does not press every cell it passes; a `ui.Disabled` scope takes neither. The label and the id stay in the frame arena until the tree is built, so a canvas that reports fifty regions still draws in 0 B. Where CUI lays a header out under an id it never publishes as `last_id` (an accordion's, an expandable card's), the recorder derives that id the way native does, because a node whose id nobody can read is a node no tool can click — which was the bug. Background work is process-wide but every question about it is about one window or surface, so `ops`, `wait-idle`, `faults --operations` and `IsIdle` answer for the host that started the work, and a timestamp is set only by the thing it names: `LastRestart` by a restart that really superseded a run, `LastCancel` by a run that was really abandoned (issues 52-57). |
 
 ## Layout
 
@@ -368,6 +369,17 @@ recording layer. Values are captured as the wrapper already has them (a text fie
 slider's number, a toggle's bool) and formatted after the frame, so recording still adds 0 B to the
 draw.
 
+A region the app drew itself is a node the app placed: `ui.HitRegion` records the rectangle it drew,
+the role, the tooltip and the id, and `ui.Semantic` records the same node without taking input. That
+rectangle is the app's own word, so it counts as a fact even though no layout id stands behind it
+(`HasExplicitRect`), which is what lets `dotnet cui layout` print it instead of `[rect:none]` and
+`dotnet cui click` aim at a canvas. A disclosure reports its own open state: `Accordion` and
+`ExpandableCard` are laid out under a title-derived id that native never publishes as `last_id`, so
+the recorder derives it from the pinned sources (`GeometryProvenance.NameIdSalt`) — a header no tool
+can find is a header no tool can click. A begin that returns while the context is disabled is the
+closing animation, not an open body: the header is then neither `expanded` nor disabled, because it
+is the control that opens the body again.
+
 ## Tests
 
 `CuiSharp.Tests` covers the library (the generator's contract, ABI, option mappings, frame
@@ -400,7 +412,11 @@ protocol lines above (D12), so `--help` — per verb, generated — is the manua
 the options that verb honours. Three rules survive from the hand-rolled parser because the protocol
 wants them: everything after a standalone `--` is handed to the app untouched, a value is a value
 even when it begins with a dash (`--wait-text -loading`), and a query is one quoted argument
-(`click "Button Save type"`), because the app parses the query grammar and this tool does not.
+(`click "Button Save type"`), because the app parses the query grammar and this tool does not. A
+pointer command names a point (`x y [button]`) or a control, and the point form is strict: two finite
+numbers and at most one button name. A label is data the app chose, so `10 30 Standup` stays a
+control and a word where a button belongs is answered as the query it looks like — the alternative
+reads a label as coordinates, which is the one thing a typo must never do.
 
 A session is a command (`dotnet cui session --script commands.txt`), not a flag. As a flag it could be
 written beside a verb, and the verb would then be silently dropped; as a command the line says

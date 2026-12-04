@@ -195,7 +195,8 @@ public sealed record SemanticAccessibilityNode(
     SemanticState State,
     string? AutomationId,
     RectF Bounds,
-    IReadOnlyList<SemanticAccessibilityNode> Children);
+    IReadOnlyList<SemanticAccessibilityNode> Children,
+    string? Description = null);
 
 /// <summary>The memorable spelling of <see cref="SemanticState"/> flags.</summary>
 public static class SemanticStates

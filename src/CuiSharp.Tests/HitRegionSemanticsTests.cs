@@ -1,10 +1,13 @@
+using CuiSharp.Hosting;
 using CuiSharp.Testing;
 
 namespace CuiSharp.Tests;
 
 /// <summary>
 /// A custom hit region reports the role, id and tooltip it was given, and the rectangle the app
-/// supplied is a verified fact even though CUI laid nothing out under an id for it.
+/// supplied is a verified fact even though CUI laid nothing out under an id for it. The input it
+/// reports has to be as honest as the node: a region inside a disabled scope takes no clicks, and
+/// a drag belongs to the region it started in, not to every region it passes over.
 /// </summary>
 public class HitRegionSemanticsTests
 {
@@ -14,9 +17,51 @@ public class HitRegionSemanticsTests
         ui.HitRegion("cell-1", CellRect, new HitRegionOpts
         {
             Label = "Cell 1",
-            Role = "gridcell",
+            Role = SemanticRole.GridCell,
             Tooltip = "A custom cell",
         });
+
+    /// <summary>Two neighbouring cells that count what their own callbacks were asked to do.</summary>
+    private sealed class Cells : Component
+    {
+        public int Clicks;
+        public int DragsLeft;
+        public int DragsRight;
+        public bool Disabled;
+
+        protected override void Draw(Ui ui)
+        {
+            if (Disabled)
+            {
+                using (ui.Disabled(true))
+                {
+                    DrawCellPair(ui);
+                }
+
+                return;
+            }
+
+            DrawCellPair(ui);
+        }
+
+        private void DrawCellPair(Ui ui)
+        {
+            ui.HitRegion("left", new RectF(10, 10, 80, 40), new HitRegionOpts
+            {
+                Label = "Left",
+                Role = SemanticRole.GridCell,
+                OnClick = () => Clicks++,
+                OnDrag = () => DragsLeft++,
+            });
+            ui.HitRegion("right", new RectF(120, 10, 80, 40), new HitRegionOpts
+            {
+                Label = "Right",
+                Role = SemanticRole.GridCell,
+                OnClick = () => Clicks++,
+                OnDrag = () => DragsRight++,
+            });
+        }
+    }
 
     [Fact]
     public void ACustomRegionCarriesItsRoleIdAndTooltip()
@@ -63,7 +108,65 @@ public class HitRegionSemanticsTests
     }
 
     [Fact]
-    public void AFrameThatRecordsNothingDoesNotAllocateForARegion()
+    public void ARegionIsAClickTargetLikeAnyOtherControl()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Cells cells = new();
+        using TestApp app = TestApp.Start(cells, 320, 200);
+
+        app.Find("HitRegion", "Left").Click();
+
+        Assert.Equal(1, cells.Clicks);
+    }
+
+    [Fact]
+    public void ADragBelongsToTheRegionItStartedIn()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Cells cells = new();
+        using TestApp app = TestApp.Start(cells, 320, 200);
+
+        // Press inside Left, drag across Right, release: the cell the pointer crossed must not
+        // be pressed on the way, which is what a month grid or a week calendar needs.
+        app.MoveTo(50, 30);
+        app.Press();
+        app.MoveTo(160, 30);
+        app.Release();
+
+        Assert.True(cells.DragsLeft > 0, "the region the drag began in follows it");
+        Assert.Equal(0, cells.DragsRight);
+        Assert.Equal(0, cells.Clicks);
+    }
+
+    [Fact]
+    public void ARegionInsideADisabledScopeTakesNoInput()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Cells cells = new() { Disabled = true };
+        using TestApp app = TestApp.Start(cells, 320, 200);
+
+        app.MoveTo(50, 30);
+        app.Press();
+        app.Release();
+
+        Assert.Equal(0, cells.Clicks);
+        Assert.False(app.Find("HitRegion", "Left").Node.IsEnabled);
+    }
+
+    [Fact]
+    public void RecordingARegionCostsTheFrameNothing()
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -71,27 +174,23 @@ public class HitRegionSemanticsTests
         }
 
         using CuiSurface surface = CuiSurface.Create(320, 200);
+        surface.RecordWidgets = true;
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         DrawFn draw = DrawCell;
 
+        // The label, the automation id and the role are frame memory until the tree is built, so
+        // the frames that record a region cost what the frames that do not record one cost.
         for (int i = 0; i < 3; i++)
         {
             surface.Draw(draw, pixels);
         }
 
-        long[] batches = new long[5];
-        for (int b = 0; b < batches.Length; b++)
+        for (int i = 0; i < 10; i++)
         {
-            long reported = 0;
-            for (int i = 0; i < 10; i++)
-            {
-                surface.Draw(draw, pixels);
-                reported += surface.LastFrame.AllocatedBytes;
-            }
-
-            batches[b] = reported;
+            surface.Draw(draw, pixels);
+            Assert.Equal(0, surface.LastFrame.AllocatedBytes);
         }
 
-        Assert.Equal(0, batches.Median());
+        Assert.Single(surface.Widgets);
     }
 }

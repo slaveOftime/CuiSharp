@@ -68,11 +68,6 @@ public readonly struct WidgetTarget
         Hover();
         _app.Press();
         _app.Release();
-        if (Role == SemanticRole.TextBox)
-        {
-            _app.Focus(true);
-        }
-
         return this;
     }
 
@@ -158,8 +153,11 @@ public class HeadlessApp : IDisposable
     /// </remarks>
     public bool IsIdle => _surface.IsIdle;
 
-    /// <summary>Current background operation snapshots.</summary>
-    public IReadOnlyList<OperationSnapshot> Operations => OperationRegistry.Snapshot();
+    /// <summary>Current background operation snapshots for this app, and not another app in this process.</summary>
+    public IReadOnlyList<OperationSnapshot> Operations => OperationRegistry.SnapshotFor(_surface.Work);
+
+    /// <summary>Where the pointer is now, in logical points: what a gesture with no target acts on.</summary>
+    internal (float X, float Y) Pointer => _surface.Ui.MousePosition;
 
     /// <summary>
     /// The gap between the frames of a bounded wait. Frames are free but not instant, and a wait
@@ -670,11 +668,21 @@ public class HeadlessApp : IDisposable
     }
 
     /// <summary>Presses and releases a key, drawing a frame for each.</summary>
+    /// <remarks>
+    /// A shortcut's modifiers are let go on the last frame: CUI keeps the modifiers a key-up
+    /// carried, and ignores typed text while a primary one is held, so a <c>select-all</c> that
+    /// did not release Ctrl would swallow the typing that replaced the selection.
+    /// </remarks>
     public HeadlessApp Key(Key key, Mods mods = 0)
     {
         _surface.KeyDown(key, mods);
         Frame();
         _surface.KeyUp(key, mods);
+        if (mods != 0)
+        {
+            _surface.KeyUp(global::CuiSharp.Key.None);
+        }
+
         return Frame();
     }
 

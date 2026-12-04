@@ -49,16 +49,20 @@ changed, so the submodule moves without a binding edit.
   opaque but may switch to a material later.** Without it, an opaque window no longer pays
   DirectComposition's memory cost, because the plain entry point creates it outside that path.
 - **Custom-drawn controls report themselves to the semantic tree and the input tools.**
-  `ui.HitRegion` records a role, automation id, tooltip and the rectangle the app supplied;
-  `ui.Semantic` records the same node without making it an input target. `SemanticRole` and
-  `SemanticState` name what a node is and what is true of it, `SemanticNode.Describe` prints the
-  role/id/value/state form, and `dotnet cui tree --details`, `layout`, `find` and role/id/path
-  queries read it. Disclosures, menus and popovers report `Expanded`; hit regions can be clicked
-  through the same protocol as a built-in control.
+  `ui.HitRegion` records a role, automation id, tooltip and the rectangle the app supplied, and
+  answers the gesture: `Clicked` when a press is released on the region, `Dragging` while the button
+  that went down there is held. `ui.Semantic` records the same node, under a kind of the app's own,
+  without making it an input target. `SemanticRole` and `SemanticState` name what a node is and what
+  is true of it, `SemanticNode.Describe` prints the role/id/value/state form, and
+  `dotnet cui tree --details`, `layout`, `find`, `click`, `value` and role/id/path queries read it.
+  Disclosures, menus and popovers report `Expanded`; a hit region is clicked through the same
+  protocol as a built-in control, and its tooltip reaches `SemanticNode.ToAccessibility()` as the
+  description.
 - **Background operations are visible from the tool that drives the app.** `Mutation`,
   `Mutation<T>` and `Progressive<T>` accept a `Name`, `OperationRegistry` snapshots what is
   registered, and `dotnet cui ops`, `wait-idle` and `faults --operations` report the lifecycle
-  (start, restart, cancel, completion, error and latest result) without a debugger.
+  (start, restart, cancel, completion, error and latest result) without a debugger — scoped to the
+  window or surface that started the work, so two apps in one process do not answer for each other.
 
 ### Changed
 
@@ -95,26 +99,44 @@ changed, so the submodule moves without a binding edit.
 
 ### Fixed
 
-- **A disclosure's open state belongs to its own header.** `Accordion` and `ExpandableCard` record
-  `Expanded` on the node they opened, never on the nearest container before them, so a closed child
-  no longer clears an open parent. A closed disclosure still appears in the tree, without the bit.
-- **A custom hit region's rectangle is a verified fact.** `layout` prints the rectangle the app
-  supplied instead of `[rect:none]`, and a frame that records nothing no longer allocates a string
-  per region to decode an id nobody reads.
+- **A disclosure's open state belongs to its own header, and a closed one is a control.** `Accordion`
+  and `ExpandableCard` record the state on the node they opened, never on the nearest container before
+  them, so a closed child no longer clears an open parent. They are also laid out under a
+  title-derived id native never publishes as `last_id`, which the recorder now derives from the pinned
+  sources: a closed header has a real rectangle, appears at `role=disclosure` without the `expanded`
+  bit, and opens when `dotnet cui click` or a test clicks it — before, the node borrowed the rectangle
+  of whatever drew before it. A begin that returns while the frame context is disabled is the closing
+  animation, so the header is reported as neither `expanded` nor disabled.
+- **A custom hit region is a fact and a gesture, and costs the frame nothing.** `layout` prints the
+  rectangle the app supplied instead of `[rect:none]`, the label, id and tooltip are decoded after the
+  frame's own allocation measurement, and `role` is a `SemanticRole` rather than a string that queries
+  and the accessibility projection could not read. A region inside a `ui.Disabled` scope takes no
+  clicks, a drag belongs to the region the press began in instead of pressing every region it crosses,
+  and `Clicked` is a completed click — a press released on the region — rather than any press.
 - **Readiness and idleness are separate questions again.** `WaitReady` waits only for a frame that
   called `ui.MarkReady`, `WaitFor` waits only for the control it was asked about, and `IsIdle` is
   the work owned by that window — another app in the process being busy does not stall this one.
-  Live `wait-idle` reads the same dispatcher, including an apply callback queued for the next frame.
-- **The input commands accept what their help text promises.** Live `press`, `hold` and `release`
-  take a control label or the current pointer like the headless commands; an unknown button name and
-  a non-positive drag step count are rejected instead of silently becoming left/8; every held button
-  is released when a command is dropped or the window closes; and `double-click` resolves its target
-  once and sends both clicks before the frame can remove it. `faults --operations` prints only failed
-  operations, and the implicit window focus before typing is limited to keyboard commands.
-- **An operation snapshot is safe to print.** Names, latest values and error text are escaped, every
-  timestamp including `lastStarted` is named, ids sort numerically, `LastRestart` changes only when a
-  run is actually superseded, user `ToString` runs outside the operation's lock, and the diagnostics
-  registry holds operations weakly so a forgotten one is not kept alive by the tooling.
+  Live `wait-idle` reads the same dispatcher, including an apply callback queued for the next frame,
+  and gives up on its own deadline instead of waiting on a stalled draw forever.
+- **`ops` and `faults --operations` answer about the app that was asked, not the process.**
+  `dotnet cui`, `HeadlessApp.Operations` and the live window's `ops` report the operations their own
+  window or surface started, so a parallel test's failed mutation is not this app's failure;
+  `OperationRegistry.Snapshot()` remains the process-wide list for diagnostics.
+- **The input commands accept what their help text promises.** A pointer command's target is either a
+  point — two finite numbers and at most one button name — or a control, so a label that begins with
+  two numbers stays a label and `NaN` is never a place on a screen; live and headless `press`, `hold`,
+  `release`, `drag`, `double-click` and `right-click` share that one grammar, an unknown button name
+  and a non-positive drag step count are rejected instead of silently becoming left/8, and every held
+  button is released when a command is dropped or the window closes. Keyboard commands focus the
+  window themselves, so `click` then `type` needs no separate `focus`, and a shortcut lets go of its
+  modifier: `select-all` then `type` replaces the selection instead of typing into it with Ctrl still
+  held. `double-click` answers with the frame after the clicks, like `click`.
+- **An operation snapshot is safe to print and says only what happened.** Names, latest values and
+  error text are escaped, every timestamp including `lastStarted` is named, ids sort numerically,
+  `LastRestart` moves only for a restart that superseded a run (not for starting an idle one again),
+  `LastCancel` only for a run that really was abandoned (not for disposing a finished one), user
+  `ToString` runs outside the operation's lock, `Name = null` goes back to the generated id, and the
+  diagnostics registry holds operations weakly so a forgotten one is not kept alive by the tooling.
 - **A widget that edits the array it is given now brings the edit back.** The wrapper copied an
   edited record array back only when the call returned a value that named the change, which a week
   calendar's drag does not: `cui_week_calendar_ex` returns the event it *activated*, and a drag

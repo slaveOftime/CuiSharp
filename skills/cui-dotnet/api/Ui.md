@@ -432,7 +432,7 @@ Draws bytes and lets the user overwrite them in place.
 public HitRegionResult HitRegion(UiText id, RectF rect, HitRegionOpts o = default)
 ```
 
-Registers a custom-drawn hit target and semantic node for this frame. Call inside or outside a canvas; rect is in window logical points. The region is not hit-tested twice by app code.
+Registers a custom-drawn hit target and the semantic node that describes it, for a control the app draws itself: a week-calendar event, a month cell, a heat-map square. Call it inside or outside a canvas; rect is in window logical points, the units the pointer and every recorded rectangle use.
 
 ## `Icon`
 
@@ -799,10 +799,10 @@ A bar that says how many items are selected, with the actions that apply to them
 ## `Semantic`
 
 ```csharp
-public void Semantic(string kind, UiText label, RectF rect, SemanticState state = SemanticState.None, string? role = null, string? value = null, string? tooltip = null, string? automationId = null)
+public void Semantic(string kind, UiText id, RectF rect, HitRegionOpts o = default)
 ```
 
-Records a custom-drawn semantic node without making it an input target.
+Records a node for what the app drew by hand without making it an input target: a legend entry, a caption over a canvas, a cell whose clicks are handled by the canvas as a whole.
 
 ## `SetClipboard`
 

@@ -1,4 +1,4 @@
-﻿using CuiSharp.Interop;
+using CuiSharp.Interop;
 
 namespace CuiSharp;
 

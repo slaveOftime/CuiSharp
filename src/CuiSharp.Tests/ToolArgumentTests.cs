@@ -225,7 +225,9 @@ public class ToolArgumentTests
                     { command.Name };
                     // A value or an exact id is the whole query; adding the sample label would
                     // ask for two different searches at once, which the grammar refuses.
-                    bool queryOnly = command.Name is "find" or "click" && spelling is "--value" or "--id";
+                    bool namesAControl = command.Name is "find" or "click" or "value" or "double-click"
+                        or "right-click" or "press" or "hold";
+                    bool queryOnly = namesAControl && spelling is "--value" or "--id";
                     if (!queryOnly)
                     {
                         foreach (CliArgument argument in command.Arguments)

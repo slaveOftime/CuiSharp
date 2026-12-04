@@ -286,19 +286,79 @@ public class HeadlessLoopTests
         Assert.Contains("Add", answer, StringComparison.Ordinal);
     }
 
+    /// <summary>A control whose label begins with two numbers, which is the awkward case.</summary>
+    private sealed class Numbered : Component
+    {
+        public int Standup;
+
+        protected override void Draw(Ui ui)
+        {
+            if (ui.Button("10 30 Standup"))
+            {
+                Standup++;
+            }
+
+            ui.Label("numbered");
+        }
+    }
+
     [Fact]
-    public void InputCommandsRejectUnknownButtonsAndBadDragSteps()
+    public void ANumberedLabelIsAControlAndNotAPoint()
     {
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
 
-        using TestApp app = TestApp.Start(new Counter(), 400, 300);
+        Numbered page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
 
-        Assert.Contains("Unknown mouse button", ErrorWire(app, "press 10 20 sideways"), StringComparison.Ordinal);
+        // `x y [button]` is a strict shape, so a label that begins with two numbers stays a label:
+        // the press reaches the control, and the release ends the gesture where it stands.
+        Wire(app, "press 10 30 Standup");
+        Wire(app, "release");
+        Assert.Equal(1, page.Standup);
+
+        // A word where a button belongs, or a number that is not finite, names no point either.
+        Assert.Contains("No widget matching", ErrorWire(app, "press 10 30 sideways"), StringComparison.Ordinal);
+        Assert.Contains("No widget matching", ErrorWire(app, "click NaN 20"), StringComparison.Ordinal);
         Assert.Contains("drag steps must be a positive integer", ErrorWire(app, "drag 10 10 20 20 0"), StringComparison.Ordinal);
-        Assert.Contains("at most", ErrorWire(app, "drag 10 10 20 20 3 left extra"), StringComparison.Ordinal);
+        Assert.Contains("drag needs", ErrorWire(app, "drag 10 10 20 20 3 left extra"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A form whose field only takes the keyboard once it has been clicked.</summary>
+    private sealed class Form : Component
+    {
+        public string Name = "";
+
+        protected override void Draw(Ui ui) =>
+            ui.Input("name", ref Name, new InputOpts { Label = "Name" });
+    }
+
+    [Fact]
+    public void ClickingAFieldFocusesItAndAShortcutLetsGoOfItsModifier()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Form page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
+
+        // No `focus` first: clicking the field is what puts the keyboard in it.
+        Wire(app, "click Input \"name\"");
+        Wire(app, "type Milk");
+        Assert.Equal("Milk", page.Name);
+
+        // Select-all has to let go of the primary modifier: CUI ignores typed text while one is
+        // held, so a Ctrl left down would swallow the typing that replaced the selection.
+        Wire(app, "select-all");
+        Wire(app, "type Cream");
+        Assert.Equal("Cream", page.Name);
+
+        Wire(app, "clear");
+        Assert.Equal("", page.Name);
     }
 
     [Fact]
@@ -312,9 +372,10 @@ public class HeadlessLoopTests
         using TestApp app = TestApp.Start(new DisappearingButton(), 400, 300);
 
         // The first click hides the button before the second would look it up again. The target
-        // is resolved once and both clicks reach the frame together, so the command answers.
-        Wire(app, "double-click Remove");
-        Assert.DoesNotContain("Button \"Remove\"", Wire(app, "frame"), StringComparison.Ordinal);
+        // is resolved once, both clicks reach the frame together, and the answer is the frame
+        // after the one that reported them - the same shape `click` answers with.
+        Assert.DoesNotContain("Button \"Remove\"", Wire(app, "double-click Remove"), StringComparison.Ordinal);
+        Assert.Contains("after", Wire(app, "tree"), StringComparison.Ordinal);
     }
 
     [Fact]

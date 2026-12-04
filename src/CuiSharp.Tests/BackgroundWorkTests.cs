@@ -13,6 +13,9 @@ public class BackgroundWorkTests
 
         internal float NextFrameSeconds => _frame.Work?.NextFrameSeconds ?? -1f;
 
+        /// <summary>The host's own work, which is what a snapshot is scoped to.</summary>
+        internal IFrameWork? Work => _frame.Work;
+
         internal void Draw(Action? draw = null)
         {
             using (_frame.EnterDraw(0, window: false))
@@ -249,11 +252,80 @@ public class BackgroundWorkTests
         Assert.Equal("Mutation<T>", snapshot.Kind);
         Assert.Equal("Ada", snapshot.Latest);
         Assert.NotNull(snapshot.LastStarted);
+        Assert.NotNull(snapshot.LastCompleted);
         Assert.Null(snapshot.LastRestart);
 
+        // Restarting an operation that is not running replaces nothing, so it is not reported as
+        // a restart; the next start is just the next start.
         owner.Draw(mutation.Restart);
         Until(() => !mutation.IsRunning);
-        Assert.NotNull(SnapshotNamed("fetch-profile")?.LastRestart);
+        Assert.Null(SnapshotNamed("fetch-profile")?.LastRestart);
+    }
+
+    [Fact]
+    public void ARestartIsRecordedOnlyWhenItSupersedesARun()
+    {
+        using Owner owner = new();
+        TaskCompletionSource<string> blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation<string> mutation = new(_ => blocked.Task) { Name = "superseding" };
+        owner.Draw(mutation.Run);
+        Assert.True(mutation.IsRunning);
+
+        owner.Draw(() => mutation.Restart(_ => Task.FromResult("again")));
+        Until(() => !mutation.IsRunning);
+
+        Assert.NotNull(SnapshotNamed("superseding")?.LastRestart);
+    }
+
+    [Fact]
+    public void ACancelIsRecordedOnlyWhenThereWasARunToCancel()
+    {
+        using Owner owner = new();
+        using Mutation idle = new(_ => Task.CompletedTask) { Name = "idle-cancel" };
+        owner.Draw(idle.Run);
+        Until(() => !idle.IsRunning);
+
+        TaskCompletionSource blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation running = new(_ => blocked.Task) { Name = "live-cancel" };
+        owner.Draw(running.Run);
+        owner.Draw(running.Cancel);
+
+        Assert.Null(SnapshotNamed("idle-cancel")?.LastCancel);
+        Assert.NotNull(SnapshotNamed("live-cancel")?.LastCancel);
+    }
+
+    [Fact]
+    public void ASnapshotBelongsToTheWindowThatStartedTheWork()
+    {
+        using Owner mine = new();
+        using Owner theirs = new();
+        using Mutation mutation = new(_ => Task.CompletedTask) { Name = "host-scoped" };
+        mine.Draw(mutation.Run);
+        theirs.Draw();
+        Until(() => !mutation.IsRunning);
+
+        Assert.Contains(OperationRegistry.SnapshotFor(mine.Work), snapshot => snapshot.Name == "host-scoped");
+        Assert.Empty(OperationRegistry.SnapshotFor(theirs.Work));
+        Assert.Empty(OperationRegistry.FormatFor(theirs.Work));
+    }
+
+    [Fact]
+    public void AnUnnamedOperationKeepsItsGeneratedIdWhenTheNameIsCleared()
+    {
+        using Owner owner = new();
+        using Mutation mutation = new(_ => Task.CompletedTask);
+        owner.Draw(mutation.Run);
+        Until(() => !mutation.IsRunning);
+
+        string generated = Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name;
+        Assert.StartsWith("Mutation-", generated, StringComparison.Ordinal);
+
+        mutation.Name = "named";
+        Assert.Equal("named", Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name);
+
+        // Null is the documented way back to the generated id, not a name that stays behind.
+        mutation.Name = null;
+        Assert.Equal(generated, Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name);
     }
 
     [Fact]

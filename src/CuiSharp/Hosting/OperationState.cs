@@ -35,8 +35,20 @@ internal sealed class OperationState
     internal OperationState(string kind = "Operation", string? name = null)
     {
         Kind = kind;
-        _name = name ?? kind + "-" + _id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _name = name ?? GeneratedName;
         OperationRegistry.Register(_id, this);
+    }
+
+    /// <summary>The name <c>dotnet cui ops</c> shows for an operation the app never named.</summary>
+    private string GeneratedName => Kind + "-" + _id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The window or surface that first started a run, or null before the first one.</summary>
+    internal bool IsOwnedBy(IFrameWork owner)
+    {
+        lock (Gate)
+        {
+            return ReferenceEquals(_owner, owner);
+        }
     }
 
     internal bool IsRunning => _current is { Running: true };
@@ -50,14 +62,11 @@ internal sealed class OperationState
 
     internal void SetName(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return;
-        }
-
         lock (Gate)
         {
-            _name = name;
+            // Null gives the operation its generated id back, which is what the property says it
+            // does: an app that clears a name should read the same shape it never set one in.
+            _name = string.IsNullOrWhiteSpace(name) ? GeneratedName : name;
         }
     }
 
@@ -122,11 +131,14 @@ internal sealed class OperationState
             throw new InvalidOperationException("A background operation belongs to the window or surface that first started it.");
         }
 
-        _owner = owner;
         _ownerThread = Thread.CurrentThread;
         Run run = new(owner);
         lock (Gate)
         {
+            // A restart only counts as one when it really superseded a run; restarting an idle
+            // operation is just another start.
+            bool superseded = _current is { Running: true };
+            _owner = owner;
             Abandon();
             _error = null;
             reset?.Invoke();
@@ -134,7 +146,7 @@ internal sealed class OperationState
             _current = run;
             DateTimeOffset now = DateTimeOffset.UtcNow;
             _lastStarted = now;
-            if (restart)
+            if (restart && superseded)
             {
                 _lastRestart = now;
             }
@@ -153,11 +165,18 @@ internal sealed class OperationState
         CheckThread();
         lock (Gate)
         {
+            // Cancel is reported for the run it actually stopped: disposing an operation that had
+            // already finished cancels nothing, and the snapshot must not claim it did.
+            bool cancelled = _current is { Running: true };
             Abandon();
             reset?.Invoke();
             _error = null;
             _disposed = dispose;
-            _lastCancel = DateTimeOffset.UtcNow;
+            if (cancelled)
+            {
+                _lastCancel = DateTimeOffset.UtcNow;
+            }
+
             if (dispose)
             {
                 OperationRegistry.Unregister(_id);

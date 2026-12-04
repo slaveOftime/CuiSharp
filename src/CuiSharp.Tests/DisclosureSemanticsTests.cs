@@ -96,4 +96,29 @@ public class DisclosureSemanticsTests
         Assert.Equal(SemanticState.Expanded, app.Find("Accordion", "Parent").Node.State & SemanticState.Expanded);
         Assert.Equal(SemanticState.Expanded, app.Find("Accordion", "Child").Node.State & SemanticState.Expanded);
     }
+
+    [Fact]
+    public void AClosedDisclosureIsRecordedWhereItSitsAndOpensWhenClicked()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Disclosures page = new();
+        using TestApp app = TestApp.Start(page, 480, 320);
+        // A rectangle is read from the layout of the frame before, so one more frame is what
+        // makes a header something a click can aim at.
+        app.Frame();
+
+        SemanticNode header = app.Find("Accordion", "Parent").Node;
+        Assert.True(header.Rect.W > 0 && header.Rect.H > 0, $"a closed header is laid out where it sits: {header.Rect}");
+
+        app.Find("Accordion", "Parent").Click();
+        Assert.True(page.ParentOpen, "clicking the header of a closed disclosure opens it");
+
+        app.Frame();
+        app.Find("ExpandableCard", "Card").Click();
+        Assert.True(page.CardOpen, "an expandable card is a click target too");
+    }
 }
