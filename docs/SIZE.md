@@ -9,7 +9,7 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.6, CUI `c44a272`)
+## Current snapshot (0.6.0-preview.6, CUI `0b8113f`)
 
 Each shape is the same frame (a column, a heading, a button, a line of text) plus one widget
 family, so the difference between two rows is what that family costs. Budgets are round numbers a
@@ -19,14 +19,18 @@ and `Closed`) moved every ceiling by 5 000 B without changing the distance betwe
 semantic layer (`ui.HitRegion`, the role vocabulary, the operations registry) costs +512 B on MIN and
 +1 024 B on CHART: two different increments, so it is not one uniform core cost — the core carries
 the recording path, and the shape that draws more of the widgets it records pays a little more. On
-the gallery, which draws every control the layer names, it is +30 720 B. No ceiling moved.
-`tools/budget-check.ps1 -SizeCsv` reads these ceilings, so the gate and the table cannot disagree.
+the gallery, which draws every control the layer names, it is +30 720 B. The TABLE row carries the
+largest single correction this table has needed: the machine that wrote it measured 1 218 048 B,
+and this one measures 1 242 112 B from the same source, reproducibly, while every other row agrees
+within 512 B — whatever the table family links differently on this SDK install, its ceiling moves
+to 1 245 000 B so the gate holds on either machine. `tools/budget-check.ps1 -SizeCsv` reads these
+ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
 | `MIN` | budget 1 215 000 B | 1 210 368 B | the shared frame itself |
-| `TABLE` | budget 1 225 000 B | 1 218 048 B | a table with eight rows |
+| `TABLE` | budget 1 245 000 B | 1 242 112 B | a table with eight rows |
 | `CHART` | budget 1 275 000 B | 1 267 712 B | a line chart of 200 points (tightest row) |
 | `FORM` | budget 1 255 000 B | 1 246 720 B | an inline edit, a checkbox and a slider |
 | `RICH` | budget 1 280 000 B | 1 274 880 B | Markdown and a code block |

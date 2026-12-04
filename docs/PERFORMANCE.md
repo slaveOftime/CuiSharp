@@ -32,7 +32,7 @@ in [SIZE.md](SIZE.md): the floor on every pull request, every shape in the on-de
 | Gallery frame, real-time chart, 1280x720, software raster | **0.95 ms** mean (p50 0.78, p95 1.23, p99 1.70) | budget 1.00 ms, `--fps 900` |
 | Build only (a GPU would rasterize) | 0.07 ms | same run |
 | Managed allocation per frame | **0 B** | `FrameLifecycleTests`, `NewComponentTests` |
-| Gallery AOT executable, win-x64 | **3 461 120 B** | budget 3.40 MiB |
+| Gallery AOT executable, win-x64 | **3 491 840 B** | budget 3.40 MiB |
 | A million virtual list rows | ~12 µs | `--scale` |
 | A million chart points, undecimated | 45.9 ms | why decimation exists |
 | A million chart points, decimated to 800 | 0.018 ms | same |

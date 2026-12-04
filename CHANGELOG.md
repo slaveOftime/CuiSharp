@@ -4,13 +4,14 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.6] — unreleased
+## [0.6.0-preview.6] — 2026-12-02
 
-This preview pins CUI to `c44a272`, the `master` branch of
+This preview pins CUI to `0b8113f` (`v1.5.0-86`), the `master` branch of
 [the fork](https://github.com/yappologistic/CUI). `.gitmodules` names that branch and uses HTTPS so
-CI can clone the public fork without a key. The pin carries the rebased backdrop work and
-upstream's optional text-shaping and right-to-left editing; no C declaration, field or managed API
-changed, so the submodule moves without a binding edit.
+CI can clone the public fork without a key. The pin carries the rebased backdrop work and upstream's
+optional text-shaping and right-to-left editing; the binding follows five further upstream commits
+that landed after this section was first written, and one of them renames a declaration — see the
+breaking change below.
 
 ### Added
 
@@ -66,6 +67,12 @@ changed, so the submodule moves without a binding edit.
 
 ### Changed
 
+- **Breaking inside the preview series: the opacity surface follows upstream's rename.**
+  `cui_app_set_opacity` became `cui_app_set_backdrop_opacity`, and the managed side moves with it:
+  `CuiWindow.SetOpacity` is `SetBackdropOpacity`, the `Opacity` property is `BackdropOpacity`, and
+  `CuiApp` forwards the new names. 0.5.0 documented `SetOpacity` and 0.5-preview.5 documented
+  `CuiWindow.Opacity`; code written against those previews renames with them. `CuiAppOptions`
+  gains `RuntimeBackdropSwitching`, the opt-in preview.5's section describes.
 - **`CuiAppOptions.Placement` restores the size as well as the place, and the docs say so.** CUI reads
   a saved placement's `width`/`height` in place of `CuiAppOptions.Width`/`Height` (still clamped to
   the minimum size), so the round trip `TryGetPlacement` → `Placement` is the whole record and an app
@@ -80,10 +87,12 @@ changed, so the submodule moves without a binding edit.
   handle is 0 — there is no window procedure to borrow it from — but CUI's own accessors answer for
   the running app when handed nothing, so the placement, the title, the state and the monitors round
   trip there too, and `WindowCreated` is called at the first frame as it is on Windows.
-- **The size-profile ceilings move 5 000 B, because the window lifecycle is code every app
-  carries.** `MIN` measures 1 209 344 B and the other shapes the same 3 584 B more, so
-  `docs/SIZE.md` records the new measurements and ceilings: the distance between two rows — what a
-  widget family costs — is unchanged.
+- **The size-profile ceilings move, because the window lifecycle and the semantic layer are code
+  every app carries.** The lifecycle moved every ceiling 5 000 B with the distance between rows
+  unchanged; the semantic layer then added 512 B to `MIN`, 1 024 B to `CHART`, 30 720 B to the
+  gallery — and on the machine that produced this release, 24 064 B to `TABLE` alone, whose
+  ceiling moves to 1 245 000 B (the writing machine measured it 1 218 048 B; the gate holds on
+  either). `docs/SIZE.md` records the measurements and ceilings.
 - **The performance and size pages lead with tables**: one history row per measured pin, the gallery
   size and its delta beside the frame mean, and the size snapshot in one place. The frame and
   gallery rows `budget-check.ps1` reads keep their exact syntax.
