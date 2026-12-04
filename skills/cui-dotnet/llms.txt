@@ -151,7 +151,7 @@
 - `ui.Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)` → `OpenScope` — Begin a table with keyboard focus indicators for its sortable headers.  ([Data display](api/DataDisplay.md))
 - `ui.TableCell()` → `void` — Next cell; put any components inside, or use cui_table_cell_text.  ([Data display](api/DataDisplay.md))
 - `ui.TableCellText(UiText text)` → `void` — Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.  ([Data display](api/DataDisplay.md))
-- `ui.TableRevealRow(int row)` → `void` — Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.  ([Data display](api/DataDisplay.md))
+- `ui.TableRevealRow(int row)` → `void` — Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.  ([Data display](api/DataDisplay.md))
 - `ui.TableRow(bool selected)` → `bool` — Begin a row. Returns true when the row is clicked.  ([Data display](api/DataDisplay.md))
 - `ui.Tree(UiText label, ref bool open, TreeOpts o = default)` → `OpenScope`  ([Data display](api/DataDisplay.md))
 - `ui.TreeClicked()` → `bool` — the node created by the last cui_tree_begin was clicked  ([Data display](api/DataDisplay.md))

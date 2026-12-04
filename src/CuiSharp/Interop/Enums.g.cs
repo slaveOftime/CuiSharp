@@ -679,7 +679,7 @@ public enum Backdrop
 {
     /// <summary>an opaque window, the default</summary>
     None = 0,
-    /// <summary>the desktop shows through the background; opacity controls it</summary>
+    /// <summary>the desktop shows through the background; cui_app_set_backdrop_opacity sets how much</summary>
     Translucent = 1,
     /// <summary>a blur behind the window, following window focus</summary>
     Blur = 2,

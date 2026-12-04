@@ -766,8 +766,8 @@ class CuiSharp.CuiApp
   Void Quit()
   Void RequestClose()
   Void SetAccent(Accent)
+  Void SetBackdropOpacity(Byte)
   Void SetFollowSystemTheme(Boolean)
-  Void SetOpacity(Byte)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
   Void SetTheme(Theme)
@@ -776,7 +776,7 @@ class CuiSharp.CuiApp
   property Boolean CustomTitleBar { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
-  property Byte Opacity { get; set; }
+  property Byte BackdropOpacity { get; set; }
   property CuiWindow Window { get; }
   property IntPtr NativeWindow { get; }
   property String Backend { get; }
@@ -804,7 +804,7 @@ class CuiSharp.CuiAppOptions
   property Boolean LiveAttach { get; set; }
   property Boolean NoVsync { get; set; }
   property Boolean RuntimeBackdropSwitching { get; set; }
-  property Byte Opacity { get; set; }
+  property Byte BackdropOpacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property Int32 Height { get; set; }
   property Int32 MinHeight { get; set; }
@@ -920,8 +920,8 @@ class CuiSharp.CuiWindow
   FilePickResult PickFile(FileDialogOpts)
   Void Minimize()
   Void RequestClose()
+  Void SetBackdropOpacity(Byte)
   Void SetFollowSystemTheme(Boolean)
-  Void SetOpacity(Byte)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
   Void SetTitle(String)
@@ -930,7 +930,7 @@ class CuiSharp.CuiWindow
   property Boolean CustomTitleBar { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
-  property Byte Opacity { get; set; }
+  property Byte BackdropOpacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property IntPtr NativeWindow { get; }
   property String Backend { get; }
@@ -2178,11 +2178,11 @@ class CuiSharp.Interop.Native
   static Backdrop AppBackdrop(IntPtr)
   static Byte AccordionBegin(IntPtr, IntPtr, IntPtr)
   static Byte Alert(IntPtr, IntPtr, in NativeAlertOpts)
+  static Byte AppBackdropOpacity(IntPtr)
   static Byte AppCustomTitleBar(IntPtr)
   static Byte AppFileDialog(IntPtr, in NativeFileDialogOpts, IntPtr, UIntPtr)
   static Byte AppFrame(IntPtr)
   static Byte AppIsSoftware(IntPtr)
-  static Byte AppOpacity(IntPtr)
   static Byte AppOpenUrl(IntPtr)
   static Byte AppPlacement(IntPtr, ref NativeWindowPlacement)
   static Byte AppScreenshot(IntPtr, IntPtr, Int32, Int32)
@@ -2543,7 +2543,7 @@ class CuiSharp.Interop.Native
   static Void AppMinimize(IntPtr)
   static Void AppQuit(IntPtr)
   static Void AppRestore(IntPtr)
-  static Void AppSetOpacity(IntPtr, Byte)
+  static Void AppSetBackdropOpacity(IntPtr, Byte)
   static Void AppSetPosition(IntPtr, Int32, Int32)
   static Void AppSetSize(IntPtr, Int32, Int32)
   static Void AppSetTitle(IntPtr, IntPtr)

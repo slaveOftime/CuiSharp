@@ -998,11 +998,11 @@
     "cui_app_backdrop": {
       "why": "CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback."
     },
-    "cui_app_set_opacity": {
-      "why": "CuiWindow.SetOpacity and CuiWindow.Opacity (CuiWindow.cs) change the background opacity for the current or next translucent backdrop."
+    "cui_app_set_backdrop_opacity": {
+      "why": "CuiWindow.SetBackdropOpacity and CuiWindow.BackdropOpacity (CuiWindow.cs) change the backdrop opacity for the current or next translucent backdrop."
     },
-    "cui_app_opacity": {
-      "why": "CuiWindow.Opacity (CuiWindow.cs) reads back the background opacity for the current or next translucent backdrop."
+    "cui_app_backdrop_opacity": {
+      "why": "CuiWindow.BackdropOpacity (CuiWindow.cs) reads back the backdrop opacity for the current or next translucent backdrop."
     },
     "cui_app_set_custom_title_bar": {
       "why": "CuiWindow.SetCustomTitleBar (CuiWindow.cs) switches the caption on the window thread and moves the frame's cached caption state with it."

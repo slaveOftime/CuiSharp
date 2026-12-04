@@ -379,8 +379,8 @@ public partial class WindowControlTests
         }
 
         // Opacity never fails, and an unknown role is refused without changing the window.
-        app.SetOpacity(200);
-        Assert.Equal(200, app.Opacity);
+        app.SetBackdropOpacity(200);
+        Assert.Equal(200, app.BackdropOpacity);
         Backdrop before = app.Backdrop;
         Assert.False(app.SetBackdrop((Backdrop)99));
         Assert.Equal(before, app.Backdrop);
@@ -400,10 +400,10 @@ public partial class WindowControlTests
             Height = 320,
             Hidden = true,
             Renderer = Renderer.Software,
-            Opacity = 123,
+            BackdropOpacity = 123,
         });
         Assert.NotNull(plain);
-        Assert.Equal(123, plain.Opacity);
+        Assert.Equal(123, plain.BackdropOpacity);
         Assert.Equal(0, GetWindowLong(plain.NativeWindow, GwlExStyle) & WsExNoRedirectionBitmap);
 
         using CuiApp? ready = CuiApp.Create(new CuiAppOptions
@@ -447,13 +447,13 @@ public partial class WindowControlTests
             Height = 240,
             Hidden = true,
             Renderer = Renderer.Software,
-            Opacity = 77,
+            BackdropOpacity = 77,
             WindowCreated = created => window = created,
         }, ui =>
         {
             if (frames++ == 0)
             {
-                seen = ui.Window!.Opacity;
+                seen = ui.Window!.BackdropOpacity;
                 ui.Window.RequestClose();
             }
         });
@@ -482,18 +482,18 @@ public partial class WindowControlTests
         using CuiApp? old = CuiApp.Create(options);
         Assert.NotNull(old);
         old.Dispose();
-        using CuiApp? app = CuiApp.Create(options with { Opacity = 123 });
+        using CuiApp? app = CuiApp.Create(options with { BackdropOpacity = 123 });
         Assert.NotNull(app);
-        Assert.Equal(123, app.Window.Opacity);
+        Assert.Equal(123, app.Window.BackdropOpacity);
         Assert.Equal(Backdrop.None, app.Window.Backdrop);
         Assert.True(app.Window.SetBackdrop(Backdrop.Translucent));
 
         // CUI treats a null native app as the current window. A disposed wrapper must not pass it.
         Assert.False(old.SetBackdrop(Backdrop.None));
         Assert.Equal(Backdrop.None, old.Backdrop);
-        old.SetOpacity(42);
-        Assert.Equal(255, old.Opacity);
-        Assert.Equal(123, app.Opacity);
+        old.SetBackdropOpacity(42);
+        Assert.Equal(255, old.BackdropOpacity);
+        Assert.Equal(123, app.BackdropOpacity);
         Assert.Equal(Backdrop.Translucent, app.Backdrop);
         Assert.True(app.Frame());
         (float w, float h) = app.Ui.ViewportSize();
