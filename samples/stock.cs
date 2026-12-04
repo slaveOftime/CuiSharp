@@ -78,15 +78,15 @@ internal sealed class Dashboard(MarketService service)
 
     // The window reopens where it was, on the monitor it was on. Static because Options is built
     // before an instance exists, and one process opens one window.
-    private static readonly WindowPlacementStore Placement = new(Cache.WindowPath);
+    private static readonly WindowPlacementStore _placement = new(Cache.WindowPath);
 
     public CuiAppOptions Options { get; } = CreateOptions();
 
     private static CuiAppOptions CreateOptions() => new()
     {
         Title = "Global Market Cap",
-        Width = Placement.Width ?? 420,
-        Height = Placement.Height ?? 560,
+        Width = 420,
+        Height = 560,
         MinWidth = MinWindowWidth,
         MinHeight = MinWindowHeight,
         Theme = Theme.Dark,
@@ -94,15 +94,15 @@ internal sealed class Dashboard(MarketService service)
         Renderer = Renderer.Software,
         CustomTitleBar = true,
         Backdrop = Backdrop.BlurAlways,
-        Placement = Placement.Placement,
-        Closed = Placement.Closed,
+        Placement = _placement.Placement,
+        Closed = _placement.Closed,
     };
 
     public void OnWindowCreated(CuiWindow window) => _window = window;
 
     public void Draw(Ui ui)
     {
-        Placement.Observe(ui, _window);
+        _placement.Observe(ui);
         ui.ApplyAppTheme();
 
         if (ui.KeyPressed(Key.Escape))

@@ -598,8 +598,8 @@ internal sealed class KanbanApp
         Options = new CuiAppOptions
         {
             Title = _data.Title,
-            Width = _placement.Width ?? 1180,
-            Height = _placement.Height ?? 760,
+            Width = 1180,
+            Height = 760,
             MinWidth = 680,
             MinHeight = 480,
             CustomTitleBar = true,
@@ -626,7 +626,7 @@ internal sealed class KanbanApp
 
     public void Draw(Ui ui)
     {
-        _placement.Observe(ui, _window);
+        _placement.Observe(ui);
         ui.UseSystemFontFallbacks();
         ApplyAppearance(ui);
         HandleAuthProgress(ui);

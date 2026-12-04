@@ -122,8 +122,8 @@ internal sealed class MusicApp : IDisposable
         Options = new CuiAppOptions
         {
             Title = "Music",
-            Width = _placement.Width ?? 350,
-            Height = _placement.Height ?? 600,
+            Width = 350,
+            Height = 600,
 
             // Below this the strip has nothing left to give; the stack takes over
             // above it, so the window can still shrink to a small player.
@@ -152,7 +152,7 @@ internal sealed class MusicApp : IDisposable
 
     public void Draw(Ui ui)
     {
-        _placement.Observe(ui, _window);
+        _placement.Observe(ui);
 
         // Half a music library is tagged in a script the bundled faces do not carry, and a folder
         // name can be in another one or carry an emoji. Cached after the first call.

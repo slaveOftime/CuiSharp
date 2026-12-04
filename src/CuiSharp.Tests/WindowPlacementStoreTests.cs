@@ -17,9 +17,8 @@ public class WindowPlacementStoreTests
         {
             string path = Path.Combine(directory, "nested", "window.txt");
             WindowPlacementStore first = new(path);
-            Assert.False(first.HasSaved);
             Assert.Null(first.Placement);
-            Assert.Null(first.Width);
+            Assert.Null(first.SavedPlacement);
 
             Assert.True(first.Save(new WindowPlacement(140, 120, 520, 380, WindowState.Maximized, true)));
 
@@ -27,7 +26,6 @@ public class WindowPlacementStoreTests
             Assert.False(File.Exists(path + ".tmp"));
 
             WindowPlacementStore second = new(path);
-            Assert.True(second.HasSaved);
             WindowPlacement saved = second.SavedPlacement!.Value;
             Assert.Equal(140, saved.X);
             Assert.Equal(120, saved.Y);
@@ -38,8 +36,6 @@ public class WindowPlacementStoreTests
             Assert.Equal(520, restored.Width);
             Assert.Equal(380, restored.Height);
             Assert.Equal(WindowState.Maximized, restored.State);
-            Assert.Equal(520, second.Width);
-            Assert.Equal(380, second.Height);
         }
         finally
         {
@@ -58,7 +54,7 @@ public class WindowPlacementStoreTests
 
             Assert.False(store.Save(new WindowPlacement(10, 10, 0, 0)));
             Assert.False(File.Exists(path));
-            Assert.False(store.HasSaved);
+            Assert.Null(store.Placement);
         }
         finally
         {
@@ -75,12 +71,10 @@ public class WindowPlacementStoreTests
             string path = Path.Combine(directory, "window.txt");
 
             File.WriteAllText(path, "version=99\nwidth=500\nheight=400\n");
-            Assert.False(new WindowPlacementStore(path).HasSaved);
+            Assert.Null(new WindowPlacementStore(path).Placement);
 
             File.WriteAllText(path, "{ not json at all");
-            WindowPlacementStore corrupt = new(path);
-            Assert.False(corrupt.HasSaved);
-            Assert.Null(corrupt.Placement);
+            Assert.Null(new WindowPlacementStore(path).Placement);
         }
         finally
         {
@@ -147,8 +141,45 @@ public class WindowPlacementStoreTests
             0,
             0,
             [screen]);
-        Assert.Equal(0, above.X);
+        // Off the left edge is pulled back until the strip is on the work area, which still leaves
+        // the window hanging over it; off the top is pulled down to the caption.
+        Assert.Equal(160 - 600, above.X);
         Assert.Equal(0, above.Y);
+    }
+
+    [Fact]
+    public void AWindowTheUserLeftOverTheLeftEdgeStaysThere()
+    {
+        MonitorInfo screen = Monitor("\\\\.\\DISPLAY1", x: 0, y: 0, width: 1280, height: 1024);
+
+        WindowPlacement overhanging = WindowPlacementStore.Restore(
+            new WindowPlacement(-300, 100, 600, 400, WindowState.Normal, true),
+            screen.Id,
+            0,
+            0,
+            [screen]);
+
+        Assert.Equal(-300, overhanging.X);
+        Assert.Equal(100, overhanging.Y);
+    }
+
+    [Fact]
+    public void TheStripKeptVisibleIsScaledByTheDisplayDpi()
+    {
+        // A work area is in pixels and the saved size is in points: on a 150% display the 160 point
+        // strip is 240 pixels, and a 800 point window is 1200 pixels wide there.
+        MonitorInfo dense = Monitor("\\\\.\\DISPLAY1", x: 0, y: 0, width: 1920, height: 1080, dpiScale: 1.5f);
+
+        WindowPlacement restored = WindowPlacementStore.Restore(
+            new WindowPlacement(9000, 9000, 800, 600, WindowState.Normal, true),
+            dense.Id,
+            0,
+            0,
+            [dense]);
+
+        Assert.Equal(1920 - 240, restored.X);
+        Assert.Equal(1080 - 120, restored.Y);
+        Assert.True(restored.HasPosition);
     }
 
     [Fact]
@@ -208,12 +239,20 @@ public class WindowPlacementStoreTests
         }
     }
 
-    private static MonitorInfo Monitor(string id, int x, int y, int width, int height, int workHeight = 0) => new()
-    {
-        Id = id,
-        Device = id,
-        IsPrimary = x == 0 && y == 0,
-        Bounds = new ScreenRectangle(x, y, width, height),
-        WorkArea = new ScreenRectangle(x, y, width, workHeight > 0 ? workHeight : height),
-    };
+    private static MonitorInfo Monitor(
+        string id,
+        int x,
+        int y,
+        int width,
+        int height,
+        int workHeight = 0,
+        float dpiScale = 1f) => new()
+        {
+            Id = id,
+            Name = id,
+            IsPrimary = x == 0 && y == 0,
+            Bounds = new ScreenRectangle(x, y, width, height),
+            WorkArea = new ScreenRectangle(x, y, width, workHeight > 0 ? workHeight : height),
+            DpiScale = dpiScale,
+        };
 }

@@ -19,19 +19,20 @@ changed, so the submodule moves without a binding edit.
   slightly different code: read a file at startup, clamp a saved place to a work area, write it
   again. The store is the four jobs that were the same — read, rebase onto the monitor it was saved
   on, write atomically, save once the window has settled — in one place, with `Placement` for
-  `CuiAppOptions.Placement`, `Observe(ui, window)` for a session that never closes and `Closed` for
-  the one that does. `Monitors.All()` and `ForWindow`/`ForPoint` supply the display identity, Windows
-  today, with the Windows-only parts documented rather than emulated (issues 47 and 51).
+  `CuiAppOptions.Placement`, `Observe(ui)` for a session that never closes and `Closed` for the one
+  that does. `Monitors.All()` and `ForWindow`/`ForPoint` supply the display identity, Windows today,
+  with the Windows-only parts documented rather than emulated (issues 47 and 51).
 - **`CuiAppOptions.Closing` sees a close request while the window still exists, and `Closed` hands
   over its last placement.** `CuiApp.Run` destroys the window and frees the `cui_app*` before it
   returns, so `TryGetPlacement` in the caller's `finally` always failed and apps sampled the window
   every frame instead (issue 48). Both hooks ride the window-procedure hook `LiveResize` already
   installs: `Closing` can refuse the close — the caption's button, Alt+F4, the taskbar,
   `CuiWindow.RequestClose` — and `Closed` runs exactly once, with the placement, before CUI frees
-  the app. A headless run and a backend with no window procedure announce the close with null.
-- **`Monitors` reports the displays a window can be placed on:** `Id` (the OS device name), bounds,
-  work area, primary flag and DPI scale, plus `ForWindow(nativeWindow)`, `ForPoint(x, y)` and
-  `Find(id)`. This is what tells a saved placement which screen it belonged to, so a rearranged
+  the app. Where there is no window procedure to hook the last frame's placement is the one it gets,
+  and a headless run announces the close with null.
+- **`Monitors` reports the displays a window can be placed on:** `Id` (the OS device name, the
+  value to save), `Name` (what to show a person), bounds, work area, primary flag and DPI scale,
+  plus `ForWindow(window)`, `ForPoint(x, y)` and `Find(id)`. This is what tells a saved placement which screen it belonged to, so a rearranged
   desktop reopens the window on the same monitor instead of on whichever one happens to be first.
   Windows today; `IsSupported` is false elsewhere and `Hosting.WindowPlacementStore` passes the
   placement through unchanged there (issue 51).
@@ -56,7 +57,14 @@ changed, so the submodule moves without a binding edit.
   no longer has to set the two sizes from the saved one. `samples/kanban.cs`, `stock.cs` and `music.cs` drop
   their separate size, monitor and settle plumbing, and `skills/cui-dotnet/hosting.md` now gives the
   units of each field — desktop pixels for `X`/`Y` on Windows and X11, points for `Width`/`Height` —
-  because a placement is the one record where a single scale is wrong (issues 49 and 50).
+  because a placement is the one record where a single scale is wrong (issues 49 and 50). The store's
+  clamp is the place the two meet, so it scales the strip it keeps visible by the display's DPI, and
+  a window the user left hanging over an edge stays where it was as long as that strip is on the
+  work area.
+- **`CuiWindow` exists under `CuiApp.Run` on every backend, not only Windows.** Off Windows the
+  handle is 0 — there is no window procedure to borrow it from — but CUI's own accessors answer for
+  the running app when handed nothing, so the placement, the title, the state and the monitors round
+  trip there too, and `WindowCreated` is called at the first frame as it is on Windows.
 - **The size-profile ceilings move 5 000 B, because the window lifecycle is code every app
   carries.** `MIN` measures 1 209 344 B and the other shapes the same 3 584 B more, so
   `docs/SIZE.md` records the new measurements and ceilings: the distance between two rows — what a

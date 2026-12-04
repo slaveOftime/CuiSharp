@@ -147,9 +147,84 @@ public class WindowLifecycleTests
 
             app.Dispose();
 
-            Assert.True(store.HasSaved);
             Assert.Equal(500, store.SavedPlacement!.Value.Width);
             Assert.Equal(360, store.SavedPlacement!.Value.Height);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ObservingAFrameSavesTheWindowWithoutAClose()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string directory = Directory.CreateTempSubdirectory("cui-lifecycle-").FullName;
+        try
+        {
+            string path = Path.Combine(directory, "window.txt");
+            WindowPlacementStore store = new(path) { SettleSeconds = 0f };
+            using CuiApp? app = CuiApp.Create(new CuiAppOptions
+            {
+                Title = "LifecycleObserve",
+                Width = 480,
+                Height = 330,
+                Hidden = true,
+                Renderer = Renderer.Software,
+            });
+            Assert.NotNull(app);
+            Assert.True(app.Frame());
+
+            // The store reads the frame's own window, so an app that never closes still leaves the
+            // placement behind: this is the save a logoff or a crash would otherwise lose.
+            store.Observe(app.Ui);
+
+            Assert.True(File.Exists(path));
+            Assert.Equal(480, store.SavedPlacement!.Value.Width);
+            Assert.Equal(330, store.SavedPlacement!.Value.Height);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ASavedPlacementOpensTheWindowAtItsOwnSize()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string directory = Directory.CreateTempSubdirectory("cui-lifecycle-").FullName;
+        try
+        {
+            WindowPlacementStore store = new(Path.Combine(directory, "window.txt"));
+            Assert.True(store.Save(new WindowPlacement(120, 90, 640, 480, WindowState.Normal, true)));
+
+            // The app's own width and height are only what a first run opens with: the placement is
+            // the whole record, so the size it carries wins over them (issue 49).
+            using CuiApp? app = CuiApp.Create(new CuiAppOptions
+            {
+                Title = "LifecycleRestore",
+                Width = 900,
+                Height = 700,
+                Hidden = true,
+                Renderer = Renderer.Software,
+                Placement = store.Placement,
+            });
+            Assert.NotNull(app);
+            Assert.True(app.Frame());
+
+            Assert.True(app.TryGetPlacement(out WindowPlacement opened));
+            Assert.Equal(640, opened.Width);
+            Assert.Equal(480, opened.Height);
         }
         finally
         {

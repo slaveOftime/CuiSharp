@@ -9,6 +9,9 @@ public class MonitorsTests
     [Fact]
     public void EveryDisplayAnswersWithAStableNameAndAWorkAreaInsideIt()
     {
+        // No window and no display are the same answer everywhere, by design.
+        Assert.Null(Monitors.ForWindow((CuiWindow?)null));
+
         if (!OperatingSystem.IsWindows())
         {
             Assert.False(Monitors.IsSupported);
@@ -27,13 +30,13 @@ public class MonitorsTests
         foreach (MonitorInfo monitor in monitors)
         {
             Assert.False(string.IsNullOrEmpty(monitor.Id));
-            Assert.Equal(monitor.Id, monitor.Device);
+            Assert.Equal(monitor.Id, monitor.Name);
             Assert.True(monitor.Bounds.Width > 0);
             Assert.True(monitor.Bounds.Height > 0);
             Assert.True(monitor.WorkArea.Width <= monitor.Bounds.Width);
             Assert.True(monitor.WorkArea.Height <= monitor.Bounds.Height);
             Assert.True(monitor.Bounds.Intersects(monitor.WorkArea));
-            Assert.True(monitor.DpiScale >= 1.0);
+            Assert.True(monitor.DpiScale >= 1f);
             Assert.Equal(monitor.Id, Monitors.Find(monitor.Id)!.Id);
             Assert.Equal(monitor.Id, Monitors.Find(monitor.Id.ToLowerInvariant())!.Id);
             Assert.NotNull(Monitors.ForPoint(monitor.Bounds.X + monitor.Bounds.Width / 2,

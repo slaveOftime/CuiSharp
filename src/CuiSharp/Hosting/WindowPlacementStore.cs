@@ -24,16 +24,15 @@ namespace CuiSharp.Hosting;
 ///
 /// CuiAppOptions options = new()
 /// {
-///     Width = placement.Width ?? 1180,
-///     Height = placement.Height ?? 760,
-///     Placement = placement.Placement,
+///     Width = 1180,                      // a first run, before there is anything saved
+///     Height = 760,
+///     Placement = placement.Placement,   // size, place, monitor and maximized state
 ///     Closed = placement.Closed,
-///     WindowCreated = window => _window = window,
 /// };
 ///
 /// void Draw(Ui ui)
 /// {
-///     placement.Observe(ui, _window);
+///     placement.Observe(ui);
 ///     ...
 /// }
 /// </code></example>
@@ -69,7 +68,11 @@ public sealed class WindowPlacementStore
     /// <summary>The version this build writes; a newer file is ignored rather than guessed at.</summary>
     private const int FileVersion = 1;
 
-    /// <summary>How much of the window is kept on the monitor when a saved place has to be pulled back.</summary>
+    /// <summary>
+    /// How much of the window is kept on the monitor when a saved place has to be pulled back, in
+    /// logical points: scaled by the display's DPI where it is applied, because a work area is in
+    /// pixels.
+    /// </summary>
     private const int MinimumVisibleWidth = 160;
 
     private const int MinimumVisibleHeight = 80;
@@ -99,9 +102,6 @@ public sealed class WindowPlacementStore
     /// </summary>
     public float SettleSeconds { get; set; } = DefaultSettleSeconds;
 
-    /// <summary>True when the file held a usable placement: positive size and, on Windows, a place.</summary>
-    public bool HasSaved => _placement is not null;
-
     /// <summary>
     /// The placement to hand <see cref="CuiAppOptions.Placement"/>: the saved normal bounds with the
     /// size already applied, rebased onto the same monitor when it is still there, and clamped so a
@@ -109,21 +109,15 @@ public sealed class WindowPlacementStore
     /// </summary>
     /// <remarks>
     /// <see cref="CuiAppOptions.Placement"/> is the whole record: it restores the size as well as the
-    /// place, so <see cref="Width"/> and <see cref="Height"/> here are only the app's fallback for a
-    /// first run. Compare it with <see cref="SavedPlacement"/> to see what the restore decided: a
-    /// saved position whose display is gone comes back with <see cref="WindowPlacement.HasPosition"/>
-    /// false, which is the system being asked to choose the screen.
+    /// place, so the app's own width and height are only the fallback for a first run. Compare it
+    /// with <see cref="SavedPlacement"/> to see what the restore decided: a saved position whose
+    /// display is gone comes back with <see cref="WindowPlacement.HasPosition"/> false, which is the
+    /// system being asked to choose the screen.
     /// </remarks>
     public WindowPlacement? Placement => _placement;
 
     /// <summary>The placement as the file has it, before the monitor rebase and the clamp.</summary>
     public WindowPlacement? SavedPlacement => _saved?.Placement;
-
-    /// <summary>The saved width, for an app that needs a number before it creates the window.</summary>
-    public int? Width => _placement is { Width: > 0 } saved ? saved.Width : null;
-
-    /// <summary>The saved height, for an app that needs a number before it creates the window.</summary>
-    public int? Height => _placement is { Height: > 0 } saved ? saved.Height : null;
 
     /// <summary>The display id stored beside the placement, or null when there was none.</summary>
     public string? MonitorId => _saved?.Monitor;
@@ -188,16 +182,15 @@ public sealed class WindowPlacementStore
 
     /// <summary>
     /// Reads the window's placement once this frame and saves it when it has stopped moving. Call it
-    /// from Draw with the window supplied by <see cref="CuiAppOptions.WindowCreated"/>; a null window
-    /// (headless, or a backend that does not hand one out) is a no-op.
+    /// from Draw; a frame with no window (a headless surface) is a no-op.
     /// </summary>
     /// <remarks>
     /// CUI sleeps when nothing changes, so while a save is pending this asks for one more frame after
     /// <see cref="SettleSeconds"/>. Nothing polls the window, and the read itself allocates nothing.
     /// </remarks>
-    public void Observe(Ui ui, CuiWindow? window)
+    public void Observe(Ui ui)
     {
-        if (window is null || !window.TryGetPlacement(out WindowPlacement placement))
+        if (ui.Window is not { } window || !window.TryGetPlacement(out WindowPlacement placement))
         {
             return;
         }
@@ -239,6 +232,8 @@ public sealed class WindowPlacementStore
     /// The monitor is identified by <paramref name="monitorId"/> and remembered with its origin at
     /// save time, so moving that display in the arrangement moves the window with it instead of
     /// dropping the place. A display that is gone keeps the size and lets the system pick the screen.
+    /// The clamp is DPI aware because it is the one place the two units meet: the saved position is
+    /// in desktop pixels, the saved size in points, and the display reports the scale between them.
     /// </remarks>
     internal static WindowPlacement Restore(
         WindowPlacement saved,
@@ -264,7 +259,9 @@ public sealed class WindowPlacementStore
         }
         else if (saved.HasPosition)
         {
-            target = PointIn(monitors, saved.X, saved.Y);
+            // No monitor id, as in a file written before there was one: the display under the middle
+            // of the saved bounds is the best answer, because a corner may sit past its edge.
+            target = PointIn(monitors, Middle(saved.X, saved.Width), Middle(saved.Y, saved.Height));
         }
 
         if (target is not { } screen)
@@ -272,13 +269,29 @@ public sealed class WindowPlacementStore
             return new WindowPlacement(x, y, saved.Width, saved.Height, state, false);
         }
 
+        // The position is a desktop pixel and the size a point, so the window's width on the work
+        // area is its width at this display's scale. Without the scale the clamp under-pulls a
+        // window on a 150% display by a third of the width it meant to keep visible.
         ScreenRectangle work = screen.WorkArea;
-        int visibleWidth = Math.Min(MinimumVisibleWidth, saved.Width);
-        int visibleHeight = Math.Min(MinimumVisibleHeight, saved.Height);
-        x = Math.Clamp(x, work.X, Math.Max(work.X, work.Right - visibleWidth));
-        y = Math.Clamp(y, work.Y, Math.Max(work.Y, work.Bottom - visibleHeight));
+        float scale = screen.DpiScale > 0 ? screen.DpiScale : 1f;
+        int windowWidth = (int)(saved.Width * scale);
+        int windowHeight = (int)(saved.Height * scale);
+        int visibleWidth = Math.Min((int)(MinimumVisibleWidth * scale), Math.Min(windowWidth, work.Width));
+        int visibleHeight = Math.Min((int)(MinimumVisibleHeight * scale), Math.Min(windowHeight, work.Height));
+
+        // Pulled in until a strip of the window is on the work area, but its left and top edges may
+        // still overhang: a window the user left half off a display stays where it was, as long as
+        // the strip — its caption — is reachable. The minimums above keep Math.Clamp's bounds ordered
+        // on a display narrower than that strip.
+        int maxX = Math.Max(work.X, work.Right - visibleWidth);
+        int maxY = Math.Max(work.Y, work.Bottom - visibleHeight);
+        x = Math.Clamp(x, Math.Min(maxX, work.X + visibleWidth - windowWidth), maxX);
+        y = Math.Clamp(y, Math.Min(maxY, work.Y), maxY);
         return new WindowPlacement(x, y, saved.Width, saved.Height, state, true);
     }
+
+    /// <summary>The middle of a saved length from its corner: what names a display, not a pixel.</summary>
+    private static int Middle(int start, int length) => start + Math.Max(1, length) / 2;
 
     private static MonitorInfo? Find(IReadOnlyList<MonitorInfo> monitors, string id)
     {
@@ -309,7 +322,15 @@ public sealed class WindowPlacementStore
     private static Saved Capture(WindowPlacement placement)
     {
         Saved saved = new() { Placement = placement };
-        if (placement.HasPosition && Monitors.ForPoint(placement.X, placement.Y) is { } monitor)
+        if (!placement.HasPosition)
+        {
+            return saved;
+        }
+
+        // Named by the middle of the normal bounds rather than the corner: a window dragged until its
+        // left edge hangs over the neighbouring display is still the first display's window.
+        if (Monitors.ForPoint(Middle(placement.X, placement.Width), Middle(placement.Y, placement.Height))
+            is { } monitor)
         {
             saved.Monitor = monitor.Id;
             saved.MonitorX = monitor.Bounds.X;

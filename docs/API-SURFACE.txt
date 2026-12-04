@@ -1911,12 +1911,9 @@ class CuiSharp.Hosting.WindowPlacementStore
   Boolean Flush()
   Boolean Save(WindowPlacement)
   Void Closed(Nullable<WindowPlacement>)
-  Void Observe(Ui, CuiWindow)
+  Void Observe(Ui)
   ctor(String)
   field Single DefaultSettleSeconds
-  property Boolean HasSaved { get; }
-  property Nullable<Int32> Height { get; }
-  property Nullable<Int32> Width { get; }
   property Nullable<WindowPlacement> Placement { get; }
   property Nullable<WindowPlacement> SavedPlacement { get; }
   property Single SettleSeconds { get; set; }
@@ -5622,16 +5619,17 @@ class CuiSharp.MonitorInfo
   ctor()
   property Boolean IsConnected { get; set; }
   property Boolean IsPrimary { get; set; }
-  property Double DpiScale { get; set; }
   property ScreenRectangle Bounds { get; set; }
   property ScreenRectangle WorkArea { get; set; }
-  property String Device { get; set; }
+  property Single DpiScale { get; set; }
   property String Id { get; set; }
+  property String Name { get; set; }
 class CuiSharp.Monitors
   property Boolean IsSupported { get; }
   static IReadOnlyList<MonitorInfo> All()
   static MonitorInfo Find(String)
   static MonitorInfo ForPoint(Int32, Int32, Boolean)
+  static MonitorInfo ForWindow(CuiWindow)
   static MonitorInfo ForWindow(IntPtr)
 struct CuiSharp.MonthEvent
   ctor(String, Date, Date, Single, Boolean, Tone)

@@ -11,11 +11,13 @@ namespace CuiSharp.Hosting;
 /// in its own <c>finally</c>. This object is handed to the window-procedure hook, which sees the
 /// close request before CUI does and the destroy before the pointer is freed, and it is also what
 /// <see cref="CuiApp.Dispose"/> and a headless run call, so the app sees exactly one Closed either
-/// way.
+/// way. Where there is no window procedure to hook, <see cref="Sample"/> keeps the last placement a
+/// frame could read, so the same callback still arrives with one.
 /// </remarks>
 internal sealed class WindowLifecycle(CuiAppOptions options, Func<CuiWindow?> window)
 {
     private bool _closed;
+    private WindowPlacement? _final;
 
     /// <summary>The veto to run from the window procedure, or null when the app asked for none.</summary>
     internal Func<bool>? Closing => options.Closing is null ? null : Allow;
@@ -24,7 +26,25 @@ internal sealed class WindowLifecycle(CuiAppOptions options, Func<CuiWindow?> wi
     internal WindowPlacement? Capture() =>
         window() is { } open && open.TryGetPlacement(out WindowPlacement placement) ? placement : null;
 
-    /// <summary>Runs <see cref="CuiAppOptions.Closed"/> once; a later call does nothing.</summary>
+    /// <summary>
+    /// Keeps the placement a frame could read, for the platforms whose close this framework cannot
+    /// see. On Windows the window procedure reads it at the destroy instead, so this costs a frame
+    /// nothing there.
+    /// </summary>
+    internal void Sample()
+    {
+        if (OperatingSystem.IsWindows() || _closed || _final is not null || options.Closed is null)
+        {
+            return;
+        }
+
+        _final = Capture();
+    }
+
+    /// <summary>
+    /// Runs <see cref="CuiAppOptions.Closed"/> once, with <paramref name="placement"/> or with the
+    /// last one a frame sampled. A later call does nothing.
+    /// </summary>
     internal void Close(WindowPlacement? placement)
     {
         if (_closed)
@@ -33,7 +53,7 @@ internal sealed class WindowLifecycle(CuiAppOptions options, Func<CuiWindow?> wi
         }
 
         _closed = true;
-        options.Closed?.Invoke(placement);
+        options.Closed?.Invoke(placement ?? _final);
     }
 
     /// <summary>Reads the placement, then closes.</summary>

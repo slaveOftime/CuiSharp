@@ -21,10 +21,10 @@ and `Closed`) moved every ceiling by 5 000 B without changing the distance betwe
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 215 000 B | 1 209 344 B | the shared frame itself |
+| `MIN` | budget 1 215 000 B | 1 209 856 B | the shared frame itself |
 | `TABLE` | budget 1 225 000 B | 1 218 048 B | a table with eight rows |
 | `CHART` | budget 1 275 000 B | 1 266 688 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 255 000 B | 1 246 208 B | an inline edit, a checkbox and a slider |
+| `FORM` | budget 1 255 000 B | 1 246 720 B | an inline edit, a checkbox and a slider |
 | `RICH` | budget 1 280 000 B | 1 274 880 B | Markdown and a code block |
 | gallery | 3 461 120 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |

@@ -184,22 +184,21 @@ using CuiSharp.Hosting;
 WindowPlacementStore placement = new(Path.Combine(folder, "window.txt"));
 return CuiApp.Run(new CuiAppOptions
 {
-    Width = placement.Width ?? 900,
-    Height = placement.Height ?? 600,
-    Placement = placement.Placement,   // size, place and maximized state
+    Width = 900,                       // a first run, before anything is saved
+    Height = 600,
+    Placement = placement.Placement,   // size, place, monitor and maximized state
     Closed = placement.Closed,         // saved before CUI frees the window
-    WindowCreated = window => _window = window,
 }, ui =>
 {
-    placement.Observe(ui, _window);
+    placement.Observe(ui);
     ui.Label("Your notes go here.");
 });
 ```
 
 `Closing` can veto a close and `Closed` hands over the last placement; `Monitors` answers which
-display a window is on (Windows today). A placement's fields are not all one unit — `X`/`Y` are
-pixels on Windows, `Width`/`Height` are points — so read `dotnet cui docs read hosting` before
-converting one.
+display a window is on (Windows today), and `ui.Window?.Monitor` is the one this window is on. A
+placement's fields are not all one unit — `X`/`Y` are pixels on Windows, `Width`/`Height` are
+points — so read `dotnet cui docs read hosting` before converting one.
 
 ## Cheat sheet
 

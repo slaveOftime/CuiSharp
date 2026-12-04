@@ -52,8 +52,12 @@ public sealed record MonitorInfo
     /// </summary>
     public required string Id { get; init; }
 
-    /// <summary>The name the platform calls the display: the same string as <see cref="Id"/> on Windows.</summary>
-    public required string Device { get; init; }
+    /// <summary>
+    /// What to show a person: the display's name as the platform words it — the same device name as
+    /// <see cref="Id"/> on Windows, a monitor's product name where a platform reports one. Empty when
+    /// the platform has no separate name, so never parse it and never save it.
+    /// </summary>
+    public string Name { get; init; } = "";
 
     /// <summary>True for the display the system treats as its main one.</summary>
     public bool IsPrimary { get; init; }
@@ -67,8 +71,11 @@ public sealed record MonitorInfo
     /// <summary>The part of the display a maximized window may use: <see cref="Bounds"/> minus the taskbar.</summary>
     public ScreenRectangle WorkArea { get; init; }
 
-    /// <summary>Physical pixels per logical point on this display: 1 at 96 DPI, 1.25 at 125%.</summary>
-    public double DpiScale { get; init; } = 1.0;
+    /// <summary>
+    /// Physical pixels per logical point on this display: 1 at 96 DPI, 1.25 at 125%. Single
+    /// precision, the unit <c>Ui.DpiScale</c> and the layout use, so it multiplies without a cast.
+    /// </summary>
+    public float DpiScale { get; init; } = 1f;
 }
 
 /// <summary>
@@ -93,8 +100,8 @@ public sealed record MonitorInfo
 /// foreach (MonitorInfo monitor in Monitors.All())
 ///     ui.Label($"{monitor.Id} {monitor.Bounds} {(monitor.IsPrimary ? "primary" : "")}");
 ///
-/// if (Monitors.ForWindow(window.NativeWindow) is { } here)
-///     ui.Label($"on {here.Device}, work area {here.WorkArea}");
+/// if (Monitors.ForWindow(ui.Window) is { } here)
+///     ui.Label($"on {here.Name}, work area {here.WorkArea}");
 /// </code></example>
 public static class Monitors
 {
@@ -140,6 +147,9 @@ public static class Monitors
     }
 
     /// <summary>The display a window is on, or null when the platform does not answer.</summary>
+    public static MonitorInfo? ForWindow(CuiWindow? window) => window is null ? null : ForWindow(window.NativeWindow);
+
+    /// <summary>The display a native window handle is on, or null when the platform does not answer.</summary>
     public static MonitorInfo? ForWindow(nint nativeWindow)
     {
         if (!IsSupported || nativeWindow == 0)
@@ -169,8 +179,8 @@ public static class Monitors
 
     private static MonitorInfo Describe(Win32.MonitorEntry entry) => new()
     {
-        Id = entry.Device,
-        Device = entry.Device,
+        Id = entry.Name,
+        Name = entry.Name,
         IsPrimary = (entry.Flags & Win32.MonitorInfoPrimary) != 0,
         Bounds = new ScreenRectangle(entry.Bounds.Left, entry.Bounds.Top, entry.Bounds.Width, entry.Bounds.Height),
         WorkArea = new ScreenRectangle(entry.Work.Left, entry.Work.Top, entry.Work.Width, entry.Work.Height),

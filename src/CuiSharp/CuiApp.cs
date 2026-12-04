@@ -96,9 +96,10 @@ public sealed record CuiAppOptions
     public IFileDialogProvider? FileDialog { get; set; }
 
     /// <summary>
-    /// Called once the window exists and before the first frame is drawn. Available with
-    /// <see cref="CuiApp.Create"/> on desktop backends and with <see cref="CuiApp.Run(CuiAppOptions, DrawFn)"/>
-    /// on Windows. Not called for a headless run.
+    /// Called once the window exists and before the first frame is drawn, with
+    /// <see cref="CuiApp.Create"/> as well as <see cref="CuiApp.Run(CuiAppOptions, DrawFn)"/>, on
+    /// every backend. Not called for a headless run. Off Windows the window has no handle to hand
+    /// out (<see cref="CuiWindow.NativeWindow"/> is 0) but its state calls still answer.
     /// </summary>
     public Action<CuiWindow>? WindowCreated { get; set; }
 
@@ -123,8 +124,8 @@ public sealed record CuiAppOptions
 
     /// <summary>
     /// Called once the window is gone, with the normal size and place it closed with — the value
-    /// <see cref="Hosting.WindowPlacementStore"/> saves — or null when there was no window to read
-    /// (a headless run) or it could not be read on this platform.
+    /// <see cref="Hosting.WindowPlacementStore"/> saves — or null when there was no window at all
+    /// (a headless run).
     /// </summary>
     /// <remarks>
     /// Runs on the frame thread and at most once per run. The window is already being destroyed, so
@@ -624,8 +625,9 @@ public sealed unsafe class CuiApp : IDisposable
 
             // The window is gone here on every backend, and on Windows the hook already ran Closed
             // before CUI freed the app. A backend without the hook, or a window CUI destroyed without
-            // a message, announces the close here — with no placement, because the app pointer in
-            // state.Window is freed by now and asking it crashed (issue 48).
+            // a message, announces the close here: there is no placement to read any more — the app
+            // the window named is freed, and asking it crashed — so Closed gets the last one sampled
+            // during a frame.
             if (state.Started)
             {
                 state.Lifecycle?.Close(null);
@@ -675,11 +677,14 @@ public sealed unsafe class CuiApp : IDisposable
 
             if (!OperatingSystem.IsWindows())
             {
-                // No window procedure to hook and no handle to recover here, so this framework has
-                // no CuiWindow on this platform; a live session binds to CUI's own "current app"
-                // and to the draw callback it is handed.
+                // No window procedure to hook here, and so no handle to recover from one. CUI's own
+                // accessors answer for the app that is running when they are handed no pointer, so
+                // the window exists without one and the placement, title and state still round-trip
+                // on every backend. A live session binds to that same current app.
                 _hooked = true;
                 Started = true;
+                Window = new CuiWindow(0) { FileDialog = Options.FileDialog };
+                Frame.Window = Window;
                 if (!WantsComposition(Options))
                 {
                     // The plain entry point stores opacity 0; a later translucent switch still
@@ -687,6 +692,7 @@ public sealed unsafe class CuiApp : IDisposable
                     Native.AppSetOpacity(0, Options.Opacity);
                 }
 
+                Options.WindowCreated?.Invoke(Window);
                 if (Features.Live)
                 {
                     Live?.Bind(0, ui, 0);
@@ -750,6 +756,10 @@ public sealed unsafe class CuiApp : IDisposable
         // The window exists before the first frame draws: hand it over, and make resizing fast.
         state.Hooking(ui);
 
+        // A backend whose loop this framework cannot hook closes without telling us, so the last
+        // placement read while the window answered is the one Closed receives there.
+        state.Lifecycle?.Sample();
+
         // The previous frame has been presented by now, so its painters and the
         // arena that holds this frame's argument strings can be reused.
         state.Frame.Reset();
@@ -794,11 +804,30 @@ public sealed unsafe class CuiApp : IDisposable
     private static NativeAppDesc Describe(CuiAppOptions options, out NativeWindowPlacement placement)
     {
         placement = options.Placement is { } saved ? saved.ToNative() : default;
+
+        // A placement is the whole record: a saved normal size replaces the app's default, and CUI
+        // raises it to MinWidth/MinHeight from there. Resolved here as well as natively so what this
+        // framework hands over is already the size the window opens at.
+        int width = options.Width;
+        int height = options.Height;
+        if (options.Placement is { } restore)
+        {
+            if (restore.Width > 0)
+            {
+                width = restore.Width;
+            }
+
+            if (restore.Height > 0)
+            {
+                height = restore.Height;
+            }
+        }
+
         return new NativeAppDesc
         {
             Title = Utf8.Get(options.Title),
-            Width = options.Width,
-            Height = options.Height,
+            Width = width,
+            Height = height,
             MinWidth = options.MinWidth,
             MinHeight = options.MinHeight,
             FixedSize = (byte)(options.FixedSize ? 1 : 0),

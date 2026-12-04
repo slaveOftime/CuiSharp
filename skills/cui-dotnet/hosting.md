@@ -54,6 +54,11 @@ The position is a pixel and the size is a point. At 125% DPI a 1086-point window
 wide while `X`/`Y` are already pixels, so never scale `X`/`Y` by `ui.DpiScale`: use `Monitors` for
 pixel arithmetic and treat a placement as an opaque round trip.
 
+On Windows the place is measured from the display's work area, which is the same pixel as the screen
+except for the taskbar running along a display's top or left edge. That is the space CUI reports and
+the space it applies, so a saved place is a round trip there: `WindowPlacementStore` assumes the
+same space when it clamps, which keeps it consistent with what the window then does.
+
 ### Remembering it between runs
 
 `WindowPlacementStore` is that round trip with a file behind it, so an app does not re-implement
@@ -66,29 +71,30 @@ WindowPlacementStore placement = new(Path.Combine(folder, "window.txt"));
 
 CuiAppOptions options = new()
 {
-    Width = placement.Width ?? 1180,
-    Height = placement.Height ?? 760,
-    Placement = placement.Placement,   // size, place and maximized state
+    Width = 1180,                      // a first run, before anything is saved
+    Height = 760,
+    Placement = placement.Placement,   // size, place, monitor and maximized state
     Closed = placement.Closed,         // saved before CUI frees the window
-    WindowCreated = window => _window = window,
 };
 
 void Draw(Ui ui)
 {
-    placement.Observe(ui, _window);    // keeps the file current when the session never closes
+    placement.Observe(ui);             // keeps the file current when the session never closes
     // ...
 }
 ```
 
 - `Placement` is what `CuiAppOptions.Placement` takes: the saved normal bounds rebased onto the
-  monitor they were saved on, pulled back so a strip of the window stays on that monitor's work
-  area. A display that is gone keeps the size and clears `HasPosition`, which is how the system is
-  asked to choose the screen.
+  monitor they were saved on, then pulled back so a strip of the window stays on that monitor's work
+  area — scaled by that display's DPI, because the place is a pixel and the strip a point. A display
+  that is gone keeps the size and clears `HasPosition`, which is how the system is asked to choose
+  the screen. The size travels with the record, so `Width`/`Height` in the options are only what a
+  first run opens with.
 - `Closed` writes the placement the window had when it closed, and runs once.
-- `Observe` samples once a frame — a native read that allocates nothing — and writes the file half a
-  second after the window stops moving, asking for one more frame so the save happens even while the
-  app sleeps. That is the save a logoff or a crash would otherwise lose; it is one small file, on the
-  frame thread, once per drag.
+- `Observe` reads the frame's own window (`ui.Window`) once a frame — a native read that allocates
+  nothing — and writes the file half a second after the window stops moving, asking for one more
+  frame so the save happens even while the app sleeps. That is the save a logoff or a crash would
+  otherwise lose; it is one small file, on the frame thread, once per drag.
 - The file is written beside its destination and renamed over it, so an interrupted save leaves the
   previous one. A missing, corrupt or newer-version file is a first run, not an error.
 - Where no window can be read (a headless run), `Closed` arrives with null, so the same callback runs.
@@ -100,7 +106,7 @@ void Draw(Ui ui)
 | caption close, Alt+F4, taskbar close, `CuiWindow.RequestClose` | yes — return false to keep the window open | afterwards, with the placement |
 | the app-drawn title bar's own close button (`ui.TitleBar`), `CuiApp.Quit` | no: the app asked for it | afterwards, with the placement |
 | manual loop: `CuiApp.Dispose` | no | yes, with the placement |
-| `CuiApp.Run` returning on any backend | — | yes, with the placement on Windows, otherwise null |
+| `CuiApp.Run` returning on any backend | — | yes, with the placement of the last frame |
 | headless `quit`, end of input | — | yes, with null |
 | the window could not be created at all | — | not called |
 
@@ -110,9 +116,10 @@ thread, while CUI is finishing its own teardown: record the placement and leave 
 
 ### Monitors
 
-`Monitors.All()` lists the displays as `MonitorInfo` — `Id`, `Bounds`, `WorkArea`, `IsPrimary`,
-`DpiScale` — `window.Monitor` is the one it is on, and `Monitors.ForPoint(x, y)` and `Find(id)`
-answer the others.
+`Monitors.All()` lists the displays as `MonitorInfo` — `Id`, `Name`, `Bounds`, `WorkArea`,
+`IsPrimary`, `DpiScale` — `window.Monitor` is the one it is on, and `Monitors.ForPoint(x, y)` and
+`Find(id)` answer the others. `Id` is what to save; `Name` is what to show a person, and it is the
+same device string on Windows.
 
 Windows only for now: `Monitors.IsSupported` says so, and a null answer means "ask the system",
 never "there is no display". CUI still opens a window at a saved position there, and
@@ -127,10 +134,13 @@ keeps the size and lets the system pick a screen.
 ### The window object
 
 Use `CuiApp.Create` for direct access to the window on supported desktop backends. The `WindowCreated`
-callback also supplies a `CuiWindow` under `CuiApp.Run` or `CuiApplication.Run` on Windows, but not
-on other platforms or in a headless run. On the frame thread, call `window.SetFollowSystemTheme(true)`
-for System. For Light or Dark, stop following first, then set the theme via `Ui.Theme` in a hosted
-frame or `app.SetTheme(...)` in a manual loop.
+callback also supplies a `CuiWindow` under `CuiApp.Run` or `CuiApplication.Run` on every backend, at
+the first frame, and never in a headless run. Off Windows the handle members stay 0
+(`NativeWindow`), because this framework has no window procedure to borrow the handle from; the
+state calls, the placement and the monitors still answer, since CUI's own accessors take the running
+app when they are handed nothing. On the frame thread, call `window.SetFollowSystemTheme(true)` for
+System. For Light or Dark, stop following first, then set the theme via `Ui.Theme` in a hosted frame
+or `app.SetTheme(...)` in a manual loop.
 
 ## Async work
 

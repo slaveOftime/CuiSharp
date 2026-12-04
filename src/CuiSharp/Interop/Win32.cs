@@ -170,7 +170,7 @@ internal static unsafe partial class Win32
         internal Rect Bounds;
         internal Rect Work;
         internal uint Flags;
-        internal string Device;
+        internal string Name;
     }
 
     /// <summary>Every connected display, read in one enumeration.</summary>
@@ -218,27 +218,27 @@ internal static unsafe partial class Win32
             Bounds = info.Monitor,
             Work = info.Work,
             Flags = info.Flags,
-            Device = new string(info.Device, 0, length),
+            Name = new string(info.Device, 0, length),
         };
         return true;
     }
 
     // DPI is a convenience, not a requirement: a Windows without shcore (or a wrapped monitor call)
-    // leaves 1.0 and a placement still round-trips.
-    internal static double ScaleOf(nint monitor)
+    // leaves 1.0 and a placement still round-trips. Single precision, the units Ui.DpiScale uses.
+    internal static float ScaleOf(nint monitor)
     {
         try
         {
             if (GetDpiForMonitor(monitor, 0, out uint dpiX, out _) == 0 && dpiX > 0)
             {
-                return dpiX / 96.0;
+                return dpiX / 96f;
             }
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
         {
         }
 
-        return 1.0;
+        return 1f;
     }
 
     [ThreadStatic]
