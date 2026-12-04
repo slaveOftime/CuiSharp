@@ -68,7 +68,7 @@ internal static unsafe class LiveResize
     };
 
     /// <summary>Hooks the window once. Safe to call from the frame loop: the second call does nothing.</summary>
-    internal static void Install(nint hwnd, bool noVsync, UiFrameState frame)
+    internal static void Install(nint hwnd, bool noVsync, UiFrameState frame, WindowLifecycle? lifecycle = null)
     {
         if (!OperatingSystem.IsWindows() || hwnd == 0 || Installed.ContainsKey(hwnd))
         {
@@ -82,7 +82,7 @@ internal static unsafe class LiveResize
             return;
         }
 
-        Installed[hwnd] = new Hook(hwnd, previous, wantsVsync: !noVsync, frame);
+        Installed[hwnd] = new Hook(hwnd, previous, wantsVsync: !noVsync, frame, lifecycle);
     }
 
     /// <summary>Puts the window procedure back, and the display interval with it.</summary>
@@ -135,7 +135,22 @@ internal static unsafe class LiveResize
                 hook.SizeChanged = true;
                 break;
 
+            case Win32.WmClose:
+                // The close button, Alt+F4, the taskbar and CuiWindow.RequestClose all arrive here,
+                // while the window still exists. Swallowing it is the veto.
+                if (hook.Lifecycle?.Closing is { } closing && !closing())
+                {
+                    return 0;
+                }
+
+                hook.Capture();
+                break;
+
             case Win32.WmDestroy:
+                // CUI clears the window's user data before destroying it but the app pointer it gave
+                // CuiApp is still valid here, so this is the last moment a placement can be read
+                // when the loop ended through cui_app_quit rather than a close request.
+                hook.Capture();
                 if (Features.Live)
                 {
                     LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
@@ -145,12 +160,14 @@ internal static unsafe class LiveResize
 
             case Win32.WmNcDestroy:
                 // The window is going away: stop holding its procedure, then let CUI clean up.
+                hook.Capture();
                 if (Features.Live)
                 {
                     LiveSession.CurrentThread?.OnWindowDestroying(hwnd);
                 }
 
                 Installed.TryRemove(hwnd, out _);
+                hook.Lifecycle?.Close(hook.Final);
                 break;
         }
 
@@ -229,7 +246,7 @@ internal static unsafe class LiveResize
     }
 
     /// <summary>The state of one hooked window.</summary>
-    private sealed class Hook(nint handle, nint previous, bool wantsVsync, UiFrameState frame)
+    private sealed class Hook(nint handle, nint previous, bool wantsVsync, UiFrameState frame, WindowLifecycle? lifecycle)
     {
         internal nint Handle { get; } = handle;
 
@@ -239,8 +256,29 @@ internal static unsafe class LiveResize
 
         internal UiFrameState Frame { get; } = frame;
 
+        /// <summary>What the app asked to be told, when it asked for anything.</summary>
+        internal WindowLifecycle? Lifecycle { get; } = lifecycle;
+
         internal bool InSizeMove { get; set; }
 
         internal bool SizeChanged { get; set; }
+
+        /// <summary>The placement read before the window went away, when the app asked for it.</summary>
+        internal WindowPlacement? Final { get; private set; }
+
+        /// <summary>
+        /// Reads the final placement at the first message that still has a window. A read that failed
+        /// is retried, because WM_DESTROY and WM_NCDESTROY arrive after the close request that could
+        /// not answer yet.
+        /// </summary>
+        internal void Capture()
+        {
+            if (Lifecycle is null || Final is not null)
+            {
+                return;
+            }
+
+            Final = Lifecycle.Capture();
+        }
     }
 }

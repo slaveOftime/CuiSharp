@@ -58,16 +58,7 @@ if (Environment.GetEnvironmentVariable("CUISHARP_HEADLESS") is "1" or "true")
 Dashboard dashboard = new(service);
 dashboard.Options.WindowCreated += dashboard.OnWindowCreated;
 
-try
-{
-    return CuiApp.Run(dashboard.Options, dashboard.Draw);
-}
-finally
-{
-    // CUI destroys the window before Run returns, so the last placement is the one sampled
-    // during the final frame rather than a fresh read here.
-    dashboard.SaveWindow();
-}
+return CuiApp.Run(dashboard.Options, dashboard.Draw);
 
 // ---------------------------------------------------------------------------
 // 1. The window. Opens in MiniView by default; widens into Narrow or Wide
@@ -84,74 +75,34 @@ internal sealed class Dashboard(MarketService service)
     private readonly DashboardState _state = new(service.SelectedSource);
     private readonly ChartPanel _chart = new();
     private CuiWindow? _window;
-    private WindowPlacement _lastWindow;
+
+    // The window reopens where it was, on the monitor it was on. Static because Options is built
+    // before an instance exists, and one process opens one window.
+    private static readonly WindowPlacementStore _placement = new(Cache.WindowPath);
 
     public CuiAppOptions Options { get; } = CreateOptions();
 
-    private static CuiAppOptions CreateOptions()
+    private static CuiAppOptions CreateOptions() => new()
     {
-        WindowMemory? saved = Cache.LoadWindow();
-        int width = saved is { Width: > 0 } ? Math.Clamp(saved.Width, MinWindowWidth, 10000) : 420;
-        int height = saved is { Height: > 0 } ? Math.Clamp(saved.Height, MinWindowHeight, 10000) : 560;
-
-        CuiAppOptions options = new()
-        {
-            Title = "Global Market Cap",
-            Width = width,
-            Height = height,
-            MinWidth = MinWindowWidth,
-            MinHeight = MinWindowHeight,
-            Theme = Theme.Dark,
-            Accent = Accent.Blue,
-            Renderer = Renderer.Software,
-            CustomTitleBar = true,
-            Backdrop = Backdrop.BlurAlways,
-        };
-
-        if (saved is not null)
-        {
-            options.Placement = new WindowPlacement(
-                saved.X,
-                saved.Y,
-                width,
-                height,
-                saved.State,
-                saved.HasPosition);
-        }
-
-        return options;
-    }
+        Title = "Global Market Cap",
+        Width = 420,
+        Height = 560,
+        MinWidth = MinWindowWidth,
+        MinHeight = MinWindowHeight,
+        Theme = Theme.Dark,
+        Accent = Accent.Blue,
+        Renderer = Renderer.Software,
+        CustomTitleBar = true,
+        Backdrop = Backdrop.BlurAlways,
+        Placement = _placement.Placement,
+        Closed = _placement.Closed,
+    };
 
     public void OnWindowCreated(CuiWindow window) => _window = window;
 
-    /// <summary>Writes the placement the last frame saw; called after the loop has ended.</summary>
-    public void SaveWindow()
-    {
-        if (_lastWindow.Width <= 0 || _lastWindow.Height <= 0)
-        {
-            return;
-        }
-
-        Cache.SaveWindow(new WindowMemory(
-            _lastWindow.X,
-            _lastWindow.Y,
-            _lastWindow.Width,
-            _lastWindow.Height,
-            _lastWindow.State,
-            _lastWindow.HasPosition));
-    }
-
-    private void SampleWindow()
-    {
-        if (_window is not null && _window.TryGetPlacement(out WindowPlacement placement))
-        {
-            _lastWindow = placement;
-        }
-    }
-
     public void Draw(Ui ui)
     {
-        SampleWindow();
+        _placement.Observe(ui);
         ui.ApplyAppTheme();
 
         if (ui.KeyPressed(Key.Escape))
@@ -2626,16 +2577,6 @@ internal sealed record MarketState(
     string Source,
     MarketSnapshot? Snapshot);
 
-/// <summary>The window placement remembered between runs. Kept beside the snapshot so a cache
-/// write on the fetch thread never races the frame that samples the window.</summary>
-internal sealed record WindowMemory(
-    int X,
-    int Y,
-    int Width,
-    int Height,
-    WindowState State,
-    bool HasPosition);
-
 [JsonSerializable(typeof(EmQuoteResponse))]
 [JsonSerializable(typeof(EmKlineResponse))]
 [JsonSerializable(typeof(EmTrendsResponse))]
@@ -2644,7 +2585,6 @@ internal sealed record WindowMemory(
 [JsonSerializable(typeof(Dictionary<string, YahooSparkSeries>))]
 [JsonSerializable(typeof(MarketState))]
 [JsonSerializable(typeof(MarketSnapshot))]
-[JsonSerializable(typeof(WindowMemory))]
 internal partial class MarketJsonContext : JsonSerializerContext;
 
 internal static class Cache
@@ -2652,7 +2592,9 @@ internal static class Cache
     public const int CurrentVersion = 4;
 
     private static readonly string FilePath = Path.Combine(StateRoot(), "GlobalMarketCap", "snapshot.json");
-    private static readonly string WindowPath = Path.Combine(StateRoot(), "GlobalMarketCap", "window.json");
+
+    /// <summary>Where <see cref="WindowPlacementStore"/> remembers the window, beside the snapshot.</summary>
+    public static string WindowPath { get; } = Path.Combine(StateRoot(), "GlobalMarketCap", "window.txt");
 
     private static string StateRoot() =>
         Environment.GetEnvironmentVariable("CUISHARP_STATE_HOME") is { Length: > 0 } root
@@ -2687,48 +2629,6 @@ internal static class Cache
         {
             Log.Write($"cache load: {ex.Message}");
             return null;
-        }
-    }
-
-    public static WindowMemory? LoadWindow()
-    {
-        try
-        {
-            if (!File.Exists(WindowPath))
-            {
-                return null;
-            }
-
-            using FileStream stream = File.OpenRead(WindowPath);
-            return JsonSerializer.Deserialize(stream, MarketJsonContext.Default.WindowMemory);
-        }
-        catch (Exception ex)
-        {
-            Log.Write($"window load: {ex.Message}");
-            return null;
-        }
-    }
-
-    public static void SaveWindow(WindowMemory window)
-    {
-        try
-        {
-            if (Path.GetDirectoryName(WindowPath) is { } dir)
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            string tempPath = WindowPath + ".tmp";
-            using (FileStream stream = File.Create(tempPath))
-            {
-                JsonSerializer.Serialize(stream, window, MarketJsonContext.Default.WindowMemory);
-            }
-
-            File.Move(tempPath, WindowPath, overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            Log.Write($"window save: {ex.Message}");
         }
     }
 

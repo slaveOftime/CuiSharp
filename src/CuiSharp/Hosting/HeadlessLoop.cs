@@ -137,7 +137,16 @@ public static class HeadlessLoop
             height,
             theme: window.Theme,
             accent: window.Accent);
-        return Run(app, input, output);
+        try
+        {
+            return Run(app, input, output);
+        }
+        finally
+        {
+            // A headless run has no window to read a placement from, but it is still the end of the
+            // app: the hook a window would fire here fires with null, once.
+            window.Closed?.Invoke(null);
+        }
     }
 
     /// <summary>Serves commands against an app the caller already started.</summary>

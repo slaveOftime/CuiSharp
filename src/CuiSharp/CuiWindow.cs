@@ -13,15 +13,17 @@ namespace CuiSharp;
 /// </para>
 /// <para>
 /// The app loop keeps its <c>cui_app*</c> to itself, and Windows is the one platform where the
-/// window can be asked for it back (its user data is that pointer): under
-/// <see cref="CuiApp.Run(CuiAppOptions, DrawFn)"/> a window exists there and nowhere else. The state
-/// calls below go through CUI, so they work on every backend where the window manager carries
-/// them out.
+/// window can be asked for it back (its user data is that pointer). A window this framework made
+/// for a loop it could not hook carries no pointer at all: CUI's own accessors then answer for the
+/// app that is running, which is how the same object works on every backend. The state calls below
+/// go through CUI, so they work wherever the window manager carries them out; the handle-only
+/// members (<see cref="NativeWindow"/>) stay 0 where there is none to give.
 /// </para>
 /// </summary>
 public sealed class CuiWindow
 {
     private nint _app;
+    private bool _alive = true;
 
     /// <summary>Run by <see cref="SetCustomTitleBar"/> so the frame's cached caption state follows the window.</summary>
     internal Action<bool>? CaptionChanged;
@@ -32,7 +34,7 @@ public sealed class CuiWindow
     /// The HWND on Windows, the X11 window id on Linux, and <c>NSWindow *</c> on macOS — whatever
     /// this platform's own APIs expect. 0 until the window exists.
     /// </summary>
-    public nint NativeWindow => _app == 0 ? 0 : Native.AppNativeWindow(_app);
+    public nint NativeWindow => _alive ? Native.AppNativeWindow(_app) : 0;
 
     /// <summary>The backend that created the window: <c>win32</c>, <c>x11</c>, <c>cocoa</c>, …</summary>
     public string Backend
@@ -48,14 +50,14 @@ public sealed class CuiWindow
     /// True when OpenGL was unavailable and CUI draws with its software rasterizer. Worth logging
     /// on a station or a remote session: it explains a frame rate nobody can reproduce.
     /// </summary>
-    public bool IsSoftwareRenderer => _app != 0 && Native.AppIsSoftware(_app) != 0;
+    public bool IsSoftwareRenderer => _alive && Native.AppIsSoftware(_app) != 0;
 
     /// <summary>The client area in physical pixels.</summary>
     public (int Width, int Height) PixelSize
     {
         get
         {
-            if (_app == 0)
+            if (!_alive)
             {
                 return (0, 0);
             }
@@ -65,18 +67,24 @@ public sealed class CuiWindow
         }
     }
 
+    /// <summary>
+    /// The display this window is on, with its work area and DPI, or null where the platform does not
+    /// answer (see <see cref="Monitors"/>). What a placement needs to remember beside the position.
+    /// </summary>
+    public MonitorInfo? Monitor => Monitors.ForWindow(NativeWindow);
+
     /// <summary>True when the window is maximized, as the system reports it now.</summary>
     /// <remarks>
     /// Read back rather than remembered: on X11 the window manager carries out a request, so the new
     /// state can take a few frames to arrive.
     /// </remarks>
-    public bool IsMaximized => _app != 0 && Native.AppWindowState(_app) == WindowState.Maximized;
+    public bool IsMaximized => _alive && Native.AppWindowState(_app) == WindowState.Maximized;
 
     /// <summary>Retitles the window. Safe to call from a frame.</summary>
     public void SetTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppSetTitle(_app, Utf8.Get(title));
         }
@@ -88,7 +96,7 @@ public sealed class CuiWindow
     /// </summary>
     public void SetSize(int width, int height)
     {
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppSetSize(_app, width, height);
         }
@@ -101,7 +109,7 @@ public sealed class CuiWindow
     /// </summary>
     public void SetPosition(int x, int y)
     {
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppSetPosition(_app, x, y);
         }
@@ -114,7 +122,7 @@ public sealed class CuiWindow
     /// </summary>
     public bool TryGetPlacement(out WindowPlacement placement)
     {
-        if (_app != 0)
+        if (_alive)
         {
             NativeWindowPlacement raw = default;
             if (Native.AppPlacement(_app, ref raw) != 0)
@@ -135,7 +143,7 @@ public sealed class CuiWindow
     /// </summary>
     public void SetFollowSystemTheme(bool follow)
     {
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppFollowSystemTheme(_app, (byte)(follow ? 1 : 0));
         }
@@ -153,10 +161,10 @@ public sealed class CuiWindow
     /// layered path for <see cref="Backdrop.Translucent"/> and <see cref="Backdrop.BlurAlways"/>
     /// unless <see cref="CuiAppOptions.RuntimeBackdropSwitching"/> was set before creation.
     /// </remarks>
-    public bool SetBackdrop(Backdrop backdrop) => _app != 0 && Native.AppSetBackdrop(_app, backdrop) != 0;
+    public bool SetBackdrop(Backdrop backdrop) => _alive && Native.AppSetBackdrop(_app, backdrop) != 0;
 
     /// <summary>The applied backdrop, or <see cref="Backdrop.None"/> if the window is gone.</summary>
-    public Backdrop Backdrop => _app == 0 ? Backdrop.None : Native.AppBackdrop(_app);
+    public Backdrop Backdrop => !_alive ? Backdrop.None : Native.AppBackdrop(_app);
 
     /// <summary>
     /// Background opacity for the current or next translucent backdrop, from 0 (transparent)
@@ -164,7 +172,7 @@ public sealed class CuiWindow
     /// </summary>
     public byte Opacity
     {
-        get => _app == 0 ? (byte)255 : Native.AppOpacity(_app);
+        get => !_alive ? (byte)255 : Native.AppOpacity(_app);
         set => SetOpacity(value);
     }
 
@@ -174,7 +182,7 @@ public sealed class CuiWindow
     /// </summary>
     public void SetOpacity(byte opacity)
     {
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppSetOpacity(_app, opacity);
         }
@@ -191,7 +199,7 @@ public sealed class CuiWindow
     /// </remarks>
     public bool SetCustomTitleBar(bool custom)
     {
-        if (_app == 0 || Native.AppSetCustomTitleBar(_app, (byte)(custom ? 1 : 0)) == 0)
+        if (!_alive || Native.AppSetCustomTitleBar(_app, (byte)(custom ? 1 : 0)) == 0)
         {
             return false;
         }
@@ -201,13 +209,13 @@ public sealed class CuiWindow
     }
 
     /// <summary>The caption in use: true when the app draws the title bar.</summary>
-    public bool CustomTitleBar => _app != 0 && Native.AppCustomTitleBar(_app) != 0;
+    public bool CustomTitleBar => _alive && Native.AppCustomTitleBar(_app) != 0;
 
     /// <summary>Minimizes the window, to the taskbar or the dock. Nothing happens where the window
     /// manager does not support it.</summary>
     public void Minimize()
     {
-        if (_app != 0)
+        if (_alive)
         {
             Native.AppMinimize(_app);
         }
@@ -217,7 +225,7 @@ public sealed class CuiWindow
     /// <remarks>A fixed-size window has no maximized state, so this does nothing for one.</remarks>
     public void ToggleMaximize()
     {
-        if (_app == 0)
+        if (!_alive)
         {
             return;
         }
@@ -235,7 +243,7 @@ public sealed class CuiWindow
     /// <summary>Closes the window, exactly as its own close button would.</summary>
     public void RequestClose()
     {
-        if (_app == 0)
+        if (!_alive)
         {
             return;
         }
@@ -280,5 +288,9 @@ public sealed class CuiWindow
     internal nint App => _app;
 
     /// <summary>Stops handing the window out; the loop that owns it is ending.</summary>
-    internal void Release() => _app = 0;
+    internal void Release()
+    {
+        _alive = false;
+        _app = 0;
+    }
 }

@@ -217,21 +217,6 @@ internal sealed class KanbanData
     }
 }
 
-internal sealed class SavedWindow
-{
-    public int X { get; set; }
-    public int Y { get; set; }
-    public int Width { get; set; }
-    public int Height { get; set; }
-    public WindowState State { get; set; }
-    public bool HasPosition { get; set; }
-
-    // The monitor the window was on, so a rearranged desktop still reopens on the same screen.
-    public string Monitor { get; set; } = "";
-    public int MonitorX { get; set; }
-    public int MonitorY { get; set; }
-}
-
 internal sealed class LocalSettings
 {
     public ViewMode View { get; set; }
@@ -242,7 +227,6 @@ internal sealed class LocalSettings
     public string DataPath { get; set; } = "";
     public string CalendarId { get; set; } = "";
     public string CalendarName { get; set; } = "";
-    public SavedWindow? Window { get; set; }
     public bool AutoStart;
     public bool Lunar;
 
@@ -442,12 +426,9 @@ internal sealed class KanbanApp
     private string? _gitRoot;
     private bool _gitDisabled;
     private CuiWindow? _window;
-    private WindowPlacement _lastPlacement;
-    private string _lastMonitor = "";
-    private int _lastMonitorX;
-    private int _lastMonitorY;
-    private bool _placementDirty;
-    private long _placementChangedAt;
+
+    // The window reopens where it was: size, place, maximized state and the monitor it was on.
+    private readonly WindowPlacementStore _placement;
     private string _autoStartNote = "";
     private int _nextTaskId = 5;
     private bool _dirty;
@@ -612,17 +593,13 @@ internal sealed class KanbanApp
         _auth = new Progressive<AuthProgress> { FrameRate = 4 };
         _graph = new GraphClient(new TokenStore(Path.Combine(_localFolder, "microsoft-token.bin")));
 
-        SavedWindow? saved = _local.Window;
-        if (saved is not null && saved.State is not (WindowState.Normal or WindowState.Maximized))
-        {
-            saved.State = WindowState.Normal;
-        }
+        _placement = new WindowPlacementStore(Path.Combine(_localFolder, "window.txt"));
 
         Options = new CuiAppOptions
         {
             Title = _data.Title,
-            Width = saved?.Width is > 0 ? Math.Clamp(saved.Width, 680, 10000) : 1180,
-            Height = saved?.Height is > 0 ? Math.Clamp(saved.Height, 480, 10000) : 760,
+            Width = 1180,
+            Height = 760,
             MinWidth = 680,
             MinHeight = 480,
             CustomTitleBar = true,
@@ -631,7 +608,8 @@ internal sealed class KanbanApp
             Theme = ThemeModeIndex(_data.Settings) == 1 ? Theme.Dark : Theme.Light,
             Accent = _data.Settings.Accent,
             FollowSystemTheme = _data.Settings.FollowSystemTheme,
-            Placement = saved is { Width: > 0, Height: > 0 } ? RestorePlacement(saved) : null,
+            Placement = _placement.Placement,
+            Closed = _placement.Closed,
             WindowCreated = window =>
             {
                 _window = window;
@@ -648,7 +626,7 @@ internal sealed class KanbanApp
 
     public void Draw(Ui ui)
     {
-        SamplePlacement(ui);
+        _placement.Observe(ui);
         ui.UseSystemFontFallbacks();
         ApplyAppearance(ui);
         HandleAuthProgress(ui);
@@ -4135,8 +4113,17 @@ internal sealed class KanbanApp
         }
     }
 
+    /// <summary>The board's own place in the calendar is a local preference, saved with the rest.</summary>
+    private void RememberCalendar()
+    {
+        _local.MonthYear = _month.Year;
+        _local.Month = _month.Month;
+        _local.Day = _selectedDay.Day;
+    }
+
     private void QueueLocalSave()
     {
+        RememberCalendar();
         string json = JsonSerializer.Serialize(_local, KanbanJsonContext.Default.LocalSettings);
         string path = Path.Combine(_localFolder, "local.json");
         _localSave.Restart(ct => PersistLocalAsync(path, json, ct));
@@ -4495,151 +4482,6 @@ internal sealed class KanbanApp
         }
     }
 
-    /// <summary>
-    /// Samples the window while CUI still owns it. <see cref="CuiApp.Run"/> destroys the window
-    /// before returning, so reading the placement in <see cref="Shutdown"/> always failed.
-    /// </summary>
-    private void SamplePlacement(Ui ui)
-    {
-        if (_window is null || !_window.TryGetPlacement(out WindowPlacement placement))
-        {
-            return;
-        }
-
-        string monitor = _lastMonitor;
-        int monitorX = _lastMonitorX;
-        int monitorY = _lastMonitorY;
-
-        if (OperatingSystem.IsWindows())
-        {
-            // The normal rectangle is where the window reopens, which can be a different monitor
-            // from the one a maximized window is covering right now.
-            ScreenInfo? screen = placement.HasPosition
-                ? Screens.Nearest(placement.X, placement.Y)
-                : Screens.ForWindow(_window.NativeWindow);
-
-            if (screen is { } value)
-            {
-                monitor = value.Device;
-                monitorX = value.Left;
-                monitorY = value.Top;
-            }
-        }
-
-        long now = Environment.TickCount64;
-
-        // Only a real move restarts the settle timer; a first save against a missing local window
-        // must not look like movement on every frame or it would never settle.
-        bool moved = placement.X != _lastPlacement.X
-            || placement.Y != _lastPlacement.Y
-            || placement.Width != _lastPlacement.Width
-            || placement.Height != _lastPlacement.Height
-            || placement.State != _lastPlacement.State
-            || placement.HasPosition != _lastPlacement.HasPosition
-            || !string.Equals(monitor, _lastMonitor, StringComparison.Ordinal)
-            || monitorX != _lastMonitorX
-            || monitorY != _lastMonitorY;
-
-        _lastPlacement = placement;
-        _lastMonitor = monitor;
-        _lastMonitorX = monitorX;
-        _lastMonitorY = monitorY;
-
-        if (moved)
-        {
-            _placementChangedAt = now;
-        }
-
-        if (PlacementChanged(placement))
-        {
-            _placementDirty = true;
-        }
-
-        if (_placementDirty)
-        {
-            // CUI sleeps when nothing changes; ask for one more frame so the save below happens
-            // even though the window is sitting on the desktop with no input.
-            ui.RequestWakeup(0.5f);
-        }
-
-        // Persist once the window has stopped moving, not on every frame of a drag. A machine
-        // that ends the session without a close still reopens where the board was left.
-        if (_placementDirty && now - _placementChangedAt >= 500)
-        {
-            _placementDirty = false;
-            StorePlacement();
-            QueueLocalSave();
-        }
-    }
-
-    private bool PlacementChanged(WindowPlacement placement)
-    {
-        SavedWindow? saved = _local.Window;
-        return saved is null
-            || saved.X != placement.X
-            || saved.Y != placement.Y
-            || saved.Width != placement.Width
-            || saved.Height != placement.Height
-            || saved.State != placement.State
-            || saved.HasPosition != placement.HasPosition
-            || !string.Equals(saved.Monitor, _lastMonitor, StringComparison.Ordinal)
-            || saved.MonitorX != _lastMonitorX
-            || saved.MonitorY != _lastMonitorY;
-    }
-
-    private void StorePlacement()
-    {
-        if (_lastPlacement.Width > 0 && _lastPlacement.Height > 0)
-        {
-            _local.Window = new SavedWindow
-            {
-                X = _lastPlacement.X,
-                Y = _lastPlacement.Y,
-                Width = _lastPlacement.Width,
-                Height = _lastPlacement.Height,
-                State = _lastPlacement.State,
-                HasPosition = _lastPlacement.HasPosition,
-                Monitor = _lastMonitor,
-                MonitorX = _lastMonitorX,
-                MonitorY = _lastMonitorY,
-            };
-        }
-
-        _local.MonthYear = _month.Year;
-        _local.Month = _month.Month;
-        _local.Day = _selectedDay.Day;
-    }
-
-    private static WindowPlacement RestorePlacement(SavedWindow saved)
-    {
-        int width = Math.Clamp(saved.Width, 680, 10000);
-        int height = Math.Clamp(saved.Height, 480, 10000);
-        int x = saved.X;
-        int y = saved.Y;
-        bool hasPosition = saved.HasPosition;
-
-        if (OperatingSystem.IsWindows())
-        {
-            if (saved.Monitor.Length > 0 && Screens.Find(saved.Monitor) is { } screen)
-            {
-                // Same monitor, wherever it sits in the current arrangement: keep the offset.
-                x = saved.X + (screen.Left - saved.MonitorX);
-                y = saved.Y + (screen.Top - saved.MonitorY);
-                x = Math.Clamp(x, screen.WorkLeft, Math.Max(screen.WorkLeft, screen.WorkRight - 160));
-                y = Math.Clamp(y, screen.WorkTop, Math.Max(screen.WorkTop, screen.WorkBottom - 80));
-                hasPosition = true;
-            }
-            else if (saved.Monitor.Length > 0 && !Screens.IsOnScreen(x, y))
-            {
-                // That monitor is gone: keep the size and let the OS pick a screen that exists.
-                hasPosition = false;
-            }
-        }
-
-        WindowState state = saved.State is WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
-        return new WindowPlacement(x, y, width, height, state, hasPosition);
-    }
-
     private void ApplyAutoStart()
     {
         _autoStartNote = "";
@@ -4710,7 +4552,7 @@ internal sealed class KanbanApp
         _auth.Cancel();
         try
         {
-            StorePlacement();
+            RememberCalendar();
             PersistLocalAsync(Path.Combine(_localFolder, "local.json"), JsonSerializer.Serialize(_local, KanbanJsonContext.Default.LocalSettings), CancellationToken.None).GetAwaiter().GetResult();
             if (_loadError is null && (_dirty || _gitRetryPending || !File.Exists(_dataPath)))
             {
@@ -6422,155 +6264,6 @@ internal sealed partial class TokenStore
 
     [LibraryImport("kernel32.dll")]
     private static partial nint LocalFree(nint memory);
-}
-
-internal readonly record struct ScreenInfo(
-    string Device, int Left, int Top, int Right, int Bottom,
-    int WorkLeft, int WorkTop, int WorkRight, int WorkBottom);
-
-/// <summary>
-/// The monitors as Windows sees them, by device name. A CUI placement carries only coordinates, so
-/// reattaching it to the same physical screen after the arrangement changed needs the device name
-/// and its current corner.
-/// </summary>
-internal static partial class Screens
-{
-    private const uint MonitorDefaultToNull = 0;
-    private const uint MonitorDefaultToNearest = 2;
-
-    private static readonly MonitorEnumProc EnumProc = ReadMonitor;
-    private static List<ScreenInfo>? _found;
-
-    public static ScreenInfo? ForWindow(nint window)
-    {
-        if (!OperatingSystem.IsWindows() || window == 0)
-        {
-            return null;
-        }
-
-        return Read(MonitorFromWindow(window, MonitorDefaultToNearest));
-    }
-
-    public static ScreenInfo? Find(string device)
-    {
-        if (!OperatingSystem.IsWindows() || device.Length == 0)
-        {
-            return null;
-        }
-
-        foreach (ScreenInfo screen in All())
-        {
-            if (string.Equals(screen.Device, device, StringComparison.OrdinalIgnoreCase))
-            {
-                return screen;
-            }
-        }
-
-        return null;
-    }
-
-    public static ScreenInfo? Nearest(int x, int y)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return null;
-        }
-
-        return Read(MonitorFromPoint(new PointL(x, y), MonitorDefaultToNearest));
-    }
-
-    public static bool IsOnScreen(int x, int y) =>
-        OperatingSystem.IsWindows() && MonitorFromPoint(new PointL(x, y), MonitorDefaultToNull) != 0;
-
-    private static ScreenInfo[] All()
-    {
-        List<ScreenInfo> screens = new();
-        _found = screens;
-        EnumDisplayMonitors(0, 0, EnumProc, 0);
-        _found = null;
-        return screens.ToArray();
-    }
-
-    private static int ReadMonitor(nint monitor, nint hdc, nint rect, nint data)
-    {
-        if (Read(monitor) is { } screen)
-        {
-            _found?.Add(screen);
-        }
-
-        return 1;
-    }
-
-    private static unsafe ScreenInfo? Read(nint monitor)
-    {
-        if (monitor == 0)
-        {
-            return null;
-        }
-
-        MonitorInfoEx info = new() { Size = sizeof(MonitorInfoEx) };
-        if (GetMonitorInfo(monitor, ref info) == 0)
-        {
-            return null;
-        }
-
-        return new ScreenInfo(
-            new string(info.Device),
-            info.Monitor.Left,
-            info.Monitor.Top,
-            info.Monitor.Right,
-            info.Monitor.Bottom,
-            info.Work.Left,
-            info.Work.Top,
-            info.Work.Right,
-            info.Work.Bottom);
-    }
-
-    internal delegate int MonitorEnumProc(nint monitor, nint hdc, nint rect, nint data);
-
-    [DllImport("user32.dll")]
-    private static extern int EnumDisplayMonitors(nint hdc, nint clip, MonitorEnumProc callback, nint data);
-
-    [LibraryImport("user32.dll")]
-    private static partial nint MonitorFromWindow(nint window, uint flags);
-
-    [LibraryImport("user32.dll")]
-    private static partial nint MonitorFromPoint(PointL point, uint flags);
-
-    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
-    private static partial int GetMonitorInfo(nint monitor, ref MonitorInfoEx info);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RectL
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PointL
-    {
-        public PointL(int x, int y)
-        {
-            X = x;
-            Y = y;
-        }
-
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private unsafe struct MonitorInfoEx
-    {
-        public int Size;
-        public RectL Monitor;
-        public RectL Work;
-        public int Flags;
-        public fixed char Device[32];
-    }
 }
 
 /// <summary>

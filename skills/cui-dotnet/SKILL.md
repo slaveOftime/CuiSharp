@@ -173,6 +173,33 @@ through when unfocused: `bool keepClear = ui.Window?.Backdrop is Backdrop.BlurAl
 On a material, `CustomTitleBar` draws only the app's bar: CUI keeps the frame's sizing metrics and
 drops the system caption.
 
+### Remembering the window
+
+`WindowPlacementStore` keeps the size, the place and the maximized state in a small file and hands
+them back the way `CuiAppOptions` takes them:
+
+```csharp
+using CuiSharp.Hosting;
+
+WindowPlacementStore placement = new(Path.Combine(folder, "window.txt"));
+return CuiApp.Run(new CuiAppOptions
+{
+    Width = 900,                       // a first run, before anything is saved
+    Height = 600,
+    Placement = placement.Placement,   // size, place, monitor and maximized state
+    Closed = placement.Closed,         // saved before CUI frees the window
+}, ui =>
+{
+    placement.Observe(ui);
+    ui.Label("Your notes go here.");
+});
+```
+
+`Closing` can veto a close and `Closed` hands over the last placement; `Monitors` answers which
+display a window is on (Windows today), and `ui.Window?.Monitor` is the one this window is on. A
+placement's fields are not all one unit — `X`/`Y` are pixels on Windows, `Width`/`Height` are
+points — so read `dotnet cui docs read hosting` before converting one.
+
 ## Cheat sheet
 
 | I want to… | Call |
@@ -193,6 +220,7 @@ drops the system caption.
 | a page that changes by itself | `WantsFrames => true` on the component, or `ui.RequestRedraw()` |
 | to look at the frame without a window | `TestApp.Start(page)` · `dotnet cui tree` |
 | per-widget scratch that survives frames | `ui.State<T>(id)` |
+| the window to reopen where it was | `WindowPlacementStore` (`Placement`, `Observe`, `Closed`) |
 
 ## Frame-local types and text
 
