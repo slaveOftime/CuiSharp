@@ -70,6 +70,8 @@ return exitCode;
 
 internal sealed class MusicApp : IDisposable
 {
+    private const int MinWindowWidth = 300;
+    private const int MinWindowHeight = 160;
     private const float SideBySideWidth = 860f;
 
     // Below this the side-by-side card drops its tag line so the visualizer
@@ -112,16 +114,20 @@ internal sealed class MusicApp : IDisposable
         _nowPlaying = new NowPlayingPanel(player, preferences.Visualizer, Save, new ArtCache());
         _libraryPanel = new LibraryPanel(library, player, AddFolder, RemoveFolder);
 
+        SavedWindow? saved = preferences.Window;
+        int width = saved is { Width: > 0 } ? Math.Clamp(saved.Width, MinWindowWidth, 10000) : 350;
+        int height = saved is { Height: > 0 } ? Math.Clamp(saved.Height, MinWindowHeight, 10000) : 600;
+
         Options = new CuiAppOptions
         {
             Title = "Music",
-            Width = 350,
-            Height = 600,
+            Width = width,
+            Height = height,
 
             // Below this the strip has nothing left to give; the stack takes over
             // above it, so the window can still shrink to a small player.
-            MinWidth = 300,
-            MinHeight = 160,
+            MinWidth = MinWindowWidth,
+            MinHeight = MinWindowHeight,
 
             Theme = Theme.Dark,
             Accent = Accent.Violet,
@@ -134,6 +140,17 @@ internal sealed class MusicApp : IDisposable
             WindowCreated = x => _window = x
         };
 
+        if (saved is not null)
+        {
+            Options.Placement = new WindowPlacement(
+                saved.X,
+                saved.Y,
+                width,
+                height,
+                saved.State,
+                saved.HasPosition);
+        }
+
         _player.Restore(library.Find(preferences.TrackPath), preferences.Position);
     }
 
@@ -143,6 +160,8 @@ internal sealed class MusicApp : IDisposable
 
     public void Draw(Ui ui)
     {
+        TrackWindow();
+
         // Half a music library is tagged in a script the bundled faces do not carry, and a folder
         // name can be in another one or carry an emoji. Cached after the first call.
         ui.UseSystemFontFallbacks();
@@ -359,6 +378,24 @@ internal sealed class MusicApp : IDisposable
             _nowPlaying.VisualizerMode = (_nowPlaying.VisualizerMode + 1) % Visualizer.Count;
             Save();
         }
+    }
+
+    /// <summary>Keeps the saved placement current while the window still exists; the exit flush
+    /// writes it after CUI has destroyed the window.</summary>
+    private void TrackWindow()
+    {
+        if (_window is null || !_window.TryGetPlacement(out WindowPlacement placement))
+        {
+            return;
+        }
+
+        SavedWindow saved = _preferences.Window ??= new SavedWindow();
+        saved.X = placement.X;
+        saved.Y = placement.Y;
+        saved.Width = placement.Width;
+        saved.Height = placement.Height;
+        saved.State = placement.State;
+        saved.HasPosition = placement.HasPosition;
     }
 
     /// <summary>
@@ -2713,6 +2750,17 @@ internal static class TrackOrder
 // What the last session left behind, on disk, so a restart continues.
 // ---------------------------------------------------------------------------
 
+/// <summary>The window placement the next run opens with.</summary>
+internal sealed class SavedWindow
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public WindowState State { get; set; }
+    public bool HasPosition { get; set; }
+}
+
 internal sealed class Preferences
 {
     public string[] Folders { get; set; } = [];
@@ -2722,6 +2770,7 @@ internal sealed class Preferences
     public int Visualizer { get; set; }
     public string TrackPath { get; set; } = "";
     public double Position { get; set; }
+    public SavedWindow? Window { get; set; }
 }
 
 internal static class Store
@@ -2782,6 +2831,20 @@ internal static class Store
             preferences.Visualizer = (int)ReadNumber(root, "visualizer", 0);
             preferences.TrackPath = root.TryGetProperty("track", out JsonElement track) ? track.GetString() ?? "" : "";
             preferences.Position = ReadNumber(root, "position", 0);
+
+            if (root.TryGetProperty("window", out JsonElement window) && window.ValueKind == JsonValueKind.Object)
+            {
+                preferences.Window = new SavedWindow
+                {
+                    X = (int)ReadNumber(window, "x", 0),
+                    Y = (int)ReadNumber(window, "y", 0),
+                    Width = (int)ReadNumber(window, "width", 0),
+                    Height = (int)ReadNumber(window, "height", 0),
+                    State = (WindowState)(int)ReadNumber(window, "state", 0),
+                    HasPosition = window.TryGetProperty("hasPosition", out JsonElement hasPosition)
+                        && hasPosition.GetBoolean(),
+                };
+            }
         }
         catch
         {
@@ -2829,6 +2892,18 @@ internal static class Store
                 json.WriteNumber("visualizer", preferences.Visualizer);
                 json.WriteString("track", preferences.TrackPath);
                 json.WriteNumber("position", preferences.Position);
+
+                if (preferences.Window is { Width: > 0, Height: > 0 } window)
+                {
+                    json.WriteStartObject("window");
+                    json.WriteNumber("x", window.X);
+                    json.WriteNumber("y", window.Y);
+                    json.WriteNumber("width", window.Width);
+                    json.WriteNumber("height", window.Height);
+                    json.WriteNumber("state", (int)window.State);
+                    json.WriteBoolean("hasPosition", window.HasPosition);
+                    json.WriteEndObject();
+                }
 
                 json.WriteStartArray("folders");
                 foreach (string folder in preferences.Folders)
