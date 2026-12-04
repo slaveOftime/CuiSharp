@@ -1,4 +1,5 @@
-#:package CuiSharp@0.6.0-preview.*
+#:project ../src/CuiSharp/CuiSharp.csproj
+// #:package CuiSharp@0.6.0-preview.*
 
 // One file, one native window. Needs the .NET 10 SDK.
 //   dotnet run kanban.cs
@@ -137,17 +138,30 @@ internal sealed class ShortcutSettings
 internal sealed class CalendarSettings
 {
     // Microsoft Graph Command Line Tools is a public client. This is an application ID, not a secret.
-    public string ClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
-    public string Tenant = "common";
+    // A real product ships its own public client ID here; users still only click Sign in.
+    public const string DefaultClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
+    public const string DefaultTenant = "common";
+
+    public string ClientId = DefaultClientId;
+    public string Tenant = DefaultTenant;
+    public bool CustomApp;
     public bool AutoSync = true;
     public bool IncludeDueTasks;
     public int DaysBefore = 14;
     public int DaysAfter = 60;
 
+    /// <summary>The client the app actually uses; the fields are only for the advanced Entra case.</summary>
+    [JsonIgnore]
+    public string EffectiveClientId => CustomApp && ClientId.Trim().Length > 0 ? ClientId.Trim() : DefaultClientId;
+
+    [JsonIgnore]
+    public string EffectiveTenant => CustomApp && Tenant.Trim().Length > 0 ? Tenant.Trim() : DefaultTenant;
+
     public CalendarSettings Clone() => new()
     {
         ClientId = ClientId,
         Tenant = Tenant,
+        CustomApp = CustomApp,
         AutoSync = AutoSync,
         IncludeDueTasks = IncludeDueTasks,
         DaysBefore = DaysBefore,
@@ -225,13 +239,24 @@ internal sealed class LocalSettings
     public int Month { get; set; }
     public int Day { get; set; }
     public int SettingsTab;
+    public string DataPath { get; set; } = "";
     public string CalendarId { get; set; } = "";
     public string CalendarName { get; set; } = "";
     public SavedWindow? Window { get; set; }
     public bool AutoStart;
+    public bool Lunar;
 
     // A local preference, not board data: staying on the desktop is about this machine's shell.
     public bool StayOnDesktop = true;
+
+    // ICS URLs are publish secrets, so they stay beside the tokens, never in kanban.json.
+    public List<IcsSubscription> IcsFeeds { get; set; } = [];
+}
+
+internal sealed class IcsSubscription
+{
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
 }
 
 internal sealed class CalendarSource
@@ -248,8 +273,6 @@ internal sealed class WeekItem
     public CalendarEvent Event;
     public CalendarSource Source = null!;
     public bool AllDay;
-    public int Lane;
-    public int Lanes = 1;
 }
 
 internal sealed record AuthProgress(string Phase, string Code = "", string Uri = "", string Message = "", string Account = "");
@@ -313,20 +336,20 @@ internal static class AppTheme
     {
         float radius = Math.Clamp(settings.Radius, 0f, 16f);
         style.RadiusControl = radius;
-        style.RadiusPanel = radius + 2f;
-        style.RadiusSurface = radius + 4f;
+        style.RadiusPanel = radius;
+        style.RadiusSurface = radius;
 
         if (settings.Compact)
         {
             style.ControlSm = 26;
-            style.ControlMd = 30;
-            style.ControlLg = 34;
+            style.ControlMd = 24;
+            style.ControlLg = 32;
         }
         else
         {
-            style.ControlSm = 30;
-            style.ControlMd = 34;
-            style.ControlLg = 38;
+            style.ControlSm = 24;
+            style.ControlMd = 32;
+            style.ControlLg = 36;
         }
 
         style.Motion = 1;
@@ -334,13 +357,13 @@ internal static class AppTheme
 
     private static void ApplyTypography(ThemeStyle style, AppSettings settings)
     {
-        style.TextXs = 10;
-        style.TextSm = 11;
-        style.TextBody = settings.Compact ? 13 : 14;
-        style.TextLg = 16;
-        style.SetHeading(1, settings.Compact ? 22 : 24);
-        style.SetHeading(2, settings.Compact ? 18 : 20);
-        style.SetHeading(3, settings.Compact ? 15 : 16);
+        style.TextXs = 9;
+        style.TextSm = 10;
+        style.TextBody = settings.Compact ? 11 : 12;
+        style.TextLg = 14;
+        style.SetHeading(1, settings.Compact ? 20 : 22);
+        style.SetHeading(2, settings.Compact ? 16 : 18);
+        style.SetHeading(3, settings.Compact ? 14 : 16);
         style.SetHeading(4, 13);
         style.FontScale = 1;
     }
@@ -402,9 +425,15 @@ internal sealed class KanbanApp
     private static readonly string[] ThemeLabels = ["Light", "Dark", "System"];
     private static readonly string[] SettingsTabLabels = ["General", "Board", "Calendar", "Shortcuts", "Data"];
     private static readonly string[] MonthDayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    private const float WeekHeaderHeight = 56f;
-    private const float WeekGutterWidth = 60f;
-    private const int WeekHourCount = 24;
+    private static readonly ChineseLunisolarCalendar LunarCalendar = new();
+    private static readonly string[] LunarMonthNames =
+        ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
+    private static readonly string[] LunarDayNames =
+    [
+        "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
+    ];
 
     private KanbanData _data = KanbanData.CreateDefault();
     private LocalSettings _local = new();
@@ -445,6 +474,8 @@ internal sealed class KanbanApp
     private string[] _calendarNames = [];
     private MonthItem[] _monthItems = [];
     private WeekItem[] _weekItems = [];
+    private CalendarEvent[] _weekEvents = [];
+    private CalendarEvent[] _weekOriginal = [];
     private Date _month;
     private Date _selectedDay;
     private Date _weekStart;
@@ -468,16 +499,23 @@ internal sealed class KanbanApp
     private List<string>? _pendingDrops;
     private readonly DrawFn _drawBoard;
     private readonly PaintFn _paintMonth;
-    private readonly PaintFn _paintWeek;
     private readonly PaintFn _paintScrim;
     private readonly PaintFn _paintSheetBackdrop;
     private readonly Mutation<PersistResult> _save;
     private readonly Mutation<DataSwitchResult> _dataSwitch;
     private readonly Mutation _localSave;
     private readonly Mutation<CalendarSyncResult> _sync;
+    private readonly Mutation<IcsResult> _ics;
+    private readonly IcsClient _icsClient = new();
     private readonly Progressive<AuthProgress> _auth;
     private readonly GraphClient _graph;
     private readonly SemaphoreSlim _persistGate = new(1, 1);
+    private string _icsUrl = "";
+    private string _icsStatus = "";
+    private DateTimeOffset _icsFetchedUtc;
+    private DateOnly _icsFrom;
+    private DateOnly _icsTo;
+    private bool _microsoftOpen;
     private int _appliedThemeMode = -1;
     private Accent _appliedAccent;
     private bool _appliedFollowSystem;
@@ -496,22 +534,6 @@ internal sealed class KanbanApp
     private DateOnly _monthDragEnd;
     private DateOnly _monthLastClickDay;
     private double _monthLastClickAt;
-    private bool _weekDragActive;
-    private int _weekDragDay;
-    private float _weekDragAnchorHour;
-    private float _weekDragEndHour;
-    private int _weekItemDrag = -1;
-    private bool _weekItemResize;
-    private bool _weekItemMoved;
-    private bool _weekItemTimeChanged;
-    private int _weekItemDragDay;
-    private float _weekItemDragStart;
-    private float _weekItemDragEnd;
-    private int _weekPreviewDay;
-    private float _weekPreviewStart;
-    private float _weekPreviewEnd;
-    private float _weekPressX;
-    private float _weekPressY;
     private bool _monthItemDrag;
     private bool _monthItemMoved;
     private MonthItem _monthDragItem;
@@ -524,6 +546,8 @@ internal sealed class KanbanApp
         _localFolder = string.IsNullOrEmpty(stateHome)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CuiKanban")
             : Path.Combine(stateHome, "CuiKanban");
+
+        _local = LocalStore.Load(Path.Combine(_localFolder, "local.json"));
 
         string? explicitData = null;
         for (int i = 0; i < args.Length; i++)
@@ -538,9 +562,17 @@ internal sealed class KanbanApp
             }
         }
         explicitData ??= Environment.GetEnvironmentVariable("KANBAN_DATA");
-        if (!string.IsNullOrEmpty(stateHome) && string.IsNullOrEmpty(explicitData))
+        bool choseData = !string.IsNullOrWhiteSpace(explicitData);
+        if (!string.IsNullOrEmpty(stateHome) && !choseData)
         {
             _gitDisabled = true;
+        }
+
+        // Without --data or KANBAN_DATA, reopen the board the user last chose in Settings > Data.
+        _local.DataPath ??= "";
+        if (!choseData && _local.DataPath.Length > 0)
+        {
+            explicitData = _local.DataPath;
         }
 
         _dataPath = Path.GetFullPath(!string.IsNullOrWhiteSpace(explicitData)
@@ -549,11 +581,14 @@ internal sealed class KanbanApp
                 ? Path.Combine(FindGitRoot(Environment.CurrentDirectory) ?? FindGitRoot(AppContext.BaseDirectory) ?? _localFolder, "kanban.json")
                 : Path.Combine(_localFolder, "kanban.json"));
         _gitRoot = FindGitRoot(Path.GetDirectoryName(_dataPath)!);
-        _local = LocalStore.Load(Path.Combine(_localFolder, "local.json"));
+
+        // Remember the effective path, including one supplied with --data, so the next start matches.
+        _local.DataPath = _dataPath;
         _local.View = (int)_local.View is >= 0 and <= 2 ? _local.View : ViewMode.Board;
         _local.SettingsTab = Math.Clamp(_local.SettingsTab, 0, 4);
         _local.CalendarId ??= "";
         _local.CalendarName ??= "";
+        _local.IcsFeeds ??= [];
         LoadData(_dataPath, false);
 
         DateTime today = DateTime.Today;
@@ -567,13 +602,13 @@ internal sealed class KanbanApp
 
         _drawBoard = DrawBoard;
         _paintMonth = PaintMonth;
-        _paintWeek = PaintWeek;
         _paintScrim = PaintSheetScrim;
         _paintSheetBackdrop = PaintSheetBackdrop;
         _save = new Mutation<PersistResult>(ApplyPersist);
         _dataSwitch = new Mutation<DataSwitchResult>(ApplyDataSwitch);
         _localSave = new Mutation();
         _sync = new Mutation<CalendarSyncResult>(ApplyCalendarSync);
+        _ics = new Mutation<IcsResult>(ApplyIcs);
         _auth = new Progressive<AuthProgress> { FrameRate = 4 };
         _graph = new GraphClient(new TokenStore(Path.Combine(_localFolder, "microsoft-token.bin")));
 
@@ -651,10 +686,14 @@ internal sealed class KanbanApp
                 DrawFooter(ui, overlayOpen);
             }
 
-            DrawTaskDialog(ui);
-            DrawSettingsDialog(ui);
-            DrawEventDialog(ui);
-            DrawConfirmDialog(ui);
+            using (StyleScope style = ui.OverrideStyle())
+            {
+                style[Token.SurfaceRaised] = Color.Rgba(0x2A2A28DE);
+                DrawTaskDialog(ui);
+                DrawSettingsDialog(ui);
+                DrawEventDialog(ui);
+                DrawConfirmDialog(ui);
+            }
         }
 
         if (!overlayOpen)
@@ -665,6 +704,14 @@ internal sealed class KanbanApp
         ProcessPendingDrops();
         ProcessPendingCardActions();
         MaybeAutoSync();
+        MaybeRefreshIcs();
+
+        if (_local.IcsFeeds.Count > 0)
+        {
+            // A subscription changes without any input; wake twice an hour to look again.
+            ui.RequestWakeup(1800f);
+        }
+
         MaybeSave();
         ui.MarkReady();
     }
@@ -716,9 +763,7 @@ internal sealed class KanbanApp
     /// </summary>
     private void DrawHeader(Ui ui, bool overlayOpen)
     {
-        // A pinned window is unfocused most of the time, so its controls have to stay
-        // visible; only a normal window goes quiet when another app has focus.
-        bool showControls = ui.IsWindowFocused || _local.StayOnDesktop;
+        bool showControls = ui.IsWindowFocused;
         using (ui.Row(new Box
         {
             Width = Size.Fill,
@@ -819,6 +864,7 @@ internal sealed class KanbanApp
             }
             else
             {
+                _microsoftOpen = true;
                 OpenSettings(2);
             }
         }
@@ -850,7 +896,7 @@ internal sealed class KanbanApp
     private void DrawHeaderContext(Ui ui)
     {
         // Same rule as the header: a pinned window is unfocused most of the time.
-        bool showControls = ui.IsWindowFocused || _local.StayOnDesktop;
+        bool showControls = ui.IsWindowFocused;
         if (_local.View == ViewMode.Board)
         {
             if (showControls)
@@ -884,6 +930,11 @@ internal sealed class KanbanApp
                     MoveMonth(-1);
                 }
 
+                if (ui.Button("Today", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                {
+                    GoToday();
+                }
+
                 if (ui.IconButton(Icons.ChevronRight, new ButtonOpts
                 {
                     Variant = ButtonVariant.Ghost,
@@ -893,11 +944,6 @@ internal sealed class KanbanApp
                 {
                     MoveMonth(1);
                 }
-
-                if (ui.Button("Today", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
-                {
-                    GoToday();
-                }
             }
             ui.Text(MonthLabel(), new TextOpts
             {
@@ -906,6 +952,16 @@ internal sealed class KanbanApp
                 Color = Color.Foreground,
                 NoWrap = true,
             });
+
+            if (_local.Lunar)
+            {
+                ui.Text(LunarHeader(ToDateOnly(_selectedDay)), new TextOpts
+                {
+                    Size = 10,
+                    Color = Color.TextMuted,
+                    NoWrap = true,
+                });
+            }
         }
 
         if (_local.View == ViewMode.Week)
@@ -923,6 +979,11 @@ internal sealed class KanbanApp
                     MoveWeek(-7);
                 }
 
+                if (ui.Button("Today", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                {
+                    GoToday();
+                }
+
                 if (ui.IconButton(Icons.ChevronRight, new ButtonOpts
                 {
                     Variant = ButtonVariant.Ghost,
@@ -932,11 +993,6 @@ internal sealed class KanbanApp
                 {
                     MoveWeek(7);
                 }
-
-                if (ui.Button("Today", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
-                {
-                    GoToday();
-                }
             }
             ui.Text(WeekLabel(), new TextOpts
             {
@@ -945,6 +1001,16 @@ internal sealed class KanbanApp
                 Color = Color.Foreground,
                 NoWrap = true,
             });
+
+            if (_local.Lunar)
+            {
+                ui.Text(LunarHeader(ToDateOnly(_weekStart)), new TextOpts
+                {
+                    Size = 10,
+                    Color = Color.TextMuted,
+                    NoWrap = true,
+                });
+            }
         }
     }
 
@@ -984,7 +1050,7 @@ internal sealed class KanbanApp
 
                 if (_local.View != ViewMode.Board && _syncStatus.Length == 0 && !_sync.IsRunning && ui.ViewportSize().Item1 >= 1100)
                 {
-                    ui.StatusBarText(_local.View == ViewMode.Month ? "Drag a card to move · drag days to add" : "Drag a card to move · drag a slot to add", new StatusItemOpts
+                    ui.StatusBarText(_local.View == ViewMode.Month ? "Drag a card to move · drag days to add" : "Drag a card to move or resize", new StatusItemOpts
                     {
                         Icon = Icons.Plus,
                         Tone = Tone.Neutral,
@@ -1245,12 +1311,120 @@ internal sealed class KanbanApp
             return;
         }
 
-        CanvasResult weekGrid = ui.Canvas("week-grid", Size.Fill, Size.Fill, _paintWeek);
-        HandleWeekPointer(ui, weekGrid);
+        DrawWeekCalendar(ui);
     }
 
-    private static float WeekHourHeight(RectF rect) =>
-        MathF.Max(1f, (rect.H - WeekHeaderHeight) / WeekHourCount);
+    private void DrawWeekCalendar(Ui ui)
+    {
+        // Fit the whole day when the window allows it, like the old app grid; a short window
+        // still gets a readable hour and scrolls instead of squeezing 24 rows into nothing.
+        float hourHeight = Math.Clamp((ui.ViewportSize().Y - 140f) / 24f, 40f, 52f);
+
+        int activated = ui.WeekCalendar("week-grid", _weekStart, _weekEvents, new WeekOpts
+        {
+            StartHour = 0f,
+            EndHour = 24f,
+            HourHeight = hourHeight,
+            Height = Size.Fill,
+            ReadOnly = false,
+        });
+
+        if (activated >= 0 && activated < _weekItems.Length)
+        {
+            OpenCalendarSource(_weekItems[activated].Source);
+            return;
+        }
+
+        ApplyWeekEdits();
+    }
+
+    /// <summary>
+    /// The built-in week calendar edits its event array in place. Anything that differs from the
+    /// copy taken when the array was built is a move or a resize, so it is written back into the
+    /// task that produced the event.
+    /// </summary>
+    private void ApplyWeekEdits()
+    {
+        bool changed = false;
+
+        for (int i = 0; i < _weekEvents.Length && i < _weekOriginal.Length && i < _weekItems.Length; i++)
+        {
+            CalendarEvent edited = _weekEvents[i];
+            CalendarEvent original = _weekOriginal[i];
+
+            if (edited.Day == original.Day
+                && MathF.Abs(edited.Start - original.Start) < 0.001f
+                && MathF.Abs(edited.End - original.End) < 0.001f)
+            {
+                continue;
+            }
+
+            WeekItem item = _weekItems[i];
+
+            if (item.Source.TaskId <= 0)
+            {
+                _weekEvents[i] = original;
+                _syncStatus = ReadOnlyMessage(item.Source);
+                continue;
+            }
+
+            TaskItem? task = FindTask(item.Source.TaskId);
+            if (task is null)
+            {
+                _weekEvents[i] = original;
+                continue;
+            }
+
+            DateOnly newDate = ToDateOnly(_weekStart).AddDays(edited.Day);
+            bool movedInTime = MathF.Abs(edited.Start - original.Start) >= 0.001f;
+
+            if (item.AllDay && !movedInTime)
+            {
+                int shift = edited.Day - original.Day;
+
+                if (shift == 0)
+                {
+                    // Resizing the bottom edge of an all-day placeholder is meaningless.
+                    _weekEvents[i] = original;
+                    continue;
+                }
+
+                task.Due = task.Due?.AddDays(shift) ?? newDate;
+
+                if (task.StartsAt is { } starts)
+                {
+                    task.StartsAt = starts.AddDays(shift);
+                }
+
+                if (task.EndsAt is { } ends)
+                {
+                    task.EndsAt = ends.AddDays(shift);
+                }
+            }
+            else
+            {
+                DateTime start = AtHour(newDate, edited.Start);
+                DateTime end = AtHour(newDate, edited.End);
+
+                if (end <= start)
+                {
+                    end = start.AddMinutes(30);
+                }
+
+                task.Due = newDate;
+                task.StartsAt = start;
+                task.EndsAt = end;
+                task.AllDay = false;
+            }
+
+            changed = true;
+        }
+
+        if (changed)
+        {
+            MarkDirty();
+        }
+    }
 
     // -----------------------------------------------------------------------
     // Month view. The month grid is drawn by the app so its title and arrows
@@ -1340,6 +1514,17 @@ internal sealed class KanbanApp
                     11f,
                     Font.Medium);
 
+                if (_local.Lunar && inMonth && cell.W >= 68f)
+                {
+                    bool monthStart = LunarMonthStart(day);
+                    ui.DrawText(
+                        LunarCell(day),
+                        cell.X + 34f,
+                        cell.Y + 7f,
+                        monthStart ? Color.Accent : Color.TextMuted,
+                        9f);
+                }
+
                 DrawMonthEvents(ui, cell, day);
             }
         }
@@ -1355,6 +1540,46 @@ internal sealed class KanbanApp
                 DrawMonthGhost(ui, cell, _monthDragItem);
             }
         }
+    }
+
+    /// <summary>
+    /// The lunar month number without the leap offset (1..12), the day (1..30), and whether the
+    /// month is the leap one. The calendar's month index includes leap months, so it has to be
+    /// folded back before the name table is read.
+    /// </summary>
+    private static (int Month, int Day, bool Leap) LunarParts(DateOnly date)
+    {
+        DateTime value = date.ToDateTime(TimeOnly.MinValue);
+        int year = LunarCalendar.GetYear(value);
+        int month = LunarCalendar.GetMonth(value);
+        int day = LunarCalendar.GetDayOfMonth(value);
+        int leap = LunarCalendar.GetLeapMonth(year);
+        bool isLeap = leap > 0 && month == leap;
+
+        if (leap > 0 && month >= leap)
+        {
+            month--;
+        }
+
+        return (Math.Clamp(month, 1, 12), day, isLeap);
+    }
+
+    private static string LunarCell(DateOnly date)
+    {
+        (int month, int day, bool leap) = LunarParts(date);
+        return day == 1
+            ? (leap ? "闰" : "") + LunarMonthNames[month]
+            : LunarDayNames[day];
+    }
+
+    private static bool LunarMonthStart(DateOnly date) => LunarParts(date).Day == 1;
+
+    private static string LunarHeader(DateOnly date)
+    {
+        (int month, int day, bool leap) = LunarParts(date);
+        string name = (leap ? "闰" : "") + LunarMonthNames[month];
+
+        return day == 1 ? $"农历 {name}" : $"农历 {name}{LunarDayNames[day]}";
     }
 
     private static Token ToneToken(Tone tone) => tone switch
@@ -1581,7 +1806,7 @@ internal sealed class KanbanApp
 
         if (item.Source.TaskId <= 0)
         {
-            _syncStatus = "Outlook events are read-only";
+            _syncStatus = ReadOnlyMessage(item.Source);
             return;
         }
 
@@ -1702,517 +1927,6 @@ internal sealed class KanbanApp
     }
 
     // -----------------------------------------------------------------------
-    // Week view. The app draws the grid itself so a drag writes straight back
-    // into the task, instead of being copied into the native frame buffer.
-    // -----------------------------------------------------------------------
-
-    private void PaintWeek(Ui ui, RectF rect)
-    {
-        float dayWidth = (rect.W - WeekGutterWidth) / 7f;
-        float gridX = rect.X + WeekGutterWidth;
-        float gridY = rect.Y + WeekHeaderHeight;
-        float hourHeight = WeekHourHeight(rect);
-
-        if (dayWidth < 8f || hourHeight < 1f)
-        {
-            return;
-        }
-
-        DateOnly start = ToDateOnly(_weekStart);
-        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
-        Color line = ui.TokenColor(Token.BorderSubtle);
-
-        ui.DrawRect(rect, Color.Surface, Color.Border, 1f, Math.Max(4f, _data.Settings.Radius));
-
-        for (int day = 0; day < 7; day++)
-        {
-            float x = gridX + day * dayWidth;
-            DateOnly date = start.AddDays(day);
-            bool isToday = date == today;
-
-            ui.DrawText(MonthDayNames[day], x + 10f, rect.Y + 16f, isToday ? Color.Accent : Color.TextMuted, 10f, Font.Medium);
-
-            if (isToday)
-            {
-                ui.DrawCircle(x + dayWidth * 0.62f, rect.Y + 24f, 12f, Color.Accent);
-            }
-
-            ui.DrawText(
-                $"{date.Day}",
-                x + dayWidth * 0.62f - 7f,
-                rect.Y + 14f,
-                isToday ? Color.AccentForeground : Color.Foreground,
-                14f,
-                Font.Medium);
-        }
-
-        for (int hour = 1; hour < WeekHourCount; hour++)
-        {
-            float y = gridY + hour * hourHeight;
-            ui.DrawText($"{hour:00}:00", rect.X + 8f, y - 6f, Color.TextMuted, 9f);
-        }
-
-        for (int day = 0; day <= 7; day++)
-        {
-            float x = gridX + day * dayWidth;
-            ui.DrawLine(x, gridY, x, rect.Y + rect.H, 1f, line);
-        }
-
-        for (int hour = 0; hour <= WeekHourCount; hour++)
-        {
-            float y = gridY + hour * hourHeight;
-            ui.DrawLine(gridX, y, rect.X + rect.W, y, 1f, line);
-        }
-
-        for (int i = 0; i < _weekItems.Length; i++)
-        {
-            if (i == _weekItemDrag && _weekItemMoved)
-            {
-                continue;
-            }
-
-            WeekItem item = _weekItems[i];
-            DrawWeekItem(ui, item, gridX, gridY, dayWidth, hourHeight, item.Event.Day, item.Event.Start, item.Event.End, 1f);
-        }
-
-        if (_weekItemDrag >= 0 && _weekItemMoved && _weekItemDrag < _weekItems.Length)
-        {
-            WeekItem item = _weekItems[_weekItemDrag];
-            DrawWeekItem(ui, item, gridX, gridY, dayWidth, hourHeight, _weekPreviewDay, _weekPreviewStart, _weekPreviewEnd, 0.72f);
-        }
-
-        if (_weekDragActive)
-        {
-            DrawWeekSelection(ui, gridX, gridY, dayWidth, hourHeight);
-        }
-    }
-
-    private void DrawWeekItem(
-        Ui ui, WeekItem item, float gridX, float gridY, float dayWidth, float hourHeight,
-        int day, float start, float end, float opacity)
-    {
-        float laneWidth = (dayWidth - 6f) / Math.Max(1, item.Lanes);
-        float x = gridX + day * dayWidth + 3f + item.Lane * laneWidth;
-        float y = gridY + Math.Clamp(start, 0f, 24f) * hourHeight + 1f;
-        float height = (Math.Clamp(end, 0f, 24f) - Math.Clamp(start, 0f, 24f)) * hourHeight - 2f;
-
-        if (height < 16f)
-        {
-            height = 16f;
-        }
-
-        RectF card = new(x, y, MathF.Max(8f, laneWidth - 3f), height);
-        Color tone = ui.TokenColor(ToneToken(item.Event.Tone));
-        ui.DrawRect(card, tone.WithAlpha(0.22f * opacity), tone.WithAlpha(0.52f * opacity), 1f, 4f);
-        ui.DrawRect(new RectF(card.X, card.Y + 2f, 3f, MathF.Max(2f, card.H - 4f)), tone.WithAlpha(opacity), 0f);
-
-        using (ui.Clip(new RectF(card.X + 5f, card.Y, card.W - 7f, card.H)))
-        {
-            string title = item.Event.Title ?? "";
-            int startMinute = (int)MathF.Round(start * 60f);
-            int endMinute = (int)MathF.Round(end * 60f);
-
-            if (card.H >= 30f)
-            {
-                ui.DrawText(title, card.X + 7f, card.Y + 2f, Color.Foreground, 9.5f, Font.Medium);
-
-                if (item.AllDay)
-                {
-                    ui.DrawText("All day", card.X + 7f, card.Y + 15f, Color.TextSecondary, 8.5f);
-                }
-                else
-                {
-                    ui.DrawText(
-                        $"{startMinute / 60:00}:{startMinute % 60:00} – {endMinute / 60:00}:{endMinute % 60:00}",
-                        card.X + 7f,
-                        card.Y + 15f,
-                        Color.TextSecondary,
-                        8.5f);
-                }
-            }
-            else if (card.H >= 18f)
-            {
-                float reserve = item.AllDay ? 42f : 36f;
-                float titleWidth = MathF.Max(12f, card.W - reserve - 7f);
-
-                using (ui.Clip(new RectF(card.X + 5f, card.Y, titleWidth, card.H)))
-                {
-                    ui.DrawText(title, card.X + 7f, card.Y + 2f, Color.Foreground, 9.5f, Font.Medium);
-                }
-
-                float timeY = card.Y + (card.H - 10f) / 2f;
-
-                if (item.AllDay)
-                {
-                    ui.DrawText("All day", card.X + card.W - 44f, timeY, Color.TextSecondary, 8.5f);
-                }
-                else
-                {
-                    ui.DrawText(
-                        $"{startMinute / 60:00}:{startMinute % 60:00}",
-                        card.X + card.W - 36f,
-                        timeY,
-                        Color.TextSecondary,
-                        8.5f);
-                }
-            }
-            else
-            {
-                ui.DrawText(title, card.X + 7f, card.Y + 2f, Color.Foreground, 9.5f, Font.Medium);
-            }
-        }
-    }
-
-    private void DrawWeekSelection(Ui ui, float gridX, float gridY, float dayWidth, float hourHeight)
-    {
-        float start = MathF.Min(_weekDragAnchorHour, _weekDragEndHour);
-        float end = MathF.Max(_weekDragAnchorHour, _weekDragEndHour);
-        RectF selection = new(
-            gridX + _weekDragDay * dayWidth + 3f,
-            gridY + start * hourHeight,
-            dayWidth - 6f,
-            MathF.Max(1f, (end - start) * hourHeight));
-
-        ui.DrawRect(selection, ui.TokenColor(Token.Accent).WithAlpha(0.16f), ui.TokenColor(Token.Accent), 1f, 4f);
-
-        int startMinute = (int)MathF.Round(start * 60f);
-        int endMinute = (int)MathF.Round(end * 60f);
-
-        using (ui.Clip(selection))
-        {
-            ui.DrawText(
-                $"{startMinute / 60:00}:{startMinute % 60:00} – {endMinute / 60:00}:{endMinute % 60:00}",
-                selection.X + 6f,
-                selection.Y + 4f,
-                Color.Accent,
-                10f,
-                Font.Medium);
-        }
-    }
-
-    private void HandleWeekPointer(Ui ui, CanvasResult canvas)
-    {
-        if (InputBlocked)
-        {
-            return;
-        }
-
-        RectF rect = canvas.Rect;
-        if (rect.W < 80f || rect.H < 60f)
-        {
-            return;
-        }
-
-        float dayWidth = (rect.W - WeekGutterWidth) / 7f;
-        float gridX = rect.X + WeekGutterWidth;
-        float gridY = rect.Y + WeekHeaderHeight;
-        float hourHeight = WeekHourHeight(rect);
-        (float mouseX, float mouseY) = ui.MousePosition;
-        bool inside = mouseX >= gridX && mouseX < rect.X + rect.W && mouseY >= gridY && mouseY < rect.Y + rect.H;
-        int day = inside ? Math.Clamp((int)((mouseX - gridX) / dayWidth), 0, 6) : -1;
-        float hour = inside ? SnapQuarter((mouseY - gridY) / hourHeight) : 0f;
-        int hit = inside ? WeekItemAt(mouseX, mouseY, gridX, gridY, dayWidth, hourHeight) : -1;
-
-        if (inside && _weekItemDrag < 0 && !_weekDragActive)
-        {
-            ui.Cursor = Cursor.Hand;
-        }
-
-        if (ui.MouseClicked(MouseButton.Left) && inside)
-        {
-            if (hit >= 0)
-            {
-                WeekItem item = _weekItems[hit];
-                RectF bounds = WeekItemRect(item, gridX, gridY, dayWidth, hourHeight);
-                _weekItemDrag = hit;
-                _weekItemResize = mouseY > bounds.Y + bounds.H - 7f;
-                _weekItemDragDay = item.Event.Day;
-                _weekItemDragStart = item.Event.Start;
-                _weekItemDragEnd = item.Event.End;
-                _weekPreviewDay = item.Event.Day;
-                _weekPreviewStart = item.Event.Start;
-                _weekPreviewEnd = item.Event.End;
-                _weekPressX = mouseX;
-                _weekPressY = mouseY;
-                _weekItemMoved = false;
-                _weekItemTimeChanged = false;
-                return;
-            }
-
-            _weekItemDrag = -1;
-            _weekDragActive = true;
-            _weekDragDay = day;
-            _weekDragAnchorHour = hour;
-            _weekDragEndHour = Math.Min(24f, hour + 0.5f);
-            return;
-        }
-
-        if (_weekItemDrag >= 0)
-        {
-            if (ui.MouseDown(MouseButton.Left))
-            {
-                UpdateWeekItemPreview(ui, mouseX, mouseY, dayWidth, hourHeight, inside);
-                return;
-            }
-
-            ApplyWeekItemDrop(ui);
-            return;
-        }
-
-        if (!_weekDragActive)
-        {
-            return;
-        }
-
-        if (ui.MouseDown(MouseButton.Left))
-        {
-            if (inside)
-            {
-                _weekDragEndHour = hour;
-            }
-
-            return;
-        }
-
-        _weekDragActive = false;
-        float start = MathF.Min(_weekDragAnchorHour, _weekDragEndHour);
-        float end = MathF.Max(_weekDragAnchorHour, _weekDragEndHour);
-
-        if (end - start < 0.25f)
-        {
-            end = Math.Min(24f, start + 0.5f);
-
-            if (end - start < 0.25f)
-            {
-                start = Math.Max(0f, end - 0.5f);
-            }
-        }
-
-        BeginNewTaskTimed(_weekDragDay, start, end);
-    }
-
-    private void UpdateWeekItemPreview(Ui ui, float mouseX, float mouseY, float dayWidth, float hourHeight, bool inside)
-    {
-        if (!inside)
-        {
-            return;
-        }
-
-        if (MathF.Abs(mouseX - _weekPressX) + MathF.Abs(mouseY - _weekPressY) > 4f)
-        {
-            _weekItemMoved = true;
-        }
-
-        WeekItem item = _weekItems[_weekItemDrag];
-        int dayDelta = (int)MathF.Round((mouseX - _weekPressX) / dayWidth);
-        _weekPreviewDay = Math.Clamp(_weekItemDragDay + dayDelta, 0, 6);
-
-        float delta = SnapQuarter((mouseY - _weekPressY) / hourHeight);
-
-        if (MathF.Abs(delta) >= 0.24f)
-        {
-            _weekItemTimeChanged = true;
-        }
-
-        float duration = _weekItemDragEnd - _weekItemDragStart;
-
-        if (item.AllDay && WeekItemAllDayRange(item))
-        {
-            _weekPreviewStart = 9f;
-            _weekPreviewEnd = 10f;
-        }
-        else if (_weekItemResize)
-        {
-            _weekPreviewStart = _weekItemDragStart;
-            _weekPreviewEnd = Math.Clamp(_weekItemDragEnd + delta, _weekItemDragStart + 0.25f, 24f);
-        }
-        else
-        {
-            float start = Math.Clamp(_weekItemDragStart + delta, 0f, 24f - duration);
-            _weekPreviewStart = start;
-            _weekPreviewEnd = start + duration;
-        }
-
-        ui.Cursor = item.AllDay && WeekItemAllDayRange(item)
-            ? Cursor.Hand
-            : _weekItemResize ? Cursor.ResizeNs : Cursor.Move;
-    }
-
-    private bool WeekItemAllDayRange(WeekItem item)
-    {
-        if (item.Source.TaskId > 0)
-        {
-            TaskItem? task = FindTask(item.Source.TaskId);
-            return task?.StartsAt is { } starts
-                && task.EndsAt is { } ends
-                && DateOnly.FromDateTime(starts) != DateOnly.FromDateTime(ends);
-        }
-
-        if (item.Source.Event is { IsAllDay: true } graph)
-        {
-            DateOnly start = DateOnly.FromDateTime(graph.StartUtc.UtcDateTime);
-            DateOnly end = DateOnly.FromDateTime(graph.EndUtc.UtcDateTime);
-
-            if (end > start)
-            {
-                end = end.AddDays(-1);
-            }
-
-            return end > start;
-        }
-
-        return false;
-    }
-
-    private void ApplyWeekItemDrop(Ui ui)
-    {
-        int index = _weekItemDrag;
-        bool moved = _weekItemMoved;
-        bool timeChanged = _weekItemTimeChanged;
-        _weekItemDrag = -1;
-        _weekItemMoved = false;
-        _weekItemTimeChanged = false;
-
-        if (index < 0 || index >= _weekItems.Length)
-        {
-            return;
-        }
-
-        WeekItem item = _weekItems[index];
-        if (!moved)
-        {
-            OpenCalendarSource(item.Source);
-            return;
-        }
-
-        if (item.Source.TaskId <= 0)
-        {
-            _syncStatus = "Outlook events are read-only";
-            return;
-        }
-
-        TaskItem? task = FindTask(item.Source.TaskId);
-        if (task is null)
-        {
-            return;
-        }
-
-        DateOnly date = ToDateOnly(_weekStart).AddDays(_weekPreviewDay);
-
-        if (task.AllDay || item.AllDay || task.StartsAt is null || task.EndsAt is null)
-        {
-            bool range = WeekItemAllDayRange(item);
-
-            if (!range && timeChanged)
-            {
-                DateTime newStart = AtHour(date, _weekPreviewStart);
-                DateTime newEnd = AtHour(date, _weekPreviewEnd);
-
-                if (newEnd <= newStart)
-                {
-                    newEnd = newStart.AddMinutes(30);
-                }
-
-                task.Due = date;
-                task.StartsAt = newStart;
-                task.EndsAt = newEnd;
-                task.AllDay = false;
-
-                item.Event = new CalendarEvent(
-                    item.Event.Title,
-                    item.Event.Detail,
-                    _weekPreviewDay,
-                    _weekPreviewStart,
-                    _weekPreviewEnd,
-                    item.Event.Tone);
-                item.AllDay = false;
-                MarkDirty();
-                return;
-            }
-
-            int shift = _weekPreviewDay - item.Event.Day;
-            if (shift == 0)
-            {
-                return;
-            }
-
-            task.Due = task.Due?.AddDays(shift) ?? date;
-
-            if (task.StartsAt is { } starts)
-            {
-                task.StartsAt = starts.AddDays(shift);
-            }
-
-            if (task.EndsAt is { } ends)
-            {
-                task.EndsAt = ends.AddDays(shift);
-            }
-
-            item.Event = new CalendarEvent(
-                item.Event.Title,
-                item.Event.Detail,
-                _weekPreviewDay,
-                item.Event.Start,
-                item.Event.End,
-                item.Event.Tone);
-            MarkDirty();
-            return;
-        }
-
-        DateTime start = AtHour(date, _weekPreviewStart);
-        DateTime end = AtHour(date, _weekPreviewEnd);
-
-        if (end <= start)
-        {
-            end = start.AddMinutes(30);
-        }
-
-        task.Due = date;
-        task.StartsAt = start;
-        task.EndsAt = end;
-        task.AllDay = false;
-
-        item.Event = new CalendarEvent(
-            item.Event.Title,
-            item.Event.Detail,
-            _weekPreviewDay,
-            _weekPreviewStart,
-            _weekPreviewEnd,
-            item.Event.Tone);
-        MarkDirty();
-    }
-
-    private int WeekItemAt(float mouseX, float mouseY, float gridX, float gridY, float dayWidth, float hourHeight)
-    {
-        for (int i = _weekItems.Length - 1; i >= 0; i--)
-        {
-            RectF bounds = WeekItemRect(_weekItems[i], gridX, gridY, dayWidth, hourHeight);
-
-            if (mouseX >= bounds.X && mouseX < bounds.X + bounds.W && mouseY >= bounds.Y && mouseY < bounds.Y + bounds.H)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    private static RectF WeekItemRect(WeekItem item, float gridX, float gridY, float dayWidth, float hourHeight)
-    {
-        float laneWidth = (dayWidth - 6f) / Math.Max(1, item.Lanes);
-        float x = gridX + item.Event.Day * dayWidth + 3f + item.Lane * laneWidth;
-        float y = gridY + Math.Clamp(item.Event.Start, 0f, 24f) * hourHeight + 1f;
-        float height = (Math.Clamp(item.Event.End, 0f, 24f) - Math.Clamp(item.Event.Start, 0f, 24f)) * hourHeight - 2f;
-
-        if (height < 16f)
-        {
-            height = 16f;
-        }
-
-        return new RectF(x, y, MathF.Max(8f, laneWidth - 3f), height);
-    }
-
-    private static float SnapQuarter(float hours) => MathF.Round(hours * 4f) / 4f;
     private void BeginNewTaskRange(DateOnly start, DateOnly end)
     {
         DateTime startsAt = start.ToDateTime(TimeOnly.MinValue);
@@ -2223,33 +1937,6 @@ internal sealed class KanbanApp
             ColumnId = FirstColumnId(),
             Due = start,
             AllDay = true,
-            StartsAt = startsAt,
-            EndsAt = endsAt,
-            CreatedUtc = DateTime.UtcNow,
-            UpdatedUtc = DateTime.UtcNow,
-        };
-        RefreshDueLabel(_draft);
-        _taskError = "";
-        _taskOpen = true;
-    }
-
-    private void BeginNewTaskTimed(int day, float startHour, float endHour)
-    {
-        DateOnly date = ToDateOnly(_weekStart).AddDays(day);
-        DateTime startsAt = AtHour(date, startHour);
-        DateTime endsAt = AtHour(date, endHour);
-
-        if (endsAt <= startsAt)
-        {
-            endsAt = startsAt.AddHours(1);
-        }
-
-        _draft = new TaskItem
-        {
-            Id = _nextTaskId,
-            ColumnId = FirstColumnId(),
-            Due = date,
-            AllDay = false,
             StartsAt = startsAt,
             EndsAt = endsAt,
             CreatedUtc = DateTime.UtcNow,
@@ -2271,7 +1958,7 @@ internal sealed class KanbanApp
 
     private void PaintSheetScrim(Ui ui, RectF rect)
     {
-        ui.DrawRect(rect, ui.Theme == Theme.Dark ? Color.Rgba(0x000000B0) : Color.Rgba(0x1D1D204A), 0f);
+        ui.DrawRect(rect, ui.Theme == Theme.Dark ? Color.Rgba(0x00000050) : Color.Rgba(0x1D1D2050), 0f);
     }
 
     private void PaintSheetBackdrop(Ui ui, RectF rect)
@@ -2651,6 +2338,13 @@ internal sealed class KanbanApp
             MarkDirty();
         }
 
+        if (ui.Switch("Chinese lunar dates", ref _local.Lunar))
+        {
+            QueueLocalSave();
+        }
+
+        ui.Muted("Shows the lunar day under each date in the month grid.");
+
         if (ui.Switch("Follow system theme", ref settings.FollowSystemTheme))
         {
             if (settings.FollowSystemTheme)
@@ -2761,8 +2455,89 @@ internal sealed class KanbanApp
 
     private void DrawCalendarSettings(Ui ui)
     {
-        CalendarSettings settings = _data.Settings.Calendar;
-        ui.Heading("Microsoft calendar", 3);
+        DrawIcsSettings(ui);
+
+        ui.Separator();
+        using (OpenScope microsoft = ui.Accordion("Microsoft 365 / Outlook", ref _microsoftOpen))
+        {
+            if (microsoft.Open)
+            {
+                DrawMicrosoftCalendar(ui, _data.Settings.Calendar);
+            }
+        }
+    }
+
+    private void DrawIcsSettings(Ui ui)
+    {
+        ui.Heading("Subscribed calendars", 3);
+        ui.Muted("Paste a published .ics link from Outlook, Google Calendar, or another calendar app. Read-only, no account, no consent.");
+
+        for (int i = 0; i < _local.IcsFeeds.Count; i++)
+        {
+            IcsSubscription feed = _local.IcsFeeds[i];
+            using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 8 }))
+            {
+                using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 1 }))
+                {
+                    ui.Text(feed.Name, new TextOpts { Size = 12, Font = Font.Medium, NoWrap = true });
+                    ui.Text(feed.Url, new TextOpts { Size = 10, Color = Color.TextMuted, NoWrap = true });
+                }
+
+                if (ui.IconButton(Icons.X, new ButtonOpts
+                {
+                    Tooltip = $"Remove {feed.Name}",
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                }))
+                {
+                    _local.IcsFeeds.RemoveAt(i);
+                    QueueLocalSave();
+                    _icsFetchedUtc = default;
+                    RequestIcsRefresh(force: true);
+                    break;
+                }
+            }
+        }
+
+        ui.Input("ics-url", ref _icsUrl, new InputOpts
+        {
+            Label = "ICS link",
+            Placeholder = "https://example.com/calendar.ics",
+        });
+
+        using (ui.Row(new Box { Gap = 8, Wrap = true }))
+        {
+            if (ui.Button("Add", new ButtonOpts
+            {
+                Variant = ButtonVariant.Secondary,
+                Icon = Icons.Plus,
+                Disabled = _icsUrl.Trim().Length == 0,
+            }))
+            {
+                AddIcsFeed(ui);
+            }
+
+            if (_local.IcsFeeds.Count > 0 && ui.Button("Refresh now", new ButtonOpts
+            {
+                Variant = ButtonVariant.Ghost,
+                Icon = Icons.RefreshCw,
+                Loading = _ics.IsRunning,
+            }))
+            {
+                RequestIcsRefresh(force: true);
+            }
+        }
+
+        if (_icsStatus.Length > 0)
+        {
+            ui.Muted(_icsStatus);
+        }
+
+        ui.Muted("The link is a secret: it stays in local app data and is never written to kanban.json or Git.");
+    }
+
+    private void DrawMicrosoftCalendar(Ui ui, CalendarSettings settings)
+    {
         if (_graph.HasTokens)
         {
             ui.Badge($"Signed in as {_graph.Account}", new BadgeOpts { Tone = Tone.Success, Icon = Icons.Cloud });
@@ -2771,19 +2546,6 @@ internal sealed class KanbanApp
         {
             ui.Muted("Sign in with a Microsoft work, school, or personal account.");
         }
-
-        if (ui.Input("microsoft-client", ref settings.ClientId, new InputOpts
-        {
-            Label = "Application (client) ID",
-            Hint = "Public client only. No client secret is used.",
-        }).Changed)
-        { _calendarContentDirty = true; MarkDirty(); }
-        if (ui.Input("microsoft-tenant", ref settings.Tenant, new InputOpts
-        {
-            Label = "Tenant",
-            Hint = "Use common for work/school and personal accounts, organizations for work/school only, or a tenant ID.",
-        }).Changed)
-        { _calendarContentDirty = true; MarkDirty(); }
 
         if (_calendarNames.Length > 0)
         {
@@ -2856,7 +2618,7 @@ internal sealed class KanbanApp
                     Variant = ButtonVariant.Primary,
                     Icon = Icons.LogIn,
                     Loading = _auth.IsRunning,
-                    Disabled = _auth.IsRunning || string.IsNullOrWhiteSpace(settings.ClientId),
+                    Disabled = _auth.IsRunning,
                 }))
                 {
                     StartSignIn();
@@ -2881,9 +2643,75 @@ internal sealed class KanbanApp
         }
 
         ui.Muted("Tokens stay in local app data: encrypted on Windows, user-only on Unix. They never enter kanban.json or Git.");
-        ui.Muted("Custom Entra app: enable public client flows and delegated User.Read + Calendars.ReadWrite.");
+
+        ui.Separator();
+        if (ui.Switch("Use a custom Entra app", ref settings.CustomApp))
+        {
+            _calendarContentDirty = true;
+            MarkDirty();
+        }
+
+        ui.Muted("Only for organizations that require their own app registration. Everyone else can just sign in.");
+
+        if (settings.CustomApp)
+        {
+            if (ui.Input("microsoft-client", ref settings.ClientId, new InputOpts
+            {
+                Label = "Application (client) ID",
+                Hint = "Public client only. No client secret is used.",
+            }).Changed)
+            { _calendarContentDirty = true; MarkDirty(); }
+
+            if (ui.Input("microsoft-tenant", ref settings.Tenant, new InputOpts
+            {
+                Label = "Tenant",
+                Hint = "Use common for work/school and personal accounts, organizations for work/school only, or a tenant ID.",
+            }).Changed)
+            { _calendarContentDirty = true; MarkDirty(); }
+
+            ui.Muted("Enable public client flows and delegated User.Read + Calendars.ReadWrite on the registration.");
+        }
     }
 
+    private void AddIcsFeed(Ui ui)
+    {
+        string url = _icsUrl.Trim();
+        if (url.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase))
+        {
+            url = "https://" + url[9..];
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            ui.Toast("Not an ICS link", new ToastOpts
+            {
+                Description = "Paste an http(s) link to a published .ics calendar.",
+                Tone = Tone.Warning,
+            });
+            return;
+        }
+
+        for (int i = 0; i < _local.IcsFeeds.Count; i++)
+        {
+            if (string.Equals(_local.IcsFeeds[i].Url, url, StringComparison.OrdinalIgnoreCase))
+            {
+                ui.Toast("Already subscribed", new ToastOpts
+                {
+                    Description = "This .ics link is already in the list.",
+                    Tone = Tone.Info,
+                });
+                return;
+            }
+        }
+
+        string name = uri.Host.Length > 0 ? uri.Host : "Subscribed calendar";
+        _local.IcsFeeds.Add(new IcsSubscription { Name = name, Url = url });
+        _icsUrl = "";
+        _icsFetchedUtc = default;
+        QueueLocalSave();
+        RequestIcsRefresh(force: true);
+    }
     private void DrawShortcutSettings(Ui ui)
     {
         ShortcutSettings shortcuts = _data.Settings.Shortcuts;
@@ -2942,7 +2770,12 @@ internal sealed class KanbanApp
 
             if (ui.Button("Choose JSON…", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Folder }))
             {
-                ChooseDataFile();
+                ChooseDataFile(ui);
+            }
+
+            if (ui.Button("New JSON…", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Plus }))
+            {
+                CreateDataFile(ui);
             }
 
             if (ui.Button("Open folder", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.FolderOpen }))
@@ -2955,6 +2788,7 @@ internal sealed class KanbanApp
                 BeginReload();
             }
         }
+        ui.Muted("Choose JSON switches to an existing board; New JSON starts an empty one in a new file.");
         ui.Muted(_saveStatus);
     }
 
@@ -2978,7 +2812,7 @@ internal sealed class KanbanApp
                 using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Width = Size.Fill, FadeEdges = true }))
                 using (ui.Column(new Box { Width = Size.Fill, Gap = 10 }))
                 {
-                    ui.Badge("Outlook", new BadgeOpts { Tone = Tone.Info, Icon = Icons.Calendar });
+                    ui.Badge(item.Source, new BadgeOpts { Tone = Tone.Info, Icon = Icons.Calendar });
                     ui.Label(_eventStartLabel);
                     ui.Label(_eventEndLabel);
                     if (!string.IsNullOrWhiteSpace(item.Location?.DisplayName))
@@ -3157,8 +2991,8 @@ internal sealed class KanbanApp
     private void StartSignIn()
     {
         CalendarSettings settings = _data.Settings.Calendar;
-        string clientId = settings.ClientId.Trim();
-        string tenant = settings.Tenant.Trim();
+        string clientId = settings.EffectiveClientId;
+        string tenant = settings.EffectiveTenant;
         if (clientId.Length == 0)
         {
             return;
@@ -3227,6 +3061,64 @@ internal sealed class KanbanApp
         {
             RequestCalendarSync(false);
         }
+    }
+
+    private void MaybeRefreshIcs()
+    {
+        if (_local.IcsFeeds.Count == 0 || _ics.IsRunning)
+        {
+            return;
+        }
+
+        (DateOnly from, DateOnly to) = SyncRange();
+        bool stale = _icsFetchedUtc == default
+            || DateTimeOffset.UtcNow - _icsFetchedUtc > TimeSpan.FromMinutes(15);
+
+        if (from != _icsFrom || to != _icsTo || stale)
+        {
+            RequestIcsRefresh(from, to, force: false);
+        }
+    }
+
+    private void RequestIcsRefresh(bool force)
+    {
+        (DateOnly from, DateOnly to) = SyncRange();
+        RequestIcsRefresh(from, to, force);
+    }
+
+    private void RequestIcsRefresh(DateOnly from, DateOnly to, bool force)
+    {
+        if (_local.IcsFeeds.Count == 0)
+        {
+            _ics.Cancel();
+            _icsEvents.Clear();
+            _icsStatus = "";
+            _icsFetchedUtc = default;
+            _calendarCacheDirty = true;
+            return;
+        }
+
+        if (!force && (_ics.IsRunning || (from == _icsFrom && to == _icsTo && _icsFetchedUtc != default)))
+        {
+            return;
+        }
+
+        _icsFrom = from;
+        _icsTo = to;
+        _icsStatus = "Refreshing subscribed calendars…";
+        IcsSubscription[] feeds = [.. _local.IcsFeeds];
+        _ics.Restart(ct => _icsClient.FetchAsync(feeds, from, to, ct));
+    }
+
+    private void ApplyIcs(IcsResult result)
+    {
+        _icsEvents.Clear();
+        _icsEvents.AddRange(result.Events);
+        _icsFetchedUtc = result.FetchedUtc;
+        _icsStatus = result.Error.Length > 0
+            ? $"Subscribed calendars: {result.Events.Count} events · {result.Error}"
+            : $"Subscribed calendars: {result.Events.Count} events · {result.FetchedUtc.ToLocalTime():HH:mm}";
+        _calendarCacheDirty = true;
     }
 
     private (DateOnly From, DateOnly To) SyncRange()
@@ -3461,15 +3353,39 @@ internal sealed class KanbanApp
             }
         }
 
-        for (int i = 0; i < _graphEvents.Count; i++)
+        AddExternalEvents(month, week, _graphEvents, weekStart, weekEnd);
+        AddExternalEvents(month, week, _icsEvents, weekStart, weekEnd);
+
+        _monthItems = month.ToArray();
+        _weekItems = week.ToArray();
+        _weekEvents = new CalendarEvent[week.Count];
+        _weekOriginal = new CalendarEvent[week.Count];
+
+        for (int i = 0; i < week.Count; i++)
         {
-            GraphEvent item = _graphEvents[i];
+            _weekEvents[i] = week[i].Event;
+            _weekOriginal[i] = week[i].Event;
+        }
+    }
+
+    private void AddExternalEvents(
+        List<MonthItem> month,
+        List<WeekItem> week,
+        List<GraphEvent> events,
+        DateOnly weekStart,
+        DateOnly weekEnd)
+    {
+        for (int i = 0; i < events.Count; i++)
+        {
+            GraphEvent item = events[i];
             bool linkedTask = false;
+
             for (int t = 0; t < _data.Tasks.Count; t++)
             {
                 if (_data.Tasks[t].OutlookEventId == item.Id)
                 { linkedTask = true; break; }
             }
+
             if (linkedTask)
             {
                 continue;
@@ -3481,10 +3397,12 @@ internal sealed class KanbanApp
             {
                 "tentative" => Tone.Warning,
                 "away" or "oof" => Tone.Neutral,
+                "free" => Tone.Neutral,
                 _ => Tone.Info,
             };
             DateOnly startDate = DateOnly.FromDateTime(start.DateTime);
             DateOnly endDate = DateOnly.FromDateTime(end.DateTime);
+
             if (item.IsAllDay && endDate > startDate)
             {
                 endDate = endDate.AddDays(-1);
@@ -3523,98 +3441,12 @@ internal sealed class KanbanApp
                 }
             }
         }
-
-        LayoutWeekItems(week);
-        _monthItems = month.ToArray();
-        _weekItems = week.ToArray();
     }
 
-    private static void LayoutWeekItems(List<WeekItem> items)
-    {
-        List<WeekItem> dayItems = new();
-        List<float> laneEnds = new();
-
-        for (int day = 0; day < 7; day++)
-        {
-            dayItems.Clear();
-
-            for (int i = 0; i < items.Count; i++)
-            {
-                if (items[i].Event.Day == day)
-                {
-                    dayItems.Add(items[i]);
-                }
-            }
-
-            if (dayItems.Count == 0)
-            {
-                continue;
-            }
-
-            dayItems.Sort(static (a, b) =>
-            {
-                int byStart = a.Event.Start.CompareTo(b.Event.Start);
-                return byStart != 0 ? byStart : a.Event.End.CompareTo(b.Event.End);
-            });
-
-            int clusterStart = 0;
-            float clusterEnd = -1f;
-            laneEnds.Clear();
-
-            for (int i = 0; i < dayItems.Count; i++)
-            {
-                WeekItem item = dayItems[i];
-
-                if (item.Event.Start >= clusterEnd - 0.001f)
-                {
-                    if (i > clusterStart)
-                    {
-                        int lanes = Math.Max(1, laneEnds.Count);
-
-                        for (int j = clusterStart; j < i; j++)
-                        {
-                            dayItems[j].Lanes = lanes;
-                        }
-                    }
-
-                    clusterStart = i;
-                    laneEnds.Clear();
-                    clusterEnd = item.Event.End;
-                }
-
-                int lane = -1;
-
-                for (int l = 0; l < laneEnds.Count; l++)
-                {
-                    if (laneEnds[l] <= item.Event.Start + 0.001f)
-                    {
-                        lane = l;
-                        break;
-                    }
-                }
-
-                if (lane < 0)
-                {
-                    lane = laneEnds.Count;
-                    laneEnds.Add(item.Event.End);
-                }
-                else
-                {
-                    laneEnds[lane] = MathF.Max(laneEnds[lane], item.Event.End);
-                }
-
-                item.Lane = lane;
-                clusterEnd = MathF.Max(clusterEnd, item.Event.End);
-            }
-
-            int finalLanes = Math.Max(1, laneEnds.Count);
-
-            for (int j = clusterStart; j < dayItems.Count; j++)
-            {
-                dayItems[j].Lanes = finalLanes;
-            }
-        }
-    }
+    private static string ReadOnlyMessage(CalendarSource source) =>
+        source.Event is { Source: "Subscribed" }
+            ? "Subscribed calendars are read-only"
+            : "Outlook events are read-only";
 
     private static (DateOnly Start, DateOnly End) TaskDates(TaskItem task, DateOnly due)
     {
@@ -3995,25 +3827,67 @@ internal sealed class KanbanApp
         _dataSwitch.Run(ct => Task.FromResult(ReadData(path)));
     }
 
-    private void ChooseDataFile()
+    /// <summary>
+    /// Picks an existing board and retargets to it. An Open dialog is deliberate: the Save dialog
+    /// asks to replace a file that already exists, and overwriting the board the user wants to
+    /// open is exactly what this button must not do.
+    /// </summary>
+    private void ChooseDataFile(Ui ui) => PickDataFile(ui, FileDialogKind.Open);
+
+    /// <summary>Starts a board in a file that may not exist yet; the Save dialog may create it.</summary>
+    private void CreateDataFile(Ui ui) => PickDataFile(ui, FileDialogKind.Save);
+
+    private void PickDataFile(Ui ui, FileDialogKind kind)
     {
         if (_window is null)
-        { _syncStatus = "Run the desktop window to choose a file."; return; }
+        {
+            ui.Toast("No desktop window", new ToastOpts
+            {
+                Description = "Run the desktop app to choose a board file.",
+                Tone = Tone.Info,
+            });
+            return;
+        }
+
+        bool save = kind == FileDialogKind.Save;
         FilePickResult pick = _window.PickFile(new FileDialogOpts
         {
-            Kind = FileDialogKind.Save,
-            Title = "Choose board JSON",
-            DefaultName = "kanban.json",
+            Kind = kind,
+            Title = save ? "New board JSON" : "Open board JSON",
+            FilterName = "Kanban board",
+            Filter = "json",
+            DefaultName = save ? "kanban.json" : null,
         });
+
         if (!pick.Picked || string.IsNullOrWhiteSpace(pick.Path))
         {
             return;
         }
 
         string path = Path.GetFullPath(pick.Path);
-        if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+
+        if (save && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
             path += ".json";
+        }
+        else if (!save && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            ui.Toast("Not a board file", new ToastOpts
+            {
+                Description = "Choose a .json file to open.",
+                Tone = Tone.Warning,
+            });
+            return;
+        }
+
+        if (string.Equals(path, _dataPath, StringComparison.OrdinalIgnoreCase))
+        {
+            ui.Toast("Already open", new ToastOpts
+            {
+                Description = "This is the board you are editing.",
+                Tone = Tone.Info,
+            });
+            return;
         }
 
         _save.Cancel();
@@ -4050,6 +3924,7 @@ internal sealed class KanbanApp
     private void ApplyDataSwitch(DataSwitchResult result)
     {
         _dataPath = result.Path;
+        _local.DataPath = result.Path;
         _gitRoot = FindGitRoot(Path.GetDirectoryName(_dataPath)!);
         ApplyLoadedData(result.Data, result.Error, true);
 
@@ -4186,8 +4061,8 @@ internal sealed class KanbanApp
         _data.Settings ??= new AppSettings();
         _data.Settings.Shortcuts ??= new ShortcutSettings();
         _data.Settings.Calendar ??= new CalendarSettings();
-        _data.Settings.Calendar.ClientId ??= "14d82eec-204b-4c2f-b7e8-296a70dab67e";
-        _data.Settings.Calendar.Tenant ??= "common";
+        _data.Settings.Calendar.ClientId ??= CalendarSettings.DefaultClientId;
+        _data.Settings.Calendar.Tenant ??= CalendarSettings.DefaultTenant;
         _data.Settings.Calendar.DaysBefore = Math.Clamp(_data.Settings.Calendar.DaysBefore, 0, 365);
         _data.Settings.Calendar.DaysAfter = Math.Clamp(_data.Settings.Calendar.DaysAfter, 1, 730);
         _data.Settings.Accent = (int)_data.Settings.Accent is >= 0 and < 8 ? _data.Settings.Accent : Accent.Violet;
@@ -4612,6 +4487,7 @@ internal sealed class KanbanApp
     private static int ThemeModeIndex(AppSettings settings) => settings.ThemeMode switch { "Light" => 0, "System" => 2, _ => 1 };
 
     private readonly List<GraphEvent> _graphEvents = [];
+    private readonly List<GraphEvent> _icsEvents = [];
     private readonly List<GraphCalendar> _calendars = [];
 
     private void ApplyDesktopPin()
@@ -4838,6 +4714,7 @@ internal sealed class KanbanApp
         _dataSwitch.Cancel();
         _localSave.Cancel();
         _sync.Cancel();
+        _ics.Cancel();
         _auth.Cancel();
         try
         {
@@ -4857,6 +4734,8 @@ internal sealed class KanbanApp
         _dataSwitch.Dispose();
         _localSave.Dispose();
         _sync.Dispose();
+        _ics.Dispose();
+        _icsClient.Dispose();
         _auth.Dispose();
         _graph.Dispose();
         _persistGate.Dispose();
@@ -5016,6 +4895,9 @@ internal sealed class GraphEvent
     public string ShowAs { get; set; } = "busy";
     public DateTimeOffset StartUtc { get; set; }
     public DateTimeOffset EndUtc { get; set; }
+
+    [JsonIgnore]
+    public string Source { get; set; } = "Outlook";
 }
 
 internal sealed class GraphEventList
@@ -5353,8 +5235,10 @@ internal sealed class GraphClient : IDisposable
         try
         {
             TokenCache? tokens = _tokens ?? throw new InvalidOperationException("Sign in with Microsoft first.");
+            string clientId = settings.EffectiveClientId;
+            string tenant = settings.EffectiveTenant;
 
-            if (tokens.ClientId != settings.ClientId.Trim() || tokens.Tenant != settings.Tenant.Trim())
+            if (tokens.ClientId != clientId || tokens.Tenant != tenant)
             {
                 throw new InvalidOperationException("The Microsoft client or tenant changed. Sign in again.");
             }
@@ -5369,11 +5253,11 @@ internal sealed class GraphClient : IDisposable
                 throw new InvalidOperationException("The Microsoft session expired. Sign in again.");
             }
 
-            string authority = $"https://login.microsoftonline.com/{Uri.EscapeDataString(settings.Tenant.Trim())}/oauth2/v2.0/token";
+            string authority = $"https://login.microsoftonline.com/{Uri.EscapeDataString(tenant)}/oauth2/v2.0/token";
             TokenResponse refreshed = await PostJsonAsync(authority, new[]
             {
                 new KeyValuePair<string, string>("grant_type", "refresh_token"),
-                new KeyValuePair<string, string>("client_id", settings.ClientId.Trim()),
+                new KeyValuePair<string, string>("client_id", clientId),
                 new KeyValuePair<string, string>("refresh_token", tokens.RefreshToken),
                 new KeyValuePair<string, string>("scope", Scopes),
             }, KanbanJsonContext.Default.TokenResponse, ct);
@@ -5557,6 +5441,876 @@ internal sealed class GraphClient : IDisposable
     {
         _tokenGate.Dispose();
     }
+}
+
+internal sealed record IcsResult(List<GraphEvent> Events, DateTimeOffset FetchedUtc, string Error);
+
+/// <summary>Fetches published .ics links; no account and no consent, and the events are read-only.</summary>
+internal sealed class IcsClient : IDisposable
+{
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
+
+    public IcsClient()
+    {
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("CuiSharp-Kanban/1.0");
+    }
+
+    public async Task<IcsResult> FetchAsync(
+        IReadOnlyList<IcsSubscription> feeds, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        List<GraphEvent> events = new();
+        List<string> errors = new();
+
+        for (int i = 0; i < feeds.Count; i++)
+        {
+            IcsSubscription feed = feeds[i];
+
+            try
+            {
+                string url = feed.Url.Trim();
+                if (url.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase))
+                {
+                    url = "https://" + url[9..];
+                }
+
+                string text = await _http.GetStringAsync(url, ct).ConfigureAwait(false);
+                IcsCalendar.Parse(text, feed.Name, from, to, events);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception error)
+            {
+                errors.Add(error.Message);
+            }
+        }
+
+        return new IcsResult(events, DateTimeOffset.UtcNow, string.Join(" · ", errors));
+    }
+
+    public void Dispose() => _http.Dispose();
+}
+
+/// <summary>
+/// A small RFC 5545 reader for published calendars: VEVENTs, all-day dates, TZID, EXDATE,
+/// RECURRENCE-ID overrides and the day/week/month/year rules Outlook and Google emit.
+/// Recurrence is expanded only for the visible sync window.
+/// </summary>
+internal static class IcsCalendar
+{
+    public static void Parse(string text, string feedName, DateOnly from, DateOnly to, List<GraphEvent> output)
+    {
+        List<string> lines = Unfold(text);
+        List<IcsEvent> masters = new();
+        List<IcsEvent> overrides = new();
+        IcsEvent? current = null;
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string line = lines[i];
+
+            if (line.Equals("BEGIN:VEVENT", StringComparison.OrdinalIgnoreCase))
+            {
+                current = new IcsEvent();
+                continue;
+            }
+
+            if (line.Equals("END:VEVENT", StringComparison.OrdinalIgnoreCase))
+            {
+                if (current is { Start: not null })
+                {
+                    if (current.RecurrenceId is not null)
+                    {
+                        overrides.Add(current);
+                    }
+                    else
+                    {
+                        masters.Add(current);
+                    }
+                }
+
+                current = null;
+                continue;
+            }
+
+            if (current is null)
+            {
+                continue;
+            }
+
+            int colon = line.IndexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+
+            string rawName = line[..colon];
+            string value = Unescape(line[(colon + 1)..]);
+            string name = rawName;
+            Dictionary<string, string>? parameters = null;
+            int semicolon = rawName.IndexOf(';');
+
+            if (semicolon >= 0)
+            {
+                name = rawName[..semicolon];
+                parameters = ParseParameters(rawName[(semicolon + 1)..]);
+            }
+
+            switch (name.ToUpperInvariant())
+            {
+                case "UID":
+                    current.Uid = value;
+                    break;
+                case "SUMMARY":
+                    current.Summary = value;
+                    break;
+                case "DESCRIPTION":
+                    current.Description = value;
+                    break;
+                case "LOCATION":
+                    current.Location = value;
+                    break;
+                case "STATUS":
+                    current.Status = value;
+                    break;
+                case "TRANSP":
+                    current.Transparency = value;
+                    break;
+                case "X-MICROSOFT-CDO-BUSYSTATUS":
+                    current.BusyStatus = value;
+                    break;
+                case "DTSTART":
+                    current.Start = ParseDate(value, parameters);
+                    break;
+                case "DTEND":
+                    current.End = ParseDate(value, parameters);
+                    break;
+                case "DURATION":
+                    current.Duration = ParseDuration(value);
+                    break;
+                case "RRULE":
+                    current.Rule = ParseRule(value);
+                    break;
+                case "EXDATE":
+                    string[] excludedValues = value.Split(',');
+                    for (int part = 0; part < excludedValues.Length; part++)
+                    {
+                        if (ParseDate(excludedValues[part], parameters) is { } excluded)
+                        {
+                            current.ExDates.Add(excluded);
+                        }
+                    }
+
+                    break;
+                case "RECURRENCE-ID":
+                    current.RecurrenceId = ParseDate(value, parameters);
+                    break;
+            }
+        }
+
+        HashSet<string> movedOccurrences = new(StringComparer.Ordinal);
+        for (int i = 0; i < overrides.Count; i++)
+        {
+            if (overrides[i].RecurrenceId is { } moved)
+            {
+                movedOccurrences.Add(OccurrenceKey(overrides[i].Uid, moved.Wall));
+            }
+        }
+
+        DateTime windowStart = from.ToDateTime(TimeOnly.MinValue);
+        DateTime windowEnd = to.ToDateTime(TimeOnly.MaxValue);
+
+        for (int i = 0; i < masters.Count; i++)
+        {
+            Expand(masters[i], feedName, windowStart, windowEnd, movedOccurrences, output);
+        }
+
+        for (int i = 0; i < overrides.Count; i++)
+        {
+            IcsEvent item = overrides[i];
+            if (item.Start is { } start
+                && !item.Status.Equals("CANCELLED", StringComparison.OrdinalIgnoreCase))
+            {
+                Emit(item, start, start.Wall, DurationOf(item, start), feedName, windowStart, windowEnd, output);
+            }
+        }
+    }
+
+    private sealed class IcsEvent
+    {
+        public string Uid = "";
+        public string Summary = "";
+        public string Description = "";
+        public string Location = "";
+        public string Status = "";
+        public string Transparency = "";
+        public string BusyStatus = "";
+        public IcsDate? Start;
+        public IcsDate? End;
+        public TimeSpan? Duration;
+        public IcsDate? RecurrenceId;
+        public IcsRule? Rule;
+        public List<IcsDate> ExDates = [];
+    }
+
+    private readonly record struct IcsDate(DateOnly Date, TimeOnly Time, bool HasTime, bool Utc, string? TzId)
+    {
+        public DateTime Wall => Date.ToDateTime(HasTime ? Time : TimeOnly.MinValue);
+    }
+
+    private sealed class IcsRule
+    {
+        public string Frequency = "";
+        public int Interval = 1;
+        public int Count;
+        public DateTime? Until;
+        public DayOfWeek[] Days = [];
+        public int[] MonthDays = [];
+        public (int Ordinal, DayOfWeek Day)[] MonthlyDays = [];
+    }
+
+    private static void Expand(
+        IcsEvent master,
+        string feedName,
+        DateTime windowStart,
+        DateTime windowEnd,
+        HashSet<string> movedOccurrences,
+        List<GraphEvent> output)
+    {
+        if (master.Start is not { } start || master.Status.Equals("CANCELLED", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        TimeSpan duration = DurationOf(master, start);
+
+        if (master.Rule is null)
+        {
+            Emit(master, start, start.Wall, duration, feedName, windowStart, windowEnd, output);
+            return;
+        }
+
+        HashSet<DateTime> excluded = new();
+        for (int i = 0; i < master.ExDates.Count; i++)
+        {
+            excluded.Add(master.ExDates[i].Wall);
+        }
+
+        List<DateTime> occurrences = new();
+        Generate(master.Rule, start, windowStart, windowEnd, occurrences);
+
+        for (int i = 0; i < occurrences.Count; i++)
+        {
+            DateTime occurrence = occurrences[i];
+            if (excluded.Contains(occurrence)
+                || movedOccurrences.Contains(OccurrenceKey(master.Uid, occurrence)))
+            {
+                continue;
+            }
+
+            Emit(master, start, occurrence, duration, feedName, windowStart, windowEnd, output);
+        }
+    }
+
+    private static TimeSpan DurationOf(IcsEvent item, IcsDate start)
+    {
+        if (item.End is { } end)
+        {
+            TimeSpan span = end.Wall - start.Wall;
+            if (span > TimeSpan.Zero)
+            {
+                return span;
+            }
+        }
+
+        if (item.Duration is { } duration && duration > TimeSpan.Zero)
+        {
+            return duration;
+        }
+
+        return start.HasTime ? TimeSpan.FromHours(1) : TimeSpan.FromDays(1);
+    }
+
+    private static void Emit(
+        IcsEvent item,
+        IcsDate start,
+        DateTime occurrence,
+        TimeSpan duration,
+        string feedName,
+        DateTime windowStart,
+        DateTime windowEnd,
+        List<GraphEvent> output)
+    {
+        bool allDay = !start.HasTime;
+        DateTimeOffset startOffset;
+        DateTimeOffset endOffset;
+
+        if (allDay)
+        {
+            DateOnly date = DateOnly.FromDateTime(occurrence);
+            startOffset = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            endOffset = startOffset + duration;
+        }
+        else
+        {
+            IcsDate moved = new(
+                DateOnly.FromDateTime(occurrence),
+                TimeOnly.FromDateTime(occurrence),
+                true,
+                start.Utc,
+                start.TzId);
+            startOffset = ToOffset(moved);
+            endOffset = startOffset + duration;
+        }
+
+        DateOnly startDate = DateOnly.FromDateTime(startOffset.ToLocalTime().DateTime);
+        DateOnly endDate = DateOnly.FromDateTime(endOffset.ToLocalTime().DateTime);
+        if (allDay && endDate > startDate)
+        {
+            endDate = endDate.AddDays(-1);
+        }
+
+        if (endDate < DateOnly.FromDateTime(windowStart) || startDate > DateOnly.FromDateTime(windowEnd))
+        {
+            return;
+        }
+
+        string id = $"{feedName}|{item.Uid}|{startOffset.UtcDateTime:O}";
+        output.Add(new GraphEvent
+        {
+            Id = id,
+            Subject = item.Summary.Length > 0 ? item.Summary : "(No title)",
+            StartUtc = startOffset.UtcDateTime,
+            EndUtc = endOffset.UtcDateTime,
+            IsAllDay = allDay,
+            Location = item.Location.Length > 0 ? new GraphLocation { DisplayName = item.Location } : null,
+            BodyPreview = item.Description.Length > 280 ? item.Description[..280] : item.Description,
+            ShowAs = BusyStatus(item),
+            Source = "Subscribed",
+        });
+    }
+
+    private static string BusyStatus(IcsEvent item)
+    {
+        string value = item.BusyStatus.Length > 0 ? item.BusyStatus : item.Transparency;
+
+        if (value.Equals("FREE", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("TRANSPARENT", StringComparison.OrdinalIgnoreCase))
+        {
+            return "free";
+        }
+
+        if (value.Equals("TENTATIVE", StringComparison.OrdinalIgnoreCase))
+        {
+            return "tentative";
+        }
+
+        if (value.Equals("OOF", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("OUTOFOFFICE", StringComparison.OrdinalIgnoreCase))
+        {
+            return "away";
+        }
+
+        return "busy";
+    }
+
+    private static void Generate(
+        IcsRule rule, IcsDate startValue, DateTime windowStart, DateTime windowEnd, List<DateTime> output)
+    {
+        DateTime start = startValue.Wall;
+        DateTime limit = windowEnd.Date.AddDays(1);
+        DateTime until = rule.Until ?? DateTime.MaxValue;
+        int step = Math.Max(1, rule.Interval);
+        int seen = 0;
+        const int Guard = 20000;
+
+        switch (rule.Frequency)
+        {
+            case "DAILY":
+                for (DateTime day = start.Date; day < limit && seen < Guard; day = day.AddDays(step))
+                {
+                    if (day > until)
+                    {
+                        break;
+                    }
+
+                    seen++;
+                    if (rule.Count > 0 && seen > rule.Count)
+                    {
+                        break;
+                    }
+
+                    if (day >= windowStart.Date)
+                    {
+                        output.Add(day + start.TimeOfDay);
+                    }
+                }
+
+                break;
+
+            case "WEEKLY":
+                {
+                    bool[] wanted = new bool[7];
+                    if (rule.Days.Length == 0)
+                    {
+                        wanted[((int)start.DayOfWeek + 6) % 7] = true;
+                    }
+                    else
+                    {
+                        for (int i = 0; i < rule.Days.Length; i++)
+                        {
+                            wanted[((int)rule.Days[i] + 6) % 7] = true;
+                        }
+                    }
+
+                    DateTime week = start.Date.AddDays(-(((int)start.DayOfWeek + 6) % 7));
+                    bool done = false;
+
+                    for (; week < limit && seen < Guard && !done; week = week.AddDays(7 * step))
+                    {
+                        for (int day = 0; day < 7; day++)
+                        {
+                            if (!wanted[day])
+                            {
+                                continue;
+                            }
+
+                            DateTime occurrence = week.AddDays(day) + start.TimeOfDay;
+                            if (occurrence < start)
+                            {
+                                continue;
+                            }
+
+                            if (occurrence > until)
+                            {
+                                done = true;
+                                break;
+                            }
+
+                            seen++;
+                            if (rule.Count > 0 && seen > rule.Count)
+                            {
+                                done = true;
+                                break;
+                            }
+
+                            if (occurrence >= windowStart.Date)
+                            {
+                                output.Add(occurrence);
+                            }
+                        }
+                    }
+
+                    break;
+                }
+
+            case "MONTHLY":
+                {
+                    DateTime month = new(start.Year, start.Month, 1);
+                    bool done = false;
+
+                    for (; month < limit && seen < Guard && !done; month = month.AddMonths(step))
+                    {
+                        List<DateTime> days = MonthDays(month, start, rule);
+
+                        for (int i = 0; i < days.Count; i++)
+                        {
+                            DateTime occurrence = days[i] + start.TimeOfDay;
+                            if (occurrence < start)
+                            {
+                                continue;
+                            }
+
+                            if (occurrence > until)
+                            {
+                                done = true;
+                                break;
+                            }
+
+                            seen++;
+                            if (rule.Count > 0 && seen > rule.Count)
+                            {
+                                done = true;
+                                break;
+                            }
+
+                            if (occurrence >= windowStart.Date)
+                            {
+                                output.Add(occurrence);
+                            }
+                        }
+                    }
+
+                    break;
+                }
+
+            case "YEARLY":
+                {
+                    DateTime year = start.Date;
+                    bool done = false;
+
+                    for (; year < limit && seen < Guard && !done; year = year.AddYears(step))
+                    {
+                        int daysInMonth = DateTime.DaysInMonth(year.Year, start.Month);
+                        DateTime occurrence = new DateTime(year.Year, start.Month, Math.Min(start.Day, daysInMonth)) + start.TimeOfDay;
+
+                        if (occurrence > until)
+                        {
+                            break;
+                        }
+
+                        seen++;
+                        if (rule.Count > 0 && seen > rule.Count)
+                        {
+                            break;
+                        }
+
+                        if (occurrence >= windowStart.Date)
+                        {
+                            output.Add(occurrence);
+                        }
+                    }
+
+                    break;
+                }
+
+            default:
+                if (start >= windowStart && start <= windowEnd)
+                {
+                    output.Add(start);
+                }
+
+                break;
+        }
+    }
+
+    private static List<DateTime> MonthDays(DateTime month, DateTime start, IcsRule rule)
+    {
+        List<DateTime> days = new();
+        int length = DateTime.DaysInMonth(month.Year, month.Month);
+
+        if (rule.MonthDays.Length > 0)
+        {
+            for (int i = 0; i < rule.MonthDays.Length; i++)
+            {
+                int day = rule.MonthDays[i];
+                int actual = day > 0 ? day : length + day + 1;
+                if (actual >= 1 && actual <= length)
+                {
+                    days.Add(new DateTime(month.Year, month.Month, actual));
+                }
+            }
+
+            return days;
+        }
+
+        if (rule.MonthlyDays.Length > 0)
+        {
+            for (int i = 0; i < rule.MonthlyDays.Length; i++)
+            {
+                (int ordinal, DayOfWeek day) = rule.MonthlyDays[i];
+                DateTime? found = NthWeekday(month.Year, month.Month, day, ordinal);
+                if (found is { } date)
+                {
+                    days.Add(date);
+                }
+            }
+
+            return days;
+        }
+
+        if (rule.Days.Length > 0)
+        {
+            // BYDAY without an ordinal (BYDAY=MO,WE) means every such weekday in the month.
+            for (int day = 1; day <= length; day++)
+            {
+                DateTime date = new(month.Year, month.Month, day);
+                for (int i = 0; i < rule.Days.Length; i++)
+                {
+                    if (date.DayOfWeek == rule.Days[i])
+                    {
+                        days.Add(date);
+                        break;
+                    }
+                }
+            }
+
+            return days;
+        }
+
+        int fallback = Math.Min(start.Day, length);
+        days.Add(new DateTime(month.Year, month.Month, fallback));
+        return days;
+    }
+
+    private static DateTime? NthWeekday(int year, int month, DayOfWeek day, int ordinal)
+    {
+        if (ordinal == 0)
+        {
+            return null;
+        }
+
+        int length = DateTime.DaysInMonth(year, month);
+        int firstOffset = ((int)day - (int)new DateTime(year, month, 1).DayOfWeek + 7) % 7;
+
+        if (ordinal > 0)
+        {
+            int date = 1 + firstOffset + (ordinal - 1) * 7;
+            return date <= length ? new DateTime(year, month, date) : null;
+        }
+
+        int lastOffset = ((int)new DateTime(year, month, length).DayOfWeek - (int)day + 7) % 7;
+        int last = length - lastOffset + (ordinal + 1) * 7;
+        return last >= 1 ? new DateTime(year, month, last) : null;
+    }
+
+    private static IcsRule? ParseRule(string value)
+    {
+        IcsRule rule = new();
+        string[] parts = value.Split(';');
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            int equals = parts[i].IndexOf('=');
+            if (equals <= 0)
+            {
+                continue;
+            }
+
+            string key = parts[i][..equals].ToUpperInvariant();
+            string text = parts[i][(equals + 1)..];
+
+            switch (key)
+            {
+                case "FREQ":
+                    rule.Frequency = text.ToUpperInvariant();
+                    break;
+                case "INTERVAL":
+                    int.TryParse(text, CultureInfo.InvariantCulture, out rule.Interval);
+                    break;
+                case "COUNT":
+                    int.TryParse(text, CultureInfo.InvariantCulture, out rule.Count);
+                    break;
+                case "UNTIL":
+                    if (ParseDate(text, null) is { } until)
+                    {
+                        rule.Until = until.Wall;
+                    }
+
+                    break;
+                case "BYDAY":
+                    ParseDays(text, rule);
+                    break;
+                case "BYMONTHDAY":
+                    rule.MonthDays = ParseInts(text);
+                    break;
+            }
+        }
+
+        return rule.Frequency.Length > 0 ? rule : null;
+    }
+
+    private static void ParseDays(string text, IcsRule rule)
+    {
+        List<DayOfWeek> days = new();
+        List<(int, DayOfWeek)> monthly = new();
+        string[] tokens = text.Split(',');
+
+        for (int i = 0; i < tokens.Length; i++)
+        {
+            string token = tokens[i].Trim().ToUpperInvariant();
+            if (token.Length < 2)
+            {
+                continue;
+            }
+
+            int ordinal = 0;
+            string name = token;
+            int at = 0;
+
+            if (token[0] == '+' || token[0] == '-' || char.IsDigit(token[0]))
+            {
+                at = token[0] == '+' || token[0] == '-' ? 1 : 0;
+
+                while (at < token.Length && char.IsDigit(token[at]))
+                {
+                    at++;
+                }
+
+                int.TryParse(token[..at], NumberStyles.Integer, CultureInfo.InvariantCulture, out ordinal);
+                name = token[at..];
+            }
+
+            DayOfWeek? day = name switch
+            {
+                "MO" => DayOfWeek.Monday,
+                "TU" => DayOfWeek.Tuesday,
+                "WE" => DayOfWeek.Wednesday,
+                "TH" => DayOfWeek.Thursday,
+                "FR" => DayOfWeek.Friday,
+                "SA" => DayOfWeek.Saturday,
+                "SU" => DayOfWeek.Sunday,
+                _ => null,
+            };
+
+            if (day is { } value)
+            {
+                days.Add(value);
+
+                if (ordinal != 0)
+                {
+                    monthly.Add((ordinal, value));
+                }
+            }
+        }
+
+        rule.Days = [.. days];
+        rule.MonthlyDays = [.. monthly];
+    }
+
+    private static int[] ParseInts(string text)
+    {
+        string[] tokens = text.Split(',');
+        List<int> values = new(tokens.Length);
+
+        for (int i = 0; i < tokens.Length; i++)
+        {
+            if (int.TryParse(tokens[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+            {
+                values.Add(value);
+            }
+        }
+
+        return [.. values];
+    }
+
+    private static IcsDate? ParseDate(string value, Dictionary<string, string>? parameters)
+    {
+        string text = value.Trim();
+        bool utc = text.EndsWith('Z');
+
+        if (utc)
+        {
+            text = text[..^1];
+        }
+
+        string? timeZone = parameters is not null && parameters.TryGetValue("TZID", out string? zone)
+            ? zone.Trim('"')
+            : null;
+
+        if (DateOnly.TryParseExact(text, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+        {
+            return new IcsDate(date, default, false, utc, timeZone);
+        }
+
+        string[] formats = ["yyyyMMdd'T'HHmmss", "yyyyMMdd'T'HHmm"];
+        if (DateTime.TryParseExact(text, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time))
+        {
+            return new IcsDate(DateOnly.FromDateTime(time), TimeOnly.FromDateTime(time), true, utc, timeZone);
+        }
+
+        return null;
+    }
+
+    private static DateTimeOffset ToOffset(IcsDate value)
+    {
+        DateTime wall = value.Wall;
+
+        if (!value.HasTime)
+        {
+            return new DateTimeOffset(wall, TimeSpan.Zero);
+        }
+
+        if (value.Utc)
+        {
+            return new DateTimeOffset(wall, TimeSpan.Zero);
+        }
+
+        if (value.TzId is { Length: > 0 } id)
+        {
+            try
+            {
+                TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(id);
+                return new DateTimeOffset(wall, zone.GetUtcOffset(wall));
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+        }
+
+        return new DateTimeOffset(wall, TimeZoneInfo.Local.GetUtcOffset(wall));
+    }
+
+    private static TimeSpan? ParseDuration(string value)
+    {
+        try
+        {
+            return System.Xml.XmlConvert.ToTimeSpan(value);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Dictionary<string, string> ParseParameters(string text)
+    {
+        Dictionary<string, string> parameters = new(StringComparer.OrdinalIgnoreCase);
+        string[] parts = text.Split(';');
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            int equals = parts[i].IndexOf('=');
+            if (equals > 0)
+            {
+                parameters[parts[i][..equals]] = parts[i][(equals + 1)..].Trim('"');
+            }
+        }
+
+        return parameters;
+    }
+
+    private static List<string> Unfold(string text)
+    {
+        List<string> lines = new();
+        string[] raw = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+
+        for (int i = 0; i < raw.Length; i++)
+        {
+            string line = raw[i];
+            if (line.Length > 0 && (line[0] == ' ' || line[0] == '\t') && lines.Count > 0)
+            {
+                lines[^1] += line[1..];
+            }
+            else
+            {
+                lines.Add(line);
+            }
+        }
+
+        return lines;
+    }
+
+    private static string Unescape(string value)
+    {
+        if (!value.Contains('\\'))
+        {
+            return value;
+        }
+
+        return value
+            .Replace("\\N", "\n")
+            .Replace("\\n", "\n")
+            .Replace("\\,", ",")
+            .Replace("\\;", ";")
+            .Replace("\\\\", "\\");
+    }
+
+    private static string OccurrenceKey(string uid, DateTime occurrence) => $"{uid}|{occurrence:O}";
 }
 
 internal sealed partial class TokenStore
