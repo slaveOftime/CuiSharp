@@ -13,7 +13,9 @@ namespace CuiSharp.Hosting;
 /// </remarks>
 public sealed class Progressive<T> : IDisposable where T : class
 {
-    private readonly OperationState _state = new();
+    // Named at construction like a Mutation, so an operation reads the same way whichever kind
+    // it is: `new Progressive<T>(work) { Name = "scan" }`.
+    private readonly OperationState _state = new("Progressive<T>");
     private Func<CancellationToken, Action<T>, Task>? _work;
     private T? _latest;
     private readonly float _frameRate;
@@ -26,6 +28,13 @@ public sealed class Progressive<T> : IDisposable where T : class
     {
         ArgumentNullException.ThrowIfNull(work);
         _work = work;
+    }
+
+    /// <summary>A name reported by <c>dotnet cui ops</c>; null goes back to the generated id.</summary>
+    public string? Name
+    {
+        get => _state.Name;
+        set => _state.SetName(value);
     }
 
     /// <summary>
@@ -79,7 +88,7 @@ public sealed class Progressive<T> : IDisposable where T : class
     {
         if (_state.CanStart(replace: true))
         {
-            Start(Work, initial: null);
+            Start(Work, initial: null, restart: true);
         }
     }
 
@@ -89,7 +98,7 @@ public sealed class Progressive<T> : IDisposable where T : class
         ArgumentNullException.ThrowIfNull(work);
         if (_state.CanStart(replace: true))
         {
-            Start(work, initial);
+            Start(work, initial, restart: true);
         }
     }
 
@@ -106,7 +115,7 @@ public sealed class Progressive<T> : IDisposable where T : class
     private Func<CancellationToken, Action<T>, Task> Work => _work ?? throw new InvalidOperationException(
         "This Progressive has no work yet; pass work to the constructor, Run or Restart.");
 
-    private void Start(Func<CancellationToken, Action<T>, Task> work, T? initial)
+    private void Start(Func<CancellationToken, Action<T>, Task> work, T? initial, bool restart = false)
     {
         // Keep extreme intervals in range for platform timers that take milliseconds.
         float seconds = _frameRate > 0f ? Math.Min(1f / _frameRate, 24 * 60 * 60) : 0f;
@@ -118,11 +127,15 @@ public sealed class Progressive<T> : IDisposable where T : class
                 ArgumentNullException.ThrowIfNull(value);
                 _state.Publish(run, value, store);
             });
-        }, seconds, () => Store(initial));
+        }, seconds, () => Store(initial), restart: restart);
         _work = work;
     }
 
-    private void Store(T? value) => Volatile.Write(ref _latest, value);
+    private void Store(T? value)
+    {
+        Volatile.Write(ref _latest, value);
+        _state.SetLatest(value);
+    }
 
     private void Clear() => Store(null);
 }

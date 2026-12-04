@@ -112,7 +112,7 @@ public static unsafe class DataDisplayUiExtensions
             return __result != 0;
         }
 
-        /// <summary>Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
+        /// <summary>Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
         public void TableRevealRow(int row)
         {
             Native.TableRevealRow(ui.Handle, row);

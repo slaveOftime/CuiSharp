@@ -426,6 +426,14 @@ public HexResult HexView(UiText id, Span<byte> bytes, ref HexSelection selection
 
 Draws bytes and lets the user overwrite them in place.
 
+## `HitRegion`
+
+```csharp
+public HitRegionResult HitRegion(UiText id, RectF rect, HitRegionOpts o = default)
+```
+
+Registers a custom-drawn hit target and the semantic node that describes it, for a control the app draws itself: a week-calendar event, a month cell, a heat-map square. Call it inside or outside a canvas; rect is in window logical points, the units the pointer and every recorded rectangle use.
+
 ## `Icon`
 
 ```csharp
@@ -787,6 +795,14 @@ public int SelectionBar(UiText id, Span<bool> selected, ReadOnlySpan<SelectionAc
 ```
 
 A bar that says how many items are selected, with the actions that apply to them, over the component it belongs to. Returns the action index, -1 when nothing happened, or -2 when the clear button or Esc cleared the selection.
+
+## `Semantic`
+
+```csharp
+public void Semantic(string kind, UiText id, RectF rect, HitRegionOpts o = default)
+```
+
+Records a node for what the app drew by hand without making it an input target: a legend entry, a caption over a canvas, a cell whose clicks are handled by the canvas as a whole.
 
 ## `SetClipboard`
 

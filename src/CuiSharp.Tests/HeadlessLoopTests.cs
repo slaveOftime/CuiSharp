@@ -286,6 +286,115 @@ public class HeadlessLoopTests
         Assert.Contains("Add", answer, StringComparison.Ordinal);
     }
 
+    /// <summary>A control whose label begins with two numbers, which is the awkward case.</summary>
+    private sealed class Numbered : Component
+    {
+        public int Standup;
+
+        protected override void Draw(Ui ui)
+        {
+            if (ui.Button("10 30 Standup"))
+            {
+                Standup++;
+            }
+
+            ui.Label("numbered");
+        }
+    }
+
+    [Fact]
+    public void ANumberedLabelIsAControlAndNotAPoint()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Numbered page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
+
+        // `x y [button]` is a strict shape, so a label that begins with two numbers stays a label:
+        // the press reaches the control, and the release ends the gesture where it stands.
+        Wire(app, "press 10 30 Standup");
+        Wire(app, "release");
+        Assert.Equal(1, page.Standup);
+
+        // A word where a button belongs, or a number that is not finite, names no point either.
+        Assert.Contains("No widget matching", ErrorWire(app, "press 10 30 sideways"), StringComparison.Ordinal);
+        Assert.Contains("No widget matching", ErrorWire(app, "click NaN 20"), StringComparison.Ordinal);
+        Assert.Contains("drag steps must be a positive integer", ErrorWire(app, "drag 10 10 20 20 0"), StringComparison.Ordinal);
+        Assert.Contains("drag needs", ErrorWire(app, "drag 10 10 20 20 3 left extra"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A form whose field only takes the keyboard once it has been clicked.</summary>
+    private sealed class Form : Component
+    {
+        public string Name = "";
+
+        protected override void Draw(Ui ui) =>
+            ui.Input("name", ref Name, new InputOpts { Label = "Name" });
+    }
+
+    [Fact]
+    public void ClickingAFieldFocusesItAndAShortcutLetsGoOfItsModifier()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Form page = new();
+        using TestApp app = TestApp.Start(page, 400, 300);
+
+        // No `focus` first: clicking the field is what puts the keyboard in it.
+        Wire(app, "click Input \"name\"");
+        Wire(app, "type Milk");
+        Assert.Equal("Milk", page.Name);
+
+        // Select-all has to let go of the primary modifier: CUI ignores typed text while one is
+        // held, so a Ctrl left down would swallow the typing that replaced the selection.
+        Wire(app, "select-all");
+        Wire(app, "type Cream");
+        Assert.Equal("Cream", page.Name);
+
+        Wire(app, "clear");
+        Assert.Equal("", page.Name);
+    }
+
+    [Fact]
+    public void ADoubleClickResolvesItsTargetBeforeTheFirstClickCanRemoveIt()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(new DisappearingButton(), 400, 300);
+
+        // The first click hides the button before the second would look it up again. The target
+        // is resolved once, both clicks reach the frame together, and the answer is the frame
+        // after the one that reported them - the same shape `click` answers with.
+        Assert.DoesNotContain("Button \"Remove\"", Wire(app, "double-click Remove"), StringComparison.Ordinal);
+        Assert.Contains("after", Wire(app, "tree"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FaultsWithOperationsPrintsOnlyTheFailedOnes()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TestApp app = TestApp.Start(new MixedOperations(), 400, 300);
+        Assert.True(app.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+
+        string answer = Wire(app, "faults operations");
+        Assert.Contains("bad-op", answer, StringComparison.Ordinal);
+        Assert.Contains("boom", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("good-op", answer, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void NonsenseIsRejectedWithTheCommandList()
     {
@@ -460,6 +569,52 @@ public class HeadlessLoopTests
         Assert.StartsWith("IconButton \"Pause\"", Wire(app, "find Pause"), StringComparison.Ordinal);
         Wire(app, "click Pause");
         Assert.Equal(1, page.Clicks);
+    }
+
+    private sealed class MixedOperations : Component
+    {
+        private readonly Mutation _bad = new(_ => throw new InvalidOperationException("boom"));
+        private readonly Mutation _good = new(_ => Task.CompletedTask);
+
+        public MixedOperations()
+        {
+            _bad.Name = "bad-op";
+            _good.Name = "good-op";
+        }
+
+        protected override void OnInitialized()
+        {
+            _bad.Run();
+            _good.Run();
+        }
+
+        protected override void Draw(Ui ui) => ui.Label("ops");
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _bad.Dispose();
+                _good.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class DisappearingButton : Component
+    {
+        private bool _show = true;
+
+        protected override void Draw(Ui ui)
+        {
+            if (_show && ui.Button("Remove"))
+            {
+                _show = false;
+            }
+
+            ui.Label("after");
+        }
     }
 
     /// <summary>A page whose frames mark ready and draw a label only once a flag flips.</summary>

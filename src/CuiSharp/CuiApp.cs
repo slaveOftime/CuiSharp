@@ -87,7 +87,7 @@ public sealed record CuiAppOptions
     /// transparent, 255 fully opaque (the default). This value is also kept when opening with another
     /// role, for a later switch to translucency. It never fades the controls.
     /// </summary>
-    public byte Opacity { get; set; } = 255;
+    public byte BackdropOpacity { get; set; } = 255;
 
     /// <summary>
     /// What <see cref="CuiWindow.PickFile"/> uses. Null asks the OS through CUI; a test supplies one
@@ -225,15 +225,15 @@ public sealed unsafe class CuiApp : IDisposable
     /// <inheritdoc cref="CuiWindow.Backdrop"/>
     public Backdrop Backdrop => _window.Backdrop;
 
-    /// <inheritdoc cref="CuiWindow.Opacity"/>
-    public byte Opacity
+    /// <inheritdoc cref="CuiWindow.BackdropOpacity"/>
+    public byte BackdropOpacity
     {
-        get => _window.Opacity;
-        set => _window.Opacity = value;
+        get => _window.BackdropOpacity;
+        set => _window.BackdropOpacity = value;
     }
 
-    /// <inheritdoc cref="CuiWindow.SetOpacity"/>
-    public void SetOpacity(byte opacity) => _window.SetOpacity(opacity);
+    /// <inheritdoc cref="CuiWindow.SetBackdropOpacity"/>
+    public void SetBackdropOpacity(byte opacity) => _window.SetBackdropOpacity(opacity);
 
     /// <inheritdoc cref="CuiWindow.SetCustomTitleBar"/>
     public bool SetCustomTitleBar(bool custom) => _window.SetCustomTitleBar(custom);
@@ -281,7 +281,7 @@ public sealed unsafe class CuiApp : IDisposable
         {
             if (compose)
             {
-                handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.Opacity);
+                handle = Native.AppCreateWithBackdrop(in desc, options.Backdrop, options.BackdropOpacity);
             }
             else
             {
@@ -302,7 +302,7 @@ public sealed unsafe class CuiApp : IDisposable
         {
             // The plain entry point stores opacity 0; a later switch to Translucent still needs
             // the app's value.
-            Native.AppSetOpacity(handle, options.Opacity);
+            Native.AppSetBackdropOpacity(handle, options.BackdropOpacity);
         }
 
         CuiApp app = new(handle, options);
@@ -591,7 +591,7 @@ public sealed unsafe class CuiApp : IDisposable
                     int code;
                     if (WantsComposition(options))
                     {
-                        code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.Opacity,
+                        code = Native.AppRunWithBackdrop(in desc, options.Backdrop, options.BackdropOpacity,
                             callback, (nint)handle);
                     }
                     else
@@ -689,7 +689,7 @@ public sealed unsafe class CuiApp : IDisposable
                 {
                     // The plain entry point stores opacity 0; a later translucent switch still
                     // needs the app's value. NULL means the app running this frame.
-                    Native.AppSetOpacity(0, Options.Opacity);
+                    Native.AppSetBackdropOpacity(0, Options.BackdropOpacity);
                 }
 
                 Options.WindowCreated?.Invoke(Window);
@@ -719,7 +719,7 @@ public sealed unsafe class CuiApp : IDisposable
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
             if (!WantsComposition(Options))
             {
-                Window.SetOpacity(Options.Opacity);
+                Window.SetBackdropOpacity(Options.BackdropOpacity);
             }
 
             Frame.Window = Window;

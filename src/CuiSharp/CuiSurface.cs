@@ -138,6 +138,15 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// </remarks>
     public bool LastFrameReady => _frame.LastFrameReady;
 
+    /// <summary>True when no background operation is running and no apply callback is queued for this surface.</summary>
+    public bool IsIdle => _frame.Work?.IsIdle ?? true;
+
+    /// <summary>
+    /// The dispatcher that owns this surface's background work, once it has started some: what a
+    /// tool asks about when its question is "what is this app doing".
+    /// </summary>
+    internal IFrameWork? Work => _frame.Work;
+
     /// <summary>
     /// Exceptions contained while drawing a component or applying a background result.
     /// A render test can check <c>Assert.Empty(surface.Faults)</c> even when the frame drew.

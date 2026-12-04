@@ -13,6 +13,9 @@ public class BackgroundWorkTests
 
         internal float NextFrameSeconds => _frame.Work?.NextFrameSeconds ?? -1f;
 
+        /// <summary>The host's own work, which is what a snapshot is scoped to.</summary>
+        internal IFrameWork? Work => _frame.Work;
+
         internal void Draw(Action? draw = null)
         {
             using (_frame.EnterDraw(0, window: false))
@@ -236,6 +239,125 @@ public class BackgroundWorkTests
     }
 
     [Fact]
+    public void MutationsPublishTheirKindNameAndLatestResult()
+    {
+        using Owner owner = new();
+        TaskCompletionSource<string> finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation<string> mutation = new(_ => finish.Task) { Name = "fetch-profile" };
+        owner.Draw(mutation.Run);
+        finish.SetResult("Ada");
+        Until(() => !mutation.IsRunning);
+
+        OperationSnapshot snapshot = Assert.IsType<OperationSnapshot>(SnapshotNamed("fetch-profile"));
+        Assert.Equal("Mutation<T>", snapshot.Kind);
+        Assert.Equal("Ada", snapshot.Latest);
+        Assert.NotNull(snapshot.LastStarted);
+        Assert.NotNull(snapshot.LastCompleted);
+        Assert.Null(snapshot.LastRestart);
+
+        // Restarting an operation that is not running replaces nothing, so it is not reported as
+        // a restart; the next start is just the next start.
+        owner.Draw(mutation.Restart);
+        Until(() => !mutation.IsRunning);
+        Assert.Null(SnapshotNamed("fetch-profile")?.LastRestart);
+    }
+
+    [Fact]
+    public void ARestartIsRecordedOnlyWhenItSupersedesARun()
+    {
+        using Owner owner = new();
+        TaskCompletionSource<string> blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation<string> mutation = new(_ => blocked.Task) { Name = "superseding" };
+        owner.Draw(mutation.Run);
+        Assert.True(mutation.IsRunning);
+
+        owner.Draw(() => mutation.Restart(_ => Task.FromResult("again")));
+        Until(() => !mutation.IsRunning);
+
+        Assert.NotNull(SnapshotNamed("superseding")?.LastRestart);
+    }
+
+    [Fact]
+    public void ACancelIsRecordedOnlyWhenThereWasARunToCancel()
+    {
+        using Owner owner = new();
+        using Mutation idle = new(_ => Task.CompletedTask) { Name = "idle-cancel" };
+        owner.Draw(idle.Run);
+        Until(() => !idle.IsRunning);
+
+        TaskCompletionSource blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using Mutation running = new(_ => blocked.Task) { Name = "live-cancel" };
+        owner.Draw(running.Run);
+        owner.Draw(running.Cancel);
+
+        Assert.Null(SnapshotNamed("idle-cancel")?.LastCancel);
+        Assert.NotNull(SnapshotNamed("live-cancel")?.LastCancel);
+    }
+
+    [Fact]
+    public void ASnapshotBelongsToTheWindowThatStartedTheWork()
+    {
+        using Owner mine = new();
+        using Owner theirs = new();
+        using Mutation mutation = new(_ => Task.CompletedTask) { Name = "host-scoped" };
+        mine.Draw(mutation.Run);
+        theirs.Draw();
+        Until(() => !mutation.IsRunning);
+
+        Assert.Contains(OperationRegistry.SnapshotFor(mine.Work), snapshot => snapshot.Name == "host-scoped");
+        Assert.Empty(OperationRegistry.SnapshotFor(theirs.Work));
+        Assert.Empty(OperationRegistry.FormatFor(theirs.Work));
+    }
+
+    [Fact]
+    public void AnUnnamedOperationKeepsItsGeneratedIdWhenTheNameIsCleared()
+    {
+        using Owner owner = new();
+        using Mutation mutation = new(_ => Task.CompletedTask);
+        owner.Draw(mutation.Run);
+        Until(() => !mutation.IsRunning);
+
+        string generated = Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name;
+        Assert.StartsWith("Mutation-", generated, StringComparison.Ordinal);
+
+        mutation.Name = "named";
+        Assert.Equal("named", Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name);
+
+        // Null is the documented way back to the generated id, not a name that stays behind.
+        mutation.Name = null;
+        Assert.Equal(generated, Assert.Single(OperationRegistry.SnapshotFor(owner.Work)).Name);
+    }
+
+    [Fact]
+    public void AVoidMutationAlsoPublishesItsKindAndName()
+    {
+        using Owner owner = new();
+        using Mutation mutation = new(_ => Task.CompletedTask) { Name = "cleanup-cache" };
+        owner.Draw(mutation.Run);
+        Until(() => !mutation.IsRunning);
+
+        OperationSnapshot snapshot = Assert.IsType<OperationSnapshot>(SnapshotNamed("cleanup-cache"));
+        Assert.Equal("Mutation", snapshot.Kind);
+        Assert.Null(snapshot.Latest);
+    }
+
+    [Fact]
+    public void AnOperationSnapshotEscapesItsTextAndNamesEveryTimestamp()
+    {
+        DateTimeOffset at = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        OperationSnapshot snapshot = new(
+            "2", "Mutation", "a\n\"b\"", true,
+            new InvalidOperationException("bad\n\"thing\""), "latest\nline",
+            at, null, null, null);
+
+        string text = snapshot.Format();
+        Assert.Contains("\\n", text, StringComparison.Ordinal);
+        Assert.Contains("\\\"b\\\"", text, StringComparison.Ordinal);
+        Assert.Contains("lastStarted=2026-01-02T03:04:05.0000000+00:00", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DisposeDropsAQueuedApplyAndPreventsFutureStarts()
     {
         using Owner owner = new();
@@ -359,6 +481,19 @@ public class BackgroundWorkTests
     {
         Until(() => task.IsCompleted);
         return task.GetAwaiter().GetResult();
+    }
+
+    private static OperationSnapshot? SnapshotNamed(string name)
+    {
+        foreach (OperationSnapshot operation in OperationRegistry.Snapshot())
+        {
+            if (operation.Name == name)
+            {
+                return operation;
+            }
+        }
+
+        return null;
     }
 
     private static void Until(Func<bool> condition) => Assert.True(SpinWait.SpinUntil(condition, Timeout));

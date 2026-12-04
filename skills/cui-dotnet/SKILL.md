@@ -610,6 +610,41 @@ IDs in the control's own state if you use a cached paint delegate to avoid per-f
 In the next build, `ui.TryTakeWheel(wheelId, out var delta)` consumes the wheel once (lines, +Y up)
 instead of letting it scroll the page. Set `ui.Cursor = Cursor.Hand` when hovered.
 
+### Content a canvas draws itself
+
+A canvas records one node, so what it draws inside — a day cell, an event, a heat-map square — is
+invisible to `dotnet cui click`, to a test and to an accessibility adapter unless the app says where
+it is. `ui.HitRegion` says it once, for the rectangle the app already computed:
+
+```csharp
+HitRegionResult cell = ui.HitRegion($"event-{e.Id}", rect, new HitRegionOpts
+{
+    Label = $"{e.Title} {e.Start:HH:mm}",
+    Role = SemanticRole.Event,
+    Tooltip = e.Detail,
+    State = selected ? SemanticState.Selected : SemanticState.None,
+});
+
+if (cell.Clicked) Open(e);
+```
+
+- The answer is what the region saw, so do not hit-test the rectangle a second time. `Clicked` is a
+  press released on the region; `Dragging` stays true for as long as the button that went down there
+  is held; both are false inside a `using (ui.Disabled(…))` block, and the node stays in the tree with
+  the state that block already implies.
+- A gesture belongs to the region it began in: dragging an event across a week does not press every
+  cell it passes over.
+- The rectangle is the app's own, in window points, and `dotnet cui layout` prints it as a fact
+  instead of guessing from a layout id.
+- `ui.Semantic("HeatCell", id, rect, options)` records the same node without taking input: for what
+  a canvas draws but does not hit-test, and for a kind of its own that a query can name.
+- Recording costs the frame nothing. The label and the id stay in the frame arena until the tree is
+  built, after the frame's own allocation measurement, so a canvas that reports fifty regions still
+  draws in 0 B.
+
+A disclosure (`Accordion`, `ExpandableCard`) reports itself whether it is open or shut: the header is
+in the tree at `role=disclosure` with the `expanded` bit only while its body is out.
+
 ## Long series and live data
 
 **Rows are fine at any count**: `VirtualList` builds only the visible window, so a million rows cost
@@ -985,11 +1020,24 @@ dotnet cui find id:draft            # or by the id the app gave it, in any langu
 dotnet cui find --role button Save  # by semantic role, with an optional label
 dotnet cui find --value Milk        # by the value a field or slider holds
 dotnet cui click Save               # click it, print the frame that reacted
-dotnet cui click "Button Save type"  # be specific when a label is ambiguous
-dotnet cui click "editor > Save"     # or the path to the control, containers bare
-dotnet cui click --id pause:42       # a stable automation id, independent of the label
+dotnet cui click "120 400"          # …or a point, one argument like any query
+dotnet cui click "Button Save type" # be specific when a label is ambiguous
+dotnet cui click "editor > Save"    # or the path to the control, containers bare
+dotnet cui click --id pause:42      # a stable automation id, independent of the label
+dotnet cui drag 40 90 260 210 8     # press, eight steps, release
+dotnet cui press Save               # down now, release later: a drag the app owns
+dotnet cui release middle           # let go of the button the pointer is holding
+dotnet cui double-click "Button Rename"
+dotnet cui right-click task-cell    # the context menu of a custom-drawn region
+dotnet cui value "Input url"        # what a field holds right now
+dotnet cui select-all               # in the focused field, then `type` over it
+dotnet cui clear                    # select-all and backspace
 dotnet cui type Milk                # type into the focused control
-dotnet cui key Tab                  # a key by name
+dotnet cui key Tab                  # a key by name, or `key ctrl+Home`
+dotnet cui ops                      # what the app's background work is doing
+dotnet cui wait-idle 5              # draw until no background work or queued apply is left
+dotnet cui faults                   # what the app threw while drawing
+dotnet cui faults --operations      # …and which background operations failed
 dotnet cui png frame.png            # the frame as a PNG, to look at
 dotnet cui session --script commands.txt   # many commands against one build, in order
 dotnet cui doctor                   # tool/app version, icon and NativeAOT setup
@@ -1008,7 +1056,17 @@ no file, and whether a NativeAOT publish is configured. `--json` makes it machin
 IL2xxx/IL3xxx warnings, which ordinary builds never show. Use `--project path` when the terminal is
 not in the app's folder.
 
-- `click` answers with the frame *after* the click; a transition may need `frame N` first.
+- `click` answers with the frame *after* the click; a transition may need `frame N` first (the
+  same is true of `double-click`, `right-click` and `drag`).
+- A pointer command's target is either a point — `x y [button]` — or a control, and the point form is
+  strict: two finite numbers, then at most one of `left`/`right`/`middle`. A control called
+  `10 30 Standup` therefore stays a control, and a word where a button belongs is answered as the
+  query it looks like. `click Save`, `click 120 400` and `press 10 20 right` are all the shapes there
+  are.
+- Keyboard commands need no `focus` first: `type`, `key`, `clear` and `select-all` focus the window
+  themselves, and clicking a field is what puts the keyboard in it. `focus` is still there for an
+  explicit ask. A shortcut also lets go of its modifier, so `select-all` then `type` replaces the
+  text instead of typing into a selection that still holds Ctrl.
 - `--frames N` draws N frames before the command; `--app bin/App` inspects a published build
   (`.exe` on Windows); `--no-build` reuses the last build; `--` passes the rest to the app.
 - To drive a **live window** while a human watches it (`dotnet watch run -- --live`, `CUISHARP_LIVE=1`,
@@ -1172,7 +1230,7 @@ dialog is modal, a dropzone returns the paths it received.
 - **AI interfaces** — `ChatComposer`, `ModelPicker`, `PromptSuggestions`, `Reasoning`, `ResponseActions`, `Citation`, `ContextMeter`, `AgentPlan`, `AgentStatus`
 - **Onboarding** — `Tour(id, steps, ref int step, TourOpts)`; build each `TourStep.Target` from `ui.LastId` right after the control
 - **Boards** — `Board(id, ref NodeView view, BoardOpts)` with `BoardItem(itemId, ref RectF rect, BoardItemOpts)`, `BoardLink`, `BoardMenu(id, ref BoardTarget)` and the report calls (`BoardItemDeleted`, `BoardLinkRemoved`, `BoardLabelChanged`, `BoardLinkCreated`, `BoardLinkDropped`, `BoardActivated`, `BoardSelected`). Use `BoardLinkOpts.Label` for a static label or pass `ref string` to edit one. You own the ids, rectangles and links; `Snap`, `Minimap`, `ReadOnly`, `NoConnect`, `DragSelects` and `NoGrid` shape it, and `CanvasControls`/`LiveCursors` share its view.
-- **Custom drawing** — inside `ui.Canvas(...)` (with `CanvasOpts` for focus and `WheelRegion` / `TryTakeWheel` for the wheel), plus `ui.SignaturePoints` to read strokes from `SignaturePad`; see [Custom controls](#custom-controls)
+- **Custom drawing** — inside `ui.Canvas(...)` (with `CanvasOpts` for focus and `WheelRegion` / `TryTakeWheel` for the wheel), `ui.HitRegion` for a region a click or a query can name and `ui.Semantic` for one that only reports itself, plus `ui.SignaturePoints` to read strokes from `SignaturePad`; see [Custom controls](#custom-controls) and [Content a canvas draws itself](#content-a-canvas-draws-itself)
 - **Per-id state** — `ui.State<T>(id)`, `ui.State<T>(id, onFree)` when it owns something CUI should release
 - **Gates and clocks** — `using (ui.Disabled(flag)) { … }`, `ui.Time`, `ui.DeltaTime`, `ui.FrameCount`, `ui.MousePosition`, `ui.MouseDown`, `ui.MouseClicked`, `ui.KeyDown`, `ui.KeyPressed`, `ui.Cursor`, `ui.FocusedId`, `ui.IsWindowFocused`, `ui.RectOf(id)`
 - **Icons** — 168 constants generated from `cui_icons.h`: `Icons.Check`, `Icons.Plus`, `Icons.Search`, …

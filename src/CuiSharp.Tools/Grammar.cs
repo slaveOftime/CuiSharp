@@ -32,12 +32,22 @@ internal static class Grammar
     [
         ("tree", ["print"], "the controls the last frame drew, nested", []),
         ("layout", [], "layout rectangles, observed union bounds and overflow diagnostics", []),
-        ("focus", [], "report that the window has focus (needed before typing)", []),
+        ("focus", [], "ask the app to take the OS focus (the keyboard verbs do this themselves)", []),
         ("faults", [], "what the app threw while drawing, if anything", []),
+        ("ops", [], "background Mutation/Progressive operations", []),
         ("quit", [], "close the app, or a live attached window", []),
 
         ("find", [], "one control: kind, label and rectangle", [OptionalText("text", "the label, text or id to find")]),
-        ("click", [], "click a control, then print the frame it produced", [OptionalText("text", "the label, text or id to click")]),
+        ("click", [], "click a control or coordinates, then print the frame it produced", [OptionalText("text", "the label, text, id, or `x y` to click; omit to click the current pointer")]),
+        ("press", [], "press a button at a point or control", [OptionalText("text", "`x y [button]`, a control label, or nothing for the current pointer")]),
+        ("release", [], "release a button at a point or current pointer", [OptionalText("text", "`x y [button]`, a button name, or nothing")]),
+        ("drag", [], "press, move in steps, release", [Number("x1", true, "start x"), Number("y1", true, "start y"), Number("x2", true, "end x"), Number("y2", true, "end y"), Count("steps (default 8)"), OptionalText("button", "left, right or middle")]),
+        ("hold", [], "press and keep holding", [OptionalText("text", "`x y [button]`, a control label, or nothing for the current pointer")]),
+        ("double-click", [], "two clicks", [OptionalText("text", "the label, text, id, `x y`, or nothing")]),
+        ("right-click", [], "right-click a control or point", [OptionalText("text", "the label, text, id, `x y`, or nothing")]),
+        ("clear", [], "clear the focused input", []),
+        ("select-all", [], "select all in the focused input", []),
+        ("value", [], "print a control's current value", [OptionalText("query", "the label, text or id to read")]),
         ("type", [], "type into the focused control, then print the frame", [Text("text", "the text to type")]),
         ("key", [], "press a key by the name a person would use", [Text("name", "the key: Tab, Enter, Escape, F1, PageDown")]),
 
@@ -56,6 +66,8 @@ internal static class Grammar
             [OptionalSeconds("how long to keep waiting (default: the app's own budget)")]),
         ("waittext", [], "keep drawing until a frame draws this text or query",
             [RequiredSeconds("how long to keep waiting"), Text("query", "the text or query to wait for")]),
+        ("wait-idle", [], "keep drawing until no background operation or apply callback is pending",
+            [OptionalSeconds("how long to keep waiting (default: the app's own budget)")]),
 
         ("png", [], "save the last frame as a PNG", [OptionalText("path", "where to write it (default: a temporary file)")]),
         ("dwell", [], "keep the app drawing, then answer with one STATS line", [RequiredSeconds("how long to draw for")]),
@@ -167,6 +179,11 @@ internal static class Grammar
         internal Option<bool> Details = new("--details")
         {
             Description = "include role, automation id, value and state in the tree",
+        };
+
+        internal Option<bool> Operations = new("--operations", "--all")
+        {
+            Description = "include background Mutation/Progressive errors, not just drawing faults",
         };
 
         // ---- what has to be true before the command runs ------------------------------------
@@ -327,6 +344,13 @@ internal static class Grammar
 
     internal static RootCommand Root => Built.Root;
 
+    /// <summary>
+    /// The verbs that name one control: a label, a kind and label, a role, a value or an exact id.
+    /// A pointer verb among them may name nothing at all and act on the current pointer.
+    /// </summary>
+    private static bool NamesAControl(Command command) =>
+        command.Name is "find" or "click" or "value" or "double-click" or "right-click" or "press" or "hold";
+
     private static (Symbols Symbols, RootCommand Root) Build()
     {
         Symbols symbols = new();
@@ -360,7 +384,7 @@ internal static class Grammar
                 command.Options.Add(symbols.Sizes);
             }
 
-            if (name is "find" or "click")
+            if (NamesAControl(command))
             {
                 command.Options.Add(symbols.Role);
                 command.Options.Add(symbols.Value);
@@ -370,6 +394,11 @@ internal static class Grammar
             if (name == "tree")
             {
                 command.Options.Add(symbols.Details);
+            }
+
+            if (name == "faults")
+            {
+                command.Options.Add(symbols.Operations);
             }
 
             root.Subcommands.Add(command);
@@ -805,21 +834,33 @@ internal static class Grammar
             return false;
         }
 
-        if (result.CommandResult.Command.Name is "find" or "click")
+        if (NamesAControl(result.CommandResult.Command))
         {
-            bool text = result.CommandResult.Command.Arguments.Count > 0
-                && result.GetResult(result.CommandResult.Command.Arguments[0]) is { } textResult
+            Command command = result.CommandResult.Command;
+            bool text = command.Arguments.Count > 0
+                && result.GetResult(command.Arguments[0]) is { } textResult
                 && !string.IsNullOrWhiteSpace(textResult.GetValueOrDefault<string?>());
             string? role = result.GetValue(S.Role);
             string? value = result.GetValue(S.Value);
             string? id = result.GetValue(S.Id);
-
-            if (!text
+            bool hasId = !string.IsNullOrWhiteSpace(id);
+            // A pointer verb may act on the current pointer with nothing named; a verb that reads
+            // or reports something has nothing to read without a target.
+            bool namesNothing = !text
                 && string.IsNullOrWhiteSpace(role)
                 && string.IsNullOrWhiteSpace(value)
-                && string.IsNullOrWhiteSpace(id))
+                && id is null;
+            bool names = command.Name is "find" or "value";
+
+            if (names && namesNothing)
             {
-                message = $"{result.CommandResult.Command.Name} needs a label, --role, --value or --id";
+                message = $"{command.Name} needs a label, --role, --value or --id";
+                return false;
+            }
+
+            if (id is not null && !hasId)
+            {
+                message = "--id needs a value: whitespace names nothing";
                 return false;
             }
 
@@ -859,7 +900,7 @@ internal static class Grammar
         // `Join` is "" for a command with no arguments, so one line covers every command: the
         // offline ones take a name or words, the app verbs take their protocol slots.
         string argument = name.Length == 0 ? "" : Join(result, matched);
-        if (name is "find" or "click")
+        if (NamesAControl(matched.Command))
         {
             argument = BuildQuery(result, argument);
         }
@@ -867,6 +908,11 @@ internal static class Grammar
         if (name == "tree" && result.GetValue(S.Details))
         {
             argument = "details";
+        }
+
+        if (name == "faults" && result.GetValue(S.Operations))
+        {
+            argument = "operations";
         }
 
         bool waiting = result.GetResult(S.Wait) is not null || result.GetResult(S.WaitText) is not null;

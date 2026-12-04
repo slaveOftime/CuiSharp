@@ -31,6 +31,9 @@ public abstract class Component : IDisposable
     /// <summary>Current background runs across open frame hosts. For diagnostics only.</summary>
     public static int PendingOperations => FrameDispatcher.PendingOperations;
 
+    /// <summary>Current background operation snapshots for diagnostics.</summary>
+    public static IReadOnlyList<OperationSnapshot> Operations => OperationRegistry.Snapshot();
+
     /// <summary>
     /// Label for this component, used by a shell's page switch. Defaults to the type
     /// name; override it to change the wording without renaming the class.

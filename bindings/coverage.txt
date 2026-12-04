@@ -690,8 +690,8 @@ MANUAL cui_app_set_custom_title_bar: CuiWindow.SetCustomTitleBar (CuiWindow.cs) 
 MANUAL cui_app_custom_title_bar: CuiWindow.CustomTitleBar (CuiWindow.cs) reads which caption the window uses.
 MANUAL cui_app_set_backdrop: CuiWindow.SetBackdrop (CuiWindow.cs) requests a new role on the window thread and reports whether it was applied.
 MANUAL cui_app_backdrop: CuiWindow.Backdrop (CuiWindow.cs) reads the actual role after any platform fallback.
-MANUAL cui_app_set_opacity: CuiWindow.SetOpacity and CuiWindow.Opacity (CuiWindow.cs) change the background opacity for the current or next translucent backdrop.
-MANUAL cui_app_opacity: CuiWindow.Opacity (CuiWindow.cs) reads back the background opacity for the current or next translucent backdrop.
+MANUAL cui_app_set_backdrop_opacity: CuiWindow.SetBackdropOpacity and CuiWindow.BackdropOpacity (CuiWindow.cs) change the backdrop opacity for the current or next translucent backdrop.
+MANUAL cui_app_backdrop_opacity: CuiWindow.BackdropOpacity (CuiWindow.cs) reads back the backdrop opacity for the current or next translucent backdrop.
 MANUAL cui_app_set_size: `CuiWindow.SetSize` (CuiWindow.cs) and `CuiAppOptions.Width`/`Height` (CuiApp.cs).
 MANUAL cui_app_size: `CuiApp` reports the size through `Ui.ViewportSize()`.
 MANUAL cui_app_maximize: `CuiWindow.ToggleMaximize` (CuiWindow.cs), which lets CUI refuse a fixed-size window.

@@ -32,6 +32,18 @@ internal sealed class UiFrameState
     internal IComposedTitleBar? ComposedTitleBar;
     internal bool WantsFrames;
 
+    // Where the left button went down and came up, and whether it is still held. A custom-drawn
+    // region chose its rectangle itself, so "this drag began in me" cannot come from CUI's hit
+    // list the way it can for a widget with an id; one gesture per surface is enough because there
+    // is one pointer. Read at frame entry, so a frame that draws no region still tracks a press.
+    private float _pressX;
+    private float _pressY;
+    private bool _hasPress;
+    private bool _held;
+    private float _releasedX;
+    private float _releasedY;
+    private bool _released;
+
     // One entry per open OverrideStyle scope, innermost last: the theme as it was when that scope
     // opened, so closing it puts back exactly what the block drew over. Empty for an app that
     // never borrows the style, which is why a plain window never allocates the list.
@@ -188,6 +200,13 @@ internal sealed class UiFrameState
             return default;
         }
 
+        // A frame drawn with no CUI context - a bare recorder in a test - has no pointer to read,
+        // so the press it could report cannot have started inside anything.
+        if (context != 0)
+        {
+            TrackLeftPress(context);
+        }
+
         _drawingThis = true;
         _drawBelow = _drawing;
         _drawing = this;
@@ -205,6 +224,50 @@ internal sealed class UiFrameState
     }
 
     internal void CloseWork() => Work?.Close();
+
+    /// <summary>True when the gesture this frame reports went down inside <paramref name="rect"/>.</summary>
+    internal bool PressStartedInside(RectF rect) => _hasPress && Inside(rect, _pressX, _pressY);
+
+    /// <summary>True while that same gesture still holds the left button.</summary>
+    internal bool PressHoldingInside(RectF rect) => _held && PressStartedInside(rect);
+
+    /// <summary>True when the left button came up inside <paramref name="rect"/> on this frame.</summary>
+    internal bool ReleasedInside(RectF rect) => _released && Inside(rect, _releasedX, _releasedY);
+
+    private static bool Inside(RectF rect, float x, float y) =>
+        x >= rect.X && y >= rect.Y && x < rect.X + rect.W && y < rect.Y + rect.H;
+
+    /// <summary>
+    /// Follows the left button across frames, so a region can tell a press that landed on it from
+    /// one that swept over it. The frame a release lands on keeps the gesture's origin (that is
+    /// the frame a click is reported on); the frame after it forgets.
+    /// </summary>
+    private void TrackLeftPress(nint context)
+    {
+        NativeVec2 at = Native.MousePos(context);
+        bool held = Native.MouseDown(context, MouseButton.Left) != 0;
+        if (_released)
+        {
+            _released = false;
+            _hasPress = false;
+        }
+
+        if (held && !_held && Native.MouseClicked(context, MouseButton.Left) != 0)
+        {
+            _pressX = at.X;
+            _pressY = at.Y;
+            _hasPress = true;
+        }
+
+        if (!held && _held)
+        {
+            _releasedX = at.X;
+            _releasedY = at.Y;
+            _released = true;
+        }
+
+        _held = held;
+    }
 
     private void ExitDraw()
     {
@@ -368,6 +431,7 @@ internal sealed class UiFrameState
 internal interface IFrameWork
 {
     float NextFrameSeconds { get; }
+    bool IsIdle { get; }
     void Drain();
     void Close();
 }

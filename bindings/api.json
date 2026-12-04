@@ -32317,7 +32317,7 @@
           "CName": "CUI_BACKDROP_TRANSLUCENT",
           "CsName": "Translucent",
           "Value": "1",
-          "Doc": "the desktop shows through the background; opacity controls it"
+          "Doc": "the desktop shows through the background; cui_app_set_backdrop_opacity sets how much"
         },
         {
           "CName": "CUI_BACKDROP_BLUR",
@@ -40817,7 +40817,7 @@
         "Kind": "Void"
       },
       "Module": "Data display",
-      "Doc": "Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone."
+      "Doc": "Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone."
     },
     {
       "CName": "cui_table_cell",
@@ -63285,8 +63285,8 @@
           }
         },
         {
-          "CName": "opacity",
-          "CsName": "opacity",
+          "CName": "backdrop_opacity",
+          "CsName": "backdropOpacity",
           "CsType": "byte",
           "Type": {
             "Spelling": "uint8_t",
@@ -63303,7 +63303,7 @@
         }
       },
       "Module": "cui_app",
-      "Doc": "As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque."
+      "Doc": "As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. backdrop_opacity is for the translucent background only: 0 is fully transparent, 255 is opaque."
     },
     {
       "CName": "cui_app_destroy",
@@ -63469,8 +63469,8 @@
           }
         },
         {
-          "CName": "opacity",
-          "CsName": "opacity",
+          "CName": "backdrop_opacity",
+          "CsName": "backdropOpacity",
           "CsType": "byte",
           "Type": {
             "Spelling": "uint8_t",
@@ -63700,8 +63700,8 @@
       "Doc": "The role in use, after any platform fallback; CUI_BACKDROP_NONE without an app."
     },
     {
-      "CName": "cui_app_set_opacity",
-      "CsName": "AppSetOpacity",
+      "CName": "cui_app_set_backdrop_opacity",
+      "CsName": "AppSetBackdropOpacity",
       "CsReturn": "void",
       "Params": [
         {
@@ -63732,11 +63732,11 @@
         "Kind": "Void"
       },
       "Module": "cui_app",
-      "Doc": "Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. cui_app_create and cui_app_run default it to 0."
+      "Doc": "Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. Call on the window thread. cui_app_create and cui_app_run default it to 0, so a window switched to CUI_BACKDROP_TRANSLUCENT without setting it first has a fully transparent background."
     },
     {
-      "CName": "cui_app_opacity",
-      "CsName": "AppOpacity",
+      "CName": "cui_app_backdrop_opacity",
+      "CsName": "AppBackdropOpacity",
       "CsReturn": "byte",
       "Params": [
         {
@@ -63758,7 +63758,7 @@
         "Kind": "UChar"
       },
       "Module": "cui_app",
-      "Doc": "The stored translucent opacity, or 0 without an app or on the browser shim."
+      "Doc": "The opacity CUI_BACKDROP_TRANSLUCENT uses, or 0 without an app or in the web build."
     },
     {
       "CName": "cui_app_set_size",

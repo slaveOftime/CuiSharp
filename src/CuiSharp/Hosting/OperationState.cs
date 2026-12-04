@@ -3,12 +3,53 @@ namespace CuiSharp.Hosting;
 /// <summary>The shared run lifecycle of a mutation and a progressive operation.</summary>
 internal sealed class OperationState
 {
+    private static long _nextId;
+    private readonly long _id = System.Threading.Interlocked.Increment(ref _nextId);
     internal readonly Lock Gate = new();
     private FrameDispatcher? _owner;
     private Thread? _ownerThread;
     private volatile Run? _current;
     private volatile Exception? _error;
     private bool _disposed;
+    private object? _latest;
+    private DateTimeOffset? _lastStarted;
+    private DateTimeOffset? _lastCompleted;
+    private DateTimeOffset? _lastRestart;
+    private DateTimeOffset? _lastCancel;
+
+    private string _name;
+
+    internal string Kind { get; }
+
+    internal string Name
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _name;
+            }
+        }
+    }
+
+    internal OperationState(string kind = "Operation", string? name = null)
+    {
+        Kind = kind;
+        _name = name ?? GeneratedName;
+        OperationRegistry.Register(_id, this);
+    }
+
+    /// <summary>The name <c>dotnet cui ops</c> shows for an operation the app never named.</summary>
+    private string GeneratedName => Kind + "-" + _id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The window or surface that first started a run, or null before the first one.</summary>
+    internal bool IsOwnedBy(IFrameWork owner)
+    {
+        lock (Gate)
+        {
+            return ReferenceEquals(_owner, owner);
+        }
+    }
 
     internal bool IsRunning => _current is { Running: true };
     internal Exception? Error => _error;
@@ -19,22 +60,70 @@ internal sealed class OperationState
         return !_disposed && (replace || !IsRunning);
     }
 
-    internal void Start(Func<Run, Task> work, float seconds = 0f, Action? reset = null, Action? onSuccess = null)
+    internal void SetName(string? name)
     {
-        Run run = Begin(seconds, reset);
+        lock (Gate)
+        {
+            // Null gives the operation its generated id back, which is what the property says it
+            // does: an app that clears a name should read the same shape it never set one in.
+            _name = string.IsNullOrWhiteSpace(name) ? GeneratedName : name;
+        }
+    }
+
+    internal void SetLatest(object? value)
+    {
+        lock (Gate)
+        {
+            _latest = value;
+        }
+    }
+
+    internal OperationSnapshot Snapshot()
+    {
+        string name;
+        bool running;
+        Exception? error;
+        object? latest;
+        DateTimeOffset? lastStarted;
+        DateTimeOffset? lastCompleted;
+        DateTimeOffset? lastRestart;
+        DateTimeOffset? lastCancel;
+        lock (Gate)
+        {
+            name = _name;
+            running = IsRunning;
+            error = _error;
+            latest = _latest;
+            lastStarted = _lastStarted;
+            lastCompleted = _lastCompleted;
+            lastRestart = _lastRestart;
+            lastCancel = _lastCancel;
+        }
+
+        // User ToString runs outside the gate: it may be slow, and it must never call back
+        // into this operation while a frame thread is waiting for the same lock.
+        string? latestText = latest?.ToString();
+        return new OperationSnapshot(
+            _id.ToString(System.Globalization.CultureInfo.InvariantCulture), Kind, name, running, error,
+            latestText, lastStarted, lastCompleted, lastRestart, lastCancel);
+    }
+
+    internal void Start(Func<Run, Task> work, float seconds = 0f, Action? reset = null, Action? onSuccess = null, bool restart = false)
+    {
+        Run run = Begin(seconds, reset, restart);
         // Always enter Execute, even if the caller cancels before the pool gets here: it
         // owns disposal of the source. Calling the delegate here instead would also run its
         // synchronous prefix inside Draw.
         _ = Task.Run(() => Execute(run, work, onSuccess));
     }
 
-    internal void Start<T>(Func<CancellationToken, Task<T>> work, Action<T> store, Action<T>? apply)
+    internal void Start<T>(Func<CancellationToken, Task<T>> work, Action<T> store, Action<T>? apply, bool restart = false)
     {
-        Run run = Begin(seconds: 0f, reset: null);
+        Run run = Begin(seconds: 0f, reset: null, restart);
         _ = Task.Run(() => Execute(run, work, store, apply));
     }
 
-    private Run Begin(float seconds, Action? reset)
+    private Run Begin(float seconds, Action? reset, bool restart)
     {
         FrameDispatcher owner = FrameDispatcher.ForCurrentFrame();
         if (_owner is not null && _owner != owner)
@@ -42,16 +131,25 @@ internal sealed class OperationState
             throw new InvalidOperationException("A background operation belongs to the window or surface that first started it.");
         }
 
-        _owner = owner;
         _ownerThread = Thread.CurrentThread;
         Run run = new(owner);
         lock (Gate)
         {
+            // A restart only counts as one when it really superseded a run; restarting an idle
+            // operation is just another start.
+            bool superseded = _current is { Running: true };
+            _owner = owner;
             Abandon();
             _error = null;
             reset?.Invoke();
             owner.Start(run, seconds);
             _current = run;
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            _lastStarted = now;
+            if (restart && superseded)
+            {
+                _lastRestart = now;
+            }
         }
 
         return run;
@@ -67,10 +165,22 @@ internal sealed class OperationState
         CheckThread();
         lock (Gate)
         {
+            // Cancel is reported for the run it actually stopped: disposing an operation that had
+            // already finished cancels nothing, and the snapshot must not claim it did.
+            bool cancelled = _current is { Running: true };
             Abandon();
             reset?.Invoke();
             _error = null;
             _disposed = dispose;
+            if (cancelled)
+            {
+                _lastCancel = DateTimeOffset.UtcNow;
+            }
+
+            if (dispose)
+            {
+                OperationRegistry.Unregister(_id);
+            }
         }
     }
 
@@ -180,6 +290,7 @@ internal sealed class OperationState
             {
                 commit?.Invoke();
                 _error = error;
+                _lastCompleted = DateTimeOffset.UtcNow;
                 run.Owner.Complete(run, apply is null ? null : () => Apply(run, apply));
             }
 

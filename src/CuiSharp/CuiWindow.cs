@@ -167,24 +167,24 @@ public sealed class CuiWindow
     public Backdrop Backdrop => !_alive ? Backdrop.None : Native.AppBackdrop(_app);
 
     /// <summary>
-    /// Background opacity for the current or next translucent backdrop, from 0 (transparent)
+    /// Backdrop opacity for the current or next translucent backdrop, from 0 (transparent)
     /// to 255 (opaque). Read or set on the window thread.
     /// </summary>
-    public byte Opacity
+    public byte BackdropOpacity
     {
-        get => !_alive ? (byte)255 : Native.AppOpacity(_app);
-        set => SetOpacity(value);
+        get => !_alive ? (byte)255 : Native.AppBackdropOpacity(_app);
+        set => SetBackdropOpacity(value);
     }
 
     /// <summary>
-    /// Sets background opacity for the current or next translucent backdrop, from 0 (transparent)
+    /// Sets backdrop opacity for the current or next translucent backdrop, from 0 (transparent)
     /// to 255 (opaque). Call on the window thread.
     /// </summary>
-    public void SetOpacity(byte opacity)
+    public void SetBackdropOpacity(byte opacity)
     {
         if (_alive)
         {
-            Native.AppSetOpacity(_app, opacity);
+            Native.AppSetBackdropOpacity(_app, opacity);
         }
     }
 

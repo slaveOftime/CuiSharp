@@ -85,7 +85,7 @@ public static class HeadlessLoop
 
     private static readonly string[] Commands =
     [
-        "tree", "print", "layout", "find", "click", "type", "key", "focus", "move", "wheel", "frame", "pulse", "wait", "waittext", "faults", "png", "quit",
+        "tree", "print", "layout", "find", "click", "press", "release", "drag", "hold", "double-click", "right-click", "clear", "select-all", "value", "type", "key", "focus", "move", "wheel", "frame", "pulse", "wait", "waittext", "wait-idle", "faults", "ops", "png", "quit",
     ];
 
     /// <summary>True when this process was asked to run without a window.</summary>
@@ -290,6 +290,15 @@ public static class HeadlessLoop
         "layout" => app.PrintLayout(),
         "find" => Find(app, argument),
         "click" => Click(app, argument),
+        "press" => Press(app, argument),
+        "release" => Release(app, argument),
+        "drag" => Drag(app, argument),
+        "hold" => Hold(app, argument),
+        "double-click" => DoubleClick(app, argument),
+        "right-click" => RightClick(app, argument),
+        "clear" => ClearInput(app).Print(),
+        "select-all" => SelectAll(app).Print(),
+        "value" => Value(app, argument),
         "type" => app.Type(argument).Print(),
         "key" => Key(app, argument),
         "focus" => app.Focus().Print(),
@@ -299,7 +308,9 @@ public static class HeadlessLoop
         "pulse" => Pulse(app, argument),
         "wait" => WaitCommand(app, argument),
         "waittext" => WaitText(app, argument),
-        "faults" => app.Faults.Count == 0 ? "" : string.Join("\n", app.Faults),
+        "wait-idle" => WaitIdle(app, argument),
+        "faults" => Faults(app, argument),
+        "ops" => OperationRegistry.FormatFor(app.Surface.Work),
         "png" => SavePng(app, argument),
         _ => throw new InvalidOperationException($"Unknown command \"{command}\". Known: {string.Join(", ", Commands)}."),
     };
@@ -411,9 +422,220 @@ public static class HeadlessLoop
         // read next, and it saves a round trip. CUI reports the click on the release frame, and
         // a widget drawn earlier in that frame still shows the state from before it, so one
         // more frame is what proves the handler ran.
-        app.FindUnique(argument).Click();
+        (float x, float y) = ArgumentOrPointer(app, argument, out MouseButton button);
+        return app.MoveTo(x, y).Press(button).Release(button).Frame().Print();
+    }
+
+    private static string Press(HeadlessApp app, string argument)
+    {
+        (float x, float y) = ArgumentOrPointer(app, argument, out MouseButton button);
+        return app.MoveTo(x, y).Press(button).Print();
+    }
+
+    private static string Hold(HeadlessApp app, string argument) => Press(app, argument);
+
+    private static string Release(HeadlessApp app, string argument)
+    {
+        (float x, float y) = ArgumentOrPointer(app, argument, out MouseButton button);
+        return app.MoveTo(x, y).Release(button).Print();
+    }
+
+    private static string Drag(HeadlessApp app, string argument)
+    {
+        (float x1, float y1, float x2, float y2, int steps, MouseButton button) = ParseDrag(argument);
+        app.MoveTo(x1, y1);
+        app.Press(button);
+        for (int i = 1; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            app.MoveTo(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+        }
+
+        app.Release(button);
         return app.Frame().Print();
     }
+
+    private static string DoubleClick(HeadlessApp app, string argument)
+    {
+        (float x, float y) = ArgumentOrPointer(app, argument, out _);
+        // Both clicks go in before the frame that reports them, and the frame after it is what
+        // shows what the handler did - the same shape `click` answers with.
+        return app.DoubleClickAt(x, y).Frame().Print();
+    }
+
+    private static string RightClick(HeadlessApp app, string argument)
+    {
+        (float x, float y) = ArgumentOrPointer(app, argument, out _);
+        return app.MoveTo(x, y).Press(MouseButton.Right).Release(MouseButton.Right).Frame().Print();
+    }
+
+    /// <summary>
+    /// Where a pointer command lands: the point it named, the middle of the control it named, or
+    /// the pointer itself when it named neither - which is also what names only a button, as
+    /// <c>release right</c> does: the gesture it ends is the one the pointer is already in.
+    /// </summary>
+    private static (float X, float Y) ArgumentOrPointer(HeadlessApp app, string argument, out MouseButton button)
+    {
+        if (TryPoint(argument, out float x, out float y, out button))
+        {
+            return (x, y);
+        }
+
+        if (string.IsNullOrWhiteSpace(argument) || TryButtonName(argument, out button))
+        {
+            return app.Pointer;
+        }
+
+        button = MouseButton.Left;
+        // Resolved once: the gesture itself may remove or rename the control it aims at.
+        WidgetTarget target = app.FindUnique(argument);
+        return (target.Rect.X + (target.Rect.W / 2f), target.Rect.Y + (target.Rect.H / 2f));
+    }
+
+    private static HeadlessApp ClearInput(HeadlessApp app)
+    {
+        app.Key(global::CuiSharp.Key.A, Primary);
+        app.Key(global::CuiSharp.Key.Backspace);
+        return app;
+    }
+
+    private static HeadlessApp SelectAll(HeadlessApp app)
+    {
+        app.Key(global::CuiSharp.Key.A, Primary);
+        return app;
+    }
+
+    private static string Value(HeadlessApp app, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            throw new ArgumentException("value needs a label, kind-and-label, id or path.", nameof(query));
+        }
+
+        SemanticNode node = app.FindUnique(query).Node;
+        return node.Value ?? "";
+    }
+
+    private static string WaitIdle(HeadlessApp app, string argument)
+    {
+        double seconds = argument.Length == 0 ? DefaultWaitSeconds : ParseWaitSeconds(argument);
+        HeadlessApp.WaitOutcome outcome = app.WaitForIdle(TimeSpan.FromSeconds(seconds));
+        if (!outcome.Satisfied)
+        {
+            throw new InvalidOperationException(
+                $"Background work did not become idle within {seconds}s ({outcome.Frames} frames drawn). Operations:\n{OperationRegistry.FormatFor(app.Surface.Work)}");
+        }
+
+        return app.Print();
+    }
+
+    private static string Faults(HeadlessApp app, string argument)
+    {
+        string drawing = app.Faults.Count == 0 ? "" : string.Join("\n", app.Faults);
+        if (!argument.Contains("operations", StringComparison.OrdinalIgnoreCase)
+            && !argument.Contains("all", StringComparison.OrdinalIgnoreCase)
+            && !argument.Equals("ops", StringComparison.OrdinalIgnoreCase))
+        {
+            return drawing;
+        }
+
+        string operations = OperationRegistry.FormatFailuresFor(app.Surface.Work);
+        if (operations.Length == 0)
+        {
+            return drawing;
+        }
+
+        return drawing.Length == 0 ? operations : drawing + "\n" + operations;
+    }
+
+    /// <summary>
+    /// The modifier a shortcut written as "primary" means on this platform. Native spells it
+    /// <c>CUI_MOD_PRIMARY</c>, which is Command on macOS and Ctrl everywhere else; the managed
+    /// enum cannot carry that, because it is compiled once for every RID.
+    /// </summary>
+    internal static Mods Primary => OperatingSystem.IsMacOS() ? Mods.Super : Mods.Ctrl;
+
+    internal static MouseButton ParseButton(string? text) =>
+        TryButtonName(text, out MouseButton button)
+            ? button
+            : throw new ArgumentException($"Unknown mouse button \"{text}\". Use left, right or middle.", nameof(text));
+
+    /// <summary>A button name on its own: <c>left</c>, <c>right</c>, <c>middle</c>, or one initial.</summary>
+    internal static bool TryButtonName(string? text, out MouseButton button)
+    {
+        button = MouseButton.Left;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        string name = text.Trim();
+        if (name.Equals("left", StringComparison.OrdinalIgnoreCase) || name.Equals("l", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (name.Equals("right", StringComparison.OrdinalIgnoreCase) || name.Equals("r", StringComparison.OrdinalIgnoreCase))
+        {
+            button = MouseButton.Right;
+            return true;
+        }
+
+        if (name.Equals("middle", StringComparison.OrdinalIgnoreCase) || name.Equals("m", StringComparison.OrdinalIgnoreCase))
+        {
+            button = MouseButton.Middle;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Reads a point: <c>x y [button]</c>, and nothing else. The shape is strict on purpose - a
+    /// label is data the app chose, so a control called <c>10 30 Standup</c> is a control, not a
+    /// point with a name for its button.
+    /// </summary>
+    internal static bool TryPoint(string argument, out float x, out float y, out MouseButton button)
+    {
+        button = MouseButton.Left;
+        x = 0;
+        y = 0;
+        string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length is < 2 or > 3 || !TryFloat(parts[0], out x) || !TryFloat(parts[1], out y))
+        {
+            return false;
+        }
+
+        return parts.Length == 2 || TryButtonName(parts[2], out button);
+    }
+
+    /// <summary>Reads <c>x1 y1 x2 y2 [steps] [button]</c>, the one drag grammar both drivers use.</summary>
+    internal static (float X1, float Y1, float X2, float Y2, int Steps, MouseButton Button) ParseDrag(string argument)
+    {
+        string[] parts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length is < 4 or > 6 || !TryFloat(parts[0], out float x1) || !TryFloat(parts[1], out float y1)
+            || !TryFloat(parts[2], out float x2) || !TryFloat(parts[3], out float y2))
+        {
+            throw new ArgumentException("drag needs `drag x1 y1 x2 y2 [steps] [button]`.", nameof(argument));
+        }
+
+        int steps = 8;
+        if (parts.Length >= 5
+            && (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out steps) || steps < 1))
+        {
+            throw new ArgumentException($"drag steps must be a positive integer, not \"{parts[4]}\".", nameof(argument));
+        }
+
+        MouseButton button = parts.Length >= 6 ? ParseButton(parts[5]) : MouseButton.Left;
+        return (x1, y1, x2, y2, steps, button);
+    }
+
+    /// <summary>
+    /// A coordinate, from the invariant format CUI reports its own: only a finite one names a
+    /// point, because <c>NaN</c> parses as a number and is not a place on any screen.
+    /// </summary>
+    private static bool TryFloat(string text, out float value) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
 
     /// <summary>
     /// The keys, once: a command line names a key the way a person would (<c>Tab</c>,
@@ -438,7 +660,49 @@ public static class HeadlessLoop
         throw new ArgumentException($"Unknown key \"{argument}\".", nameof(argument));
     }
 
-    private static string Key(HeadlessApp app, string argument) => app.Key(ParseKey(argument)).Print();
+    private static string Key(HeadlessApp app, string argument)
+    {
+        (Key key, Mods mods) = ParseKeyMods(argument);
+        return app.Key(key, mods).Print();
+    }
+
+    internal static (Key Key, Mods Mods) ParseKeyMods(string argument)
+    {
+        string[] parts = argument.Split(['+', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Mods mods = 0;
+        Key key = global::CuiSharp.Key.None;
+        foreach (string part in parts)
+        {
+            if (part.Equals("ctrl", StringComparison.OrdinalIgnoreCase) || part.Equals("control", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("primary", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= Mods.Ctrl;
+            }
+            else if (part.Equals("shift", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= Mods.Shift;
+            }
+            else if (part.Equals("alt", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= Mods.Alt;
+            }
+            else if (part.Equals("super", StringComparison.OrdinalIgnoreCase) || part.Equals("meta", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= Mods.Super;
+            }
+            else
+            {
+                key = ParseKey(part);
+            }
+        }
+
+        if (key == global::CuiSharp.Key.None)
+        {
+            throw new ArgumentException($"Unknown key \"{argument}\".", nameof(argument));
+        }
+
+        return (key, mods);
+    }
 
     /// <summary>
     /// Puts the pointer somewhere without clicking: hover states, tooltips, and getting it off a

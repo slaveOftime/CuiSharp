@@ -1,5 +1,4 @@
-// #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
+#:project ../src/CuiSharp/CuiSharp.csproj
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -172,7 +171,7 @@ internal sealed class ThemeGenerator
                 CustomTitleBar = true,
                 FollowSystemTheme = true,
                 Backdrop = app._requested,
-                Opacity = (byte)app._opacity,
+                BackdropOpacity = (byte)app._opacity,
             },
             app.Draw);
     }
@@ -502,7 +501,7 @@ internal sealed class ThemeGenerator
         {
             if (ScrubRow(ui, "Opacity", ref _opacity, 0f, 255f))
             {
-                ui.Window?.SetOpacity((byte)_opacity);
+                ui.Window?.SetBackdropOpacity((byte)_opacity);
                 _codeDirty = true;
             }
         }
@@ -1138,7 +1137,7 @@ internal sealed class ThemeGenerator
 
             case "Opacity" when TryNumber(value, out int opacity) && opacity != (int)_opacity:
                 _opacity = opacity;
-                window?.SetOpacity((byte)opacity);
+                window?.SetBackdropOpacity((byte)opacity);
                 return true;
 
             case "Theme" when Enum.TryParse(EnumMember(value), ignoreCase: true, out Theme theme) && theme != _theme:
@@ -1240,7 +1239,7 @@ internal sealed class ThemeGenerator
         code.AppendLine($"        Backdrop = Backdrop.{_requested},");
         if (_requested == Backdrop.Translucent)
         {
-            code.AppendLine($"        Opacity = {(int)_opacity},");
+            code.AppendLine($"        BackdropOpacity = {(int)_opacity},");
         }
 
         code.AppendLine("    },");
@@ -1308,7 +1307,7 @@ internal sealed class ThemeGenerator
             window.SetFollowSystemTheme(false);
             window.SetTitle(_title);
             window.SetSize(_width, _height);
-            window.SetOpacity((byte)_opacity);
+            window.SetBackdropOpacity((byte)_opacity);
             window.SetBackdrop(_requested);
             _applied = window.Backdrop;
             _captionUnavailable = !window.SetCustomTitleBar(true);

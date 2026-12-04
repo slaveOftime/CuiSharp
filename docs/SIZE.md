@@ -15,18 +15,22 @@ Each shape is the same frame (a column, a heading, a button, a line of text) plu
 family, so the difference between two rows is what that family costs. Budgets are round numbers a
 few kilobytes above the measurement: room for a compiler or linker patch, none for a new component
 quietly arriving in every app. The window lifecycle every app now carries (`CuiAppOptions.Closing`
-and `Closed`) moved every ceiling by 5 000 B without changing the distance between the rows.
+and `Closed`) moved every ceiling by 5 000 B without changing the distance between the rows. The
+semantic layer (`ui.HitRegion`, the role vocabulary, the operations registry) costs +512 B on MIN and
++1 024 B on CHART: two different increments, so it is not one uniform core cost — the core carries
+the recording path, and the shape that draws more of the widgets it records pays a little more. On
+the gallery, which draws every control the layer names, it is +30 720 B. No ceiling moved.
 `tools/budget-check.ps1 -SizeCsv` reads these ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 215 000 B | 1 209 856 B | the shared frame itself |
+| `MIN` | budget 1 215 000 B | 1 210 368 B | the shared frame itself |
 | `TABLE` | budget 1 225 000 B | 1 218 048 B | a table with eight rows |
-| `CHART` | budget 1 275 000 B | 1 266 688 B | a line chart of 200 points (tightest row) |
+| `CHART` | budget 1 275 000 B | 1 267 712 B | a line chart of 200 points (tightest row) |
 | `FORM` | budget 1 255 000 B | 1 246 720 B | an inline edit, a checkbox and a slider |
 | `RICH` | budget 1 280 000 B | 1 274 880 B | Markdown and a code block |
-| gallery | 3 461 120 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| gallery | 3 491 840 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |
 | `dotnet new cui-mini`, published | 1 417 728 B | — | the file-based template |
 
@@ -43,6 +47,7 @@ pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
 
 | Pin / release | MIN | CHART | Gallery | Ceilings moved | Cause |
 |---|---|---|---|---|---|
+| `0b8113f` | 1 210 368 | 1 267 712 | 3 491 840 | — | semantic recording, hit regions and the operations registry: a fixed cost in the core (+512 B MIN, +1 024 B CHART, +30 720 B gallery) |
 | `cac9b7d` | 1 205 248 | 1 262 592 | 3 461 120 | +10 000 B every shape, CHART +15 000, gallery 3.30→3.40 MiB | CUI core, every app links it |
 | `c245807` | 1 195 008 | 1 251 840 | 3 446 784 | CHART 1 250 000→1 255 000 | +4 096 B on every shape: CUI core |
 | `6864776` | 1 185 792 | 1 242 624 | 3 372 544 | CHART 1 240 000→1 250 000 | +3 072 B on MIN and CHART alike: title-bar code in the core |

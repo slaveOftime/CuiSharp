@@ -748,7 +748,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_table_row")]
     public static partial byte TableRow(nint ui, byte selected);
 
-    /// <summary>Between cui_table_begin and cui_table_end: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
+    /// <summary>Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
     [LibraryImport("cui", EntryPoint = "cui_table_reveal_row")]
     public static partial void TableRevealRow(nint ui, int row);
 
@@ -2232,9 +2232,9 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_create")]
     public static partial nint AppCreate(in NativeAppDesc desc);
 
-    /// <summary>As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. Opacity is for the translucent background only: 0 is fully transparent, 255 is opaque.</summary>
+    /// <summary>As cui_app_create, with a backdrop requested before the window is shown. Pass NULL for default window options. An unsupported or unknown role does not prevent creation; check cui_app_backdrop for the applied role. On Win32 this opts an automatic or software window into composition where available, even with CUI_BACKDROP_NONE. backdrop_opacity is for the translucent background only: 0 is fully transparent, 255 is opaque.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_create_with_backdrop")]
-    public static partial nint AppCreateWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte opacity);
+    public static partial nint AppCreateWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte backdropOpacity);
 
     /// <summary>cui_app_destroy</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_destroy")]
@@ -2254,7 +2254,7 @@ public static unsafe partial class Native
 
     /// <summary>As cui_app_run, with the startup options of cui_app_create_with_backdrop.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_run_with_backdrop")]
-    public static partial int AppRunWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte opacity, nint frame, nint user);
+    public static partial int AppRunWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte backdropOpacity, nint frame, nint user);
 
     /// <summary>The functions below take NULL for &quot;the app that is running&quot;, which is how a cui_app_run callback reaches its window: cui_app_quit(NULL). Ends the loop after the current frame: cui_app_frame returns false, cui_app_run returns.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_quit")]
@@ -2280,13 +2280,13 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_backdrop")]
     public static partial Backdrop AppBackdrop(nint app);
 
-    /// <summary>Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. cui_app_create and cui_app_run default it to 0.</summary>
-    [LibraryImport("cui", EntryPoint = "cui_app_set_opacity")]
-    public static partial void AppSetOpacity(nint app, byte opacity);
+    /// <summary>Sets the opacity of the translucent background (not the controls), including for the next switch to CUI_BACKDROP_TRANSLUCENT: 0 is transparent, 255 opaque. Call on the window thread. cui_app_create and cui_app_run default it to 0, so a window switched to CUI_BACKDROP_TRANSLUCENT without setting it first has a fully transparent background.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_backdrop_opacity")]
+    public static partial void AppSetBackdropOpacity(nint app, byte opacity);
 
-    /// <summary>The stored translucent opacity, or 0 without an app or on the browser shim.</summary>
-    [LibraryImport("cui", EntryPoint = "cui_app_opacity")]
-    public static partial byte AppOpacity(nint app);
+    /// <summary>The opacity CUI_BACKDROP_TRANSLUCENT uses, or 0 without an app or in the web build.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_backdrop_opacity")]
+    public static partial byte AppBackdropOpacity(nint app);
 
     /// <summary>The window&apos;s size in logical points (the same units as cui_app_desc.width).</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_size")]
