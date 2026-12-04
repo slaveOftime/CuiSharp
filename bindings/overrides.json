@@ -17,6 +17,9 @@
     "cui_mod": [
       "Primary = Ctrl"
     ],
+    "cui_file_dialog_kind": [
+      "OpenOrCreate = 3"
+    ],
     "CUI_PLAYER_TOGGLE": [
       "None = 0"
     ],

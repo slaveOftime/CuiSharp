@@ -635,6 +635,12 @@ acceptable. In a bare `CuiApp.Run`, capture the window once with
 `FileDialog` with an `IFileDialogProvider`, which is also how a picker flow is checked headlessly;
 `ui.FilePicker` needs no replacement because it is just a frame.
 
+**`FileDialogKind.OpenOrCreate` is the kind for a file the app goes on to read.** It may name a path
+that does not exist yet and never asks to replace one that does — `Open` refuses a new name, and
+`Save` asks to replace a board it would then read rather than overwrite. That is exact on Windows
+and macOS; on Linux the save dialog's own replace prompt remains and the picker falls back to
+`Save`, because the flag is CUI's and this repo does not patch `native/CUI`.
+
 IDE quick fixes are available for scope disposal (`CUI002`), conditional-body guards (`CUI003`),
 repeated-widget keys (`CUI004`). Scope/id fixes are
 individual, not fix-all, and are not offered if they introduce a compiler error. The id fix uses

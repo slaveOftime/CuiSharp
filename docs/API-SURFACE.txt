@@ -1457,6 +1457,7 @@ struct CuiSharp.FileBrowserResult
 enum CuiSharp.FileDialogKind
   Folder
   Open
+  OpenOrCreate
   Save
 struct CuiSharp.FileDialogOpts
   field FileDialogKind Kind

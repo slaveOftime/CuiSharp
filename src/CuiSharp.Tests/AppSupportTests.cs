@@ -79,6 +79,18 @@ public class AppSupportTests
     }
 
     [Fact]
+    public void AnOpenOrCreatePickAsksCuiForAKindItKnows()
+    {
+        // OpenOrCreate is the binding's value, not CUI's, and native reads any kind that is not
+        // CUI_FILE_SAVE as Open — which would refuse a name that does not exist yet. Where the
+        // platform dialog cannot drop the replace prompt, Save is the closest kind CUI has.
+        Assert.Equal(FileDialogKind.Save, NativeFileDialogProvider.NativeKind(FileDialogKind.OpenOrCreate));
+        Assert.Equal(FileDialogKind.Open, NativeFileDialogProvider.NativeKind(FileDialogKind.Open));
+        Assert.Equal(FileDialogKind.Save, NativeFileDialogProvider.NativeKind(FileDialogKind.Save));
+        Assert.Equal(FileDialogKind.Folder, NativeFileDialogProvider.NativeKind(FileDialogKind.Folder));
+    }
+
+    [Fact]
     public void WithNoProviderAndNoWindowThePickerSaysWhyItFailed()
     {
         // The real provider, asked before there is a window to hang a modal dialog on: a failure an

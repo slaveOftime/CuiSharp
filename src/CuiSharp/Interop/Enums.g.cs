@@ -699,6 +699,7 @@ public enum FileDialogKind
     Open = 0,
     Save = 1,
     Folder = 2,
+    OpenOrCreate = 3,
 }
 
 /// <summary>cui_sw_format</summary>

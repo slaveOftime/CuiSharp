@@ -14,6 +14,7 @@ changed, so the submodule moves without a binding edit.
 
 ### Added
 
+- **`FileDialogKind.OpenOrCreate` picks a path that may not exist yet and never asks to replace one that does**, which is the picker for a file the app goes on to read: `Open` offers existing files only, and `Save` prompts "replace?" for a board it would then read instead of overwriting. On Windows the provider asks comdlg32 for the Save dialog with `OFN_OVERWRITEPROMPT` and `OFN_FILEMUSTEXIST` left off, because CUI's Save sets the first; macOS's `choose file name` already behaves that way, and on Linux, where CUI passes zenity `--confirm-overwrite`, it falls back to `Save` and the prompt remains — native behaviour belongs upstream. `samples/kanban.cs` folds its two Settings → Data buttons into one **Choose or create JSON…**.
 - **`samples/theme-generator.cs` replaces `backdrop.cs` as the window-material sample.** Every token
   CUI draws with — radii, control heights, the type scale, motion, the 34 palette colours, the four
   tones and the six shadow layers — is edited live beside a preview of the controls that carry them,
