@@ -13,6 +13,23 @@ public class FrameLifecycleTests
     private static bool NeedsNative => OperatingSystem.IsWindows();
 
     [Fact]
+    public void AFrameWithNoContextReadsNoPointerAndReportsNoGesture()
+    {
+        // Production always enters a frame with the CUI context; a bare recorder in a test has
+        // none, and asking native for a pointer through it would fault instead of returning.
+        UiFrameState frame = new();
+
+        using (frame.EnterDraw(0, window: false))
+        {
+            Assert.False(frame.PressStartedInside(new RectF(0, 0, 10, 10)));
+            Assert.False(frame.PressHoldingInside(new RectF(0, 0, 10, 10)));
+            Assert.False(frame.ReleasedInside(new RectF(0, 0, 10, 10)));
+        }
+
+        frame.CloseWork();
+    }
+
+    [Fact]
     public void HeadlessFramesDoNotGrowTheArenaOrThePainterList()
     {
         if (!NeedsNative)

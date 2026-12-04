@@ -200,7 +200,13 @@ internal sealed class UiFrameState
             return default;
         }
 
-        TrackLeftPress(context);
+        // A frame drawn with no CUI context - a bare recorder in a test - has no pointer to read,
+        // so the press it could report cannot have started inside anything.
+        if (context != 0)
+        {
+            TrackLeftPress(context);
+        }
+
         _drawingThis = true;
         _drawBelow = _drawing;
         _drawing = this;
