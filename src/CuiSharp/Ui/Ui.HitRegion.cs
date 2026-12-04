@@ -7,9 +7,8 @@ namespace CuiSharp;
 /// <see cref="Ui.HitRegion(UiText, RectF, HitRegionOpts)"/> and <see cref="Ui.Semantic(string, UiText, RectF, HitRegionOpts)"/>.
 /// </summary>
 /// <remarks>
-/// The text fields are managed strings, exactly like every generated option struct: a per-frame
-/// label belongs in the frame arena through a widget's own <c>UiText</c> parameter, and a region's
-/// label is what a query matches on, so one copy per region is the price of asking for one.
+/// These are managed strings, exactly like every generated option struct: the id is a <see cref="UiText"/>
+/// and costs the frame nothing, while a label a query matches on is a string the app already has.
 /// </remarks>
 public readonly struct HitRegionOpts
 {
@@ -31,7 +30,7 @@ public readonly struct HitRegionOpts
     /// <summary>The value a custom control holds this frame, when it has one.</summary>
     public string? Value { get; init; }
 
-    /// <summary>Optional callback invoked on a left-click inside the region. Pure semantic reporting does not require it.</summary>
+    /// <summary>Optional callback invoked on a click inside the region. Pure semantic reporting does not require it.</summary>
     public Action? OnClick { get; init; }
 
     /// <summary>Optional callback invoked while a drag that began inside the region holds the left button.</summary>
@@ -59,7 +58,7 @@ public unsafe partial struct Ui
     /// <remarks>
     /// The answer is what the region saw, so the app does not hit-test the same rectangle a second
     /// time. A gesture belongs to the region it began in: <see cref="HitRegionResult.Clicked"/> is a
-    /// press released on the same region - the frame a <c>dotnet cui click</c> reports - and
+    /// press released on the same region — the frame a <c>dotnet cui click</c> answers with — and
     /// <see cref="HitRegionResult.Dragging"/> stays true for the whole drag, so dragging an event
     /// across a week does not press every cell it passes over.
     /// </remarks>

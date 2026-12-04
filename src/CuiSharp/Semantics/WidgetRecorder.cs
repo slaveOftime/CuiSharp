@@ -697,11 +697,6 @@ internal sealed class FrameRecorder
         bool floating = OpenLayer(kind);
         if (!string.IsNullOrEmpty(id))
         {
-            // The container's own native id when its begin reported one (a box - even an
-            // explicit 0 there stays 0, so no stale last_id is ever borrowed), else the pure
-            // cui_make_id of the app's name when that is how CUI derives it (a named scroll),
-            // else the last_id the container set for itself - which is this container's own id
-            // only for the kinds GeometryProvenance has read and proven (a card).
             uint native = ContainerId(ui, kind, id, nativeId, deriveNamedId, out bool own);
             _pending.Add(new Pending(
                 kind, default, 0, id, native, _depth, container: true,
@@ -729,6 +724,14 @@ internal sealed class FrameRecorder
     /// <summary>
     /// The id CUI laid a named container out under, and whether that id is this container's own.
     /// </summary>
+    /// <remarks>
+    /// Four answers, in order: the id the caller passed because the begin reported it (a box — an
+    /// explicit 0 there stays 0, so no stale <c>last_id</c> is ever borrowed); the pure
+    /// <c>cui_make_id</c> of the app's name, where that is how CUI derives it (a named scroll); the
+    /// same hash folded with the constant a disclosure adds, because native lays that header out
+    /// under it and never publishes it; or the last id the container set for itself, which is this
+    /// container's own only for the kinds <see cref="GeometryProvenance.HasOwnLastId"/> has proven.
+    /// </remarks>
     private static uint ContainerId(nint ui, string kind, nint pointer, uint? nativeId, bool deriveNamedId, out bool own)
     {
         if (nativeId is not null || deriveNamedId)
@@ -737,18 +740,12 @@ internal sealed class FrameRecorder
             return nativeId ?? Native.MakeId(ui, pointer);
         }
 
-        // A container upstream names with its own title and never publishes as last_id - an
-        // accordion's header, an expandable card's - is laid out under cui_make_id(title) folded
-        // with a constant of its own. Deriving it here is what gives the header a readable
-        // rectangle and a click target that lands on the control rather than on nothing.
         if (GeometryProvenance.NameIdSalt(kind) is { } salt)
         {
             own = true;
             return Native.MakeId(ui, pointer) ^ salt;
         }
 
-        // Otherwise it is the last id a container set for itself - which is this container's own
-        // only for the kinds GeometryProvenance has read and proven (a card).
         own = GeometryProvenance.HasOwnLastId(kind);
         return Native.LastId(ui);
     }

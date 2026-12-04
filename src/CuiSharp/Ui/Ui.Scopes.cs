@@ -98,7 +98,7 @@ public unsafe ref struct OpenScope : IDisposable
     /// disabled only while the body folds shut (<c>cui_data.c</c> and <c>cui_disclosure.c</c>:
     /// <c>if (closing) cui_push_disabled(ui, true)</c> before returning), so a begin that returns a
     /// body while the context is disabled belongs to an app that has already closed it: the header
-    /// is neither expanded nor disabled - it is the control that opens the body again.
+    /// is neither expanded nor disabled — it is the control that opens the body again.
     /// </summary>
     private static SemanticState DisclosureState(nint ui, bool bodyBuilt) =>
         bodyBuilt && WidgetRecorder.IsEnabled(ui) ? SemanticState.Expanded : SemanticState.None;
