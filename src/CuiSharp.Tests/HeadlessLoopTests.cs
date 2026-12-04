@@ -157,6 +157,30 @@ public class HeadlessLoopTests
     }
 
     [Fact]
+    public void AHeadlessRunAnnouncesItsCloseOnceWithNoPlacement()
+    {
+        // There is no window to read a placement from, but a quit is still the end of the app: the
+        // hook runs once with null, so an app that saves on Closed behaves the same headless.
+        int announced = 0;
+        bool hadPlacement = true;
+        CuiAppOptions options = new()
+        {
+            Closed = placement =>
+            {
+                announced++;
+                hadPlacement = placement.HasValue;
+            },
+        };
+        using StringReader input = new("quit\n");
+        using StringWriter output = new();
+
+        Assert.Equal(0, HeadlessLoop.Run(static ui => ui.Label("Ready"), options, input, output));
+
+        Assert.Equal(1, announced);
+        Assert.False(hadPlacement);
+    }
+
+    [Fact]
     public void TreeDescribesTheFrameAndClickAnswersWithTheNextOne()
     {
         if (!OperatingSystem.IsWindows())

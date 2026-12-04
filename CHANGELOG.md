@@ -14,6 +14,28 @@ changed, so the submodule moves without a binding edit.
 
 ### Added
 
+- **`CuiSharp.Hosting.WindowPlacementStore` remembers a window: its size, its place, the monitor and
+  whether it was maximized.** Every sample had its own version of this, and it was three times
+  slightly different code: read a file at startup, clamp a saved place to a work area, write it
+  again. The store is the four jobs that were the same — read, rebase onto the monitor it was saved
+  on, write atomically, save once the window has settled — in one place, with `Placement` for
+  `CuiAppOptions.Placement`, `Observe(ui)` for a session that never closes and `Closed` for the one
+  that does. `Monitors.All()` and `ForWindow`/`ForPoint` supply the display identity, Windows today,
+  with the Windows-only parts documented rather than emulated (issues 47 and 51).
+- **`CuiAppOptions.Closing` sees a close request while the window still exists, and `Closed` hands
+  over its last placement.** `CuiApp.Run` destroys the window and frees the `cui_app*` before it
+  returns, so `TryGetPlacement` in the caller's `finally` always failed and apps sampled the window
+  every frame instead (issue 48). Both hooks ride the window-procedure hook `LiveResize` already
+  installs: `Closing` can refuse the close — the caption's button, Alt+F4, the taskbar,
+  `CuiWindow.RequestClose` — and `Closed` runs exactly once, with the placement, before CUI frees
+  the app. Where there is no window procedure to hook the last frame's placement is the one it gets,
+  and a headless run announces the close with null.
+- **`Monitors` reports the displays a window can be placed on:** `Id` (the OS device name, the
+  value to save), `Name` (what to show a person), bounds, work area, primary flag and DPI scale,
+  plus `ForWindow(window)`, `ForPoint(x, y)` and `Find(id)`. This is what tells a saved placement which screen it belonged to, so a rearranged
+  desktop reopens the window on the same monitor instead of on whichever one happens to be first.
+  Windows today; `IsSupported` is false elsewhere and `Hosting.WindowPlacementStore` passes the
+  placement through unchanged there (issue 51).
 - **`FileDialogKind.OpenOrCreate` picks a path that may not exist yet and never asks to replace one that does**, which is the picker for a file the app goes on to read: `Open` offers existing files only, and `Save` prompts "replace?" for a board it would then read instead of overwriting. On Windows the provider asks comdlg32 for the Save dialog with `OFN_OVERWRITEPROMPT` and `OFN_FILEMUSTEXIST` left off, because CUI's Save sets the first; macOS's `choose file name` already behaves that way, and on Linux, where CUI passes zenity `--confirm-overwrite`, it falls back to `Save` and the prompt remains — native behaviour belongs upstream. `samples/kanban.cs` folds its two Settings → Data buttons into one **Choose or create JSON…**.
 - **`samples/theme-generator.cs` replaces `backdrop.cs` as the window-material sample.** Every token
   CUI draws with — radii, control heights, the type scale, motion, the 34 palette colours, the four
@@ -40,6 +62,24 @@ changed, so the submodule moves without a binding edit.
 
 ### Changed
 
+- **`CuiAppOptions.Placement` restores the size as well as the place, and the docs say so.** CUI reads
+  a saved placement's `width`/`height` in place of `CuiAppOptions.Width`/`Height` (still clamped to
+  the minimum size), so the round trip `TryGetPlacement` → `Placement` is the whole record and an app
+  no longer has to set the two sizes from the saved one. `samples/kanban.cs`, `stock.cs` and `music.cs` drop
+  their separate size, monitor and settle plumbing, and `skills/cui-dotnet/hosting.md` now gives the
+  units of each field — desktop pixels for `X`/`Y` on Windows and X11, points for `Width`/`Height` —
+  because a placement is the one record where a single scale is wrong (issues 49 and 50). The store's
+  clamp is the place the two meet, so it scales the strip it keeps visible by the display's DPI, and
+  a window the user left hanging over an edge stays where it was as long as that strip is on the
+  work area.
+- **`CuiWindow` exists under `CuiApp.Run` on every backend, not only Windows.** Off Windows the
+  handle is 0 — there is no window procedure to borrow it from — but CUI's own accessors answer for
+  the running app when handed nothing, so the placement, the title, the state and the monitors round
+  trip there too, and `WindowCreated` is called at the first frame as it is on Windows.
+- **The size-profile ceilings move 5 000 B, because the window lifecycle is code every app
+  carries.** `MIN` measures 1 209 344 B and the other shapes the same 3 584 B more, so
+  `docs/SIZE.md` records the new measurements and ceilings: the distance between two rows — what a
+  widget family costs — is unchanged.
 - **The performance and size pages lead with tables**: one history row per measured pin, the gallery
   size and its delta beside the frame mean, and the size snapshot in one place. The frame and
   gallery rows `budget-check.ps1` reads keep their exact syntax.
