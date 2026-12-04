@@ -9,22 +9,23 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.6, CUI `cac9b7d`)
+## Current snapshot (0.6.0-preview.6, CUI `c44a272`)
 
 Each shape is the same frame (a column, a heading, a button, a line of text) plus one widget
-family, so the difference between two rows is what that family costs. Budgets are round numbers
-~3% above the measurement: room for a compiler or linker patch, none for a new component quietly
-arriving in every app. `tools/budget-check.ps1 -SizeCsv` reads these ceilings, so the gate and
-the table cannot disagree.
+family, so the difference between two rows is what that family costs. Budgets are round numbers a
+few kilobytes above the measurement: room for a compiler or linker patch, none for a new component
+quietly arriving in every app. The window lifecycle every app now carries (`CuiAppOptions.Closing`
+and `Closed`) moved every ceiling by 5 000 B without changing the distance between the rows.
+`tools/budget-check.ps1 -SizeCsv` reads these ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 210 000 B | 1 205 248 B | the shared frame itself |
-| `TABLE` | budget 1 220 000 B | 1 212 928 B | a table with eight rows |
-| `CHART` | budget 1 270 000 B | 1 262 592 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 250 000 B | 1 242 112 B | an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 275 000 B | 1 270 272 B | Markdown and a code block |
+| `MIN` | budget 1 215 000 B | 1 209 344 B | the shared frame itself |
+| `TABLE` | budget 1 225 000 B | 1 218 048 B | a table with eight rows |
+| `CHART` | budget 1 275 000 B | 1 266 688 B | a line chart of 200 points (tightest row) |
+| `FORM` | budget 1 255 000 B | 1 246 208 B | an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 280 000 B | 1 274 880 B | Markdown and a code block |
 | gallery | 3 461 120 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |
 | `dotnet new cui-mini`, published | 1 417 728 B | — | the file-based template |

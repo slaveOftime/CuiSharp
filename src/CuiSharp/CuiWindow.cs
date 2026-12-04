@@ -65,6 +65,12 @@ public sealed class CuiWindow
         }
     }
 
+    /// <summary>
+    /// The display this window is on, with its work area and DPI, or null where the platform does not
+    /// answer (see <see cref="Monitors"/>). What a placement needs to remember beside the position.
+    /// </summary>
+    public MonitorInfo? Monitor => Monitors.ForWindow(NativeWindow);
+
     /// <summary>True when the window is maximized, as the system reports it now.</summary>
     /// <remarks>
     /// Read back rather than remembered: on X11 the window manager carries out a request, so the new

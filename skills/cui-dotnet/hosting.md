@@ -32,13 +32,99 @@ in initialization and drawing appear inline. There is no data binding or synchro
 `TestApp` and `HeadlessApp`) instead draws only when driven. `FrameStats` reports the cost of app
 drawing, not native layout and paint; a surface exposes its sample as `LastFrame`.
 
-## Window placement and theme
+## Window placement, monitors and units
 
-Call `window.TryGetPlacement(out var placement)` while the window is still open, and pass the
-saved value as `CuiAppOptions.Placement` when reopening. It saves the normal bounds even when the
-window is maximized. `HasPosition` tells you whether the backend supplied a position. Headless
-runs use the saved normal size, not the desktop position or maximized state; `CUISHARP_VIEWPORT`
-overrides the size when set.
+`CuiWindow.TryGetPlacement(out WindowPlacement)` reads the normal size and place while the window
+still exists, and `CuiAppOptions.Placement` reopens at it. The placement is the whole record, not
+just the corner: a positive saved size replaces `Width`/`Height` (still clamped to `MinWidth`/
+`MinHeight`), and a window saved maximized reopens maximized. `Width`/`Height` are then only the
+defaults for a first run. Headless runs use the saved normal size, not the desktop position or the
+maximized state; `CUISHARP_VIEWPORT` overrides the size when set.
+
+The fields do not share a unit, and that is the part that is easy to get wrong:
+
+| Field | Unit |
+|---|---|
+| `X`, `Y` | desktop coordinates, y growing down: **physical pixels** on Windows and X11, **points** on macOS |
+| `Width`, `Height` | **logical points**, the units of `CuiAppOptions.Width` |
+| `HasPosition` | false: the backend tells the window nothing about where it is (Wayland), so the system picks |
+| `State` | `Normal` or `Maximized`; a window closed from the taskbar reopens in the state it comes back in |
+
+The position is a pixel and the size is a point. At 125% DPI a 1086-point window is 1358 pixels
+wide while `X`/`Y` are already pixels, so never scale `X`/`Y` by `ui.DpiScale`: use `Monitors` for
+pixel arithmetic and treat a placement as an opaque round trip.
+
+### Remembering it between runs
+
+`WindowPlacementStore` is that round trip with a file behind it, so an app does not re-implement
+the clamp, the monitor, the settle and the atomic write:
+
+```csharp
+using CuiSharp.Hosting;
+
+WindowPlacementStore placement = new(Path.Combine(folder, "window.txt"));
+
+CuiAppOptions options = new()
+{
+    Width = placement.Width ?? 1180,
+    Height = placement.Height ?? 760,
+    Placement = placement.Placement,   // size, place and maximized state
+    Closed = placement.Closed,         // saved before CUI frees the window
+    WindowCreated = window => _window = window,
+};
+
+void Draw(Ui ui)
+{
+    placement.Observe(ui, _window);    // keeps the file current when the session never closes
+    // ...
+}
+```
+
+- `Placement` is what `CuiAppOptions.Placement` takes: the saved normal bounds rebased onto the
+  monitor they were saved on, pulled back so a strip of the window stays on that monitor's work
+  area. A display that is gone keeps the size and clears `HasPosition`, which is how the system is
+  asked to choose the screen.
+- `Closed` writes the placement the window had when it closed, and runs once.
+- `Observe` samples once a frame — a native read that allocates nothing — and writes the file half a
+  second after the window stops moving, asking for one more frame so the save happens even while the
+  app sleeps. That is the save a logoff or a crash would otherwise lose; it is one small file, on the
+  frame thread, once per drag.
+- The file is written beside its destination and renamed over it, so an interrupted save leaves the
+  previous one. A missing, corrupt or newer-version file is a first run, not an error.
+- Where no window can be read (a headless run), `Closed` arrives with null, so the same callback runs.
+
+### Catching the close
+
+| What happened | `Closing` | `Closed` |
+|---|---|---|
+| caption close, Alt+F4, taskbar close, `CuiWindow.RequestClose` | yes — return false to keep the window open | afterwards, with the placement |
+| the app-drawn title bar's own close button (`ui.TitleBar`), `CuiApp.Quit` | no: the app asked for it | afterwards, with the placement |
+| manual loop: `CuiApp.Dispose` | no | yes, with the placement |
+| `CuiApp.Run` returning on any backend | — | yes, with the placement on Windows, otherwise null |
+| headless `quit`, end of input | — | yes, with null |
+| the window could not be created at all | — | not called |
+
+`Closing` is Windows-only, because the close request is a window message the framework only sees
+through the same window-procedure hook it uses for resizing. `Closed` runs once, on the frame
+thread, while CUI is finishing its own teardown: record the placement and leave the UI alone.
+
+### Monitors
+
+`Monitors.All()` lists the displays as `MonitorInfo` — `Id`, `Bounds`, `WorkArea`, `IsPrimary`,
+`DpiScale` — `window.Monitor` is the one it is on, and `Monitors.ForPoint(x, y)` and `Find(id)`
+answer the others.
+
+Windows only for now: `Monitors.IsSupported` says so, and a null answer means "ask the system",
+never "there is no display". CUI still opens a window at a saved position there, and
+`HasPosition = false` is how the system is asked to place it. macOS (`NSScreen`) and X11 (RANDR)
+identities would each need an upstream CUI API, so nothing is guessed.
+
+The id is the OS device name (`\\.\DISPLAY2`): stable across restarts and across the desktop
+being rearranged, but assigned by Windows rather than read from the monitor, so unplugging two
+cables into different ports can swap two displays' names. A saved id that is not there any more
+keeps the size and lets the system pick a screen.
+
+### The window object
 
 Use `CuiApp.Create` for direct access to the window on supported desktop backends. The `WindowCreated`
 callback also supplies a `CuiWindow` under `CuiApp.Run` or `CuiApplication.Run` on Windows, but not

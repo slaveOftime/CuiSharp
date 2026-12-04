@@ -103,6 +103,37 @@ public sealed record CuiAppOptions
     public Action<CuiWindow>? WindowCreated { get; set; }
 
     /// <summary>
+    /// Called when the window is asked to close — its caption's close button, Alt+F4, the taskbar,
+    /// or <see cref="CuiWindow.RequestClose"/> — while the <see cref="CuiWindow"/> can still be read.
+    /// Return false to keep the window open, for example to ask about unsaved work.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Windows only, because the close request is a message the framework only sees through the same
+    /// window-procedure hook it uses for resizing. It is not called for <see cref="CuiApp.Quit"/>:
+    /// the app decides that one itself.
+    /// </para>
+    /// <para>
+    /// CUI's own title-bar close button asks CUI to quit rather than sending a close request, so it
+    /// skips this hook. An app with a veto to offer calls <see cref="CuiWindow.RequestClose"/> from
+    /// its own close button instead.
+    /// </para>
+    /// </remarks>
+    public Func<CuiWindow, bool>? Closing { get; set; }
+
+    /// <summary>
+    /// Called once the window is gone, with the normal size and place it closed with — the value
+    /// <see cref="Hosting.WindowPlacementStore"/> saves — or null when there was no window to read
+    /// (a headless run) or it could not be read on this platform.
+    /// </summary>
+    /// <remarks>
+    /// Runs on the frame thread and at most once per run. The window is already being destroyed, so
+    /// write the value down here and leave the UI alone: nothing can be drawn and CUI is finishing
+    /// its own teardown.
+    /// </remarks>
+    public Action<WindowPlacement?>? Closed { get; set; }
+
+    /// <summary>
     /// Let a tool on the same machine drive this window while a human watches it
     /// (<see cref="Hosting.LiveSession"/>). Off by default and never automatic: an app is only
     /// driven when it says so here, or with <c>CUISHARP_LIVE=1</c> / <c>--live</c>.
@@ -131,6 +162,7 @@ public sealed unsafe class CuiApp : IDisposable
     private bool _inFrame;
     private readonly nint _ctx;
     private readonly UiFrameState _frame = new();
+    private readonly WindowLifecycle _lifecycle;
     private UiFrameState.DrawScope _drawScope;
 
     private CuiApp(nint handle, CuiAppOptions options)
@@ -140,6 +172,7 @@ public sealed unsafe class CuiApp : IDisposable
         _ctx = Native.AppUi(handle);
         _theme = options.Theme;
         _accent = options.Accent;
+        _lifecycle = new WindowLifecycle(options, () => _window);
     }
 
     /// <summary>A fresh stack-only drawing context for this window's current frame.</summary>
@@ -286,7 +319,7 @@ public sealed unsafe class CuiApp : IDisposable
             app._frame.CaptionWindow = custom ? app.Window : null;
         };
         app.Window.FileDialog = options.FileDialog;
-        LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame);
+        LiveResize.Install(app.NativeWindow, options.NoVsync, app._frame, app._lifecycle);
         WindowIcon.Install(app.NativeWindow);
         HotReloadWake.Attach(app.NativeWindow);
         if (OperatingSystem.IsWindows())
@@ -589,6 +622,15 @@ public sealed unsafe class CuiApp : IDisposable
                 state.Live?.Dispose();
             }
 
+            // The window is gone here on every backend, and on Windows the hook already ran Closed
+            // before CUI freed the app. A backend without the hook, or a window CUI destroyed without
+            // a message, announces the close here — with no placement, because the app pointer in
+            // state.Window is freed by now and asking it crashed (issue 48).
+            if (state.Started)
+            {
+                state.Lifecycle?.Close(null);
+            }
+
             // The window is gone now (cui_app_run destroyed it), so a reload must stop posting to it.
             HotReloadWake.Detach(state.WindowHandle);
             LiveResize.Uninstall(state.WindowHandle);
@@ -607,6 +649,15 @@ public sealed unsafe class CuiApp : IDisposable
         internal nint WindowHandle;
         internal CuiWindow? Window;
         internal Hosting.LiveSession? Live;
+
+        /// <summary>
+        /// The close hooks, created when the first frame proves the app has a window to close.
+        /// </summary>
+        internal WindowLifecycle? Lifecycle { get; private set; }
+
+        /// <summary>True once a frame ran, so the app had a window and can be told it closed.</summary>
+        internal bool Started;
+
         private bool _hooked;
 
         /// <summary>
@@ -620,12 +671,15 @@ public sealed unsafe class CuiApp : IDisposable
                 return;
             }
 
+            Lifecycle = new WindowLifecycle(Options, () => Window);
+
             if (!OperatingSystem.IsWindows())
             {
                 // No window procedure to hook and no handle to recover here, so this framework has
                 // no CuiWindow on this platform; a live session binds to CUI's own "current app"
                 // and to the draw callback it is handed.
                 _hooked = true;
+                Started = true;
                 if (!WantsComposition(Options))
                 {
                     // The plain entry point stores opacity 0; a later translucent switch still
@@ -654,6 +708,7 @@ public sealed unsafe class CuiApp : IDisposable
 
             _hooked = true;
             WindowHandle = Native.AppNativeWindow(app);
+            Started = true;
             Frame.WakeWindow = WindowHandle;
             Window = new CuiWindow(app) { FileDialog = Options.FileDialog };
             if (!WantsComposition(Options))
@@ -672,7 +727,7 @@ public sealed unsafe class CuiApp : IDisposable
                 Frame.HasCustomTitleBar = custom;
                 Frame.CaptionWindow = custom ? Window : null;
             };
-            LiveResize.Install(WindowHandle, Options.NoVsync, Frame);
+            LiveResize.Install(WindowHandle, Options.NoVsync, Frame, Lifecycle);
             WindowIcon.Install(WindowHandle);
             HotReloadWake.Attach(WindowHandle);
             Options.WindowCreated?.Invoke(Window);
@@ -773,6 +828,9 @@ public sealed unsafe class CuiApp : IDisposable
         }
 
         nint window = NativeWindow;
+
+        // Read the placement while the window still answers, then let the lifecycle tell the app once.
+        _lifecycle.CloseNow();
         HotReloadWake.Detach(window);
         LiveResize.Uninstall(window);
         _window.Release();

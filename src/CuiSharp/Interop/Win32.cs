@@ -26,6 +26,18 @@ internal static unsafe partial class Win32
     internal const int HtCaption = 2;
     internal const int HtMaxButton = 9;
 
+    /// <summary>MONITOR_DEFAULTTONULL: a point on no display answers null.</summary>
+    internal const uint MonitorDefaultToNull = 0;
+
+    /// <summary>MONITOR_DEFAULTTONEAREST: a point on no display answers the closest one.</summary>
+    internal const uint MonitorDefaultToNearest = 2;
+
+    /// <summary>MONITORINFOF_PRIMARY.</summary>
+    internal const uint MonitorInfoPrimary = 1;
+
+    /// <summary>CCHDEVICENAME: the size of szDevice in MONITORINFOEXW.</summary>
+    internal const int DeviceNameLength = 32;
+
     /// <summary>The parent that makes a window message-only: it exists to receive messages, not to show.</summary>
     internal static readonly nint HWNDMessage = -3;
 
@@ -114,6 +126,135 @@ internal static unsafe partial class Win32
     {
         internal int X;
         internal int Y;
+    }
+
+    /// <summary>MONITORINFOEXW: the monitor rectangle, its work area, its flags and its device name.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct MonitorInfoEx
+    {
+        internal int Size;
+        internal Rect Monitor;
+        internal Rect Work;
+        internal uint Flags;
+        internal fixed char Device[DeviceNameLength];
+    }
+
+    /// <summary>BOOL EnumDisplayMonitors(HDC, LPCRECT, MONITORENUMPROC, LPARAM).</summary>
+    [LibraryImport("user32.dll", EntryPoint = "EnumDisplayMonitors")]
+    internal static partial int EnumDisplayMonitors(nint hdc, nint clip, nint callback, nint data);
+
+    /// <summary>HMONITOR MonitorFromWindow(HWND, DWORD).</summary>
+    [LibraryImport("user32.dll", EntryPoint = "MonitorFromWindow")]
+    internal static partial nint MonitorFromWindow(nint hwnd, uint flags);
+
+    /// <summary>HMONITOR MonitorFromPoint(POINT, DWORD).</summary>
+    [LibraryImport("user32.dll", EntryPoint = "MonitorFromPoint")]
+    internal static partial nint MonitorFromPoint(Point point, uint flags);
+
+    /// <summary>BOOL GetMonitorInfoW(HMONITOR, LPMONITORINFO).</summary>
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    internal static partial int GetMonitorInfo(nint monitor, ref MonitorInfoEx info);
+
+    /// <summary>HRESULT GetDpiForMonitor(HMONITOR, MONITOR_DPI_TYPE, UINT*, UINT*).</summary>
+    [LibraryImport("shcore.dll", EntryPoint = "GetDpiForMonitor")]
+    private static partial int GetDpiForMonitor(nint monitor, int kind, out uint dpiX, out uint dpiY);
+
+    /// <summary>HMONITOR MonitorFromPoint for a desktop coordinate pair.</summary>
+    internal static nint MonitorFromPoint(int x, int y, uint flags) =>
+        MonitorFromPoint(new Point { X = x, Y = y }, flags);
+
+    /// <summary>One monitor as MONITORINFOEXW reports it, copied out of the enumeration callback.</summary>
+    internal struct MonitorEntry
+    {
+        internal nint Handle;
+        internal Rect Bounds;
+        internal Rect Work;
+        internal uint Flags;
+        internal string Device;
+    }
+
+    /// <summary>Every connected display, read in one enumeration.</summary>
+    internal static MonitorEntry[] Monitors()
+    {
+        List<MonitorEntry> found = new();
+        _collecting = found;
+        try
+        {
+            EnumDisplayMonitors(0, 0,
+                (nint)(delegate* unmanaged[Stdcall]<nint, nint, nint, nint, int>)&OnMonitor, 0);
+        }
+        finally
+        {
+            _collecting = null;
+        }
+
+        return [.. found];
+    }
+
+    /// <summary>What MONITORINFOEXW says about one monitor. False when it no longer exists.</summary>
+    internal static bool ReadMonitor(nint monitor, out MonitorEntry entry)
+    {
+        entry = default;
+        if (monitor == 0)
+        {
+            return false;
+        }
+
+        MonitorInfoEx info = new() { Size = sizeof(MonitorInfoEx) };
+        if (GetMonitorInfo(monitor, ref info) == 0)
+        {
+            return false;
+        }
+
+        int length = 0;
+        while (length < DeviceNameLength && info.Device[length] != '\0')
+        {
+            length++;
+        }
+
+        entry = new MonitorEntry
+        {
+            Handle = monitor,
+            Bounds = info.Monitor,
+            Work = info.Work,
+            Flags = info.Flags,
+            Device = new string(info.Device, 0, length),
+        };
+        return true;
+    }
+
+    // DPI is a convenience, not a requirement: a Windows without shcore (or a wrapped monitor call)
+    // leaves 1.0 and a placement still round-trips.
+    internal static double ScaleOf(nint monitor)
+    {
+        try
+        {
+            if (GetDpiForMonitor(monitor, 0, out uint dpiX, out _) == 0 && dpiX > 0)
+            {
+                return dpiX / 96.0;
+            }
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+        }
+
+        return 1.0;
+    }
+
+    [ThreadStatic]
+    private static List<MonitorEntry>? _collecting;
+
+    // The one callback this framework gives the OS, so it stays as small as the display needs: it
+    // copies the raw record and nothing that the managed MonitorInfo type owns.
+    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvStdcall)])]
+    private static int OnMonitor(nint monitor, nint hdc, nint clip, nint data)
+    {
+        if (ReadMonitor(monitor, out MonitorEntry entry))
+        {
+            _collecting?.Add(entry);
+        }
+
+        return 1;
     }
 
     /// <summary>A window rectangle, in the layout RECT uses.</summary>

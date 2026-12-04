@@ -795,6 +795,7 @@ class CuiSharp.CuiAppOptions
   ctor()
   property Accent Accent { get; set; }
   property Action<CuiWindow> WindowCreated { get; set; }
+  property Action<Nullable<WindowPlacement>> Closed { get; set; }
   property Backdrop Backdrop { get; set; }
   property Boolean Continuous { get; set; }
   property Boolean CustomTitleBar { get; set; }
@@ -805,6 +806,7 @@ class CuiSharp.CuiAppOptions
   property Boolean NoVsync { get; set; }
   property Boolean RuntimeBackdropSwitching { get; set; }
   property Byte Opacity { get; set; }
+  property Func<CuiWindow, Boolean> Closing { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property Int32 Height { get; set; }
   property Int32 MinHeight { get; set; }
@@ -933,6 +935,7 @@ class CuiSharp.CuiWindow
   property Byte Opacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
   property IntPtr NativeWindow { get; }
+  property MonitorInfo Monitor { get; }
   property String Backend { get; }
   property ValueTuple<Int32, Int32> PixelSize { get; }
   static Boolean OpenUrl(String)
@@ -1904,6 +1907,21 @@ struct CuiSharp.Hosting.WidgetTarget
   property String Kind { get; }
   property String Text { get; }
   property String Value { get; }
+class CuiSharp.Hosting.WindowPlacementStore
+  Boolean Flush()
+  Boolean Save(WindowPlacement)
+  Void Closed(Nullable<WindowPlacement>)
+  Void Observe(Ui, CuiWindow)
+  ctor(String)
+  field Single DefaultSettleSeconds
+  property Boolean HasSaved { get; }
+  property Nullable<Int32> Height { get; }
+  property Nullable<Int32> Width { get; }
+  property Nullable<WindowPlacement> Placement { get; }
+  property Nullable<WindowPlacement> SavedPlacement { get; }
+  property Single SettleSeconds { get; set; }
+  property String MonitorId { get; }
+  property String Path { get; }
 struct CuiSharp.HoverCardOpts
   field Placement Placement
   field Single Delay
@@ -5595,6 +5613,26 @@ struct CuiSharp.MoneyOpts
   field String Hint
   field String Label
   field String Symbol
+class CuiSharp.MonitorInfo
+  Boolean Equals(MonitorInfo)
+  Boolean Equals(Object)
+  Int32 GetHashCode()
+  MonitorInfo <Clone>$()
+  String ToString()
+  ctor()
+  property Boolean IsConnected { get; set; }
+  property Boolean IsPrimary { get; set; }
+  property Double DpiScale { get; set; }
+  property ScreenRectangle Bounds { get; set; }
+  property ScreenRectangle WorkArea { get; set; }
+  property String Device { get; set; }
+  property String Id { get; set; }
+class CuiSharp.Monitors
+  property Boolean IsSupported { get; }
+  static IReadOnlyList<MonitorInfo> All()
+  static MonitorInfo Find(String)
+  static MonitorInfo ForPoint(Int32, Int32, Boolean)
+  static MonitorInfo ForWindow(IntPtr)
 struct CuiSharp.MonthEvent
   ctor(String, Date, Date, Single, Boolean, Tone)
   field Boolean AllDay
@@ -6260,6 +6298,21 @@ struct CuiSharp.ScheduleResult
   field Boolean Changed
   field Boolean Valid
   field Int64 Next
+struct CuiSharp.ScreenRectangle
+  Boolean Contains(Int32, Int32)
+  Boolean Equals(Object)
+  Boolean Equals(ScreenRectangle)
+  Boolean Intersects(ScreenRectangle)
+  Int32 GetHashCode()
+  String ToString()
+  Void Deconstruct(out Int32, out Int32, out Int32, out Int32)
+  ctor(Int32, Int32, Int32, Int32)
+  property Int32 Bottom { get; }
+  property Int32 Height { get; set; }
+  property Int32 Right { get; }
+  property Int32 Width { get; set; }
+  property Int32 X { get; set; }
+  property Int32 Y { get; set; }
 struct CuiSharp.ScrollOpts
   field Boolean FadeEdges
   field Boolean Horizontal
