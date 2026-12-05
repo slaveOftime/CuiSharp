@@ -604,7 +604,10 @@ public sealed unsafe class CuiApp : IDisposable
                         throw new InvalidOperationException(
                             "cui_app_create returned null: the platform window could not be created. " +
                             "On Windows this means cui.dll is missing next to the executable; on a " +
-                            "Linux host it usually means there is no display (DISPLAY is unset).");
+                            "Linux host it usually means there is no display this library can open — " +
+                            "CUI's library is built for one window backend, so the X11 one needs " +
+                            "DISPLAY (an X server, or XWayland) and the Wayland one needs " +
+                            "WAYLAND_DISPLAY. See skills/cui-dotnet/native-abi.md for CuiSharpBackend.");
                     }
 
                     return code;

@@ -14,6 +14,9 @@ native/cui.dll
 native/cui.lib
 native/libcui.so
 native/libcui.a
+# The Wayland backend is a second pair of the same library (native/build-native.sh).
+native/libcui-wayland.so
+native/libcui-wayland.a
 native/*.exp
 native/*.pdb
 native/native-provenance.txt

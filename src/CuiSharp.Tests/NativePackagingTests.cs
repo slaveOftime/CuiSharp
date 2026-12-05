@@ -252,6 +252,203 @@ public sealed class NativePackagingTests
         Assert.DoesNotContain("<dependency id=\"CuiSharp.CodeFixes\"", await manifest.ReadToEndAsync(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A Wayland app links the client libraries and not Xlib. The archive and the linker arguments
+    /// are one decision, so they are read back together: an app that got the Wayland archive and
+    /// Xlib's flags would fail deep inside the linker, which is the failure this switch exists to
+    /// avoid.
+    /// </summary>
+    [Theory]
+    [InlineData("linux-x64")]
+    [InlineData("linux-arm64")]
+    public async Task AnAotConsumerThatAsksForWaylandLinksTheWaylandArchiveAndItsLibraries(string rid)
+    {
+        using NativeFixture fixture = new();
+        (int Exit, string Output) result = await RunAsync("msbuild", fixture.Consumer(), $"-p:RuntimeIdentifier={rid}",
+            "-p:PublishAot=true", "-p:CuiSharpBackend=wayland", "-getItem:NativeLibrary,LinkerArg");
+        Assert.Equal(0, result.Exit);
+        using JsonDocument json = JsonDocument.Parse(result.Output);
+        JsonElement items = json.RootElement.GetProperty("Items");
+        Assert.Equal(Path.GetFullPath(Path.Combine(fixture.Root, "native", rid, "wayland", "libcui.a")),
+            Assert.Single(items.GetProperty("NativeLibrary").EnumerateArray()).GetProperty("FullPath").GetString());
+        string[] linkerArgs = items.GetProperty("LinkerArg").EnumerateArray()
+            .Select(item => item.GetProperty("Identity").GetString()!).ToArray();
+        Assert.Contains("-lwayland-client", linkerArgs);
+        Assert.Contains("-lwayland-egl", linkerArgs);
+        Assert.Contains("-lwayland-cursor", linkerArgs);
+        Assert.Contains("-lxkbcommon", linkerArgs);
+        Assert.DoesNotContain("-lX11", linkerArgs);
+    }
+
+    /// <summary>
+    /// A cross-platform project says `wayland` once and builds everywhere: the property names a Linux
+    /// window backend, so a build that is not producing for Linux ignores it instead of failing. A
+    /// publish that names a non-Linux RID asked for something impossible, and says so.
+    /// </summary>
+    [Fact]
+    public async Task WaylandIsIgnoredByANonLinuxBuildAndRejectedByANonLinuxRid()
+    {
+        using NativeFixture fixture = new();
+        string project = fixture.Consumer();
+
+        (int Exit, string Output) ignored = await RunAsync("msbuild", project, "-p:CuiSharpBackend=wayland",
+            "-p:NETCoreSdkRuntimeIdentifier=win-x64", "-getProperty:_CuiSharpWantsWayland,_CuiSharpThisBuildIsWayland");
+        Assert.Equal(0, ignored.Exit);
+        using JsonDocument json = JsonDocument.Parse(ignored.Output);
+        JsonElement properties = json.RootElement.GetProperty("Properties");
+        Assert.Equal("true", properties.GetProperty("_CuiSharpWantsWayland").GetString());
+        Assert.Empty(properties.GetProperty("_CuiSharpThisBuildIsWayland").GetString()!);
+
+        (int Exit, string Output) rejected = await RunAsync("msbuild", project, "-p:CuiSharpBackend=wayland",
+            "-p:RuntimeIdentifier=win-x64", "-p:PublishAot=true", "-t:CuiSharpCheckWindowBackend");
+        Assert.NotEqual(0, rejected.Exit);
+        Assert.Contains("linux-x64 and linux-arm64 only", rejected.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The name is read, not assumed: " Wayland " is the same answer as "wayland", and a backend the
+    /// package does not carry is refused before a build starts rather than silently leaving X11 in
+    /// the output.
+    /// </summary>
+    [Theory]
+    [InlineData("musl", false)]
+    [InlineData(" Wayland ", true)]
+    [InlineData("X11", true)]
+    public async Task TheBackendNameIsReadAndAnUnknownOneIsRejected(string backend, bool accepted)
+    {
+        using NativeFixture fixture = new();
+        (int Exit, string Output) = await RunAsync("msbuild", fixture.Consumer(), $"-p:CuiSharpBackend={backend}",
+            "-t:CuiSharpCheckWindowBackend");
+        if (accepted)
+        {
+            Assert.Equal(0, Exit);
+        }
+        else
+        {
+            Assert.NotEqual(0, Exit);
+            Assert.Contains($"CuiSharpBackend is \"{backend.Trim()}\"", Output, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The package carries the second Linux pair, and the X11 one stays where NuGet looks for it: an
+    /// app that says nothing must keep the library it always got.
+    /// </summary>
+    [Fact]
+    public async Task TheWaylandPairTravelsBesideTheX11OneAndLeavesTheRuntimeAssetAlone()
+    {
+        using NativeFixture fixture = new();
+        fixture.Consumer();
+        string dir = Path.Combine(fixture.Root, "flat") + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(dir);
+        foreach (string file in NativeFixture.Files("linux-x64").Concat(NativeFixture.WaylandFiles()))
+        {
+            File.WriteAllText(Path.Combine(dir, file), "linux-x64 " + file);
+        }
+
+        File.WriteAllText(Path.Combine(dir, "native-provenance.txt"), "rid=linux-x64");
+        string package = await fixture.PackAsync($"-p:CuiNativeLinuxDir={dir}", "-p:CuiNativeRid=linux-x64");
+        using ZipArchive zip = ZipFile.OpenRead(package);
+        foreach (string file in NativeFixture.Files("linux-x64"))
+        {
+            Assert.NotNull(zip.GetEntry($"runtimes/linux-x64/native/{file}"));
+        }
+
+        // Packed under the library's own name: the file that will replace the X11 asset is called
+        // what [DllImport("cui")] makes the loader ask for.
+        foreach (string file in new[] { "libcui.so", "libcui.a" })
+        {
+            using StreamReader wayland = new(Assert.Single(zip.Entries, e => e.FullName == $"native/linux-x64/wayland/{file}").Open());
+            Assert.Equal("linux-x64 libcui-wayland" + Path.GetExtension(file), await wayland.ReadToEndAsync());
+        }
+
+        using StreamReader provenance = new(zip.GetEntry("runtimes/native-provenance.txt")!.Open());
+        string recorded = await provenance.ReadToEndAsync();
+        Assert.Contains("linux-x64 wayland/libcui.so ", recorded, StringComparison.Ordinal);
+        Assert.Contains("linux-x64 wayland/libcui.a ", recorded, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A ProjectReference consumer runs the pair its switch names, under the name it loads — the
+    /// package is not the only way to consume this project, and the two must not disagree.
+    /// </summary>
+    [Theory]
+    [InlineData("", "libcui.so")]
+    [InlineData("wayland", "libcui-wayland.so")]
+    public async Task AProjectReferenceConsumerRunsThePairItsSwitchNames(string backend, string copied)
+    {
+        using NativeFixture fixture = new();
+        fixture.Consumer();
+        // Both pairs in one directory, the way the native build writes them into native/.
+        string pair = Path.Combine(fixture.Root, "pair");
+        Directory.CreateDirectory(pair);
+        foreach (string file in NativeFixture.Files("linux-x64").Concat(NativeFixture.WaylandFiles()))
+        {
+            File.WriteAllText(Path.Combine(pair, file), file);
+        }
+
+        List<string> arguments = new()
+        {
+            "msbuild", Path.Combine(TestPaths.RepositoryRoot, "src", "CuiSharp", "CuiSharp.csproj"),
+            "-p:TargetFramework=net10.0", $"-p:CuiNativeLinuxDir={pair}{Path.DirectorySeparatorChar}",
+            "-p:CuiNativeRid=linux-x64", "-getItem:None",
+        };
+        if (backend != "")
+        {
+            arguments.Add($"-p:CuiSharpBackend={backend}");
+        }
+
+        (int Exit, string Output) result = await RunAsync([.. arguments]);
+        Assert.Equal(0, result.Exit);
+        using JsonDocument json = JsonDocument.Parse(result.Output);
+        JsonElement[] copiedItems = json.RootElement.GetProperty("Items").GetProperty("None").EnumerateArray()
+            .Where(item => item.GetProperty("Identity").GetString()!.EndsWith(copied, StringComparison.Ordinal) &&
+                           item.TryGetProperty("CopyToOutputDirectory", out _))
+            .ToArray();
+        JsonElement item = Assert.Single(copiedItems);
+        // The name the app loads stays libcui: which pair it is is the only thing that changed.
+        Assert.Equal("libcui.so", item.GetProperty("Link").GetString());
+    }
+
+    /// <summary>
+    /// A portable app loads each RID's asset from <c>runtimes/&lt;rid&gt;/native/</c> and a build for
+    /// one RID loads the copy beside the executable, so asking for Wayland has to replace the library
+    /// in two different places. Both are checked against a package built here, because the item that
+    /// carries the answer is the SDK's, not this repository's.
+    /// </summary>
+    [Fact]
+    public async Task WaylandReplacesTheX11LibraryWhereverTheAppLoadsIt()
+    {
+        using NativeFixture fixture = new();
+        string feed = fixture.FakePackageFeed();
+        string app = fixture.ConsumerApp(feed);
+        // No apphost: it is a RID-specific package, and this test is about the native library, so
+        // it runs from a feed that holds nothing else.
+        string[] backend = ["-c", "Release", "-p:UseAppHost=false", "-p:CuiSharpBackend=wayland"];
+
+        (int Exit, string Output) build = await RunAsync(["build", app, .. backend, "-p:NETCoreSdkRuntimeIdentifier=linux-x64"]);
+        Assert.True(build.Exit == 0, build.Output);
+        Assert.Equal("wayland", await File.ReadAllTextAsync(
+            Path.Combine(fixture.Root, "app", "bin", "Release", "net10.0", "runtimes", "linux-x64", "native", "libcui.so")));
+
+        string portable = Path.Combine(fixture.Root, "pub-portable");
+        (int Exit, string Output) published = await RunAsync(["publish", app, .. backend, "-o", portable]);
+        Assert.True(published.Exit == 0, published.Output);
+        Assert.Equal("wayland", await File.ReadAllTextAsync(Path.Combine(portable, "runtimes", "linux-x64", "native", "libcui.so")));
+        Assert.Equal("wayland", await File.ReadAllTextAsync(Path.Combine(portable, "runtimes", "linux-arm64", "native", "libcui.so")));
+
+        // The app finds the library through deps.json, which names the path the Wayland file now
+        // occupies: a swap that moved the file would leave the app unable to load it.
+        using JsonDocument deps = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(portable, "app.deps.json")));
+        Assert.Contains("runtimes/linux-x64/native/libcui.so", deps.RootElement.ToString(), StringComparison.Ordinal);
+
+        string oneRid = Path.Combine(fixture.Root, "pub-rid");
+        (int Exit, string Output) linked = await RunAsync(["publish", app, .. backend, "-r", "linux-x64", "-o", oneRid]);
+        Assert.True(linked.Exit == 0, linked.Output);
+        Assert.Equal("wayland", await File.ReadAllTextAsync(Path.Combine(oneRid, "libcui.so")));
+        Assert.False(File.Exists(Path.Combine(oneRid, "runtimes")), "a one-RID publish flattens its native assets");
+    }
+
     private static async Task<string> PackedAssemblyName(ZipArchive zip, string path)
     {
         string directory = Path.Combine(Path.GetTempPath(), "cui-packed-" + Guid.NewGuid().ToString("N"));
@@ -326,6 +523,9 @@ public sealed class NativePackagingTests
         internal static string[] Files(string rid) => rid.StartsWith("win", StringComparison.Ordinal)
             ? ["cui.dll", "cui.lib"] : [rid.StartsWith("osx", StringComparison.Ordinal) ? "libcui.dylib" : "libcui.so", "libcui.a"];
 
+        /// <summary>The second Linux pair, which the package keeps outside runtimes/.</summary>
+        internal static string[] WaylandFiles() => ["libcui-wayland.so", "libcui-wayland.a"];
+
         internal string Consumer()
         {
             string build = Path.Combine(Root, "build");
@@ -347,10 +547,106 @@ public sealed class NativePackagingTests
                 }
 
                 File.WriteAllText(Path.Combine(native, "native-provenance.txt"), $"compiler=fixture-{rid}\nrid={rid}");
+
+                // Only Linux has a second window backend; the fixture carries it where the package
+                // does, so a consumer asking for it finds a file rather than an error about one.
+                if (rid.StartsWith("linux", StringComparison.Ordinal))
+                {
+                    string wayland = Path.Combine(Root, "native", rid, "wayland");
+                    Directory.CreateDirectory(wayland);
+                    foreach (string file in Files(rid))
+                    {
+                        File.WriteAllText(Path.Combine(wayland, file), rid + "wayland-" + file);
+                    }
+                }
             }
             string project = Path.Combine(Root, "consumer.proj");
             File.WriteAllText(project, "<Project><Import Project=\"build/CuiSharp.targets\" /></Project>");
             return project;
+        }
+
+        /// <summary>
+        /// A package carrying nothing but the native assets, written here so a test of what a
+        /// consumer receives needs no feed and no network. Its libraries say which pair they are.
+        /// </summary>
+        internal string FakePackageFeed()
+        {
+            string feed = Path.Combine(Root, "feed");
+            Directory.CreateDirectory(feed);
+            using (ZipArchive zip = ZipFile.Open(Path.Combine(feed, "CuiSharp.9.9.9.nupkg"), ZipArchiveMode.Create))
+            {
+                void Write(string path, string content)
+                {
+                    using StreamWriter writer = new(zip.CreateEntry(path).Open());
+                    writer.Write(content);
+                }
+
+                Write("CuiSharp.nuspec", """
+                    <?xml version="1.0" encoding="utf-8"?>
+                    <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+                      <metadata>
+                        <id>CuiSharp</id>
+                        <version>9.9.9</version>
+                        <authors>fixture</authors>
+                        <description>native assets only</description>
+                      </metadata>
+                    </package>
+                    """);
+                // A package with only runtimes/ is not compatible with any framework on its own.
+                Write("lib/net10.0/_._", string.Empty);
+                foreach (string rid in CuiNative.RidList)
+                {
+                    foreach (string file in Files(rid))
+                    {
+                        Write($"runtimes/{rid}/native/{file}", "x11");
+                    }
+                }
+            }
+
+            return feed;
+        }
+
+        /// <summary>An app that consumes that package and imports the shipped targets.</summary>
+        internal string ConsumerApp(string feed)
+        {
+            string app = Path.Combine(Root, "app");
+            Directory.CreateDirectory(app);
+            File.WriteAllText(Path.Combine(Root, "NuGet.config"), $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <configuration>
+                  <packageSources>
+                    <clear />
+                    <add key="fixture" value="{feed}" />
+                  </packageSources>
+                </configuration>
+                """);
+            File.WriteAllText(Path.Combine(app, "app.csproj"), """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <OutputType>Exe</OutputType>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <RestorePackagesPath>../packages</RestorePackagesPath>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="CuiSharp" Version="9.9.9" />
+                  </ItemGroup>
+                  <Import Project="../build/CuiSharp.targets" />
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(app, "Program.cs"), "System.Console.WriteLine(\"fixture\");");
+            Consumer();
+            // The Wayland pair lives where the package puts it, beside the X11 assets' parent.
+            foreach (string rid in new[] { "linux-x64", "linux-arm64" })
+            {
+                string wayland = Path.Combine(Root, "native", rid, "wayland");
+                Directory.CreateDirectory(wayland);
+                foreach (string file in Files(rid))
+                {
+                    File.WriteAllText(Path.Combine(wayland, file), "wayland");
+                }
+            }
+
+            return Path.Combine(app, "app.csproj");
         }
 
         internal async Task<string> PackAsync(params string[] nativeArguments)

@@ -18,7 +18,7 @@ public sealed record CuiDiagnostics
     /// <summary>The OS and runtime: <c>win-x64</c>, <c>win-arm64</c>, <c>linux-x64</c>, <c>linux-arm64</c>, <c>osx-arm64</c>.</summary>
     public required string Platform { get; init; }
 
-    /// <summary>The CUI backend that created the window: <c>win32</c>, <c>x11</c>, <c>cocoa</c>.</summary>
+    /// <summary>The CUI backend that created the window: <c>win32</c>, <c>x11</c>, <c>wayland</c>, <c>cocoa</c>.</summary>
     public required string Backend { get; init; }
 
     /// <summary>True when OpenGL was unavailable or unhelpful and the software rasterizer draws.</summary>

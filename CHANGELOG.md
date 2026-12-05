@@ -4,6 +4,22 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## Unreleased
+
+### Added
+
+- **Linux apps can run on a native Wayland window, without XWayland.** CUI picks its window backend
+  when it is compiled, so the package now carries both Linux builds: the X11 pair it always shipped,
+  and `libcui-wayland.so` / `libcui-wayland.a` built from the same CUI revision in the same
+  glibc-2.31 baseline image. An app names the one it wants with `CuiSharpBackend` in its project
+  file — `auto` (the default, X11), `x11`, or `wayland` — and the chosen pair reaches the output and
+  the AOT link under the plain `libcui` names, so the switch is a build property and nothing in the
+  app's code changes. The Wayland path brings the compositor's own scale (fractional included) and
+  its own decorations where it offers them; a window on it cannot read or set its position, which
+  `CuiAppOptions.Placement` already treats as "the system picks". `CuiDiagnostics` now reports
+  `Backend = wayland` when that library is running, and `CUI_BACKENDS=x11 ./native/build-native.sh`
+  builds only the X11 pair on a machine without the Wayland headers.
+
 ## [0.6.0-preview.6] — 2026-12-02
 
 This preview pins CUI to `0b8113f` (`v1.5.0-86`), the `master` branch of

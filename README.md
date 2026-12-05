@@ -267,6 +267,16 @@ dotnet publish -c Release -r win-x64     # or win-arm64, linux-x64, linux-arm64,
 
 NativeAOT links `cui.lib` / `libcui.a` statically into a single executable with no external `cui.dll` or `libcui.so`. Publish on the target OS (Linux requires `libx11-dev` at build time and **glibc 2.31+** at runtime; see [native-abi.md](skills/cui-dotnet/native-abi.md)).
 
+On Linux the package carries both window backends, because CUI picks one when it is compiled: the
+default X11 library (which also runs on a Wayland desktop through XWayland) and a native Wayland one.
+An app that wants the native Wayland path sets it in its project file:
+
+```xml
+<PropertyGroup>
+  <CuiSharpBackend>wayland</CuiSharpBackend>
+</PropertyGroup>
+```
+
 ## Documentation
 
 The [`skills/cui-dotnet/`](skills/cui-dotnet) folder is self-contained and ships inside both the NuGet package and `dotnet cui`:

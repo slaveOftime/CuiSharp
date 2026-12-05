@@ -150,6 +150,8 @@ jobs:
             native/libcui.so
             native/libcui.a
             native/libcui.dylib
+            native/libcui-wayland.so
+            native/libcui-wayland.a
             native/native-provenance.txt
           key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
 
@@ -323,6 +325,8 @@ jobs:
             native/libcui.so
             native/libcui.a
             native/libcui.dylib
+            native/libcui-wayland.so
+            native/libcui-wayland.a
             native/native-provenance.txt
           key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
 
@@ -569,6 +573,8 @@ jobs:
             native/libcui.so
             native/libcui.a
             native/libcui.dylib
+            native/libcui-wayland.so
+            native/libcui-wayland.a
             native/native-provenance.txt
           key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
 
