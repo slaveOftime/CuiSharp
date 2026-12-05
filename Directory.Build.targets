@@ -71,10 +71,13 @@
                       Condition="'$(CuiSharpBackend)' != ''" />
 
     <!--
-      The native library a local run loads is CuiSharp.csproj's to hand down: it holds the items that
-      carry the copy metadata, and it reads the same CuiSharpBackend, so which pair reaches the output
-      is decided in one place instead of two that could disagree.
+      cui.dll and libcui.dylib stay copied here, not in CuiSharp.csproj: the win-arm64 and osx
+      packaged groups carry no copy metadata (only win-x64 does, where the duplication is harmless
+      because both items name the same file). The Linux shared library is not listed, because
+      CuiSharp.csproj does copy it — and it is also where the backend that picks the pair lives.
     -->
+    <None Include="$(_CuiSharpNativeRoot)cui.dll" Link="cui.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)cui.dll') And '$(PublishAot)' != 'true'" />
+    <None Include="$(_CuiSharpNativeRoot)libcui.dylib" Link="libcui.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)libcui.dylib') And '$(PublishAot)' != 'true'" />
   </ItemGroup>
 
   <!-- CuiSharp.targets supplies these for a package; a project reference has to spell them out. -->

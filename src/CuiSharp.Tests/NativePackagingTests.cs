@@ -317,7 +317,7 @@ public sealed class NativePackagingTests
     public async Task TheBackendNameIsReadAndAnUnknownOneIsRejected(string backend, bool accepted)
     {
         using NativeFixture fixture = new();
-        var (Exit, Output) = await RunAsync("msbuild", fixture.Consumer(), $"-p:CuiSharpBackend={backend}",
+        (int Exit, string Output) = await RunAsync("msbuild", fixture.Consumer(), $"-p:CuiSharpBackend={backend}",
             "-t:CuiSharpCheckWindowBackend");
         if (accepted)
         {
