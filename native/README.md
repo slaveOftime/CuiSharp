@@ -7,8 +7,9 @@ scripts. The binding itself is generated from these headers by
 ```
 CUI/               git submodule, pinned to a CUI release
 build-native.ps1   Windows x64/ARM64: builds cui.dll and cui.lib
-build-native.sh    Linux x64/ARM64 or macOS ARM64: shared library and libcui.a
-build-native-container.sh  Linux: builds inside debian:11 (glibc 2.31)
+build-native.sh    Linux x64/ARM64 or macOS ARM64: shared library and libcui.a, one pair per
+                   Linux window backend (X11 and Wayland)
+build-native-container.sh  Linux: builds both pairs inside debian:11 (glibc 2.31)
 ```
 
 The container script hands its uid/gid to the image and chowns `runtimes/` on the way out, so
@@ -19,7 +20,9 @@ the files it writes are yours on the host — the same as `build-native.sh` woul
 ```sh
 git submodule update --init --recursive
 pwsh native/build-native.ps1     # Windows
-./native/build-native.sh         # Linux (needs cmake, build-essential, libx11-dev)
+./native/build-native.sh         # Linux (needs cmake, build-essential, libx11-dev,
+                                 #        libwayland-dev, libxkbcommon-dev, wayland-protocols 1.31+)
+CUI_BACKENDS=x11 ./native/build-native.sh   # only the X11 pair, on a machine without the Wayland headers
 ```
 
 Binaries are **not committed**; they are derived from the submodule. Windows selects the host
@@ -33,9 +36,17 @@ For release packing, keep each RID's files and provenance in a separate director
 | Artifact | Used by | Why |
 |---|---|---|
 | `cui.dll` | `dotnet run`, `dotnet watch`, Debug builds | loaded at runtime; the fast iteration path |
-| `libcui.so` | the same on Linux | ditto |
+| `libcui.so` | the same on Linux, X11 backend | ditto |
+| `libcui-wayland.so` | the same with `CuiSharpBackend=wayland` | ditto, on a Wayland session |
 | `cui.lib` | `dotnet publish -r win-x64` / `win-arm64` | static archive linked into the NativeAOT exe |
 | `libcui.a` | `dotnet publish -r linux-x64` / `linux-arm64` / `osx-arm64` | ditto |
+| `libcui-wayland.a` | the same with `CuiSharpBackend=wayland` | ditto |
+
+CUI chooses its window backend when it is compiled, so the two Linux backends are two builds of the
+same library rather than one library with a switch: the X11 pair keeps the plain names because that
+is what an app loads by default, and the Wayland pair says which backend it is. The package ships
+both, and `CuiSharpBackend` picks which one reaches an app's output (see
+[skill/native-abi.md](../skills/cui-dotnet/native-abi.md)).
 
 Windows builds use `/MT`, so nothing needs a VC++ redistributable. The only
 external requirement is the Universal CRT, which ships with Windows 10 and later.

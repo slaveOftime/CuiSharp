@@ -54,13 +54,13 @@ jobs:
           # anyone choosing it; the build fails if the produced libcui.so needs more.
           - os: ubuntu-22.04
             artifact: native-linux
-            path: native/libcui.*
+            path: native/libcui*
           - os: windows-11-arm
             artifact: native-windows-arm64
             path: native/cui.*
           - os: ubuntu-24.04-arm
             artifact: native-linux-arm64
-            path: native/libcui.*
+            path: native/libcui*
           - os: macos-latest
             artifact: native-macos
             path: native/libcui.*
@@ -252,7 +252,9 @@ jobs:
                                     'runtimes/win-x64/native/cui.dll', 'runtimes/win-x64/native/cui.lib',
                                     'runtimes/win-arm64/native/cui.dll', 'runtimes/win-arm64/native/cui.lib',
                                     'runtimes/linux-x64/native/libcui.so', 'runtimes/linux-x64/native/libcui.a',
+                                    'native/linux-x64/wayland/libcui.so', 'native/linux-x64/wayland/libcui.a',
                                     'runtimes/linux-arm64/native/libcui.so', 'runtimes/linux-arm64/native/libcui.a',
+                                    'native/linux-arm64/wayland/libcui.so', 'native/linux-arm64/wayland/libcui.a',
                                     'runtimes/osx-arm64/native/libcui.dylib', 'runtimes/osx-arm64/native/libcui.a')
             'CuiSharp.Testing'  = @('lib/net10.0/CuiSharp.Testing.dll')
             'CuiSharp.Tools'    = @('tools/net10.0/any/DotnetToolSettings.xml')

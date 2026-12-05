@@ -9,6 +9,10 @@
     at the packaged static archive so CUI is linked into the executable instead
     of being loaded at runtime.
 
+    It is also where a Linux app names the window backend it wants. CUI picks X11 or Wayland when it
+    is compiled, so the package carries both and CuiSharpBackend=wayland swaps the pair; the X11 pair
+    stays where NuGet looks for it, so an app that says nothing keeps the library it always got.
+
     Two rules this file exists to keep:
 
     * The RID is matched exactly. A publish for linux-arm64 used to match
@@ -25,6 +29,23 @@
   <Import Project="$(MSBuildThisFileDirectory)CuiSharp.Size.targets" />
 
   <PropertyGroup>
+    <!--
+      Which Linux window backend the app gets: `auto` (the package's own X11 pair), `x11`, or
+      `wayland`. CUI chooses its backend when it is compiled, so the two are two builds of the same
+      library, not two modes of one: the Wayland pair ships beside the X11 one and takes its place
+      when an app asks for it. `auto` is X11 because that library also runs on a Wayland desktop
+      through XWayland; `wayland` is for a session with no X server, or for the fractional scale and
+      the compositor-drawn title bar the native path gives. See skills/cui-dotnet/native-abi.md.
+    -->
+    <CuiSharpBackend Condition="'$(CuiSharpBackend)' == ''">auto</CuiSharpBackend>
+    <!-- Read once, so "Wayland" and " wayland " are the same answer everywhere below. -->
+    <_CuiSharpBackendName>$([System.String]::Copy('$(CuiSharpBackend)').Trim().ToLowerInvariant())</_CuiSharpBackendName>
+    <!-- Also when it arrived empty as a global property, which a project assignment cannot override. -->
+    <_CuiSharpBackendName Condition="'$(_CuiSharpBackendName)' == ''">auto</_CuiSharpBackendName>
+    <_CuiSharpWantsWayland Condition="'$(_CuiSharpBackendName)' == 'wayland'">true</_CuiSharpWantsWayland>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <_CuiSharpNativeWin>$(MSBuildThisFileDirectory)../runtimes/win-x64/native/</_CuiSharpNativeWin>
     <_CuiSharpNativeLinux>$(MSBuildThisFileDirectory)../runtimes/linux-x64/native/</_CuiSharpNativeLinux>
     <_CuiSharpNativeWinArm64>$(MSBuildThisFileDirectory)../runtimes/win-arm64/native/</_CuiSharpNativeWinArm64>
@@ -37,12 +58,31 @@
     <!-- RID wins; a publish without one asks the host, which is what "no -r" means. -->
     <_CuiSharpRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_CuiSharpRid>
     <_CuiSharpRid Condition="'$(_CuiSharpRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</_CuiSharpRid>
+    <_CuiSharpRidIsExplicit Condition="'$(RuntimeIdentifier)' != ''">true</_CuiSharpRidIsExplicit>
+    <_CuiSharpRidIsLinux Condition="$(_CuiSharpRid.StartsWith('linux'))">true</_CuiSharpRidIsLinux>
 
     <_CuiSharpArchive Condition="'$(_CuiSharpRid)' == 'win-x64'">$(_CuiSharpNativeWin)cui.lib</_CuiSharpArchive>
     <_CuiSharpArchive Condition="'$(_CuiSharpRid)' == 'linux-x64'">$(_CuiSharpNativeLinux)libcui.a</_CuiSharpArchive>
     <_CuiSharpArchive Condition="'$(_CuiSharpRid)' == 'win-arm64'">$(_CuiSharpNativeWinArm64)cui.lib</_CuiSharpArchive>
     <_CuiSharpArchive Condition="'$(_CuiSharpRid)' == 'linux-arm64'">$(_CuiSharpNativeLinuxArm64)libcui.a</_CuiSharpArchive>
     <_CuiSharpArchive Condition="'$(_CuiSharpRid)' == 'osx-arm64'">$(_CuiSharpNativeOsx)libcui.a</_CuiSharpArchive>
+
+    <!--
+      The Wayland pair keeps the library's own name inside a folder that names the backend, so the
+      file that replaces `runtimes/<rid>/native/libcui.so` is called what the loader asks for. It sits
+      outside runtimes/ on purpose: NuGet would copy every backend into every app's output.
+
+      This build swaps the pair only when it is producing for Linux — a cross-platform project that
+      says `wayland` once must still build and run on Windows and macOS, where the property means
+      nothing. `_CuiSharpThisBuildIsWayland` is that answer; `_CuiSharpWantsWayland` is the request.
+    -->
+    <_CuiSharpWaylandRoot>$(MSBuildThisFileDirectory)../native/</_CuiSharpWaylandRoot>
+    <_CuiSharpWaylandX64>$(_CuiSharpWaylandRoot)linux-x64/wayland/</_CuiSharpWaylandX64>
+    <_CuiSharpWaylandArm64>$(_CuiSharpWaylandRoot)linux-arm64/wayland/</_CuiSharpWaylandArm64>
+    <_CuiSharpWaylandDir Condition="'$(_CuiSharpRid)' == 'linux-x64'">$(_CuiSharpWaylandX64)</_CuiSharpWaylandDir>
+    <_CuiSharpWaylandDir Condition="'$(_CuiSharpRid)' == 'linux-arm64'">$(_CuiSharpWaylandArm64)</_CuiSharpWaylandDir>
+    <_CuiSharpThisBuildIsWayland Condition="'$(_CuiSharpWantsWayland)' == 'true' And '$(_CuiSharpRidIsLinux)' == 'true'">true</_CuiSharpThisBuildIsWayland>
+    <_CuiSharpArchive Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true'">$(_CuiSharpWaylandDir)libcui.a</_CuiSharpArchive>
 
     <_CuiSharpLinksStatically Condition="'$(PublishAot)' == 'true' And '$(_CuiSharpArchive)' != '' And Exists('$(_CuiSharpArchive)')">true</_CuiSharpLinksStatically>
   </PropertyGroup>
@@ -58,8 +98,13 @@
     <DirectPInvoke Include="cui" />
     <NativeLibrary Include="$(_CuiSharpArchive)" />
 
-    <!-- CUI dlopens GL, so the X11 backend needs only Xlib and the C runtime. -->
-    <LinkerArg Include="-lX11" />
+    <!-- CUI dlopens GL and EGL, so each backend needs only its own window library and the C
+         runtime. A Wayland archive names the client libraries the app has to link against. -->
+    <LinkerArg Include="-lX11" Condition="'$(_CuiSharpThisBuildIsWayland)' != 'true'" />
+    <LinkerArg Include="-lwayland-client" Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true'" />
+    <LinkerArg Include="-lwayland-egl" Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true'" />
+    <LinkerArg Include="-lwayland-cursor" Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true'" />
+    <LinkerArg Include="-lxkbcommon" Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true'" />
     <LinkerArg Include="-ldl" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lm" />
@@ -74,6 +119,76 @@
     <LinkerArg Include="-framework QuartzCore" />
     <LinkerArg Include="-framework OpenGL" />
   </ItemGroup>
+
+  <!--
+    The two Linux backends are two libraries, so a name the package does not carry would surface as
+    the wrong library in the output rather than as a build error. Say so before anything is copied.
+
+    Saying `wayland` is not a promise that this build targets Linux: a cross-platform project sets the
+    property once and builds on Windows and macOS too, where it means nothing and is ignored. Only a
+    publish that names a non-Linux RID is the contradiction worth failing — there the app asked for a
+    Wayland window and will never get one.
+  -->
+  <Target Name="CuiSharpCheckWindowBackend" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(_CuiSharpBackendName)' != 'auto' And '$(_CuiSharpBackendName)' != 'x11' And '$(_CuiSharpBackendName)' != 'wayland'"
+           Text="CuiSharpBackend is &quot;$(CuiSharpBackend)&quot;; the package carries auto, x11 and wayland." />
+    <Error Condition="'$(_CuiSharpWantsWayland)' == 'true' And '$(_CuiSharpRidIsExplicit)' == 'true' And '$(_CuiSharpRidIsLinux)' != 'true'"
+           Text="CuiSharpBackend=wayland asks for CUI's Wayland window backend, which the package builds for linux-x64 and linux-arm64 only, but this build is for &quot;$(RuntimeIdentifier)&quot;. Leave the backend at auto, or publish for a Linux RID." />
+    <Error Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true' And !Exists('$(_CuiSharpWaylandDir)libcui.so')"
+           Text="CuiSharp has no Wayland library at &quot;$(_CuiSharpWaylandDir)libcui.so&quot;, so this package cannot honour CuiSharpBackend=wayland for RID $(_CuiSharpRid). Install a package that carries it, or leave the backend at auto." />
+  </Target>
+
+  <!--
+    An app that asked for Wayland gets that library under the name the app loads. NuGet's own native
+    asset is the X11 one, so the copy of it is dropped from the lists the copies are made from rather
+    than left beside a second file that would win or lose by copy order.
+
+    Which list matters depends on the build. A build for one RID flattens its native asset next to the
+    executable, so the library is replaced there. A portable build flattens nothing: the app loads each
+    RID's asset from `runtimes/<rid>/native/`, so the replacement keeps that path — and only the copy
+    is touched, not `RuntimeTargetsCopyLocalItems`: deps.json is written from those items, and it names
+    the same `runtimes/<rid>/native/libcui.so` the Wayland file is copied to.
+  -->
+  <Target Name="CuiSharpSelectWaylandLibrary"
+          Condition="'$(_CuiSharpWantsWayland)' == 'true'"
+          BeforeTargets="_CopyFilesMarkedCopyLocal;_ComputeResolvedCopyLocalPublishAssets">
+    <Warning Condition="'$(_CuiSharpRidIsExplicit)' != 'true' And !Exists('$(_CuiSharpWaylandX64)libcui.so') And !Exists('$(_CuiSharpWaylandArm64)libcui.so')"
+             Text="CuiSharpBackend=wayland, but this package carries no Wayland library under native/linux-*/wayland/, so the Linux assets it ships stay X11. Install a package that carries the Wayland pair." />
+
+    <!-- One RID: the asset lands beside the executable, so the one there has to be the right one. -->
+    <ItemGroup Condition="'$(_CuiSharpThisBuildIsWayland)' == 'true' And '$(RuntimeIdentifier)' != ''">
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libcui.so' Or '%(Filename)%(Extension)' == 'libcui.a'" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'libcui.so' Or '%(Filename)%(Extension)' == 'libcui.a'" />
+      <ReferenceCopyLocalPaths Include="$(_CuiSharpWaylandDir)libcui.so" AssetType="native" CopyLocal="true" />
+      <ReferenceCopyLocalPaths Include="$(_CuiSharpWaylandDir)libcui.a" AssetType="native" CopyLocal="true" />
+    </ItemGroup>
+
+    <!-- Portable: both Linux RIDs, kept where the host looks for them. The macOS and Windows assets
+         share the file names of neither, so this only ever matches the Linux pair. -->
+    <ItemGroup Condition="'$(RuntimeIdentifier)' == ''">
+      <!-- Qualified metadata: the list also holds the managed assembly, which has no RID. -->
+      <_ResolvedCopyLocalBuildAssets Remove="@(_ResolvedCopyLocalBuildAssets)"
+          Condition="('%(Filename)%(Extension)' == 'libcui.so' Or '%(Filename)%(Extension)' == 'libcui.a') And ('%(_ResolvedCopyLocalBuildAssets.RuntimeIdentifier)' == 'linux-x64' Or '%(_ResolvedCopyLocalBuildAssets.RuntimeIdentifier)' == 'linux-arm64')" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
+          Condition="('%(Filename)%(Extension)' == 'libcui.so' Or '%(Filename)%(Extension)' == 'libcui.a') And ('%(ReferenceCopyLocalPaths.RuntimeIdentifier)' == 'linux-x64' Or '%(ReferenceCopyLocalPaths.RuntimeIdentifier)' == 'linux-arm64')" />
+
+      <!-- Where each pair goes; the destination is stated once, so the two copy lists cannot disagree. -->
+      <_CuiSharpWaylandCopy Include="$(_CuiSharpWaylandX64)libcui.so" Condition="Exists('$(_CuiSharpWaylandX64)libcui.so')" Destination="runtimes/linux-x64/native/" />
+      <_CuiSharpWaylandCopy Include="$(_CuiSharpWaylandX64)libcui.a" Condition="Exists('$(_CuiSharpWaylandX64)libcui.a')" Destination="runtimes/linux-x64/native/" />
+      <_CuiSharpWaylandCopy Include="$(_CuiSharpWaylandArm64)libcui.so" Condition="Exists('$(_CuiSharpWaylandArm64)libcui.so')" Destination="runtimes/linux-arm64/native/" />
+      <_CuiSharpWaylandCopy Include="$(_CuiSharpWaylandArm64)libcui.a" Condition="Exists('$(_CuiSharpWaylandArm64)libcui.a')" Destination="runtimes/linux-arm64/native/" />
+
+      <!-- Both lists need the same items: the build copies one, the publish resolves the other. -->
+      <_ResolvedCopyLocalBuildAssets Include="@(_CuiSharpWaylandCopy)" AssetType="native" CopyLocal="true"
+          DestinationSubDirectory="%(_CuiSharpWaylandCopy.Destination)"
+          DestinationSubPath="%(_CuiSharpWaylandCopy.Destination)%(_CuiSharpWaylandCopy.Filename)%(_CuiSharpWaylandCopy.Extension)" />
+      <ReferenceCopyLocalPaths Include="@(_CuiSharpWaylandCopy)" AssetType="native" CopyLocal="true"
+          DestinationSubDirectory="%(_CuiSharpWaylandCopy.Destination)"
+          DestinationSubPath="%(_CuiSharpWaylandCopy.Destination)%(_CuiSharpWaylandCopy.Filename)%(_CuiSharpWaylandCopy.Extension)" />
+    </ItemGroup>
+
+    <Message Importance="normal" Text="CuiSharp: CuiSharpBackend=wayland, so libcui.{so,a} come from this package's native/linux-*/wayland/ pair rather than the X11 one." />
+  </Target>
 
   <!--
     A NativeAOT publish promises one executable. Say so before the publish starts when it

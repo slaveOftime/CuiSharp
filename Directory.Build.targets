@@ -49,13 +49,32 @@
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
+  <!--
+    Which Linux pair a local build uses: the X11 one by default, and the Wayland one — which
+    native/build-native.sh writes beside it — when CuiSharpBackend=wayland says so. Same switch as the
+    package's build/CuiSharp.targets, so a developer on a Wayland session runs the library an app that
+    asked for it would load. The referencing project also passes it down to CuiSharp.csproj, which is
+    what decides the shared library a ProjectReference hands to the output.
+  -->
+  <PropertyGroup>
+    <_CuiLocalBackendName>$([System.String]::Copy('$(CuiSharpBackend)').Trim().ToLowerInvariant())</_CuiLocalBackendName>
+    <_CuiLocalPair Condition="'$(_CuiLocalBackendName)' == 'wayland' And Exists('$(MSBuildThisFileDirectory)native/libcui-wayland.so')">libcui-wayland</_CuiLocalPair>
+    <_CuiLocalPair Condition="'$(_CuiLocalPair)' == ''">libcui</_CuiLocalPair>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj" />
+    <!-- Only when a backend was named: an always-present AdditionalProperties would evaluate the
+         referenced project with a different global-property set on every ordinary build. -->
+    <ProjectReference Update="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj"
+                      AdditionalProperties="CuiSharpBackend=$(_CuiLocalBackendName)"
+                      Condition="'$(CuiSharpBackend)' != ''" />
 
-    <!-- A package supplies the native library; a project reference does not. -->
-    <None Include="$(_CuiSharpNativeRoot)cui.dll" Link="cui.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)cui.dll') And '$(PublishAot)' != 'true'" />
-    <None Include="$(_CuiSharpNativeRoot)libcui.so" Link="libcui.so" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)libcui.so') And '$(PublishAot)' != 'true'" />
-    <None Include="$(_CuiSharpNativeRoot)libcui.dylib" Link="libcui.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)libcui.dylib') And '$(PublishAot)' != 'true'" />
+    <!--
+      The native library a local run loads is CuiSharp.csproj's to hand down: it holds the items that
+      carry the copy metadata, and it reads the same CuiSharpBackend, so which pair reaches the output
+      is decided in one place instead of two that could disagree.
+    -->
   </ItemGroup>
 
   <!-- CuiSharp.targets supplies these for a package; a project reference has to spell them out. -->
@@ -66,11 +85,16 @@
   <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Win32.targets"
           Condition="'$(UseLocalCuiSharp)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))" />
 
-  <!-- The X11 backend on Linux: CUI dlopens GL, so only Xlib and the C runtime are linked. -->
+  <!-- The X11 backend on Linux: CUI dlopens GL, so only Xlib and the C runtime are linked. The
+       Wayland backend swaps Xlib for the client libraries the archive was built against. -->
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux'))">
     <DirectPInvoke Include="cui" />
-    <NativeLibrary Include="$(_CuiSharpNativeRoot)libcui.a" />
-    <LinkerArg Include="-lX11" />
+    <NativeLibrary Include="$(_CuiSharpNativeRoot)$(_CuiLocalPair).a" />
+    <LinkerArg Include="-lX11" Condition="'$(_CuiLocalBackendName)' != 'wayland'" />
+    <LinkerArg Include="-lwayland-client" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lwayland-egl" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lwayland-cursor" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lxkbcommon" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
     <LinkerArg Include="-ldl" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lm" />
@@ -101,8 +125,12 @@
 
   <ItemGroup Condition="'$(CuiSharpStaticLink)' == 'true' And '$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux')) And Exists('$(MSBuildThisFileDirectory)native\libcui.a')">
     <DirectPInvoke Include="cui" />
-    <NativeLibrary Include="$(MSBuildThisFileDirectory)native\libcui.a" />
-    <LinkerArg Include="-lX11" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)native\$(_CuiLocalPair).a" />
+    <LinkerArg Include="-lX11" Condition="'$(_CuiLocalBackendName)' != 'wayland'" />
+    <LinkerArg Include="-lwayland-client" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lwayland-egl" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lwayland-cursor" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
+    <LinkerArg Include="-lxkbcommon" Condition="'$(_CuiLocalBackendName)' == 'wayland'" />
     <LinkerArg Include="-ldl" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lm" />

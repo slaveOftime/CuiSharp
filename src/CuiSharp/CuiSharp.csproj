@@ -66,6 +66,17 @@
     <_CuiNativeLinuxArm64 Condition="'$(_CuiNativeLinuxArm64)' == '' And '$(CuiNativeRid)' == 'linux-arm64' And Exists('$(CuiNativeDir)libcui.so')">$(CuiNativeDir)</_CuiNativeLinuxArm64>
   </PropertyGroup>
 
+  <!--
+    Which Linux pair a ProjectReference consumer runs. A package consumer names the backend itself
+    (build/CuiSharp.targets); here it has to reach the file this project hands to its referencing
+    output, so the referencing project passes CuiSharpBackend down as an AdditionalProperties.
+  -->
+  <PropertyGroup>
+    <_CuiLinuxBackendName>$([System.String]::Copy('$(CuiSharpBackend)').Trim().ToLowerInvariant())</_CuiLinuxBackendName>
+    <_CuiLinuxSharedSuffix Condition="'$(_CuiLinuxBackendName)' == 'wayland' And '$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui-wayland.so')">-wayland</_CuiLinuxSharedSuffix>
+    <_CuiLinuxArmSharedSuffix Condition="'$(_CuiLinuxBackendName)' == 'wayland' And '$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui-wayland.so')">-wayland</_CuiLinuxArmSharedSuffix>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(_CuiNativeWin)' != '' And Exists('$(_CuiNativeWin)cui.lib')">
     <None Include="$(_CuiNativeWin)cui.dll" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false"
           CopyToOutputDirectory="PreserveNewest" />
@@ -74,9 +85,23 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui.a')">
-    <None Include="$(_CuiNativeLinux)libcui.so" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false"
-          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(_CuiNativeLinux)libcui.so" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
     <None Include="$(_CuiNativeLinux)libcui.a" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
+    <!-- What a consuming project runs: the pair CuiSharpBackend names, under the name it loads. The
+         line above stays X11 because that is the package's runtime asset; this is the output's. -->
+    <None Include="$(_CuiNativeLinux)libcui$(_CuiLinuxSharedSuffix).so" Link="libcui.so" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    The same library built for the other Linux window backend. CUI chooses X11 or Wayland when it is
+    compiled, so an app that wants Wayland needs the other pair; it is packed outside runtimes/ and
+    under the library's own name, because NuGet copies everything in runtimes/<rid>/native into every
+    app and build/CuiSharp.targets is what puts the chosen pair in the output.
+  -->
+  <ItemGroup Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui-wayland.a')">
+    <None Include="$(_CuiNativeLinux)libcui-wayland.so" Pack="true" PackagePath="native/linux-x64/wayland/libcui.so" Visible="false" />
+    <None Include="$(_CuiNativeLinux)libcui-wayland.a" Pack="true" PackagePath="native/linux-x64/wayland/libcui.a" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(_CuiNativeOsx)' != '' And Exists('$(_CuiNativeOsx)libcui.a')">
@@ -93,6 +118,13 @@
   <ItemGroup Condition="'$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui.a')">
     <None Include="$(_CuiNativeLinuxArm64)libcui.so" Pack="true" PackagePath="runtimes/linux-arm64/native/" Visible="false" />
     <None Include="$(_CuiNativeLinuxArm64)libcui.a" Pack="true" PackagePath="runtimes/linux-arm64/native/" Visible="false" />
+    <None Include="$(_CuiNativeLinuxArm64)libcui$(_CuiLinuxArmSharedSuffix).so" Link="libcui.so" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui-wayland.a')">
+    <None Include="$(_CuiNativeLinuxArm64)libcui-wayland.so" Pack="true" PackagePath="native/linux-arm64/wayland/libcui.so" Visible="false" />
+    <None Include="$(_CuiNativeLinuxArm64)libcui-wayland.a" Pack="true" PackagePath="native/linux-arm64/wayland/libcui.a" Visible="false" />
   </ItemGroup>
 
   <!--
@@ -161,15 +193,25 @@
       <_CuiPackagedNative Include="$(_CuiNativeLinuxArm64)libcui.a" Condition="'$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui.a')" Rid="linux-arm64" />
       <_CuiPackagedNative Include="$(_CuiNativeOsx)libcui.dylib" Condition="'$(_CuiNativeOsx)' != '' And Exists('$(_CuiNativeOsx)libcui.dylib')" Rid="osx-arm64" />
       <_CuiPackagedNative Include="$(_CuiNativeOsx)libcui.a" Condition="'$(_CuiNativeOsx)' != '' And Exists('$(_CuiNativeOsx)libcui.a')" Rid="osx-arm64" />
+      <!-- The Wayland pair is packed under the library's own name, so it is recorded that way:
+           PackName is the path it has inside the package, after native/<rid>/. -->
+      <_CuiPackagedWayland Include="$(_CuiNativeLinux)libcui-wayland.so" Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui-wayland.so')" Rid="linux-x64" PackName="wayland/libcui.so" />
+      <_CuiPackagedWayland Include="$(_CuiNativeLinux)libcui-wayland.a" Condition="'$(_CuiNativeLinux)' != '' And Exists('$(_CuiNativeLinux)libcui-wayland.a')" Rid="linux-x64" PackName="wayland/libcui.a" />
+      <_CuiPackagedWayland Include="$(_CuiNativeLinuxArm64)libcui-wayland.so" Condition="'$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui-wayland.so')" Rid="linux-arm64" PackName="wayland/libcui.so" />
+      <_CuiPackagedWayland Include="$(_CuiNativeLinuxArm64)libcui-wayland.a" Condition="'$(_CuiNativeLinuxArm64)' != '' And Exists('$(_CuiNativeLinuxArm64)libcui-wayland.a')" Rid="linux-arm64" PackName="wayland/libcui.a" />
     </ItemGroup>
 
     <GetFileHash Files="@(_CuiPackagedNative)" Algorithm="SHA256" HashEncoding="hex">
       <Output TaskParameter="Items" ItemName="_CuiHashedNative" />
     </GetFileHash>
+    <GetFileHash Files="@(_CuiPackagedWayland)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_CuiHashedWayland" />
+    </GetFileHash>
 
     <ItemGroup>
       <_CuiProvenanceLine Include="CuiSharp $(Version) native artifacts" />
       <_CuiProvenanceLine Include="@(_CuiHashedNative->'%(Rid) %(Filename)%(Extension) %(FileHash)')" />
+      <_CuiProvenanceLine Include="@(_CuiHashedWayland->'%(Rid) %(PackName) %(FileHash)')" />
       <_CuiProvenanceLine Include="repository $(RepositoryUrl) @ $(SourceRevisionId)" Condition="'$(SourceRevisionId)' != ''" />
     </ItemGroup>
 

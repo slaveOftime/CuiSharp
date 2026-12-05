@@ -17,11 +17,6 @@
     <OutputType Condition="'$(Configuration)' != 'Debug'">WinExe</OutputType>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\CuiSharp\CuiSharp.csproj" />
-    <InternalsVisibleTo Include="CuiSharp.Tests" />
-  </ItemGroup>
-
   <!--
     Which CUI shared library belongs to the build. Driven by the target RID when
     one is set (so cross-publishing picks the right one), otherwise by the host.
@@ -33,7 +28,21 @@
     <_CuiNativeTarget Condition="'$(_CuiNativeTarget)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win</_CuiNativeTarget>
     <_CuiNativeTarget Condition="'$(_CuiNativeTarget)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">linux</_CuiNativeTarget>
     <_CuiNativeTarget Condition="'$(_CuiNativeTarget)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx</_CuiNativeTarget>
+    <!-- Which Linux pair to take from native/: CUI builds X11 and Wayland as two libraries, and
+         `dotnet run -p:CuiSharpBackend=wayland` is how the gallery runs the second one. -->
+    <_CuiGalleryBackendName>$([System.String]::Copy('$(CuiSharpBackend)').Trim().ToLowerInvariant())</_CuiGalleryBackendName>
+    <_CuiGalleryLinuxPair Condition="'$(_CuiGalleryBackendName)' == 'wayland'">libcui-wayland</_CuiGalleryLinuxPair>
+    <_CuiGalleryLinuxPair Condition="'$(_CuiGalleryLinuxPair)' == ''">libcui</_CuiGalleryLinuxPair>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CuiSharp\CuiSharp.csproj" />
+    <!-- Only when a backend was named; see Directory.Build.targets for why. -->
+    <ProjectReference Update="..\..\src\CuiSharp\CuiSharp.csproj"
+                      AdditionalProperties="CuiSharpBackend=$(_CuiGalleryBackendName)"
+                      Condition="'$(CuiSharpBackend)' != ''" />
+    <InternalsVisibleTo Include="CuiSharp.Tests" />
+  </ItemGroup>
 
   <!--
     Exists() because the CI jobs that only compile managed code do not build the
@@ -44,7 +53,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(PublishAot)' != 'true' And '$(_CuiNativeTarget)' == 'linux'">
-    <None Include="../../native/libcui.so" Link="libcui.so" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('../../native/libcui.so')" />
+    <None Include="../../native/$(_CuiGalleryLinuxPair).so" Link="libcui.so" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('../../native/$(_CuiGalleryLinuxPair).so')" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(PublishAot)' != 'true' And '$(_CuiNativeTarget)' == 'osx'">
@@ -78,11 +87,16 @@
   <Import Project="../../src/CuiSharp/build/CuiSharp.Win32.targets"
           Condition="'$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))" />
 
-  <!-- The X11 backend on Linux; NativeAOT there links with clang. -->
+  <!-- The Linux backend the build named — X11 by default, Wayland when asked — because NativeAOT
+       there links with clang. The two need different window libraries. -->
   <ItemGroup Condition="'$(PublishAot)' == 'true' And $([MSBuild]::IsOSPlatform('Linux'))">
     <DirectPInvoke Include="cui" />
-    <NativeLibrary Include="../../native/libcui.a" />
-    <LinkerArg Include="-lX11" />
+    <NativeLibrary Include="../../native/$(_CuiGalleryLinuxPair).a" />
+    <LinkerArg Include="-lX11" Condition="'$(_CuiGalleryLinuxPair)' != 'libcui-wayland'" />
+    <LinkerArg Include="-lwayland-client" Condition="'$(_CuiGalleryLinuxPair)' == 'libcui-wayland'" />
+    <LinkerArg Include="-lwayland-egl" Condition="'$(_CuiGalleryLinuxPair)' == 'libcui-wayland'" />
+    <LinkerArg Include="-lwayland-cursor" Condition="'$(_CuiGalleryLinuxPair)' == 'libcui-wayland'" />
+    <LinkerArg Include="-lxkbcommon" Condition="'$(_CuiGalleryLinuxPair)' == 'libcui-wayland'" />
     <LinkerArg Include="-ldl" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lm" />

@@ -19,8 +19,8 @@ milliseconds to startup. Pin `Software` when startup matters and the app does no
 rasterization.
 
 After the window exists, `app.IsSoftwareRenderer` says whether CUI fell back to the software
-rasterizer and `app.Backend` names the window layer (`win32`, `x11`, `cocoa`). Log both: they
-explain a frame rate nobody can reproduce later.
+rasterizer and `app.Backend` names the window layer the library was built with (`win32`, `x11`,
+`wayland`, `cocoa`). Log both: they explain a frame rate nobody can reproduce later.
 
 The shipped `cui.dll` and `libcui` build OpenGL and software only — `native/build-native.ps1`
 passes no `-DCUI_D3D12`, `-DCUI_VULKAN` or `-DCUI_METAL`, so in this package `Renderer.Gpu` has
