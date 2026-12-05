@@ -9,7 +9,7 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.6, CUI `0b8113f`)
+## Current snapshot (0.6.0-preview.7, CUI `0b8113f`)
 
 Each shape is the same frame (a column, a heading, a button, a line of text) plus one widget
 family, so the difference between two rows is what that family costs. Budgets are round numbers a
@@ -29,12 +29,12 @@ ceilings, so the gate and the table cannot disagree.
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 215 000 B | 1 210 368 B | the shared frame itself |
-| `TABLE` | budget 1 245 000 B | 1 242 112 B | a table with eight rows |
+| `MIN` | budget 1 215 000 B | 1 210 880 B | the shared frame itself |
+| `TABLE` | budget 1 245 000 B | 1 242 624 B | a table with eight rows |
 | `CHART` | budget 1 275 000 B | 1 267 712 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 255 000 B | 1 246 720 B | an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 280 000 B | 1 274 880 B | Markdown and a code block |
-| gallery | 3 491 840 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| `FORM` | budget 1 255 000 B | 1 247 232 B | an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 280 000 B | 1 275 904 B | Markdown and a code block |
+| gallery | 3 492 352 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |
 | `dotnet new cui-mini`, published | 1 417 728 B | — | the file-based template |
 

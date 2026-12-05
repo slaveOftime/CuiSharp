@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## Unreleased
+## [0.6.0-preview.7] — 2026-12-05
 
 ### Added
 
@@ -18,7 +18,22 @@ different things.
   its own decorations where it offers them; a window on it cannot read or set its position, which
   `CuiAppOptions.Placement` already treats as "the system picks". `CuiDiagnostics` now reports
   `Backend = wayland` when that library is running, and `CUI_BACKENDS=x11 ./native/build-native.sh`
-  builds only the X11 pair on a machine without the Wayland headers.
+  builds only the X11 pair on a machine without the Wayland headers. The Wayland pair packs to
+  `native/<rid>/wayland/` rather than under `runtimes/`, so an app that never asked does not carry a
+  second 2 MB library; the glibc 2.31 promise holds — the container builds the pair in the same
+  baseline image, with `wayland-protocols` pinned to 1.31 because fractional-scale-v1 arrived there.
+  The property names a Linux backend, so a cross-platform project sets it once and still builds and
+  publishes on Windows and macOS, where it means nothing; an unknown value is an error rather than a
+  silent X11 build (`D18` in `ARCHITECTURE.md` records why runtime selection was rejected).
+
+### Fixed
+
+- **A `ProjectReference` hands down exactly one Linux library, the one `CuiSharpBackend` names.**
+  One owner writes the pair (the library project, which reads the same switch), so the repository's
+  targets and the library can no longer copy two different files to one path, and the windows-arm64
+  host that briefly lost `cui.dll` when the copy was folded into the wrong project is covered by ten
+  packaging tests — archive and linker arguments per RID, name normalisation and rejection, package
+  layout and provenance, and an end-to-end publish of a package built inside the test.
 
 ## [0.6.0-preview.6] — 2026-12-02
 
