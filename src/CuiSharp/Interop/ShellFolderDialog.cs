@@ -44,11 +44,120 @@ internal static unsafe partial class ShellFolderDialog
 
     private const int ReleaseSlot = 2;
 
+    // WM_SETICON/WM_GETICON and the class icons: a parentless dialog has no owner to inherit an
+    // app icon from, so it is applied directly. #32770 is the class Windows common dialogs use.
+    private const string DialogClass = "#32770";
+    private const uint WmSetIcon = 0x0080;
+    private const uint WmGetIcon = 0x007F;
+    private const nint IconSmall = 0;
+    private const nint IconBig = 1;
+    private const int GclpHIcon = -14;
+    private const int GclpHIconSm = -34;
+    private const nint AppIconResource = 1;
+    private const nint IdiApplication = 32512;
+
     /// <summary>
     /// Shows the folder picker and returns the folder the user chose, or null when they cancelled.
     /// A modal dialog blocks, so this is called from a click in a frame and nowhere else.
     /// </summary>
-    internal static string? Pick(nint owner, string? title) => RunSta(() => Show(owner, title));
+    internal static string? Pick(nint owner, string? title)
+    {
+        // The frame thread here is a .NET MTA (CUI does not init COM on it) and IFileDialog needs
+        // an STA; a Join'd STA worker that also owns the parent window deadlocks against the
+        // owner's message pump. Run Show on a joined STA worker with no owner window instead: no
+        // cross-thread EnableWindow/SendMessage, no pumping needed. The frame thread still runs its
+        // own pump, and a parentless dialog cannot send anything back to a blocked owner. Showing
+        // parentless drops the app icon the dialog would inherit from an owner, so a watchdog
+        // applies the app's own icon to the dialog window with WM_SETICON.
+        nint appIcon = AppIcon(owner);
+
+        string? result = null;
+        Exception? failure = null;
+        Thread worker = new(() =>
+        {
+            int hr = CoInitializeEx(0, CoinitApartmentThreaded);
+            bool initialized = hr is 0 or SFalse;
+            try
+            {
+                result = Show(0, title);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                if (initialized)
+                {
+                    CoUninitialize();
+                }
+            }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+
+        ManualResetEventSlim closed = new(false);
+        Thread icons = new(() =>
+        {
+            while (!closed.Wait(25))
+            {
+                nint dialog = FindWindowW(DialogClass, title);
+                if (dialog != 0 && appIcon != 0)
+                {
+                    _ = SendMessageW(dialog, WmSetIcon, IconSmall, appIcon);
+                    _ = SendMessageW(dialog, WmSetIcon, IconBig, appIcon);
+                }
+            }
+        });
+
+        worker.Start();
+        icons.Start();
+        worker.Join();
+        closed.Set();
+        icons.Join();
+
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
+        return result;
+    }
+
+    /// <summary>The app's own icon for the dialog: the owner window's, then the module's, then a default.</summary>
+    private static nint AppIcon(nint owner)
+    {
+        if (owner != 0)
+        {
+            nint icon = SendMessageW(owner, WmGetIcon, IconBig, 0);
+            if (icon == 0)
+            {
+                icon = SendMessageW(owner, WmGetIcon, IconSmall, 0);
+            }
+
+            if (icon == 0)
+            {
+                icon = GetClassLongPtrW(owner, GclpHIcon);
+            }
+
+            if (icon == 0)
+            {
+                icon = GetClassLongPtrW(owner, GclpHIconSm);
+            }
+
+            if (icon != 0)
+            {
+                return icon;
+            }
+        }
+
+        nint application = LoadIconW(GetModuleHandleW(null), AppIconResource);
+        if (application != 0)
+        {
+            return application;
+        }
+
+        return LoadIconW(0, IdiApplication);
+    }
 
     /// <summary>
     /// The options the dialog is built with, read back from the live object. A cancel cannot be
@@ -157,11 +266,10 @@ internal static unsafe partial class ShellFolderDialog
     }
 
     /// <summary>
-    /// Runs <paramref name="action"/> on a single-threaded apartment, which the shell's file dialogs
-    /// require. The thread that is drawing a frame is used when COM there is uninitialized, so the
-    /// dialog's own modal loop keeps dispatching the window's messages and the app does not freeze
-    /// behind it; a frame thread that is already in a multi-threaded apartment gets a dedicated STA
-    /// worker instead.
+    /// Runs <paramref name="action"/> on a single-threaded apartment. Used only where no modal
+    /// dialog is shown, so a joined worker cannot deadlock against an owner window's message pump;
+    /// <see cref="Pick"/> instead shows its dialog on a parentless joined STA worker. The calling
+    /// thread is used when COM there is uninitialized; an already-initialized thread gets a worker.
     /// </summary>
     private static T RunSta<T>(Func<T> action)
     {
@@ -222,4 +330,19 @@ internal static unsafe partial class ShellFolderDialog
 
     [LibraryImport("ole32.dll")]
     private static partial void CoTaskMemFree(nint memory);
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static partial nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
+    private static partial nint GetClassLongPtrW(nint window, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindowW(string? className, string? windowName);
+
+    [LibraryImport("user32.dll", EntryPoint = "LoadIconW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint LoadIconW(nint instance, nint name);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint GetModuleHandleW(string? name);
 }
