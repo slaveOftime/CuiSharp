@@ -73,7 +73,9 @@ public sealed record CuiDiagnostics
             Display = Environment.GetEnvironmentVariable("DISPLAY")
                 ?? Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")
                 ?? "",
-            DialogHelper = DialogHelperFound() ?? "",
+            DialogHelper = OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("PATH") is { } searchPath
+                ? LinuxFileDialog.FindHelper(searchPath) ?? ""
+                : "",
             Version = typeof(CuiDiagnostics).Assembly.GetName().Version?.ToString(3) ?? "unknown",
         };
     }
@@ -91,27 +93,5 @@ public sealed record CuiDiagnostics
         {
             return "unavailable";
         }
-    }
-
-    /// <summary>Which helper the Linux dialog falls back to, mirroring CUI: zenity, then kdialog.</summary>
-    private static string? DialogHelperFound()
-    {
-        if (!OperatingSystem.IsLinux())
-        {
-            return null;
-        }
-
-        foreach (string name in (string[])["zenity", "kdialog"])
-        {
-            foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':'))
-            {
-                if (directory.Length > 0 && File.Exists(Path.Combine(directory, name)))
-                {
-                    return name;
-                }
-            }
-        }
-
-        return null;
     }
 }

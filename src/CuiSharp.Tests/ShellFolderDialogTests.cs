@@ -34,8 +34,10 @@ public class ShellFolderDialogTests
         Assert.True((options & NoChangeDir) != 0, $"FOS_NOCHANGEDIR is not set (options 0x{options:X8})");
     }
 
-    [Fact]
-    public void TheDialogRunsWhenCalledFromAnStaThread()
+    [Theory]
+    [InlineData(ApartmentState.STA)]
+    [InlineData(ApartmentState.MTA)]
+    public void TheDialogCanBeConfiguredWithoutChangingTheCallingApartment(ApartmentState apartment)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -43,6 +45,7 @@ public class ShellFolderDialogTests
         }
 
         uint options = 0;
+        ApartmentState after = ApartmentState.Unknown;
         Exception? failure = null;
         Thread thread = new(() =>
         {
@@ -54,17 +57,19 @@ public class ShellFolderDialogTests
             try
             {
                 options = CuiSharp.Interop.ShellFolderDialog.ConfiguredOptions("Select folder");
+                after = Thread.CurrentThread.GetApartmentState();
             }
             catch (Exception error)
             {
                 failure = error;
             }
         });
-        thread.SetApartmentState(ApartmentState.STA);
+        thread.SetApartmentState(apartment);
         thread.Start();
         thread.Join();
 
         Assert.Null(failure);
-        Assert.True((options & PickFolders) != 0, $"FOS_PICKFOLDERS is not set on STA (options 0x{options:X8})");
+        Assert.Equal(apartment, after);
+        Assert.True((options & PickFolders) != 0, $"FOS_PICKFOLDERS is not set (options 0x{options:X8})");
     }
 }

@@ -3,6 +3,7 @@
 // the dialog Explorer itself opens is IFileOpenDialog with FOS_PICKFOLDERS, reached here instead.
 // Every COM call goes through the interface's vtable as a function pointer, because the interop
 // metadata that [ComImport] would need is exactly what NativeAOT cannot trim.
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -11,7 +12,6 @@ namespace CuiSharp.Interop;
 [SupportedOSPlatform("windows")]
 internal static unsafe partial class ShellFolderDialog
 {
-    private const int SFalse = 1;
     private const int HrCancelled = unchecked((int)0x800704C7);
 
     private const uint CoinitApartmentThreaded = 0x2;
@@ -44,11 +44,35 @@ internal static unsafe partial class ShellFolderDialog
 
     private const int ReleaseSlot = 2;
 
-    /// <summary>
-    /// Shows the folder picker and returns the folder the user chose, or null when they cancelled.
-    /// A modal dialog blocks, so this is called from a click in a frame and nowhere else.
-    /// </summary>
-    internal static string? Pick(nint owner, string? title) => RunSta(() => Show(owner, title));
+    /// <summary>Shows a modal folder picker. Call on the thread that owns <paramref name="window"/>.</summary>
+    internal static string? Pick(nint window, string? title)
+    {
+        // The shell must not own the frame HWND: it would send synchronous messages to the
+        // thread waiting for Show. Keep the app modal by disabling it here instead. Even an STA
+        // caller uses the worker so the shell does not run its full modal loop inside a frame.
+        bool restoreEnabled = IsWindowEnabled(window) != 0;
+        bool restoreActive = restoreEnabled && Win32.GetActiveWindow() == window;
+        if (restoreEnabled)
+        {
+            _ = EnableWindow(window, 0);
+        }
+
+        try
+        {
+            return RunSta(() => Show(title));
+        }
+        finally
+        {
+            if (restoreEnabled && Win32.IsWindow(window) != 0)
+            {
+                _ = EnableWindow(window, 1);
+                if (restoreActive)
+                {
+                    _ = SetActiveWindow(window);
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// The options the dialog is built with, read back from the live object. A cancel cannot be
@@ -75,14 +99,14 @@ internal static unsafe partial class ShellFolderDialog
         return options;
     }
 
-    private static string? Show(nint owner, string? title)
+    private static string? Show(string? title)
     {
         nint dialog = Create(title);
         nint item = 0;
         nint path = 0;
         try
         {
-            int hr = ((delegate* unmanaged[Stdcall]<nint, nint, int>)(*(nint**)dialog)[ShowSlot])(dialog, owner);
+            int hr = ((delegate* unmanaged[Stdcall]<nint, nint, int>)(*(nint**)dialog)[ShowSlot])(dialog, 0);
             if (hr == HrCancelled)
             {
                 return null;
@@ -152,61 +176,38 @@ internal static unsafe partial class ShellFolderDialog
     {
         if (hr < 0)
         {
-            Marshal.ThrowExceptionForHR(hr);
+            throw new COMException(Marshal.GetExceptionForHR(hr, new nint(-1))?.Message, hr);
         }
     }
 
-    /// <summary>
-    /// Runs <paramref name="action"/> on a single-threaded apartment, which the shell's file dialogs
-    /// require. The thread that is drawing a frame is used when COM there is uninitialized, so the
-    /// dialog's own modal loop keeps dispatching the window's messages and the app does not freeze
-    /// behind it; a frame thread that is already in a multi-threaded apartment gets a dedicated STA
-    /// worker instead.
-    /// </summary>
+    // Create, show and release the dialog in the same apartment, without changing COM on the caller.
     private static T RunSta<T>(Func<T> action)
     {
-        int hr = CoInitializeEx(0, CoinitApartmentThreaded);
-        if (hr is 0 or SFalse)
-        {
-            try
-            {
-                return action();
-            }
-            finally
-            {
-                CoUninitialize();
-            }
-        }
-
         T? result = default;
-        Exception? failure = null;
+        ExceptionDispatchInfo? failure = null;
         Thread thread = new(() =>
         {
-            int initialized = CoInitializeEx(0, CoinitApartmentThreaded);
             try
             {
-                result = action();
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                if (initialized is 0 or SFalse)
+                Check(CoInitializeEx(0, CoinitApartmentThreaded));
+                try
+                {
+                    result = action();
+                }
+                finally
                 {
                     CoUninitialize();
                 }
+            }
+            catch (Exception error)
+            {
+                failure = ExceptionDispatchInfo.Capture(error);
             }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
-
-        if (failure is not null)
-        {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-        }
+        failure?.Throw();
 
         return result!;
     }
@@ -222,4 +223,13 @@ internal static unsafe partial class ShellFolderDialog
 
     [LibraryImport("ole32.dll")]
     private static partial void CoTaskMemFree(nint memory);
+
+    [LibraryImport("user32.dll")]
+    private static partial int IsWindowEnabled(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial int EnableWindow(nint window, int enabled);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint SetActiveWindow(nint window);
 }

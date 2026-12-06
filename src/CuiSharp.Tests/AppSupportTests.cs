@@ -104,6 +104,52 @@ public class AppSupportTests
     }
 
     [Fact]
+    public async Task ADesktopPickerCalledOffTheWindowThreadReportsWhyItCannotOpen()
+    {
+        CuiWindow window = new(0);
+        // A pool task could reuse the caller's physical thread after the await yields.
+        FilePickResult result = await Task.Factory.StartNew(
+            () => window.PickFile(new FileDialogOpts { Kind = FileDialogKind.Folder }),
+            CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+        Assert.False(result.Picked);
+        Assert.Contains("window thread", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void LinuxPickerOnlyFindsUsableHelpersAndPrefersZenity()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("cui-picker-");
+        try
+        {
+            string zenity = Path.Combine(temp.FullName, "zenity");
+            string kdialog = Path.Combine(temp.FullName, "kdialog");
+            const string Script = "#!/bin/sh\nexit 1\n";
+            File.WriteAllText(zenity, Script);
+            File.WriteAllText(kdialog, Script);
+            File.SetUnixFileMode(zenity, UnixFileMode.UserRead);
+
+            // Present but not executable: not a helper the dialog can run.
+            Assert.Null(Interop.LinuxFileDialog.FindHelper(temp.FullName));
+
+            File.SetUnixFileMode(kdialog, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Assert.Equal("kdialog", Interop.LinuxFileDialog.FindHelper(temp.FullName));
+
+            File.SetUnixFileMode(zenity, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Assert.Equal("zenity", Interop.LinuxFileDialog.FindHelper(temp.FullName));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void APickerResultSaysWhichOfTheThreeThingsHappened()
     {
         Assert.True(FilePickResult.Chosen("a.csv").Picked);

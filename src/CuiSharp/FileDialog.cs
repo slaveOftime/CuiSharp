@@ -81,72 +81,72 @@ public sealed class NativeFileDialogProvider : IFileDialogProvider
     {
         ArgumentNullException.ThrowIfNull(window);
 
-        if (window.NativeWindow == 0)
+        if (!window.IsOnWindowThread)
         {
-            return FilePickResult.Failed("there is no window yet");
+            return FilePickResult.Failed("the file dialog must be called on the window thread");
         }
 
-        // A folder is the one choice CUI answers on Windows with the legacy SHBrowseForFolderW tree,
-        // so the shell's own folder picker is opened instead: the same question, asked by the dialog
-        // Explorer uses. Files and save paths stay with CUI, which asks the same shell dialogs.
-        if (OperatingSystem.IsWindows() && options.Kind == FileDialogKind.Folder)
-        {
-            try
-            {
-                string? folder = Interop.ShellFolderDialog.Pick(window.NativeWindow, options.Title);
-                return folder is null ? FilePickResult.CancelledResult : FilePickResult.Chosen(folder);
-            }
-            catch (System.Runtime.InteropServices.ExternalException error)
-            {
-                return FilePickResult.Failed(error.Message);
-            }
-        }
-
-        // OpenOrCreate may name a file that does not exist yet and must not ask to replace one that
-        // does, and CUI's Save is the opposite on both counts: Windows is asked for the same dialog
-        // with the prompt left off, and a platform whose Save cannot drop it falls back to Save.
-        if (OperatingSystem.IsWindows() && options.Kind == FileDialogKind.OpenOrCreate)
-        {
-            string? named = Interop.SavePathDialog.Pick(window.NativeWindow, in options);
-            return named is null ? FilePickResult.CancelledResult : FilePickResult.Chosen(named);
-        }
-
-        FileDialogOpts chosen = options;
-        chosen.Kind = NativeKind(options.Kind);
-
-        // PATH_MAX on Linux, and Windows paths are far shorter: one buffer for both.
-        const int Capacity = 4096;
-        byte[] buffer = new byte[Capacity];
-        NativeFileDialogOpts native = chosen.ToNative();
         try
         {
-            unsafe
+            // CUI's dialog can use the current app on backends where we don't recover a native
+            // app pointer. Only the Windows shell paths below need an actual window handle.
+            if (!window.IsAlive || Native.AppUi(window.App) == 0)
             {
-                fixed (byte* p = buffer)
-                {
-                    if (Native.AppFileDialog(window.App, in native, (nint)p, Capacity) == 0)
-                    {
-                        return FilePickResult.CancelledResult;
-                    }
-
-                    int length = 0;
-                    while (length < Capacity && p[length] != 0)
-                    {
-                        length++;
-                    }
-
-                    return FilePickResult.Chosen(System.Text.Encoding.UTF8.GetString(buffer, 0, length));
-                }
+                return FilePickResult.Failed("there is no window");
             }
+
+            if (OperatingSystem.IsWindows() && options.Kind is FileDialogKind.Folder or FileDialogKind.OpenOrCreate)
+            {
+                nint hwnd = window.NativeWindow;
+                if (hwnd == 0)
+                {
+                    return FilePickResult.Failed("there is no native window for the dialog");
+                }
+
+                string? path = options.Kind == FileDialogKind.Folder
+                    ? ShellFolderDialog.Pick(hwnd, options.Title)
+                    : SavePathDialog.Pick(hwnd, in options);
+                return path is null ? FilePickResult.CancelledResult : FilePickResult.Chosen(path);
+            }
+
+            // CUI reports false for both cancellation and missing helpers. Check the one failure
+            // we can distinguish before showing anything. If PATH is unset, let the shell decide
+            // its default search path rather than guessing at it.
+            if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("PATH") is { } searchPath &&
+                LinuxFileDialog.FindHelper(searchPath) is null)
+            {
+                return FilePickResult.Failed("install zenity or kdialog and make it available on PATH to open file dialogs");
+            }
+
+            options.Kind = NativeKind(options.Kind);
+            return PickWithCui(window.App, in options);
+        }
+        catch (System.Runtime.InteropServices.COMException error)
+        {
+            return FilePickResult.Failed(error.Message);
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
             throw CuiSharpNativeException.From(error);
         }
-        finally
+    }
+
+    private static unsafe FilePickResult PickWithCui(nint app, in FileDialogOpts options)
+    {
+        // CUI's platform dialog writes a null-terminated UTF-8 path.
+        Span<byte> buffer = stackalloc byte[4096];
+        NativeFileDialogOpts native = options.ToNative();
+        fixed (byte* path = buffer)
         {
-            // The strings were marshalled into the frame arena; nothing to free, but the buffer
-            // exists so the native side has somewhere to write.
+            if (Native.AppFileDialog(app, in native, (nint)path, (nuint)buffer.Length) == 0)
+            {
+                return FilePickResult.CancelledResult;
+            }
         }
+
+        int length = buffer.IndexOf((byte)0);
+        return length > 0
+            ? FilePickResult.Chosen(System.Text.Encoding.UTF8.GetString(buffer[..length]))
+            : FilePickResult.Failed("the dialog returned an invalid path");
     }
 }
