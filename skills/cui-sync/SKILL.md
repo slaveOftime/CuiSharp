@@ -10,7 +10,19 @@ Work from a clean branch. `native/CUI` is pristine upstream; never patch it or h
 ## 1. Identify the delta, then plan before building
 
 1. Record `git ls-tree HEAD native/CUI` and check `git -C native/CUI status --short`. Fetch tags and the default branch from the upstream URL in `.gitmodules` (a submodule's local `origin` can be stale). Verify the remote ref, not just a local `git describe`. Use the latest release unless the request specifies a branch/commit; if the branch is ahead, report which you selected.
-2. `pwsh skills/cui-sync/scripts/cui-api-diff.ps1 -From <old-pin> -To <target>` lists declarations, not changed lines. `-Commits` and `-Notes` are opt-in; quote or read only the relevant notes. A forward struct declaration is not a new layout, and a moved declaration is not a new function.
+2. Diff CUI's own exported API instead of scanning headers:
+   ```sh
+   dotnet run tools/api-diff.cs -- -From <old-pin> -To <target>
+   ```
+   `-From`/`-To` also accept paths to already-exported `cui-api.json` files. For a revision, the tool
+   stages its source in `artifacts/api-diff/<short-rev>` with `git archive`, then runs CUI's
+   `tools/export_api.py` there (Python 3.8+ is the only extra tool). It lists added, removed and
+   changed calls, functions, struct fields, enums, colors and icons — declarations, not changed
+   lines. Use `git -C native/CUI log --oneline <old-pin>..<target>` for commit messages and
+   `git -C native/CUI show <target>:CHANGELOG.md` for upstream notes when you need them; read only
+   the relevant notes. A forward struct declaration is not a new layout, and a moved declaration is
+   not a new function. This does not replace step 3: the JSON has C type strings but no ABI layout
+   or pointer ownership semantics.
 3. Check out the resolved target in the submodule, then run **`pwsh tools/regen.ps1 -Plan`**. It compares fields against `bindings/api.json` and reports unresolved bindings without replacing output or building native. Inspect the named C declarations and the native call/retention site, not whole headers, `.g.cs` files or the JSON diff. Fix root option/record errors first; a cascade of missing wrappers often has one cause.
 
 ## 2. Decide bindings, then generate once

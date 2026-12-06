@@ -1,6 +1,8 @@
 <#
 .SYNOPSIS
-    Lists what CUI's public API gained, lost or changed between two revisions, without checking either out.
+    Deprecated: use `dotnet run tools/api-diff.cs -- -From <old> -To <new>`, which diffs CUI's
+    exported JSON and also sees fields, docs, enums and icons. Lists what CUI's public API gained,
+    lost or changed between two revisions, without checking either out.
 
 .DESCRIPTION
     Compares declaration sets from complete header snapshots, not changed lines: moving a

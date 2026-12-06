@@ -13,7 +13,8 @@ something that looks odd.
 
 Bumping the CUI submodule has its own runbook: [skills/cui-sync/SKILL.md](skills/cui-sync/SKILL.md)
 is the procedure, with the binding rules and the error→override table in `skills/cui-sync/references/`.
-`skills/cui-sync/scripts/cui-api-diff.ps1` prints what upstream added before you read any C, and
+`dotnet run tools/api-diff.cs -- -From <old-pin> -To <target>` prints what upstream added from CUI's
+own exported API before you read any C, and
 `skills/cui-sync/scripts/sync-status.ps1` says where a sync stands. The `cui-sync` agent skill is
 registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
 
