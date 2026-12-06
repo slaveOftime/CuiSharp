@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.8] — unreleased
+## [0.6.0-preview.8] — 2026-12-06
 
 This preview pins CUI to `094e16c`, the current `master` of
 [the fork](https://github.com/yappologistic/CUI), 19 commits past the `0.6.0-preview.7` pin. The
@@ -20,11 +20,31 @@ wrapper was removed.
 - **`Colors` on `FlameOpts` and `TraceOpts`** gives each span a theme token or RGBA color, with the
   count derived from the array length. `null` or an empty array keeps CUI's six series colors.
 
+### Fixed
+
+- **The Windows folder picker no longer deadlocks the window that opened it.** `IFileDialog::Show`
+  ran on a joined STA worker with the frame window as owner, and the modal shell dialog sent
+  messages to that owner while its pump was blocked in `Join` — the call hung until something
+  else pumped. The dialog now opens ownerless, the app window is disabled and restored on the
+  window thread so it still behaves as modal, and a watchdog applies the app's own icon to the
+  parentless dialog with `WM_SETICON`, so the picker still looks like it belongs to the app. The
+  pickers are safe from STA and MTA callers alike.
+- **A missing Linux picker helper is its own answer, not a cancellation.** Zenity or kdialog absent
+  from the machine reports the missing helper, so an app can say what to install instead of
+  treating it as the user backing out.
+
 ### Changed
 
 - **The CUI pin follows upstream's click-on-press activation, nested popovers, tooltip truncation and
   chart palette work.** The generated reference picks up the accompanying header documentation for
   popovers and tooltips.
+- **The CUI sync diff reads CUI's exported API instead of scanning headers.** `tools/api-diff.cs`
+  compares two `cui-api.json` exports — added, removed and changed calls, struct fields, docs,
+  enums, colors and icons — and `-From`/`-To` take a JSON path or a CUI revision, staged with
+  `git archive` and exported with CUI's own `export_api.py`. The header-scanning script and its
+  fixture covered functions, structs and sections only, so fields, docs and enums diffed silently
+  or not at all; the runbook keeps `regen -Plan` for ABI layout and pointer ownership, which the
+  JSON does not carry.
 
 ## [0.6.0-preview.7] — 2026-12-05
 
