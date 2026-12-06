@@ -5056,6 +5056,18 @@
             "Kind": "Bool"
           },
           "Doc": "rows take keyboard focus and show the hand cursor (pass the chosen row's state to `cui_table_row`)"
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 27,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no surface, border or rounded corners: the table sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -8570,7 +8582,7 @@
     {
       "CName": "cui_json_opts",
       "CsName": "NativeJsonOpts",
-      "Size": 16,
+      "Size": 20,
       "Helpers": [],
       "Fields": [
         {
@@ -8619,6 +8631,18 @@
             "Kind": "Int"
           },
           "Doc": "the most values a document may hold before it shows as too large, default 4096"
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no background, border or rounded corners: the tree sits on what you draw behind it"
         }
       ],
       "Doc": "JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error)."
@@ -14736,6 +14760,18 @@
             "Kind": "Bool"
           },
           "Doc": ""
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 25,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no surface, border or rounded corners: the grid sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -15211,6 +15247,18 @@
             "Kind": "Bool"
           },
           "Doc": ""
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 25,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no surface, border or rounded corners: the chart sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -17649,6 +17697,18 @@
             "Kind": "Bool"
           },
           "Doc": "an overview of the graph in the bottom right corner; click it to move there"
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 30,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no background or border: the canvas sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -20571,7 +20631,7 @@
     {
       "CName": "cui_flame_opts",
       "CsName": "NativeFlameOpts",
-      "Size": 32,
+      "Size": 48,
       "Helpers": [],
       "Fields": [
         {
@@ -20632,6 +20692,35 @@
             "Kind": "Double"
           },
           "Doc": "deepest zoom in seconds, default 1e-8"
+        },
+        {
+          "CName": "colors",
+          "CsName": "Colors",
+          "CsType": "nint",
+          "CType": "const cui_color *",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "const cui_color *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_color",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          },
+          "Doc": "span colors, theme tokens or RGBA, read during the call; `NULL`: the six series colors"
+        },
+        {
+          "CName": "color_count",
+          "CsName": "ColorCount",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 40,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "number of `colors`; 0 or less: the six series colors"
         }
       ],
       "Doc": ""
@@ -24285,7 +24374,7 @@
     {
       "CName": "cui_graph_opts",
       "CsName": "NativeGraphOpts",
-      "Size": 32,
+      "Size": 40,
       "Helpers": [],
       "Fields": [
         {
@@ -24350,6 +24439,18 @@
             }
           },
           "Doc": "the selected node or -1, kept by you; `NULL` keeps it in the component"
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no background or border: the graph sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -24949,7 +25050,7 @@
     {
       "CName": "cui_trace_opts",
       "CsName": "NativeTraceOpts",
-      "Size": 56,
+      "Size": 72,
       "Helpers": [],
       "Fields": [
         {
@@ -25056,6 +25157,35 @@
             "Kind": "Int"
           },
           "Doc": "number of `links`"
+        },
+        {
+          "CName": "colors",
+          "CsName": "Colors",
+          "CsType": "nint",
+          "CType": "const cui_color *",
+          "Offset": 56,
+          "Type": {
+            "Spelling": "const cui_color *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_color",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          },
+          "Doc": "span colors, as in cui_flame_opts; `NULL`: the six series colors"
+        },
+        {
+          "CName": "color_count",
+          "CsName": "ColorCount",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 64,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "number of `colors`; 0 or less: the six series colors"
         }
       ],
       "Doc": ""
@@ -26267,7 +26397,7 @@
     {
       "CName": "cui_coverage_opts",
       "CsName": "NativeCoverageOpts",
-      "Size": 24,
+      "Size": 28,
       "Helpers": [],
       "Fields": [
         {
@@ -26279,7 +26409,7 @@
             "Spelling": "int",
             "Kind": "Int"
           },
-          "Doc": "percent; default 50 and 80"
+          "Doc": ""
         },
         {
           "CName": "width",
@@ -26291,7 +26421,7 @@
             "Spelling": "cui_size",
             "Kind": "Record"
           },
-          "Doc": "percent; default 50 and 80"
+          "Doc": ""
         },
         {
           "CName": "height",
@@ -26303,7 +26433,7 @@
             "Spelling": "float",
             "Kind": "Float"
           },
-          "Doc": "percent; default 50 and 80"
+          "Doc": ""
         },
         {
           "CName": "low",
@@ -26328,6 +26458,18 @@
             "Kind": "Float"
           },
           "Doc": "percent; default 50 and 80"
+        },
+        {
+          "CName": "plain",
+          "CsName": "Plain",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "no surface, border or rounded corners: the tree sits on what you draw behind it"
         }
       ],
       "Doc": ""
@@ -36409,6 +36551,128 @@
       "Doc": ""
     },
     {
+      "CName": "cui_set_click_on_press",
+      "CsName": "SetClickOnPress",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "enabled",
+          "CsName": "enabled",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Identity",
+      "Doc": "Trigger click actions on left mouse press instead of release (default: false). Persists across frames. Drag-capable controls (sliders, swipe rows, scrub numbers, canvases) still wait for release so dragging and clicking stay distinct."
+    },
+    {
+      "CName": "cui_is_click_on_press",
+      "CsName": "IsClickOnPress",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Identity",
+      "Doc": "Whether click actions currently trigger on left mouse press (top of the click-on-press scope stack, or the global setting if no scope is active)."
+    },
+    {
+      "CName": "cui_push_click_on_press",
+      "CsName": "PushClickOnPress",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "enabled",
+          "CsName": "enabled",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Identity",
+      "Doc": "Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true)."
+    },
+    {
+      "CName": "cui_pop_click_on_press",
+      "CsName": "PopClickOnPress",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "Identity",
+      "Doc": "End the most recent cui_push_click_on_press override."
+    },
+    {
       "CName": "cui_push_focus_scope",
       "CsName": "PushFocusScope",
       "CsReturn": "void",
@@ -38840,7 +39104,7 @@
         "Kind": "Void"
       },
       "Module": "Menus and popovers",
-      "Doc": ""
+      "Doc": "Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed."
     },
     {
       "CName": "cui_popover_close",
@@ -38920,7 +39184,7 @@
         "Kind": "Void"
       },
       "Module": "Menus and popovers",
-      "Doc": ""
+      "Doc": "Opens the popover named id if it is closed and closes it if it is open."
     },
     {
       "CName": "cui_popover_is_open",
@@ -38960,7 +39224,7 @@
         "Kind": "Bool"
       },
       "Module": "Menus and popovers",
-      "Doc": ""
+      "Doc": "Whether the popover named id is open."
     },
     {
       "CName": "cui_menu_begin",
@@ -39266,7 +39530,7 @@
         "Kind": "Void"
       },
       "Module": "Menus and popovers",
-      "Doc": "Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames."
+      "Doc": "Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole."
     },
     {
       "CName": "cui_dialog_begin",

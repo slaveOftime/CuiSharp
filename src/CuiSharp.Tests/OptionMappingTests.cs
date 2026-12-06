@@ -88,6 +88,25 @@ public class OptionMappingTests
     }
 
     [Fact]
+    public unsafe void SpanColorArraysReachNativeWithTheirLength()
+    {
+        Utf8.BeginFrame();
+        NativeFlameOpts flame = new FlameOpts
+        {
+            Colors = [Color.Series(0), Color.Series(1), Color.Series(2)],
+        }.ToNative();
+        NativeTraceOpts empty = new TraceOpts
+        {
+            Colors = [],
+        }.ToNative();
+
+        Assert.Equal(3, flame.ColorCount);
+        Assert.Equal((byte)Token.Series2, ((NativeColor*)flame.Colors)[1].R);
+        Assert.Equal(0, empty.ColorCount);
+        Assert.Equal((nint)0, empty.Colors);
+    }
+
+    [Fact]
     public void ChartOptionsKeepLabelCountInSync()
     {
         string[] labels = ["Jan", "Feb", "Mar"];

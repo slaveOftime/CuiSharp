@@ -911,6 +911,7 @@ public unsafe class GeneratedOptionMappingTests
             Striped = true,
             Compact = true,
             Selectable = true,
+            Plain = true,
         };
         var native = value.ToNative((nint)123);
         Assert.Equal((nint)123, native.Sort);
@@ -919,10 +920,12 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal((byte)1, native.Striped);
         Assert.Equal((byte)1, native.Compact);
         Assert.Equal((byte)1, native.Selectable);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(TableOpts).ToNative((nint)123);
         Assert.Equal((byte)0, zero.Striped);
         Assert.Equal((byte)0, zero.Compact);
         Assert.Equal((byte)0, zero.Selectable);
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_chart_opts
@@ -1485,12 +1488,15 @@ public unsafe class GeneratedOptionMappingTests
             ExpandDepth = (int)1,
             MaxHeight = 2.5f,
             MaxNodes = (int)1,
+            Plain = true,
         };
         var native = value.ToNative();
         Assert.Equal(value.ExpandDepth, native.ExpandDepth);
         Assert.Equal(value.MaxHeight, native.MaxHeight);
         Assert.Equal(value.MaxNodes, native.MaxNodes);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(JsonOpts).ToNative();
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_markdown_opts
@@ -2600,6 +2606,7 @@ public unsafe class GeneratedOptionMappingTests
             HourHeight = 2.5f,
             Height = Size.Px(24),
             ReadOnly = true,
+            Plain = true,
         };
         var native = value.ToNative();
         Assert.Equal(value.StartHour, native.StartHour);
@@ -2608,8 +2615,10 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(SizeKind.Fixed, native.Height.Kind);
         Assert.Equal(24f, native.Height.Value);
         Assert.Equal((byte)1, native.ReadOnly);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(WeekOpts).ToNative();
         Assert.Equal((byte)0, zero.ReadOnly);
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_month_opts
@@ -2648,6 +2657,7 @@ public unsafe class GeneratedOptionMappingTests
             Height = Size.Px(24),
             Today = (int)1,
             ReadOnly = true,
+            Plain = true,
         };
         var native = value.ToNative();
         Assert.Equal(value.DayWidth, native.DayWidth);
@@ -2656,8 +2666,10 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(24f, native.Height.Value);
         Assert.Equal(value.Today, native.Today);
         Assert.Equal((byte)1, native.ReadOnly);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(GanttOpts).ToNative();
         Assert.Equal((byte)0, zero.ReadOnly);
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_hover_card_opts
@@ -3207,6 +3219,7 @@ public unsafe class GeneratedOptionMappingTests
             MaxZoom = 2.5f,
             NoGrid = true,
             Minimap = true,
+            Plain = true,
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -3217,9 +3230,11 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.MaxZoom, native.MaxZoom);
         Assert.Equal((byte)1, native.NoGrid);
         Assert.Equal((byte)1, native.Minimap);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(NodeEditorOpts).ToNative();
         Assert.Equal((byte)0, zero.NoGrid);
         Assert.Equal((byte)0, zero.Minimap);
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_node_opts
@@ -3729,6 +3744,7 @@ public unsafe class GeneratedOptionMappingTests
             Height = 2.5f,
             RowHeight = 2.5f,
             MinRange = 2.5,
+            Colors = [new Color()],
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -3736,7 +3752,9 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.Height, native.Height);
         Assert.Equal(value.RowHeight, native.RowHeight);
         Assert.Equal(value.MinRange, native.MinRange);
+        Assert.NotEqual((nint)0, native.Colors);
         var zero = default(FlameOpts).ToNative();
+        Assert.Equal((nint)0, zero.Colors);
         }
 
         // cui_curve_opts
@@ -4184,6 +4202,7 @@ public unsafe class GeneratedOptionMappingTests
             Width = Size.Px(24),
             Height = 2.5f,
             TopDown = true,
+            Plain = true,
         };
         var native = value.ToNative((nint)123);
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -4191,8 +4210,10 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.Height, native.Height);
         Assert.Equal((byte)1, native.TopDown);
         Assert.Equal((nint)123, native.Selected);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(GraphOpts).ToNative((nint)123);
         Assert.Equal((byte)0, zero.TopDown);
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_waterfall_opts
@@ -4223,6 +4244,7 @@ public unsafe class GeneratedOptionMappingTests
             RowHeight = 2.5f,
             Markers = [new TraceMarker()],
             Links = [new TraceLink()],
+            Colors = [new Color()],
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -4231,9 +4253,11 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.RowHeight, native.RowHeight);
         Assert.NotEqual((nint)0, native.Markers);
         Assert.NotEqual((nint)0, native.Links);
+        Assert.NotEqual((nint)0, native.Colors);
         var zero = default(TraceOpts).ToNative();
         Assert.Equal((nint)0, zero.Markers);
         Assert.Equal((nint)0, zero.Links);
+        Assert.Equal((nint)0, zero.Colors);
         }
 
         // cui_regex_tester_opts
@@ -4343,6 +4367,7 @@ public unsafe class GeneratedOptionMappingTests
             Height = 2.5f,
             Low = 2.5f,
             High = 2.5f,
+            Plain = true,
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -4350,7 +4375,9 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.Height, native.Height);
         Assert.Equal(value.Low, native.Low);
         Assert.Equal(value.High, native.High);
+        Assert.Equal((byte)1, native.Plain);
         var zero = default(CoverageOpts).ToNative();
+        Assert.Equal((byte)0, zero.Plain);
         }
 
         // cui_blame_opts

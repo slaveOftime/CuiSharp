@@ -998,6 +998,8 @@ public partial struct TableOpts
     public bool Compact;
     /// <summary>rows take keyboard focus and show the hand cursor (pass the chosen row&apos;s state to `cui_table_row`)</summary>
     public bool Selectable;
+    /// <summary>no surface, border or rounded corners: the table sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeTableOpts ToNative(nint sort) => new()
     {
@@ -1007,6 +1009,7 @@ public partial struct TableOpts
         Striped = (byte)(Striped ? 1 : 0),
         Compact = (byte)(Compact ? 1 : 0),
         Selectable = (byte)(Selectable ? 1 : 0),
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -1631,6 +1634,8 @@ public partial struct JsonOpts
     public float MaxHeight;
     /// <summary>the most values a document may hold before it shows as too large, default 4096</summary>
     public int MaxNodes;
+    /// <summary>no background, border or rounded corners: the tree sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeJsonOpts ToNative() => new()
     {
@@ -1638,6 +1643,7 @@ public partial struct JsonOpts
         ExpandDepth = ExpandDepth,
         MaxHeight = MaxHeight,
         MaxNodes = MaxNodes,
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -2840,6 +2846,8 @@ public partial struct WeekOpts
     public Size Height;
     /// <summary>_Bool read_only</summary>
     public bool ReadOnly;
+    /// <summary>no surface, border or rounded corners: the grid sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeWeekOpts ToNative() => new()
     {
@@ -2849,6 +2857,7 @@ public partial struct WeekOpts
         HourHeight = HourHeight,
         Height = UiMarshal.ToNative(Height),
         ReadOnly = (byte)(ReadOnly ? 1 : 0),
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -2894,6 +2903,8 @@ public partial struct GanttOpts
     public int Today;
     /// <summary>_Bool read_only</summary>
     public bool ReadOnly;
+    /// <summary>no surface, border or rounded corners: the chart sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeGanttOpts ToNative() => new()
     {
@@ -2903,6 +2914,7 @@ public partial struct GanttOpts
         Height = UiMarshal.ToNative(Height),
         Today = Today,
         ReadOnly = (byte)(ReadOnly ? 1 : 0),
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -3504,6 +3516,8 @@ public partial struct NodeEditorOpts
     public bool NoGrid;
     /// <summary>an overview of the graph in the bottom right corner; click it to move there</summary>
     public bool Minimap;
+    /// <summary>no background or border: the canvas sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeNodeEditorOpts ToNative() => new()
     {
@@ -3514,6 +3528,7 @@ public partial struct NodeEditorOpts
         MaxZoom = MaxZoom,
         NoGrid = (byte)(NoGrid ? 1 : 0),
         Minimap = (byte)(Minimap ? 1 : 0),
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -4082,6 +4097,8 @@ public partial struct FlameOpts
     public float RowHeight;
     /// <summary>deepest zoom in seconds, default 1e-8</summary>
     public double MinRange;
+    /// <summary>span colors, theme tokens or RGBA, read during the call; `NULL`: the six series colors</summary>
+    public Color[]? Colors;
 
     internal readonly NativeFlameOpts ToNative() => new()
     {
@@ -4090,6 +4107,8 @@ public partial struct FlameOpts
         Height = Height,
         RowHeight = RowHeight,
         MinRange = MinRange,
+        Colors = UiMarshal.Colors(Colors),
+        ColorCount = Colors?.Length ?? 0,
     };
 }
 
@@ -4585,6 +4604,8 @@ public partial struct GraphOpts
     public float Height;
     /// <summary>layers stack from top to bottom instead of running side by side</summary>
     public bool TopDown;
+    /// <summary>no background or border: the graph sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeGraphOpts ToNative(nint selected) => new()
     {
@@ -4593,6 +4614,7 @@ public partial struct GraphOpts
         Height = Height,
         TopDown = (byte)(TopDown ? 1 : 0),
         Selected = selected,
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 
@@ -4632,6 +4654,8 @@ public partial struct TraceOpts
     public TraceMarker[]? Markers;
     /// <summary>dependencies drawn as curves between spans</summary>
     public TraceLink[]? Links;
+    /// <summary>span colors, as in cui_flame_opts; `NULL`: the six series colors</summary>
+    public Color[]? Colors;
 
     internal readonly NativeTraceOpts ToNative() => new()
     {
@@ -4643,6 +4667,8 @@ public partial struct TraceOpts
         MarkerCount = Markers?.Length ?? 0,
         Links = TraceLink.ToFrameArray(Links),
         LinkCount = Links?.Length ?? 0,
+        Colors = UiMarshal.Colors(Colors),
+        ColorCount = Colors?.Length ?? 0,
     };
 }
 
@@ -4758,14 +4784,16 @@ public partial struct TimeHistogramOpts
 /// <summary>Test coverage by folder and file: the files&apos; paths make the tree, each folder sums up what it holds, and folders fold. Line coverage shows as a bar colored by thresholds, with branches and functions beside it. Click a column&apos;s title to sort. Enter or a double-click activates a file. Narrow panels show lines only. All fields are optional; zero selects the native default.</summary>
 public partial struct CoverageOpts
 {
-    /// <summary>percent; default 50 and 80</summary>
+    /// <summary>cui_size width</summary>
     public Size Width;
-    /// <summary>percent; default 50 and 80</summary>
+    /// <summary>float height</summary>
     public float Height;
     /// <summary>percent; default 50 and 80</summary>
     public float Low;
     /// <summary>percent; default 50 and 80</summary>
     public float High;
+    /// <summary>no surface, border or rounded corners: the tree sits on what you draw behind it</summary>
+    public bool Plain;
 
     internal readonly NativeCoverageOpts ToNative() => new()
     {
@@ -4774,6 +4802,7 @@ public partial struct CoverageOpts
         Height = Height,
         Low = Low,
         High = High,
+        Plain = (byte)(Plain ? 1 : 0),
     };
 }
 

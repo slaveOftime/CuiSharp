@@ -412,6 +412,22 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_pop_disabled")]
     public static partial void PopDisabled(nint ui);
 
+    /// <summary>Trigger click actions on left mouse press instead of release (default: false). Persists across frames. Drag-capable controls (sliders, swipe rows, scrub numbers, canvases) still wait for release so dragging and clicking stay distinct.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_set_click_on_press")]
+    public static partial void SetClickOnPress(nint ui, byte enabled);
+
+    /// <summary>Whether click actions currently trigger on left mouse press (top of the click-on-press scope stack, or the global setting if no scope is active).</summary>
+    [LibraryImport("cui", EntryPoint = "cui_is_click_on_press")]
+    public static partial byte IsClickOnPress(nint ui);
+
+    /// <summary>Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true).</summary>
+    [LibraryImport("cui", EntryPoint = "cui_push_click_on_press")]
+    public static partial void PushClickOnPress(nint ui, byte enabled);
+
+    /// <summary>End the most recent cui_push_click_on_press override.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_pop_click_on_press")]
+    public static partial void PopClickOnPress(nint ui);
+
     /// <summary>Restrict Tab / Shift+Tab navigation to widgets built inside the active scope (for example, the focused pane in a multi-pane workspace). An inactive scope and its descendants remain clickable but outside the Tab order. With no active scope, Tab visits unscoped controls. An open modal takes precedence.</summary>
     [LibraryImport("cui", EntryPoint = "cui_push_focus_scope")]
     public static partial void PushFocusScope(nint ui, uint id, byte active);
@@ -572,7 +588,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_tour_ex")]
     public static partial int Tour(nint ui, nint id, nint steps, int count, ref int step, in NativeTourOpts opts);
 
-    /// <summary>cui_popover_open</summary>
+    /// <summary>Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.</summary>
     [LibraryImport("cui", EntryPoint = "cui_popover_open")]
     public static partial void PopoverOpen(nint ui, nint id);
 
@@ -580,11 +596,11 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_popover_close")]
     public static partial void PopoverClose(nint ui, nint id);
 
-    /// <summary>cui_popover_toggle</summary>
+    /// <summary>Opens the popover named id if it is closed and closes it if it is open.</summary>
     [LibraryImport("cui", EntryPoint = "cui_popover_toggle")]
     public static partial void PopoverToggle(nint ui, nint id);
 
-    /// <summary>cui_popover_is_open</summary>
+    /// <summary>Whether the popover named id is open.</summary>
     [LibraryImport("cui", EntryPoint = "cui_popover_is_open")]
     public static partial byte PopoverIsOpen(nint ui, nint id);
 
@@ -616,7 +632,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_menu_label")]
     public static partial void MenuLabel(nint ui, nint text);
 
-    /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames.</summary>
+    /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.</summary>
     [LibraryImport("cui", EntryPoint = "cui_tooltip")]
     public static partial void Tooltip(nint ui, nint text);
 

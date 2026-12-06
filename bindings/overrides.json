@@ -1053,7 +1053,7 @@
       "why": "Draw data is consumed by external renderers; CuiSurface exposes it."
     },
     "Identity": {
-      "why": "Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section."
+      "why": "Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release."
     },
     "Custom drawing": {
       "why": "Ui.Draw.cs owns the drawing and Canvas surface; raw frame allocation stays internal to Utf8."

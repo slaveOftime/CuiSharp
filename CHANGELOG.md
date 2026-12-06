@@ -4,6 +4,28 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.8] — unreleased
+
+This preview pins CUI to `094e16c`, the current `master` of
+[the fork](https://github.com/yappologistic/CUI), 19 commits past the `0.6.0-preview.7` pin. The
+submodule is unmodified. Four new native click-on-press functions are `EXCLUDED`: they choose
+whether an activation fires on press or on release, and CuiSharp keeps CUI's release default. No
+wrapper was removed.
+
+### Added
+
+- **`Plain` on the table, JSON viewer, week calendar, Gantt, node editor, graph and coverage
+  options.** It drops the surface, border and rounded corners so the component sits on whatever the
+  app drew behind it; zero keeps the native surface.
+- **`Colors` on `FlameOpts` and `TraceOpts`** gives each span a theme token or RGBA color, with the
+  count derived from the array length. `null` or an empty array keeps CUI's six series colors.
+
+### Changed
+
+- **The CUI pin follows upstream's click-on-press activation, nested popovers, tooltip truncation and
+  chart palette work.** The generated reference picks up the accompanying header documentation for
+  popovers and tooltips.
+
 ## [0.6.0-preview.7] — 2026-12-05
 
 ### Added

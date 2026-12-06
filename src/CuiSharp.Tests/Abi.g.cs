@@ -665,6 +665,7 @@ public class GeneratedAbiTests
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Striped)));
         Assert.Equal(25, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Compact)));
         Assert.Equal(26, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Selectable)));
+        Assert.Equal(27, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Plain)));
     }
 
     [Fact]
@@ -1131,11 +1132,12 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeJsonOpts_MatchesC()
     {
-        Assert.Equal(16, Unsafe.SizeOf<NativeJsonOpts>());
+        Assert.Equal(20, Unsafe.SizeOf<NativeJsonOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.ExpandDepth)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxHeight)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxNodes)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Plain)));
     }
 
     [Fact]
@@ -1986,6 +1988,7 @@ public class GeneratedAbiTests
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.HourHeight)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Height)));
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.ReadOnly)));
+        Assert.Equal(25, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Plain)));
     }
 
     [Fact]
@@ -2049,6 +2052,7 @@ public class GeneratedAbiTests
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Height)));
         Assert.Equal(20, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Today)));
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.ReadOnly)));
+        Assert.Equal(25, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Plain)));
     }
 
     [Fact]
@@ -2386,6 +2390,7 @@ public class GeneratedAbiTests
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.MaxZoom)));
         Assert.Equal(28, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.NoGrid)));
         Assert.Equal(29, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Minimap)));
+        Assert.Equal(30, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Plain)));
     }
 
     [Fact]
@@ -2807,12 +2812,14 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeFlameOpts_MatchesC()
     {
-        Assert.Equal(32, Unsafe.SizeOf<NativeFlameOpts>());
+        Assert.Equal(48, Unsafe.SizeOf<NativeFlameOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Height)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.RowHeight)));
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.MinRange)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Colors)));
+        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ColorCount)));
     }
 
     [Fact]
@@ -3314,12 +3321,13 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeGraphOpts_MatchesC()
     {
-        Assert.Equal(32, Unsafe.SizeOf<NativeGraphOpts>());
+        Assert.Equal(40, Unsafe.SizeOf<NativeGraphOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Height)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.TopDown)));
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Selected)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Plain)));
     }
 
     [Fact]
@@ -3418,7 +3426,7 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeTraceOpts_MatchesC()
     {
-        Assert.Equal(56, Unsafe.SizeOf<NativeTraceOpts>());
+        Assert.Equal(72, Unsafe.SizeOf<NativeTraceOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Height)));
@@ -3427,6 +3435,8 @@ public class GeneratedAbiTests
         Assert.Equal(32, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.MarkerCount)));
         Assert.Equal(40, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Links)));
         Assert.Equal(48, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.LinkCount)));
+        Assert.Equal(56, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Colors)));
+        Assert.Equal(64, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ColorCount)));
     }
 
     [Fact]
@@ -3622,12 +3632,13 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeCoverageOpts_MatchesC()
     {
-        Assert.Equal(24, Unsafe.SizeOf<NativeCoverageOpts>());
+        Assert.Equal(28, Unsafe.SizeOf<NativeCoverageOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Height)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Low)));
         Assert.Equal(20, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.High)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Plain)));
     }
 
     [Fact]

@@ -32,7 +32,7 @@ in [SIZE.md](SIZE.md): the floor on every pull request, every shape in the on-de
 | Gallery frame, real-time chart, 1280x720, software raster | **0.95 ms** mean (p50 0.78, p95 1.23, p99 1.70) | budget 1.00 ms, `--fps 900` |
 | Build only (a GPU would rasterize) | 0.07 ms | same run |
 | Managed allocation per frame | **0 B** | `FrameLifecycleTests`, `NewComponentTests` |
-| Gallery AOT executable, win-x64 | **3 492 352 B** | budget 3.40 MiB |
+| Gallery AOT executable, win-x64 | **3 487 744 B** | budget 3.40 MiB |
 | A million virtual list rows | ~12 µs | `--scale` |
 | A million chart points, undecimated | 45.9 ms | why decimation exists |
 | A million chart points, decimated to 800 | 0.018 ms | same |
@@ -44,6 +44,8 @@ One row per measured pin, newest first. Δ is the gallery executable against the
 
 | When | CUI | Gallery exe | Δ | Frame mean | Note |
 |---|---|---|---|---|---|
+| 0.6.0-preview.8 | `094e16c` | 3 487 744 B | −4 608 B | — | CUI table and click-on-press work; the frame was not re-measured on the reference machine |
+| 0.6.0-preview.7 | `0b8113f` | 3 492 352 B | +31 232 B | — | semantic recording, hit regions and the operations registry; the gallery pays +30 720 B |
 | 0.6.0-preview.6 | `cac9b7d` | 3 461 120 B | +14 336 B | 0.95 ms | 33 pages (Boards +69 632 B); ceiling to 3.40 MiB |
 | preview | `8c8ff45` | 3 377 152 B | +4 608 B | — | 32 pages: board, backdrop, focus and title-bar surface together |
 | — | `6864776` | 3 372 544 B | +6 656 B | 0.97 ms | native title-bar code in CUI's core, every app links it |

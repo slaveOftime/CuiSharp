@@ -40,7 +40,7 @@ public static unsafe class MenusAndPopoversUiExtensions
             return (TourAction)__result;
         }
 
-        /// <summary>cui_popover_open</summary>
+        /// <summary>Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.</summary>
         public void PopoverOpen(UiText id)
         {
             Native.PopoverOpen(ui.Handle, Utf8.Get(id));
@@ -54,14 +54,14 @@ public static unsafe class MenusAndPopoversUiExtensions
             WidgetRecorder.Note(ui.Handle, "PopoverClose", id);
         }
 
-        /// <summary>cui_popover_toggle</summary>
+        /// <summary>Opens the popover named id if it is closed and closes it if it is open.</summary>
         public void PopoverToggle(UiText id)
         {
             Native.PopoverToggle(ui.Handle, Utf8.Get(id));
             WidgetRecorder.Note(ui.Handle, "PopoverToggle", id);
         }
 
-        /// <summary>cui_popover_is_open</summary>
+        /// <summary>Whether the popover named id is open.</summary>
         public bool PopoverIsOpen(UiText id)
         {
             var __result = Native.PopoverIsOpen(ui.Handle, Utf8.Get(id));
@@ -124,7 +124,7 @@ public static unsafe class MenusAndPopoversUiExtensions
             WidgetRecorder.Note(ui.Handle, "MenuLabel", text);
         }
 
-        /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames.</summary>
+        /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.</summary>
         public void Tooltip(UiText text)
         {
             Native.Tooltip(ui.Handle, Utf8.Get(text));
