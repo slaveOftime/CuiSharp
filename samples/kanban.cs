@@ -1,22 +1,34 @@
-#:project ../src/CuiSharp/CuiSharp.csproj
-// #:package CuiSharp@0.6.0-preview.*
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@0.6.0-preview.8
 
-// One file, one native window. Needs the .NET 10 SDK.
-//   dotnet run kanban.cs
-//   dotnet publish kanban.cs -c Release -o .
+// Kanban — a native board and calendar over one JSON file, with optional Git sync and Microsoft 365.
 //
-// The board is kanban.json at the Git repository root when run inside a repository, or under
-// %LOCALAPPDATA%\CuiKanban otherwise. Use --data <file> to choose another JSON file and --no-git
-// to disable automatic Git commits. Microsoft tokens and window/account state always stay local.
+//   run     dotnet run kanban.cs [-- --data board.json] [--no-git]
+//   ship    dotnet publish kanban.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p kanban.cs
 //
-// Microsoft sign-in uses device code flow. The default public client is Microsoft Graph Command
-// Line Tools; Settings > Calendar lets you use your own Entra application registration instead.
-// Register a public client, enable public client flows, and grant delegated User.Read and
-// Calendars.ReadWrite permissions. No client secret is needed or stored.
+// STRUCTURE (top to bottom)
+//   Entry            KanbanApp -> CuiApp.Run -> Shutdown
+//   Models           TaskItem, BoardColumn, settings, sync records
+//   AppTheme         the design tokens this app draws with
+//   KanbanApp        frame shell: header, body, footer, overlays, persistence
+//   BoardStore       read and write the board JSON atomically
+//   LocalStore       machine-local window, view and calendar choices
+//   GraphClient      Microsoft sign-in and calendar sync
+//   IcsClient        read-only subscribed .ics calendars
+//   IcsCalendar      RFC 5545 reader and recurrence expansion
+//   TokenStore       DPAPI-protected Microsoft token cache
+//   Screens          monitor geometry for saved placements
+//   DesktopPin       keep the window behind normal windows / on Show Desktop
+//   Git              commit and push the board file only
+//   KanbanJsonContext source-generated JSON
 //
-// The publish leaves one executable that needs no .NET runtime on the target machine.
-// It compiles the two driving channels out to save size: add -p:CuiSharpHeadless=true and
-// -p:CuiSharpLive=true when a tool has to drive that executable.
+// CRITICAL
+//   - A frame is synchronous; network, disk and Git run through Mutation/Progressive.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - Board JSON holds task text and reference paths; tokens never enter it.
+//   - Only the board JSON is ever staged or committed.
+//   - Passwords and tokens stay in local app data, never in the board.
 #:property PublishAot=true
 #:property AllowUnsafeBlocks=true
 #:property OutputType=WinExe
@@ -110,6 +122,16 @@ internal sealed class TaskItem
             });
         }
         return copy;
+    }
+}
+
+/// <summary>The one hash the board and the calendar compare: task text plus its schedule.</summary>
+internal static class TaskFingerprint
+{
+    public static string Of(TaskItem task)
+    {
+        string value = $"{task.Title}\n{task.Notes}\n{task.Due:yyyy-MM-dd}\n{task.AllDay}\n{task.StartsAt:O}\n{task.EndsAt:O}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }
 }
 
@@ -377,7 +399,7 @@ internal static class AppTheme
         style[Token.SurfaceMuted] = Color.Rgba(0x23232253);
         style[Token.Foreground] = Color.Rgb(0xEDEDF0);
         style[Token.TextSecondary] = Color.Rgb(0xA6A6AE);
-        style[Token.TextMuted] = Color.Rgb(0x7C7C86);
+        style[Token.TextMuted] = Color.Rgb(0xB1B1B1);
         style[Token.Border] = Color.Rgba(0x34343C50);
         style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF12);
         style[Token.BorderStrong] = Color.Rgba(0x4A4A55F2);
@@ -397,6 +419,64 @@ internal static class AppTheme
     }
 }
 
+/// <summary>The Chinese lunisolar date shown under a day when Settings enables it.</summary>
+internal static class LunarDates
+{
+    private static readonly ChineseLunisolarCalendar Calendar = new();
+
+    private static readonly string[] MonthNames =
+        ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
+
+    private static readonly string[] DayNames =
+    [
+        "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
+    ];
+
+    /// <summary>The month name on the first day, the day name otherwise.</summary>
+    public static string Cell(DateOnly date)
+    {
+        (int month, int day, bool leap) = Parts(date);
+        return day == 1
+            ? (leap ? "闰" : "") + MonthNames[month]
+            : DayNames[day];
+    }
+
+    public static bool IsMonthStart(DateOnly date) => Parts(date).Day == 1;
+
+    /// <summary>"农历 腊月" on the first day, "农历 腊月初八" otherwise.</summary>
+    public static string Header(DateOnly date)
+    {
+        (int month, int day, bool leap) = Parts(date);
+        string name = (leap ? "闰" : "") + MonthNames[month];
+
+        return day == 1 ? $"农历 {name}" : $"农历 {name}{DayNames[day]}";
+    }
+
+    /// <summary>
+    /// The lunar month number without the leap offset (1..12), the day (1..30), and whether the
+    /// month is the leap one. The calendar's month index includes leap months, so it has to be
+    /// folded back before the name table is read.
+    /// </summary>
+    private static (int Month, int Day, bool Leap) Parts(DateOnly date)
+    {
+        DateTime value = date.ToDateTime(TimeOnly.MinValue);
+        int year = Calendar.GetYear(value);
+        int month = Calendar.GetMonth(value);
+        int day = Calendar.GetDayOfMonth(value);
+        int leap = Calendar.GetLeapMonth(year);
+        bool isLeap = leap > 0 && month == leap;
+
+        if (leap > 0 && month >= leap)
+        {
+            month--;
+        }
+
+        return (Math.Clamp(month, 1, 12), day, isLeap);
+    }
+}
+
 internal sealed class KanbanApp
 {
     private static readonly string[] ViewLabels = ["Board", "Month", "Week"];
@@ -409,15 +489,6 @@ internal sealed class KanbanApp
     private static readonly string[] ThemeLabels = ["Light", "Dark", "System"];
     private static readonly string[] SettingsTabLabels = ["General", "Board", "Calendar", "Shortcuts", "Data"];
     private static readonly string[] MonthDayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    private static readonly ChineseLunisolarCalendar LunarCalendar = new();
-    private static readonly string[] LunarMonthNames =
-        ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
-    private static readonly string[] LunarDayNames =
-    [
-        "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
-    ];
 
     private KanbanData _data = KanbanData.CreateDefault();
     private LocalSettings _local = new();
@@ -425,7 +496,6 @@ internal sealed class KanbanApp
     private string _dataPath;
     private string? _gitRoot;
     private bool _gitDisabled;
-    private CuiWindow? _window;
 
     // The window reopens where it was: size, place, maximized state and the monitor it was on.
     private readonly WindowPlacementStore _placement;
@@ -450,7 +520,6 @@ internal sealed class KanbanApp
     private bool _authHandled;
     private string? _openedAuthUri;
     private string _search = "";
-    private bool _focusSearch;
     private string[] _columnNames = [];
     private string[] _calendarNames = [];
     private MonthItem[] _monthItems = [];
@@ -520,6 +589,8 @@ internal sealed class KanbanApp
     private MonthItem _monthDragItem;
     private DateOnly _monthDragDay;
     private DateOnly _monthPreviewDay;
+
+    // ---- 1. Window lifecycle ---------------------------------------------
 
     public KanbanApp(string[] args)
     {
@@ -612,8 +683,7 @@ internal sealed class KanbanApp
             Closed = _placement.Closed,
             WindowCreated = window =>
             {
-                _window = window;
-                ApplyDesktopPin();
+                ApplyDesktopPin(window.NativeWindow);
                 if (_local.AutoStart)
                 {
                     ApplyAutoStart();
@@ -705,11 +775,11 @@ internal sealed class KanbanApp
         {
             if (settings.FollowSystemTheme)
             {
-                _window?.SetFollowSystemTheme(true);
+                ui.Window?.SetFollowSystemTheme(true);
             }
             else
             {
-                _window?.SetFollowSystemTheme(false);
+                ui.Window?.SetFollowSystemTheme(false);
                 ui.Theme = themeMode == 1 ? Theme.Dark : Theme.Light;
             }
 
@@ -739,6 +809,8 @@ internal sealed class KanbanApp
     /// search and the week controls sit on the same row when the window has the
     /// room for them, and fall to a slim second row when it does not.
     /// </summary>
+    // ---- 2. Header and footer --------------------------------------------
+
     private void DrawHeader(Ui ui, bool overlayOpen)
     {
         bool showControls = ui.IsWindowFocused;
@@ -884,12 +956,10 @@ internal sealed class KanbanApp
                 {
                     Placeholder = "Search tasks",
                     Icon = Icons.Search,
-                    AutoFocus = _focusSearch,
                     Width = Size.Px(searchWidth),
                     Size = ControlSize.Sm,
                     Clearable = true,
                 });
-                _focusSearch = false;
             }
         }
 
@@ -933,7 +1003,7 @@ internal sealed class KanbanApp
 
             if (_local.Lunar)
             {
-                ui.Text(LunarHeader(ToDateOnly(_selectedDay)), new TextOpts
+                ui.Text(LunarDates.Header(ToDateOnly(_selectedDay)), new TextOpts
                 {
                     Size = 10,
                     Color = Color.TextMuted,
@@ -982,7 +1052,7 @@ internal sealed class KanbanApp
 
             if (_local.Lunar)
             {
-                ui.Text(LunarHeader(ToDateOnly(_weekStart)), new TextOpts
+                ui.Text(LunarDates.Header(ToDateOnly(_weekStart)), new TextOpts
                 {
                     Size = 10,
                     Color = Color.TextMuted,
@@ -1146,6 +1216,8 @@ internal sealed class KanbanApp
         return _monthLabel;
     }
 
+    // ---- 3. Board --------------------------------------------------------
+
     private void DrawBoardView(Ui ui)
     {
         using (ui.Box(new Box
@@ -1203,7 +1275,7 @@ internal sealed class KanbanApp
                     }
                     else if (dropped < 0)
                     {
-                        PickReference(false, column.Id);
+                        PickReference(ui, false, column.Id);
                     }
                 }
                 else
@@ -1278,6 +1350,8 @@ internal sealed class KanbanApp
         }
     }
 
+    // ---- 4. Month and week calendars -------------------------------------
+
     private void DrawCalendarView(Ui ui)
     {
         RebuildCalendarCache();
@@ -1305,6 +1379,7 @@ internal sealed class KanbanApp
             HourHeight = hourHeight,
             Height = Size.Fill,
             ReadOnly = false,
+            Plain = true,
         });
 
         if (activated >= 0 && activated < _weekItems.Length)
@@ -1494,9 +1569,9 @@ internal sealed class KanbanApp
 
                 if (_local.Lunar && inMonth && cell.W >= 68f)
                 {
-                    bool monthStart = LunarMonthStart(day);
+                    bool monthStart = LunarDates.IsMonthStart(day);
                     ui.DrawText(
-                        LunarCell(day),
+                        LunarDates.Cell(day),
                         cell.X + 34f,
                         cell.Y + 7f,
                         monthStart ? Color.Accent : Color.TextMuted,
@@ -1525,41 +1600,6 @@ internal sealed class KanbanApp
     /// month is the leap one. The calendar's month index includes leap months, so it has to be
     /// folded back before the name table is read.
     /// </summary>
-    private static (int Month, int Day, bool Leap) LunarParts(DateOnly date)
-    {
-        DateTime value = date.ToDateTime(TimeOnly.MinValue);
-        int year = LunarCalendar.GetYear(value);
-        int month = LunarCalendar.GetMonth(value);
-        int day = LunarCalendar.GetDayOfMonth(value);
-        int leap = LunarCalendar.GetLeapMonth(year);
-        bool isLeap = leap > 0 && month == leap;
-
-        if (leap > 0 && month >= leap)
-        {
-            month--;
-        }
-
-        return (Math.Clamp(month, 1, 12), day, isLeap);
-    }
-
-    private static string LunarCell(DateOnly date)
-    {
-        (int month, int day, bool leap) = LunarParts(date);
-        return day == 1
-            ? (leap ? "闰" : "") + LunarMonthNames[month]
-            : LunarDayNames[day];
-    }
-
-    private static bool LunarMonthStart(DateOnly date) => LunarParts(date).Day == 1;
-
-    private static string LunarHeader(DateOnly date)
-    {
-        (int month, int day, bool leap) = LunarParts(date);
-        string name = (leap ? "闰" : "") + LunarMonthNames[month];
-
-        return day == 1 ? $"农历 {name}" : $"农历 {name}{LunarDayNames[day]}";
-    }
-
     private static Token ToneToken(Tone tone) => tone switch
     {
         Tone.Success => Token.Success,
@@ -2009,6 +2049,8 @@ internal sealed class KanbanApp
         }
     }
 
+    // ---- 5. Sheets and dialogs -------------------------------------------
+
     private void DrawTaskDialog(Ui ui)
     {
         if (!_taskOpen || _draft is null)
@@ -2143,12 +2185,12 @@ internal sealed class KanbanApp
                         ui.Spacer();
                         if (ui.Button("Add file", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.File, Size = ControlSize.Sm }))
                         {
-                            PickReference(false);
+                            PickReference(ui, false);
                         }
 
                         if (ui.Button("Add folder", new ButtonOpts { Variant = ButtonVariant.Ghost, Icon = Icons.Folder, Size = ControlSize.Sm }))
                         {
-                            PickReference(true);
+                            PickReference(ui, true);
                         }
                     }
 
@@ -2197,7 +2239,7 @@ internal sealed class KanbanApp
                     }
                     else if (dropped < 0)
                     {
-                        PickReference(false);
+                        PickReference(ui, false);
                     }
 
                     if (draft.OutlookEventId.Length > 0)
@@ -2289,7 +2331,7 @@ internal sealed class KanbanApp
         AppSettings settings = _data.Settings;
         if (ui.Input("board-title", ref _data.Title, new InputOpts { Label = "Board name" }).Changed)
         {
-            _window?.SetTitle(_data.Title);
+            ui.Window?.SetTitle(_data.Title);
             MarkDirty();
         }
         int theme = ThemeModeIndex(settings);
@@ -2355,7 +2397,7 @@ internal sealed class KanbanApp
 
             if (ui.Switch("Stay on the desktop", ref _local.StayOnDesktop))
             {
-                ApplyDesktopPin();
+                ApplyDesktopPin(ui.Window?.NativeWindow ?? 0);
                 QueueLocalSave();
             }
 
@@ -2880,7 +2922,7 @@ internal sealed class KanbanApp
         }
         else if (Matches(ui, s.Search))
         {
-            _focusSearch = true;
+            ui.Focus("search");
         }
         else if (Matches(ui, s.Board))
         {
@@ -2991,6 +3033,8 @@ internal sealed class KanbanApp
         _calendarCacheDirty = true;
         QueueLocalSave();
     }
+
+    // ---- 6. Calendar sync ------------------------------------------------
 
     private void RequestCalendarSync(bool force)
     {
@@ -3211,7 +3255,7 @@ internal sealed class KanbanApp
             }
             task.OutlookEventId = update.EventId;
             task.OutlookCalendarId = update.CalendarId;
-            if (Fingerprint(task) == update.SourceFingerprint)
+            if (TaskFingerprint.Of(task) == update.SourceFingerprint)
             {
                 task.CalendarFingerprint = update.Fingerprint;
             }
@@ -3614,14 +3658,14 @@ internal sealed class KanbanApp
         MarkDirty();
     }
 
-    private void PickReference(bool folder, string? columnId = null)
+    private void PickReference(Ui ui, bool folder, string? columnId = null)
     {
-        if (_window is null)
+        if (ui.Window is not { } window)
         {
             _syncStatus = "Run the desktop window to browse, or drop a file here.";
             return;
         }
-        FilePickResult pick = _window.PickFile(new FileDialogOpts
+        FilePickResult pick = window.PickFile(new FileDialogOpts
         {
             Kind = folder ? FileDialogKind.Folder : FileDialogKind.Open,
             Title = folder ? "Choose a folder" : "Choose a file",
@@ -3807,7 +3851,7 @@ internal sealed class KanbanApp
     /// </summary>
     private void PickDataFile(Ui ui)
     {
-        if (_window is null)
+        if (ui.Window is not { } window)
         {
             ui.Toast("No desktop window", new ToastOpts
             {
@@ -3817,7 +3861,7 @@ internal sealed class KanbanApp
             return;
         }
 
-        FilePickResult pick = _window.PickFile(new FileDialogOpts
+        FilePickResult pick = window.PickFile(new FileDialogOpts
         {
             Kind = FileDialogKind.OpenOrCreate,
             Title = "Board JSON",
@@ -3833,20 +3877,10 @@ internal sealed class KanbanApp
 
         string path = Path.GetFullPath(pick.Path);
 
-        // A name the user typed without an extension is a board all the same; an existing file that
-        // is not JSON is something else, and reading it as a board would overwrite it on the next save.
+        // A name typed without an extension is a board all the same. OpenOrCreate never asks to
+        // replace an existing file, so appending the extension cannot clobber something else.
         if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
-            if (File.Exists(path))
-            {
-                ui.Toast("Not a board file", new ToastOpts
-                {
-                    Description = "Choose a .json file to open.",
-                    Tone = Tone.Warning,
-                });
-                return;
-            }
-
             path += ".json";
         }
 
@@ -4094,11 +4128,8 @@ internal sealed class KanbanApp
         task.DueLabel = due.ToString("MMM d", CultureInfo.InvariantCulture);
     }
 
-    private static string Fingerprint(TaskItem task)
-    {
-        string value = $"{task.Title}\n{task.Notes}\n{task.Due:yyyy-MM-dd}\n{task.AllDay}\n{task.StartsAt:O}\n{task.EndsAt:O}";
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    }
+
+    // ---- 7. Persistence --------------------------------------------------
 
     private void MarkDirty()
     {
@@ -4469,9 +4500,10 @@ internal sealed class KanbanApp
     private readonly List<GraphEvent> _icsEvents = [];
     private readonly List<GraphCalendar> _calendars = [];
 
-    private void ApplyDesktopPin()
+    // ---- 8. Window placement and startup ---------------------------------
+
+    private void ApplyDesktopPin(nint handle)
     {
-        nint handle = _window?.NativeWindow ?? 0;
         if (_local.StayOnDesktop && handle != 0)
         {
             DesktopPin.Start(handle);
@@ -4953,7 +4985,7 @@ internal sealed class GraphClient : IDisposable
 
                 continue;
             }
-            string fingerprint = Fingerprint(task);
+            string fingerprint = TaskFingerprint.Of(task);
             if (task.OutlookEventId.Length > 0 && task.CalendarFingerprint == fingerprint)
             {
                 continue;
@@ -5035,7 +5067,7 @@ internal sealed class GraphClient : IDisposable
                 PendingEventDelete linked = new(task.OutlookEventId, task.OutlookCalendarId);
                 if (deletes.Exists(d => d.EventId == linked.EventId && d.CalendarId == linked.CalendarId))
                 {
-                    updates.Add(new TaskCalendarUpdate(task.Id, "", "", "", Fingerprint(task)));
+                    updates.Add(new TaskCalendarUpdate(task.Id, "", "", "", TaskFingerprint.Of(task)));
                 }
             }
         }
@@ -5171,11 +5203,6 @@ internal sealed class GraphClient : IDisposable
         };
     }
 
-    private static string Fingerprint(TaskItem task)
-    {
-        string value = $"{task.Title}\n{task.Notes}\n{task.Due:yyyy-MM-dd}\n{task.AllDay}\n{task.StartsAt:O}\n{task.EndsAt:O}";
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    }
 
     private static DateTimeOffset ParseGraphTime(GraphDateTime? value)
     {

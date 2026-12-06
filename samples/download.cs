@@ -1,9 +1,9 @@
-#:package CuiSharp@*
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@0.6.0-preview.8
 #:package MonoTorrent@3.0.2
 
 // The properties below are what make `dotnet publish download.cs -c Release -o .`
 // leave one small native executable beside this file, with no .NET on the target.
-// The size profile, including the diagnostics below, comes from CuiSharp.Size.targets.
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -27,36 +27,56 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text.Json;
 using CuiSharp;
+using CuiSharp.Hosting;
 using Microsoft.Win32.SafeHandles;
 using MonoTorrent;
 using MonoTorrent.Client;
 using MonoTorrent.Dht;
 
 // ---------------------------------------------------------------------------
-// Downloads — a native CuiSharp download manager for magnet links and plain
-// HTTP files. The list is newest first; the selected item opens a details pane
-// with its real progress, peers and speed.
+// Downloads — a native download manager for magnet links and plain HTTP files.
+// The queue is newest first; the selected item opens a details pane with its
+// real progress, peers and speed.
 //
-//   run      dotnet run download.cs                     the window
-//   ship     dotnet publish download.cs -c Release -o . one native executable, no runtime needed
-//            (add -p:CuiSharpHeadless=true to publish a build `dotnet cui` can drive)
+//   run     dotnet run download.cs
+//   ship    dotnet publish download.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p download.cs
 //
-//   iterate  CUISHARP_HEADLESS=1 ./download            no window; serves the tool's protocol
-//            dotnet cui tree                            the controls the last frame drew
-//            dotnet cui click Pause                     click one, print the frame it produced
-//            dotnet cui png shot.png                    that frame as a PNG
-//            dotnet cui docs read live-debugging        the guide, offline
-//            dotnet cui api ProgressOpts                one exact declaration
-//            dotnet cui session --script steps.txt      many clicks against one app instance
+// STRUCTURE (top to bottom)
+//   Entry           StateStore.Load -> WindowPlacementStore -> CuiApp.Run
+//   DownloadApp     window shell: layout shapes, picker, dialog, notices
+//   AppTheme        the design tokens this app draws with
+//   DownloadView    draft link, error, selection, filter, details flag
+//   HeaderBar       title, live totals, sparkline, folder, close
+//   AddBar          paste a link, then Add
+//   QueuePanel      the queue card: filter, virtual list, empty state
+//   QueueRow        one row: icon, name, progress, badges, actions
+//   DetailsPanel    the right pane: ring, charts, facts
+//   ItemActions     the primary action, then copy and remove
+//   ItemText        the words for each status
+//   DownloadManager the list, the tick, the sampling, the save
+//   TorrentEngine   MonoTorrent, DHT bootstrap, per-torrent lifecycle
+//   HttpJob         probe, then ranged fetch in parallel
+//   Models          DownloadItem, SavedState, SavedItem
+//   StateStore      the small JSON file beside the cache
+//   Format          sizes, times and names
+//   Shell           reveal a finished file
 //
-// The BitTorrent half is MonoTorrent: trackers, DHT, magnet metadata, fast
-// resume and multi-peer downloading are its job. HTTP files are fetched with
-// several range requests at once, the way a download manager is expected to.
+// CRITICAL
+//   - A frame is synchronous; the engine and the HTTP jobs write, the frame reads.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - A row's widgets sit in ui.Id(item.Id): native ids are global.
+//   - Pause keeps the completed byte ranges, so resume does not redownload.
+//   - MonoTorrent's own DHT bootstrap host is dead; the engine seeds live nodes.
+//   - The window's place is saved by Observe every frame and by Closed on exit.
+//   - The folder chooser is the OS's modal dialog; call it only from the click,
+//     after every scope has closed.
 // ---------------------------------------------------------------------------
 
 SavedState state = StateStore.Load();
+WindowPlacementStore placement = new(Path.Combine(StateStore.Home, "window.txt"));
 await using DownloadManager downloads = new(state);
-DownloadApp app = new(downloads);
+DownloadApp app = new(downloads, placement);
 
 return CuiApp.Run(app.Options, app.Draw);
 
@@ -64,167 +84,363 @@ return CuiApp.Run(app.Options, app.Draw);
 // The window: header, the one-line add bar, the queue and its details pane.
 // ---------------------------------------------------------------------------
 
-internal sealed class DownloadApp(DownloadManager downloads)
+internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStore placement)
 {
-    private const float WideWidth = 940f;
-    private const float CompactWidth = 560f;
-    private const float CompactHeight = 520f;
-    private const float QueueRowHeight = 60f;
-    private const float QueueRowGap = 6f;
-
-    private static readonly string[] Filters = ["All", "Active", "Done"];
-    private static readonly string[] SwarmLabels = ["Seeds", "Leechers", "Known"];
+    private const float WideWidth = 900f;
+    private const float CompactWidth = 520f;
 
     private readonly DownloadManager _downloads = downloads;
-    private readonly Series[] _rateSeries = new Series[2];
-    private readonly float[] _swarmValues = new float[3];
+    private readonly WindowPlacementStore _placement = placement;
+    private readonly DownloadView _view = new();
+    private readonly QueuePanel _queue = new();
+    private readonly DetailsPanel _details = new();
 
-    private string _url = "";
-    private string _error = "";
-    private string _selected = "";
-    private string _picked = "";
-    private bool _picking;
-    private bool _detailsOpen;
     private bool _started;
-
-    private int _filter;
-    private long? _free;
-    private long _freeAt;
-    private string _freeFor = "";
-    private bool _styled;
 
     public CuiAppOptions Options { get; } = new()
     {
         Title = "Downloads",
-        Width = 1180,
-        Height = 820,
-        MinWidth = 420,
-        MinHeight = 360,
+        Width = 1160,
+        Height = 800,
+        MinWidth = 380,
+        MinHeight = 320,
         Theme = Theme.Dark,
         Accent = Accent.Blue,
         Renderer = Renderer.Software,
+        CustomTitleBar = true,
+        Backdrop = Backdrop.BlurAlways,
+        Placement = placement.Placement,
+        Closed = placement.Closed,
     };
 
     public void Draw(Ui ui)
     {
-        // A download's name and its folder can be written in any script, and a name may carry
-        // an emoji; the bundled faces are Latin, and a missing glyph draws nothing. Cached after
-        // the first call.
-        ui.UseSystemFontFallbacks();
+        // The window reopens where it was left; a headless surface makes this a no-op.
+        _placement.Observe(ui);
 
-        if (!_styled)
-        {
-            ThemeStyle style = ui.Style;
-            style.RadiusControl = 0;
-            style.RadiusPanel = 0;
-            style.RadiusSurface = 0;
-            _styled = true;
-        }
+        // A download's name and its folder can be written in any script, and a name may carry
+        // an emoji; the bundled faces are Latin, and a missing glyph draws nothing.
+        ui.UseSystemFontFallbacks();
+        AppTheme.Apply(ui);
 
         (float width, float height) = ui.ViewportSize();
-        bool wide = width >= WideWidth && height >= 420f;
+        bool wide = width >= WideWidth && height >= 400f;
+        bool compact = width < CompactWidth;
 
         _downloads.Tick();
         Notices(ui);
+        _view.EnsureSelection(_downloads.Items);
 
-        if (Find() is null && _downloads.Items.Count > 0)
+        // Esc closes the window, except while the details dialog owns the frame.
+        if (ui.KeyPressed(Key.Escape) && !_view.DetailsOpen)
         {
-            _selected = _downloads.Items[0].Id;
+            ui.Window?.RequestClose();
         }
 
-        using (ui.Column(new Box { Pad = 14, Gap = 12, Height = Size.Fill }))
+        bool pickFolder = false;
+
+        using (ui.Column(new Box { Gap = 8, PadBottom = 8, Height = Size.Fill }))
         {
-            Header(ui, height, wide);
-            AddBar(ui, width);
+            pickFolder = HeaderBar.Draw(ui, _downloads, wide, compact);
 
-            if (wide)
+            using (ui.Column(new() { PadX = 8, Gap = 12, Height = Size.Fill }))
             {
-                Body(ui, width, height);
-            }
-            else
-            {
-                QueuePanel(ui, Size.Fill, Size.Fill, false, width < CompactWidth);
-            }
+                AddBar.Draw(ui, _downloads, _view, width, autofocus: !_started);
+                _started = true;
 
-            if (height >= 540f)
-            {
-                Footer(ui, width);
+                if (wide)
+                {
+                    float detailsWidth = Math.Clamp(width * 0.32f, 330f, 420f);
+
+                    using (ui.Row(new Box
+                    {
+                        Width = Size.Fill,
+                        Height = Size.Fill,
+                        Gap = 10,
+                        Align = Align.Stretch,
+                    }))
+                    {
+                        _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: true, compact: false);
+                        _details.Draw(ui, _downloads, _view, Size.Px(detailsWidth), Size.Fill, height);
+                    }
+                }
+                else
+                {
+                    _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: false, compact);
+                }
             }
         }
 
-        Picker(ui);
-        DetailDialog(ui, height);
+        _details.DrawDialog(ui, _downloads, _view, height);
+
+        // The OS folder chooser is modal and blocking, and a frame is synchronous: run it once
+        // every scope has closed, the click recorded as a flag inside HeaderBar.Draw, rather than
+        // blocking mid-layout with a frame half-built.
+        if (pickFolder)
+        {
+            PickDestination(ui);
+        }
 
         ui.RequestWakeup(_downloads.IsBusy ? 1f / 10f : 1f);
     }
 
-    /// <summary>The title, the live totals and the folder downloads land in.</summary>
-    private void Header(Ui ui, float height, bool wide)
+    private void Notices(Ui ui)
     {
-        int active = _downloads.Items.Count(item => item.IsActive);
-        long down = _downloads.Items.Sum(item => item.Rate);
-        long up = _downloads.Items.Sum(item => item.UploadRate);
-
-        using (ui.Row(new Box { Gap = 12, Align = Align.Center, Width = Size.Fill, Wrap = !wide }))
+        while (_downloads.TryTakeCompleted(out string? name))
         {
-            using (ui.Box(new Box
+            ui.Toast("Download complete", new ToastOpts
             {
-                Width = Size.Px(42),
-                Height = Size.Px(42),
-                Bg = Color.SurfaceMuted,
-                Align = Align.Center,
-                Justify = Justify.Center,
-            }))
+                Description = name,
+                Tone = Tone.Success,
+                Duration = 6,
+            });
+        }
+    }
+
+    /// <summary>
+    /// The OS folder chooser. Modal and blocking, so it runs once a frame, on the button's click
+    /// recorded as a flag and after every scope has closed; a headless surface has no window and
+    /// nothing to show.
+    /// </summary>
+    private void PickDestination(Ui ui)
+    {
+        if (ui.Window is not { } window)
+        {
+            return;
+        }
+
+        FilePickResult pick = window.PickFile(new FileDialogOpts
+        {
+            Kind = FileDialogKind.Folder,
+            Title = "Choose download folder",
+        });
+
+        if (pick.Error is { } error)
+        {
+            ui.Toast("Could not open the folder chooser", new ToastOpts
             {
-                ui.Icon(Icons.Download, 21, Color.Accent);
+                Description = error,
+                Tone = Tone.Warning,
+            });
+
+            return;
+        }
+
+        if (pick.Picked && pick.Path.Length > 0)
+        {
+            _downloads.SetDestination(pick.Path);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The design tokens: kanban's palette and elevation, on a dense rhythm.
+// ---------------------------------------------------------------------------
+
+internal static class AppTheme
+{
+    public static void Apply(Ui ui)
+    {
+        ThemeStyle style = ui.Style;
+
+        // Softer corners than the stock theme and every control one size down, so a queue row
+        // can carry its own buttons without the row growing. The tokens live here only.
+        style.RadiusControl = 8;
+        style.RadiusPanel = 8;
+        style.RadiusSurface = 8;
+        style.ControlSm = 26;
+        style.ControlMd = 24;
+        style.ControlLg = 32;
+        style.Motion = 1;
+
+        style.TextXs = 9;
+        style.TextSm = 10;
+        style.TextBody = 11;
+        style.TextLg = 14;
+        style.SetHeading(1, 20);
+        style.SetHeading(2, 16);
+        style.SetHeading(3, 14);
+        style.SetHeading(4, 13);
+        style.FontScale = 1;
+
+        if (ui.Theme == Theme.Dark)
+        {
+            ApplyDarkPalette(style);
+        }
+        else
+        {
+            ApplyLightPalette(style);
+        }
+
+        ApplyElevation(style);
+    }
+
+    private static void ApplyLightPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0xF5F5F755);
+        style[Token.Surface] = Color.Rgba(0xFFFFFF37);
+        style[Token.SurfaceRaised] = Color.Rgba(0xFFFFFFF2);
+        style[Token.SurfaceMuted] = Color.Rgba(0xEFF0F353);
+        style[Token.Foreground] = Color.Rgb(0x1D1D20);
+        style[Token.TextSecondary] = Color.Rgb(0x5D5D66);
+        style[Token.TextMuted] = Color.Rgb(0x7D7D87);
+        style[Token.Border] = Color.Rgba(0xE2E3E8B0);
+        style[Token.BorderSubtle] = Color.Rgb(0xEDEEF2);
+        style[Token.BorderStrong] = Color.Rgb(0xC6C7CE);
+        style[Token.Hover] = Color.Rgba(0x1D1D200D);
+        style[Token.Active] = Color.Rgba(0x1D1D201F);
+        style[Token.Scrim] = Color.Rgba(0x1D1D2020);
+    }
+
+    private static void ApplyDarkPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0x19191835);
+        style[Token.Surface] = Color.Rgba(0x20202037);
+        // A dialog is SURFACE_RAISED over a blurred window; glass behind, solid enough to read.
+        style[Token.SurfaceRaised] = Color.Rgba(0x1C1C1FEC);
+        style[Token.SurfaceMuted] = Color.Rgba(0x23232253);
+        style[Token.Foreground] = Color.Rgb(0xEDEDF0);
+        style[Token.TextSecondary] = Color.Rgb(0xA6A6AE);
+        style[Token.TextMuted] = Color.Rgb(0x7C7C86);
+        style[Token.Border] = Color.Rgba(0x34343C50);
+        style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF12);
+        style[Token.BorderStrong] = Color.Rgba(0x4A4A55F2);
+        style[Token.Hover] = Color.Rgba(0xFFFFFF12);
+        style[Token.Active] = Color.Rgba(0xFFFFFF20);
+        style[Token.Scrim] = Color.Rgba(0x00000050);
+    }
+
+    private static void ApplyElevation(ThemeStyle style)
+    {
+        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 0f, blur: 1f, spread: 0f, alpha: 0.06f));
+        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 1f, blur: 2f, spread: -1f, alpha: 0.05f));
+        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 0f, blur: 2f, spread: 0f, alpha: 0.08f));
+        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 4f, blur: 12f, spread: -3f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 2f, blur: 6f, spread: -1f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 14f, blur: 40f, spread: -12f, alpha: 0.18f));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// What the window is editing: the draft link, the selection and the filter.
+// ---------------------------------------------------------------------------
+
+internal sealed class DownloadView
+{
+    public string Url = "";
+    public string Error = "";
+    public string Selected = "";
+    public bool DetailsOpen;
+    public int Filter;
+
+    /// <summary>Keeps the selection on a row that still exists.</summary>
+    public void EnsureSelection(List<DownloadItem> items)
+    {
+        if (items.Count > 0 && Find(items) is null)
+        {
+            Selected = items[0].Id;
+        }
+    }
+
+    public DownloadItem? Find(List<DownloadItem> items)
+    {
+        foreach (DownloadItem item in items)
+        {
+            if (item.Id == Selected)
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Selecting a row on a narrow window opens its details as a dialog.</summary>
+    public void Select(DownloadItem item, bool wide)
+    {
+        Selected = item.Id;
+
+        if (!wide)
+        {
+            DetailsOpen = true;
+        }
+    }
+
+    public void Add(DownloadManager downloads)
+    {
+        if (!downloads.TryAdd(Url, out DownloadItem? item, out string? error))
+        {
+            Error = error;
+            return;
+        }
+
+        Url = "";
+        Error = "";
+        Selected = item!.Id;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Header: what is downloading, at what speed, and where it lands.
+// ---------------------------------------------------------------------------
+
+internal static class HeaderBar
+{
+    /// <summary>Returns true when the folder button was pressed.</summary>
+    public static bool Draw(Ui ui, DownloadManager downloads, bool wide, bool compact)
+    {
+        int active = 0;
+        long down = 0;
+        long up = 0;
+
+        foreach (DownloadItem item in downloads.Items)
+        {
+            if (item.IsActive)
+            {
+                active++;
             }
 
-            using (ui.Column(new Box { Gap = 2, MinWidth = 0 }))
+            down += item.Rate;
+            up += item.UploadRate;
+        }
+
+        using (ui.Row(new Box { Gap = 8, PadY = 2, PadLeft = 8, Align = Align.Center, Width = Size.Fill }))
+        {
+            // The title block is the caption: it moves the window, the controls beside it do not.
+            using (ui.TitleBarDragRegion(new Box { Dir = Dir.Row, Gap = 8, Align = Align.Center, Width = Size.Fill }))
             {
-                ui.Text("Downloads", new TextOpts
+                using (ui.Row(new Box { Gap = 8, MinWidth = 0 }))
                 {
-                    Font = Font.Medium,
-                    Size = 26,
-                    Color = Color.Foreground,
-                });
+                    ui.Heading("Downloads", 1);
 
-                if (height >= CompactHeight)
-                {
-                    using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true }))
+                    if (!compact)
                     {
-                        ui.Text(Format.Items(_downloads.Items.Count), new TextOpts
+                        using (ui.Row(new Box { Gap = 6, Align = Align.Center }))
                         {
-                            Size = 11,
-                            Color = Color.TextSecondary,
-                        });
-
-                        if (active > 0)
-                        {
-                            ui.Text($"{active} active", new TextOpts
+                            ui.Text(Format.Items(downloads.Items.Count), new TextOpts
                             {
-                                Size = 11,
-                                Color = Color.Accent,
+                                Size = 9,
+                                Color = Color.TextSecondary,
                             });
-                        }
 
-                        ui.Text("newest first", new TextOpts
-                        {
-                            Size = 11,
-                            Color = Color.TextMuted,
-                        });
+                            if (active > 0)
+                            {
+                                ui.Text($"{active} active", new TextOpts { Size = 9, Color = Color.Accent });
+                            }
+
+                            ui.Text("newest first", new TextOpts { Size = 9, Color = Color.TextMuted });
+                        }
                     }
                 }
             }
 
-            ui.Spacer();
-
             // One glance at the shape of the last minute, beside the live total.
-            if (wide && Format.HasSignal(_downloads.TotalHistory))
+            if (wide && Format.HasSignal(downloads.TotalHistory))
             {
-                ui.Sparkline(_downloads.TotalHistory, Size.Px(136), 36f, Color.Accent);
+                ui.Sparkline(downloads.TotalHistory, Size.Px(120), 30f, Color.Accent);
             }
 
-            if (down > 0 && active > 0)
+            if (active > 0 && down > 0)
             {
                 ui.Badge(Format.Rate(down), new BadgeOpts
                 {
@@ -234,7 +450,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 });
             }
 
-            if (up > 0 && active > 0)
+            if (!compact && active > 0 && up > 0)
             {
                 ui.Badge(Format.Rate(up), new BadgeOpts
                 {
@@ -244,87 +460,60 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 });
             }
 
-            if (ui.Button(Format.Clip(Format.Leaf(_downloads.Destination), 20), new ButtonOpts
+            bool folder = ui.Button(Format.Clip(Format.Leaf(downloads.Destination), wide ? 18 : 12), new ButtonOpts
             {
                 Icon = Icons.FolderOpen,
                 Size = ControlSize.Sm,
-                Variant = ButtonVariant.Secondary,
-                Tooltip = $"Downloads go to {_downloads.Destination}",
-            }))
-            {
-                OpenPicker();
-            }
+                Variant = ButtonVariant.Ghost,
+                Tooltip = $"Downloads go to {downloads.Destination}",
+            });
+
+            ui.TitleBarButton(WindowButton.Close);
+            return folder;
         }
     }
+}
 
-    /// <summary>Paste a link and press Enter, or click Add.</summary>
-    private void AddBar(Ui ui, float width)
+// ---------------------------------------------------------------------------
+// Add bar: paste a link and press Enter, or click Add.
+// ---------------------------------------------------------------------------
+
+internal static class AddBar
+{
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadView view, float width, bool autofocus)
     {
-        using (ui.Card(new Card
+        using (ui.Row(new()
         {
-            Pad = 8,
             Gap = 8,
             Dir = Dir.Row,
             Align = Align.Center,
             Width = Size.Fill,
         }))
         {
-            ui.Icon(Icons.Link, 16, Color.TextMuted);
+            ui.Icon(Icons.Link, 15, Color.TextMuted);
 
-            bool focus = !_started;
-            _started = true;
-
-            InputResult input = ui.Input("url", ref _url, new InputOpts
+            InputResult input = ui.Input("url", ref view.Url, new InputOpts
             {
                 Placeholder = "Paste a magnet link or an HTTP URL",
                 Clearable = true,
-                AutoFocus = focus,
-                Error = _error.Length > 0 ? _error : null,
+                AutoFocus = autofocus,
+                Error = view.Error.Length > 0 ? view.Error : null,
                 Size = ControlSize.Sm,
                 Width = Size.Fill,
             });
 
             if (input.Changed)
             {
-                _error = "";
-            }
-
-            if (ui.IconButton(Icons.Clipboard, new ButtonOpts
-            {
-                Tooltip = "Paste from clipboard",
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
-            }))
-            {
-                string pasted = ui.GetClipboard()?.Trim() ?? "";
-                if (pasted.Length > 0)
-                {
-                    _url = pasted;
-                    _error = "";
-                }
+                view.Error = "";
             }
 
             bool add = input.Submitted;
-            if (width >= 620f)
-            {
-                if (ui.Button("Add", new ButtonOpts
-                {
-                    Icon = Icons.Plus,
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Primary,
-                    Width = Size.Px(88),
-                    Disabled = _url.Trim().Length == 0,
-                }))
-                {
-                    add = true;
-                }
-            }
-            else if (ui.IconButton(Icons.Plus, new ButtonOpts
+            if (ui.IconButton(Icons.Plus, new ButtonOpts
             {
                 Size = ControlSize.Sm,
-                Variant = ButtonVariant.Primary,
+                Variant = ButtonVariant.Ghost,
                 Tooltip = "Add download",
-                Disabled = _url.Trim().Length == 0,
+                Disabled = view.Url.Trim().Length == 0,
             }))
             {
                 add = true;
@@ -332,65 +521,49 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
             if (add)
             {
-                Add();
+                view.Add(downloads);
             }
         }
     }
+}
 
-    private void Add()
-    {
-        if (!_downloads.TryAdd(_url, out DownloadItem? item, out string? error))
-        {
-            _error = error;
-            return;
-        }
+// ---------------------------------------------------------------------------
+// Queue: the list, newest first, filtered by All / Active / Done.
+// ---------------------------------------------------------------------------
 
-        _url = "";
-        _error = "";
-        _selected = item!.Id;
-    }
+internal sealed class QueuePanel
+{
+    public const float RowHeight = 58f;
+    public const float RowGap = 5f;
 
-    private void Body(Ui ui, float width, float height)
-    {
-        float detailsWidth = Math.Clamp(width * 0.33f, 340f, 440f);
+    private static readonly string[] Filters = ["All", "Active", "Done"];
 
-        using (ui.Row(new Box
-        {
-            Width = Size.Fill,
-            Height = Size.Fill,
-            Gap = 12,
-            Align = Align.Stretch,
-        }))
-        {
-            QueuePanel(ui, Size.Fill, Size.Fill, true, false);
-            DetailsPanel(ui, Size.Px(detailsWidth), Size.Fill, height);
-        }
-    }
+    private readonly List<DownloadItem> _visible = [];
 
-    /// <summary>The queue, newest first, filtered by All / Active / Done.</summary>
-    private void QueuePanel(Ui ui, Size width, Size height, bool wide, bool compact)
+    public void Draw(Ui ui, DownloadManager downloads, DownloadView view, Size width, Size height, bool wide, bool compact)
     {
         using (ui.Card(new Card
         {
             Width = width,
             Height = height,
-            Pad = 12,
-            Gap = 10,
+            Pad = 10,
+            Gap = 8,
             Dir = Dir.Column,
         }))
         {
             using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
             {
-                using (ui.Column(new Box { Gap = 1, MinWidth = 0 }))
+                using (ui.Column(new Box { Gap = 0, MinWidth = 0 }))
                 {
-                    ui.Text("Queue", new TextOpts { Font = Font.Medium, Size = 15 });
+                    ui.Text("Queue", new TextOpts { Font = Font.Medium, Size = 13 });
+
                     if (wide)
                     {
-                        ui.Text("Newest first", new TextOpts { Size = 10, Color = Color.TextMuted });
+                        ui.Text("Newest first", new TextOpts { Size = 9, Color = Color.TextMuted });
                     }
                 }
 
-                ui.Badge(Format.Number(_downloads.Items.Count), new BadgeOpts
+                ui.Badge(Format.Number(downloads.Items.Count), new BadgeOpts
                 {
                     Tone = Tone.Neutral,
                     Size = ControlSize.Sm,
@@ -398,7 +571,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
                 ui.Spacer();
 
-                ui.Segmented("filter", Filters, ref _filter, new SegmentedOpts
+                ui.Segmented("filter", Filters, ref view.Filter, new SegmentedOpts
                 {
                     Size = ControlSize.Sm,
                 });
@@ -406,34 +579,56 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
             ui.Separator();
 
-            List<DownloadItem> visible = Visible();
-            if (visible.Count == 0)
+            Fill(downloads, view.Filter);
+
+            if (_visible.Count == 0)
             {
-                DrawEmpty(ui);
+                Empty(ui, downloads, view.Filter);
                 return;
             }
 
             using (ui.VirtualList(
                 "queue",
-                visible.Count,
-                QueueRowHeight + QueueRowGap,
+                _visible.Count,
+                RowHeight + RowGap,
                 Size.Fill,
                 out int first,
                 out int last))
             {
-                for (int i = first; i < last && i < visible.Count; i++)
+                for (int i = first; i < last && i < _visible.Count; i++)
                 {
-                    Row(ui, visible[i], wide, compact);
+                    QueueRow.Draw(ui, downloads, view, _visible[i], wide, compact);
                 }
             }
         }
     }
 
-    private void DrawEmpty(Ui ui)
+    /// <summary>Filter in place, so a frame with a stable queue allocates nothing.</summary>
+    private void Fill(DownloadManager downloads, int filter)
     {
-        (string? title, string? description) = _downloads.Items.Count == 0
+        _visible.Clear();
+
+        foreach (DownloadItem item in downloads.Items)
+        {
+            if (filter == 1 && !item.IsActive)
+            {
+                continue;
+            }
+
+            if (filter == 2 && item.Status != DownloadStatus.Completed)
+            {
+                continue;
+            }
+
+            _visible.Add(item);
+        }
+    }
+
+    private static void Empty(Ui ui, DownloadManager downloads, int filter)
+    {
+        (string title, string description) = downloads.Items.Count == 0
             ? ("Nothing in the queue", "Paste a magnet link or an HTTP URL above.")
-            : _filter switch
+            : filter switch
             {
                 1 => ("Nothing active", "Everything here has finished or is paused."),
                 2 => ("Nothing finished yet", "Completed downloads appear here."),
@@ -455,24 +650,24 @@ internal sealed class DownloadApp(DownloadManager downloads)
             });
         }
     }
+}
 
-    private List<DownloadItem> Visible() => _filter switch
-    {
-        1 => [.. _downloads.Items.Where(item => item.IsActive)],
-        2 => [.. _downloads.Items.Where(item => item.Status == DownloadStatus.Completed)],
-        _ => [.. _downloads.Items],
-    };
+// ---------------------------------------------------------------------------
+// One row: what it is, how far along, and the three things you can do to it.
+// ---------------------------------------------------------------------------
 
-    private void Row(Ui ui, DownloadItem item, bool wide, bool compact)
+internal static class QueueRow
+{
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadView view, DownloadItem item, bool wide, bool compact)
     {
-        Tone tone = ToneOf(item);
+        Tone tone = ItemText.ToneOf(item);
         Color color = Color.For(tone);
 
         using (ui.Box(new Box
         {
             Width = Size.Fill,
-            Height = Size.Px(QueueRowHeight + QueueRowGap),
-            PadBottom = QueueRowGap,
+            Height = Size.Px(QueuePanel.RowHeight + QueuePanel.RowGap),
+            PadBottom = QueuePanel.RowGap,
         }))
         // The row's own widgets must not collide with the same labels in another
         // row. Without this scope every Pause button shares one native id and a
@@ -483,42 +678,42 @@ internal sealed class DownloadApp(DownloadManager downloads)
             Id = "row:" + item.Id,
             Width = Size.Fill,
             Height = Size.Fill,
-            Pad = 9,
-            Gap = 10,
+            Pad = 8,
+            Gap = 9,
             Dir = Dir.Row,
             Align = Align.Center,
             Hoverable = true,
-            Selected = item.Id == _selected,
+            Selected = item.Id == view.Selected,
         }, out bool clicked))
         {
             using (ui.Box(new Box
             {
-                Width = Size.Px(36),
-                Height = Size.Px(36),
+                Width = Size.Px(32),
+                Height = Size.Px(32),
                 Bg = Color.SurfaceMuted,
                 Align = Align.Center,
                 Justify = Justify.Center,
             }))
             {
-                ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, 17, color);
+                ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, 15, color);
             }
 
-            using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 4 }))
+            using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 3 }))
             {
-                using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
+                using (ui.Row(new Box { Gap = 7, Align = Align.Center, Width = Size.Fill }))
                 {
                     ui.Text(item.Name, new TextOpts
                     {
                         Width = Size.Fill,
                         Font = Font.Medium,
-                        Size = 13,
+                        Size = 12,
                         NoWrap = true,
                     });
                     ui.Tooltip(item.Name);
 
                     if (!compact && item.Status != DownloadStatus.Downloading)
                     {
-                        ui.Badge(StatusText(item), new BadgeOpts
+                        ui.Badge(ItemText.Status(item), new BadgeOpts
                         {
                             Tone = tone,
                             Dot = item.IsActive,
@@ -536,9 +731,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
                                     && !item.MetadataStalled,
                 });
 
-                ui.Text(MetaText(item), new TextOpts
+                ui.Text(ItemText.Meta(item), new TextOpts
                 {
-                    Size = 10,
+                    Size = 9,
                     Color = Color.TextMuted,
                     NoWrap = true,
                 });
@@ -582,7 +777,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 }
                 else
                 {
-                    _downloads.Toggle(item);
+                    downloads.Toggle(item);
                 }
             }
 
@@ -594,37 +789,58 @@ internal sealed class DownloadApp(DownloadManager downloads)
             }))
             {
                 acted = true;
-                _downloads.Remove(item);
+                downloads.Remove(item);
             }
 
             if (clicked && !acted)
             {
-                _selected = item.Id;
-                if (!wide)
-                {
-                    _detailsOpen = true;
-                }
+                view.Select(item, wide);
             }
         }
     }
 
-    /// <summary>The right-hand pane: the selected download in full.</summary>
-    private void DetailsPanel(Ui ui, Size width, Size height, float viewportHeight)
+    public static void CopyLink(Ui ui, DownloadItem item)
+    {
+        ui.SetClipboard(item.Source);
+        ui.Toast("Link copied", new ToastOpts
+        {
+            Description = Format.Clip(item.Source, 64),
+            Tone = Tone.Success,
+            Duration = 3,
+        });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Details: the selected download in full, as a pane or as a dialog.
+// ---------------------------------------------------------------------------
+
+internal sealed class DetailsPanel
+{
+    private static readonly string[] SwarmLabels = ["Seeds", "Leechers", "Known"];
+
+    private readonly Series[] _rateSeries = new Series[2];
+    private readonly float[] _swarmValues = new float[3];
+
+    public void Draw(Ui ui, DownloadManager downloads, DownloadView view, Size width, Size height, float viewportHeight)
     {
         using (ui.Card(new Card
         {
             Width = width,
             Height = height,
-            Pad = 14,
-            Gap = 10,
+            Pad = 12,
+            Gap = 8,
             Dir = Dir.Column,
         }))
         {
+            DownloadItem? selected = view.Find(downloads.Items);
+
             using (ui.Row(new Box { Gap = 8, Align = Align.Center }))
             {
-                ui.Text("Details", new TextOpts { Font = Font.Medium, Size = 15 });
+                ui.Text("Details", new TextOpts { Font = Font.Medium, Size = 13 });
                 ui.Spacer();
-                if (Find() is { } item)
+
+                if (selected is not null)
                 {
                     if (ui.IconButton(Icons.Copy, new ButtonOpts
                     {
@@ -633,10 +849,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
                         Variant = ButtonVariant.Ghost,
                     }))
                     {
-                        CopyLink(ui, item);
+                        QueueRow.CopyLink(ui, selected);
                     }
 
-                    ui.Badge(item.Kind == DownloadKind.Torrent ? "MAGNET" : "HTTP", new BadgeOpts
+                    ui.Badge(selected.Kind == DownloadKind.Torrent ? "MAGNET" : "HTTP", new BadgeOpts
                     {
                         Tone = Tone.Neutral,
                         Size = ControlSize.Sm,
@@ -644,7 +860,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 }
             }
 
-            if (Find() is not { } selected)
+            if (selected is null)
             {
                 using (ui.Box(new Box
                 {
@@ -669,53 +885,85 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 Id = "details",
                 Width = Size.Fill,
                 Height = Size.Grow(1),
-                Gap = 10,
+                Gap = 8,
                 FadeEdges = true,
             }))
-            using (ui.Column(new Box { Gap = 10, Width = Size.Fill }))
+            using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
             {
-                DetailBody(ui, selected, viewportHeight, dialog: false, actions: false);
+                Body(ui, downloads, selected, viewportHeight, dialog: false);
             }
 
             // The actions stay put while the details scroll: pausing a download
             // should never require finding the bottom of a long pane.
             ui.Separator();
-            Actions(ui, selected, dialog: false);
+            ItemActions.Draw(ui, downloads, selected, dialog: false);
         }
     }
 
-    private DownloadItem? Find()
+    public void DrawDialog(Ui ui, DownloadManager downloads, DownloadView view, float height)
     {
-        foreach (DownloadItem item in _downloads.Items)
+        if (!view.DetailsOpen)
         {
-            if (item.Id == _selected)
-            {
-                return item;
-            }
+            return;
         }
 
-        return null;
+        DownloadItem? item = view.Find(downloads.Items);
+        if (item is null)
+        {
+            view.DetailsOpen = false;
+            return;
+        }
+
+        (float viewportWidth, float _) = ui.ViewportSize();
+        using OpenScope dialog = ui.Dialog(item.Name, ref view.DetailsOpen, new DialogOpts
+        {
+            Description = "Download details",
+            Width = Math.Clamp(viewportWidth - 28f, 300f, 440f),
+        });
+
+        if (!dialog.Open)
+        {
+            return;
+        }
+
+        using (ui.Scroll(new ScrollOpts
+        {
+            Id = "dialog-details",
+            Width = Size.Fill,
+            Height = Size.Px(Math.Clamp(height - 360f, 200f, 480f)),
+            Gap = 8,
+            FadeEdges = true,
+        }))
+        using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
+        {
+            Body(ui, downloads, item, height, dialog: true);
+        }
+
+        using (ui.DialogFooter())
+        {
+            ItemActions.Draw(ui, downloads, item, dialog: true);
+        }
     }
 
     /// <summary>Name, ring, speed graph, facts and actions. Shared with the narrow dialog.</summary>
-    private void DetailBody(Ui ui, DownloadItem item, float height, bool dialog, bool actions = true)
+    private void Body(Ui ui, DownloadManager downloads, DownloadItem item, float height, bool dialog)
     {
         if (!dialog)
         {
-            using (ui.Column(new Box { Gap = 2, Width = Size.Fill }))
+            using (ui.Column(new Box { Gap = 1, Width = Size.Fill }))
             {
                 ui.Text(item.Name, new TextOpts
                 {
                     Font = Font.Medium,
-                    Size = 16,
+                    Size = 14,
                     NoWrap = true,
                     Width = Size.Fill,
                 });
                 ui.Tooltip(item.Name);
 
-                ui.Text(DetailLine(item), new TextOpts
+                ui.Text(ItemText.Line(item), new TextOpts
                 {
-                    Size = 11,
+                    Size = 10,
                     Color = item.Status == DownloadStatus.Failed ? Color.Danger : Color.TextSecondary,
                     NoWrap = true,
                     Width = Size.Fill,
@@ -724,9 +972,9 @@ internal sealed class DownloadApp(DownloadManager downloads)
         }
         else
         {
-            ui.Text(DetailLine(item), new TextOpts
+            ui.Text(ItemText.Line(item), new TextOpts
             {
-                Size = 11,
+                Size = 10,
                 Color = item.Status == DownloadStatus.Failed ? Color.Danger : Color.TextSecondary,
                 NoWrap = true,
                 Width = Size.Fill,
@@ -735,135 +983,16 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
         if (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
         {
-            using (ui.Column(new Box
-            {
-                Width = Size.Fill,
-                Height = Size.Px(126),
-                Align = Align.Center,
-                Justify = Justify.Center,
-                Gap = 6,
-            }))
-            {
-                using (ui.Row(new Box { Gap = 9, Align = Align.Center, Justify = Justify.Center }))
-                {
-                    if (item.MetadataStalled)
-                    {
-                        ui.Icon(Icons.CircleAlert, 18, Color.Warning);
-                    }
-                    else
-                    {
-                        ui.Spinner(18);
-                    }
-
-                    ui.Text(StatusText(item), new TextOpts
-                    {
-                        Size = 12,
-                        Color = item.MetadataStalled ? Color.Warning : Color.TextSecondary,
-                    });
-                }
-
-                if (item.MetadataStalled)
-                {
-                    ui.Text($"No peer answered in {item.MetadataAge.TotalSeconds:0}s", new TextOpts
-                    {
-                        Size = 10,
-                        Color = Color.Warning,
-                    });
-                    ui.Text("The swarm may be empty — retry, or copy the link to check it.", new TextOpts
-                    {
-                        Size = 10,
-                        Color = Color.TextMuted,
-                        Align = TextAlign.Center,
-                        Width = Size.Fill,
-                    });
-                }
-                else
-                {
-                    ui.Text($"DHT {_downloads.DhtLabel} · asking trackers and peers", new TextOpts
-                    {
-                        Size = 10,
-                        Color = Color.TextMuted,
-                    });
-                }
-            }
+            DrawWaiting(ui, downloads, item);
         }
         else
         {
-            using (ui.Row(new Box
-            {
-                Width = Size.Fill,
-                Align = Align.Center,
-                Gap = 14,
-            }))
-            {
-                ui.ProgressRing("Progress", (float)item.Progress, 96);
-
-                using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 5 }))
-                {
-                    ui.Text(Format.Size(item.DoneBytes), new TextOpts
-                    {
-                        Font = Font.Medium,
-                        Size = 20,
-                        Tabular = true,
-                    });
-
-                    ui.Text("of " + Format.Size(item.TotalBytes), new TextOpts
-                    {
-                        Size = 10,
-                        Color = Color.TextMuted,
-                        NoWrap = true,
-                    });
-
-                    using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
-                    {
-                        ui.Icon(Icons.ArrowDown, 12, Color.Success);
-                        ui.Text(Format.Rate(item.Rate), new TextOpts
-                        {
-                            Size = 11,
-                            Tabular = true,
-                            Color = Color.TextSecondary,
-                        });
-                    }
-
-                    using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
-                    {
-                        ui.Icon(Icons.ArrowUp, 12, Color.TextMuted);
-                        ui.Text(Format.Rate(item.UploadRate), new TextOpts
-                        {
-                            Size = 11,
-                            Tabular = true,
-                            Color = Color.TextMuted,
-                        });
-                    }
-
-                    if (item.Status != DownloadStatus.Completed)
-                    {
-                        ui.Text($"{Format.Eta(item)} left", new TextOpts
-                        {
-                            Size = 10,
-                            Color = Color.TextMuted,
-                        });
-                    }
-                }
-            }
-
-            if (Format.HasSignal(item.History) || Format.HasSignal(item.UploadHistory))
-            {
-                RateChart(ui, item);
-            }
-            else
-            {
-                ui.Text("Throughput · waiting for the first samples", new TextOpts
-                {
-                    Size = 10,
-                    Color = Color.TextMuted,
-                });
-            }
+            DrawProgress(ui, item);
         }
 
         ui.Separator();
 
-        Fact(ui, "Peers", PeerText(item));
+        Fact(ui, "Peers", ItemText.Peers(item));
         Fact(ui, "Type", item.Kind == DownloadKind.Torrent
             ? item.FileCount > 0
                 ? $"BitTorrent · {Format.Files(item.FileCount)}"
@@ -892,20 +1021,140 @@ internal sealed class DownloadApp(DownloadManager downloads)
             }
         }
 
-        if (!dialog && height >= 660f && item.Kind == DownloadKind.Http)
+        if (!dialog && height >= 640f && item.Kind == DownloadKind.Http)
         {
             Fact(ui, "Source", Format.Host(item.Source), item.Source);
         }
 
         if (item.Kind == DownloadKind.Torrent && item.Peers + item.Seeds + item.Available > 0)
         {
-            SwarmChart(ui, item);
+            DrawSwarm(ui, item);
+        }
+    }
+
+    /// <summary>Still finding the swarm: a spinner, or the reason it cannot.</summary>
+    private static void DrawWaiting(Ui ui, DownloadManager downloads, DownloadItem item)
+    {
+        using (ui.Column(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Px(112),
+            Align = Align.Center,
+            Justify = Justify.Center,
+            Gap = 5,
+        }))
+        {
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Justify = Justify.Center }))
+            {
+                if (item.MetadataStalled)
+                {
+                    ui.Icon(Icons.CircleAlert, 17, Color.Warning);
+                }
+                else
+                {
+                    ui.Spinner(17);
+                }
+
+                ui.Text(ItemText.Status(item), new TextOpts
+                {
+                    Size = 11,
+                    Color = item.MetadataStalled ? Color.Warning : Color.TextSecondary,
+                });
+            }
+
+            if (item.MetadataStalled)
+            {
+                ui.Text($"No peer answered in {item.MetadataAge.TotalSeconds:0}s", new TextOpts
+                {
+                    Size = 9,
+                    Color = Color.Warning,
+                });
+                ui.Text("The swarm may be empty — retry, or copy the link to check it.", new TextOpts
+                {
+                    Size = 9,
+                    Color = Color.TextMuted,
+                    Align = TextAlign.Center,
+                    Width = Size.Fill,
+                });
+            }
+            else
+            {
+                ui.Text($"DHT {downloads.DhtLabel} · asking trackers and peers", new TextOpts
+                {
+                    Size = 9,
+                    Color = Color.TextMuted,
+                });
+            }
+        }
+    }
+
+    /// <summary>The ring, the two rates, the remaining time, and the last minute as a chart.</summary>
+    private void DrawProgress(Ui ui, DownloadItem item)
+    {
+        using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 12 }))
+        {
+            ui.ProgressRing("Progress", (float)item.Progress, 88);
+
+            using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 3 }))
+            {
+                ui.Text(Format.Size(item.DoneBytes), new TextOpts
+                {
+                    Font = Font.Medium,
+                    Size = 18,
+                    Tabular = true,
+                });
+
+                ui.Text("of " + Format.Size(item.TotalBytes), new TextOpts
+                {
+                    Size = 9,
+                    Color = Color.TextMuted,
+                    NoWrap = true,
+                });
+
+                using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
+                {
+                    ui.Icon(Icons.ArrowDown, 11, Color.Success);
+                    ui.Text(Format.Rate(item.Rate), new TextOpts
+                    {
+                        Size = 10,
+                        Tabular = true,
+                        Color = Color.TextSecondary,
+                    });
+                }
+
+                using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
+                {
+                    ui.Icon(Icons.ArrowUp, 11, Color.TextMuted);
+                    ui.Text(Format.Rate(item.UploadRate), new TextOpts
+                    {
+                        Size = 10,
+                        Tabular = true,
+                        Color = Color.TextMuted,
+                    });
+                }
+
+                if (item.Status != DownloadStatus.Completed)
+                {
+                    ui.Text($"{Format.Eta(item)} left", new TextOpts
+                    {
+                        Size = 9,
+                        Color = Color.TextMuted,
+                    });
+                }
+            }
         }
 
-        if (actions)
+        if (Format.HasSignal(item.History) || Format.HasSignal(item.UploadHistory))
         {
-            ui.Separator();
-            Actions(ui, item, dialog);
+            RateChart(ui, item);
+        }
+        else
+        {
+            ui.Text("Throughput · waiting for the first samples", new TextOpts
+            {
+                Size = 9,
+                Color = Color.TextMuted,
+            });
         }
     }
 
@@ -917,14 +1166,14 @@ internal sealed class DownloadApp(DownloadManager downloads)
 
         ui.Text("Throughput · KB/s · last 60 seconds", new TextOpts
         {
-            Size = 10,
+            Size = 9,
             Color = Color.TextMuted,
         });
 
         ui.LineChart("rate:" + item.Id, _rateSeries, new ChartOpts
         {
             Width = Size.Fill,
-            Height = 122,
+            Height = 108,
             Area = true,
             Smooth = true,
             Format = "%.0f",
@@ -932,7 +1181,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
     }
 
     /// <summary>How the swarm around this torrent is split: seeds, leechers and known peers.</summary>
-    private void SwarmChart(Ui ui, DownloadItem item)
+    private void DrawSwarm(Ui ui, DownloadItem item)
     {
         int seeds = Math.Max(0, item.Seeds);
         int leechers = Math.Max(0, item.Peers - seeds);
@@ -942,15 +1191,48 @@ internal sealed class DownloadApp(DownloadManager downloads)
         _swarmValues[1] = leechers;
         _swarmValues[2] = known;
 
-        ui.Text("Swarm", new TextOpts { Size = 10, Color = Color.TextMuted });
+        ui.Text("Swarm", new TextOpts { Size = 9, Color = Color.TextMuted });
         ui.DonutChart("swarm:" + item.Id, _swarmValues, SwarmLabels, new ChartOpts
         {
             Width = Size.Fill,
-            Height = 150,
+            Height = 132,
         });
     }
 
-    private void Actions(Ui ui, DownloadItem item, bool dialog)
+    private static void Fact(Ui ui, string label, string value, string? tooltip = null)
+    {
+        using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 10 }))
+        {
+            ui.Text(label, new TextOpts
+            {
+                Width = Size.Px(70),
+                Size = 9,
+                Color = Color.TextMuted,
+            });
+
+            ui.Text(value, new TextOpts
+            {
+                Width = Size.Fill,
+                Size = 10,
+                NoWrap = true,
+                Color = Color.TextSecondary,
+            });
+
+            if (tooltip is not null)
+            {
+                ui.Tooltip(tooltip);
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ItemActions: the primary action, then copy and remove.
+// ---------------------------------------------------------------------------
+
+internal static class ItemActions
+{
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadItem item, bool dialog)
     {
         bool full = !dialog;
 
@@ -977,7 +1259,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 Variant = ButtonVariant.Primary,
             }))
             {
-                _downloads.Retry(item);
+                downloads.Retry(item);
             }
         }
         else if (ui.Button(item.UserPaused ? "Resume" : "Pause", new ButtonOpts
@@ -988,10 +1270,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
             Variant = ButtonVariant.Secondary,
         }))
         {
-            _downloads.Toggle(item);
+            downloads.Toggle(item);
         }
 
-        using (ui.Row(new Box { Gap = 8, Width = Size.Fill }))
+        using (ui.Row(new Box { Gap = 8, Width = Size.Fill, Justify = Justify.End }))
         {
             if (dialog)
             {
@@ -1004,7 +1286,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                     Variant = ButtonVariant.Secondary,
                 }))
                 {
-                    CopyLink(ui, item);
+                    QueueRow.CopyLink(ui, item);
                 }
 
                 if (ui.IconButton(Icons.Trash2, new ButtonOpts
@@ -1015,22 +1297,11 @@ internal sealed class DownloadApp(DownloadManager downloads)
                     Color = Color.Danger,
                 }))
                 {
-                    _downloads.Remove(item);
-                    _detailsOpen = false;
+                    downloads.Remove(item);
                 }
             }
             else
             {
-                if (ui.Button("Copy link", new ButtonOpts
-                {
-                    Icon = Icons.Copy,
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Secondary,
-                }))
-                {
-                    CopyLink(ui, item);
-                }
-
                 if (ui.Button("Remove from list", new ButtonOpts
                 {
                     Icon = Icons.Trash2,
@@ -1039,180 +1310,30 @@ internal sealed class DownloadApp(DownloadManager downloads)
                     Color = Color.Danger,
                 }))
                 {
-                    _downloads.Remove(item);
+                    downloads.Remove(item);
+                }
+
+                if (ui.Button("Copy link", new ButtonOpts
+                {
+                    Icon = Icons.Copy,
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Secondary,
+                }))
+                {
+                    QueueRow.CopyLink(ui, item);
                 }
             }
         }
     }
+}
 
-    private void CopyLink(Ui ui, DownloadItem item)
-    {
-        ui.SetClipboard(item.Source);
-        ui.Toast("Link copied", new ToastOpts
-        {
-            Description = Format.Clip(item.Source, 64),
-            Tone = Tone.Success,
-            Duration = 3,
-        });
-    }
+// ---------------------------------------------------------------------------
+// ItemText: the words a row and a pane use for the same state.
+// ---------------------------------------------------------------------------
 
-    private void DetailDialog(Ui ui, float height)
-    {
-        if (!_detailsOpen)
-        {
-            return;
-        }
-
-        DownloadItem? item = Find();
-        if (item is null)
-        {
-            _detailsOpen = false;
-            return;
-        }
-
-        (float viewportWidth, float _) = ui.ViewportSize();
-        using OpenScope dialog = ui.Dialog(item.Name, ref _detailsOpen, new DialogOpts
-        {
-            Description = "Download details",
-            Width = Math.Clamp(viewportWidth - 32f, 320f, 460f),
-        });
-
-        if (dialog.Open)
-        {
-            using (ui.Scroll(new ScrollOpts
-            {
-                Id = "dialog-details",
-                Width = Size.Fill,
-                Height = Size.Px(Math.Clamp(height - 380f, 220f, 500f)),
-                Gap = 10,
-                FadeEdges = true,
-            }))
-            using (ui.Column(new Box { Gap = 10, Width = Size.Fill }))
-            {
-                DetailBody(ui, item, height, dialog: true, actions: false);
-            }
-
-            using (ui.DialogFooter())
-            {
-                Actions(ui, item, dialog: true);
-                if (ui.Button("Close", new ButtonOpts { Size = ControlSize.Sm }))
-                {
-                    _detailsOpen = false;
-                }
-            }
-        }
-    }
-
-    private void Footer(Ui ui, float width)
-    {
-        int completed = _downloads.Items.Count(item => item.Status == DownloadStatus.Completed);
-
-        using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 8 }))
-        {
-            ui.Text($"{Format.Downloads(_downloads.Items.Count)} · {completed} complete", new TextOpts
-            {
-                Size = 10,
-                Color = Color.TextMuted,
-            });
-
-            ui.Spacer();
-
-            if (width >= 760f)
-            {
-                ui.Text($"DHT {_downloads.DhtLabel}", new TextOpts
-                {
-                    Size = 10,
-                    Color = _downloads.DhtReady || !_downloads.IsBusy ? Color.TextMuted : Color.Warning,
-                });
-            }
-
-            FreeSpace();
-
-            if (_free is { } free)
-            {
-                ui.Text($"{Format.Size(free)} free", new TextOpts
-                {
-                    Size = 10,
-                    Color = Color.TextMuted,
-                    Tabular = true,
-                });
-            }
-        }
-    }
-
-    private void FreeSpace()
-    {
-        long now = Stopwatch.GetTimestamp();
-        if (_freeFor == _downloads.Destination && now - _freeAt < Stopwatch.Frequency * 5)
-        {
-            return;
-        }
-
-        _freeFor = _downloads.Destination;
-        _freeAt = now;
-        _free = Format.FreeSpace(_downloads.Destination);
-    }
-
-    private void Notices(Ui ui)
-    {
-        while (_downloads.TryTakeCompleted(out string? name))
-        {
-            ui.Toast("Download complete", new ToastOpts
-            {
-                Description = name,
-                Tone = Tone.Success,
-                Duration = 6,
-            });
-        }
-    }
-
-    private void OpenPicker()
-    {
-        _picked = _downloads.Destination;
-        _picking = true;
-    }
-
-    private void Picker(Ui ui)
-    {
-        if (ui.FilePicker("destination", ref _picking, ref _picked, 1024, new FilePickerOpts
-        {
-            Folders = true,
-            Title = "Choose download folder",
-            Start = _downloads.Destination,
-        }))
-        {
-            _downloads.SetDestination(_picked);
-            _free = null;
-        }
-    }
-
-    private static void Fact(Ui ui, string label, string value, string? tooltip = null)
-    {
-        using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 10 }))
-        {
-            ui.Text(label, new TextOpts
-            {
-                Width = Size.Px(76),
-                Size = 10,
-                Color = Color.TextMuted,
-            });
-
-            ui.Text(value, new TextOpts
-            {
-                Width = Size.Fill,
-                Size = 11,
-                NoWrap = true,
-                Color = Color.TextSecondary,
-            });
-
-            if (tooltip is not null)
-            {
-                ui.Tooltip(tooltip);
-            }
-        }
-    }
-
-    private static string StatusText(DownloadItem item) => item.Status switch
+internal static class ItemText
+{
+    public static string Status(DownloadItem item) => item.Status switch
     {
         DownloadStatus.Queued => "Queued",
         DownloadStatus.Connecting => item.Kind == DownloadKind.Torrent ? "Connecting" : "Resolving",
@@ -1224,7 +1345,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
         _ => "Failed",
     };
 
-    private static string DetailLine(DownloadItem item) => item.Status switch
+    public static string Line(DownloadItem item) => item.Status switch
     {
         DownloadStatus.Failed => item.Error ?? "The download stopped unexpectedly.",
         DownloadStatus.Completed => $"Finished {Format.Ago(item.CompletedAt ?? item.AddedAt)}",
@@ -1245,7 +1366,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
         _ => item.Kind == DownloadKind.Torrent ? "BitTorrent · magnet link" : "HTTP file",
     };
 
-    private static string MetaText(DownloadItem item) => item.Status switch
+    public static string Meta(DownloadItem item) => item.Status switch
     {
         DownloadStatus.Completed =>
             $"{Format.Size(item.TotalBytes)} · completed {Format.Ago(item.CompletedAt ?? item.AddedAt)}",
@@ -1263,10 +1384,10 @@ internal sealed class DownloadApp(DownloadManager downloads)
             "Checking existing data…",
         DownloadStatus.Queued =>
             "Queued",
-        _ => DownloadText(item),
+        _ => Downloading(item),
     };
 
-    private static string DownloadText(DownloadItem item)
+    private static string Downloading(DownloadItem item)
     {
         string percent = item.TotalBytes > 0 ? $"{item.Progress * 100:0}% · " : "";
         string size = item.TotalBytes > 0
@@ -1282,7 +1403,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
         return percent + size + rate + peers + eta;
     }
 
-    private static string PeerText(DownloadItem item)
+    public static string Peers(DownloadItem item)
     {
         if (item.Status is DownloadStatus.Completed or DownloadStatus.Failed or DownloadStatus.Paused)
         {
@@ -1300,6 +1421,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
                 ? $"{Format.Number(item.Peers)} connected · fetching metadata"
                 : item.MetadataStalled ? "No peers yet" : "Searching DHT and trackers";
         }
+
         if (item.Peers == 0 && item.Seeds == 0)
         {
             return "Waiting for peers";
@@ -1308,7 +1430,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
         return $"{Format.Number(item.Peers)} connected · {Format.Number(item.Seeds)} seeds";
     }
 
-    private static Tone ToneOf(DownloadItem item) => item.Status switch
+    public static Tone ToneOf(DownloadItem item) => item.Status switch
     {
         DownloadStatus.Completed => Tone.Success,
         DownloadStatus.Failed => Tone.Danger,
@@ -1321,7 +1443,7 @@ internal sealed class DownloadApp(DownloadManager downloads)
 }
 
 // ---------------------------------------------------------------------------
-// The downloads themselves: one list, one BitTorrent engine, one tick.
+// The list: what is queued, the tick that samples it, and the save behind it.
 // ---------------------------------------------------------------------------
 
 internal sealed class DownloadManager : IAsyncDisposable
@@ -1329,38 +1451,11 @@ internal sealed class DownloadManager : IAsyncDisposable
     private const int HistoryLength = 60;
     private static readonly long SaveEvery = Stopwatch.Frequency * 5;
 
-    // MonoTorrent 3.0.2 bootstraps from router.bittorrent.com only, which is
-    // not reliably reachable. Seeding the engine with live nodes is what makes
-    // magnet metadata arrive instead of spinning forever.
-    private static readonly (string Host, int Port)[] DhtBootstrap =
-    [
-        ("dht.transmissionbt.com", 6881),
-        ("dht.libtorrent.org", 25401),
-        ("dht.aelitis.com", 6881),
-        ("router.bittorrent.com", 6881),
-        ("router.utorrent.com", 6881),
-    ];
-
-    private static readonly string[] FallbackTrackers =
-    [
-        "udp://tracker.opentrackr.org:1337/announce",
-        "udp://open.stealth.si:80/announce",
-        "udp://tracker.torrent.eu.org:451/announce",
-        "udp://exodus.desync.com:6969/announce",
-        "udp://tracker.openbittorrent.com:6969/announce",
-        "http://tracker.openbittorrent.com:80/announce",
-    ];
-
     private readonly SavedState _state;
     private readonly List<DownloadItem> _items = [];
     private readonly Queue<string> _completed = new();
     private readonly float[] _totalHistory = new float[HistoryLength];
-
-    private readonly ClientEngine? _engine;
-    private readonly IDhtEngine? _dht;
-    private readonly string? _engineError;
-    private readonly TorrentSettings _torrentSettings;
-    private Task? _dhtSeed;
+    private readonly TorrentEngine _torrent = new();
 
     private long _lastSample;
     private long _lastSave;
@@ -1371,49 +1466,6 @@ internal sealed class DownloadManager : IAsyncDisposable
     {
         _state = state;
         Destination = state.Destination;
-
-        EngineSettingsBuilder builder = new()
-        {
-            CacheDirectory = Path.Combine(StateStore.Home, "cache"),
-            MaximumConnections = 300,
-            MaximumHalfOpenConnections = 16,
-            MaximumOpenFiles = 256,
-            DiskCacheBytes = 16 << 20,
-            ConnectionTimeout = TimeSpan.FromSeconds(10),
-            AllowPortForwarding = false,
-            AllowLocalPeerDiscovery = true,
-            AutoSaveLoadDhtCache = true,
-            AutoSaveLoadFastResume = true,
-            AutoSaveLoadMagnetLinkMetadata = true,
-        };
-
-        _torrentSettings = new TorrentSettingsBuilder
-        {
-            MaximumConnections = 120,
-            UploadSlots = 4,
-            CreateContainingDirectory = true,
-            AllowDht = true,
-            AllowPeerExchange = true,
-        }.ToSettings();
-
-        DhtEngine dht = new();
-        _dht = dht;
-
-        try
-        {
-            _engine = new ClientEngine(
-                builder.ToSettings(),
-                Factories.Default.WithDhtCreator(() => dht));
-        }
-        catch (Exception error)
-        {
-            _engineError = error.Message;
-            dht.Dispose();
-        }
-
-        // Resolve the bootstrap hosts while the window is still starting, so a
-        // magnet added a second later does not wait on DNS before it can start.
-        _ = EnsureDhtAsync();
 
         foreach (SavedItem saved in state.Items)
         {
@@ -1437,52 +1489,9 @@ internal sealed class DownloadManager : IAsyncDisposable
 
     public bool IsBusy => _items.Exists(static item => item.IsActive);
 
-    public int DhtNodes
-    {
-        get
-        {
-            try
-            {
-                return _engine?.Dht?.NodeCount ?? 0;
-            }
-            catch
-            {
-                return 0;
-            }
-        }
-    }
+    public bool DhtReady => _torrent.Ready;
 
-    public DhtState DhtState
-    {
-        get
-        {
-            try
-            {
-                return _engine?.Dht?.State ?? DhtState.NotReady;
-            }
-            catch
-            {
-                return DhtState.NotReady;
-            }
-        }
-    }
-
-    public bool DhtReady => DhtState == DhtState.Ready;
-
-    public string DhtLabel
-    {
-        get
-        {
-            int nodes = DhtNodes;
-            return DhtState switch
-            {
-                DhtState.Ready => nodes > 0 ? $"ready · {Format.Number(nodes)} nodes" : "ready",
-                DhtState.Initialising => "bootstrapping",
-                _ when !IsBusy => "idle",
-                _ => "offline",
-            };
-        }
-    }
+    public string DhtLabel => _torrent.Label(IsBusy);
 
     public float[] TotalHistory => _totalHistory;
 
@@ -1540,7 +1549,7 @@ internal sealed class DownloadManager : IAsyncDisposable
                 return false;
             }
 
-            magnet = WithTrackers(magnet);
+            magnet = TorrentEngine.WithTrackers(magnet);
 
             kind = DownloadKind.Torrent;
             name = Format.Display(magnet.Name, "Magnet download");
@@ -1630,94 +1639,7 @@ internal sealed class DownloadManager : IAsyncDisposable
         }
 
         item.Status = DownloadStatus.Connecting;
-        _ = RestartTorrentAsync(item);
-    }
-
-    private async Task RestartTorrentAsync(DownloadItem item)
-    {
-        if (item.Torrent is { } manager)
-        {
-            item.Torrent = null;
-            await ForgetAsync(manager).ConfigureAwait(false);
-        }
-
-        if (!item.Removed)
-        {
-            await StartTorrentAsync(item).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Keep the user's trackers, then add public ones that may know the swarm.</summary>
-    private static MagnetLink WithTrackers(MagnetLink magnet)
-    {
-        List<string> trackers = new(magnet.AnnounceUrls);
-        foreach (string tracker in FallbackTrackers)
-        {
-            if (!trackers.Contains(tracker, StringComparer.OrdinalIgnoreCase))
-            {
-                trackers.Add(tracker);
-            }
-        }
-
-        return trackers.Count == magnet.AnnounceUrls.Count
-            ? magnet
-            : new MagnetLink(magnet.InfoHashes, magnet.Name, trackers, magnet.Webseeds, magnet.Size);
-    }
-
-    /// <summary>Resolve the live DHT bootstrap hosts once, before the first torrent starts.</summary>
-    private Task EnsureDhtAsync()
-    {
-        if (_engine is null || _dht is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        return _dhtSeed ??= SeedDhtAsync(_dht);
-    }
-
-    private static async Task SeedDhtAsync(IDhtEngine dht)
-    {
-        List<ReadOnlyMemory<byte>> nodes = new(8);
-
-        foreach ((string? host, int port) in DhtBootstrap)
-        {
-            try
-            {
-                IPAddress[] addresses = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
-                foreach (IPAddress address in addresses)
-                {
-                    if (address.AddressFamily != AddressFamily.InterNetwork)
-                    {
-                        continue;
-                    }
-
-                    // DHT "compact node" form: 20-byte id, 4-byte IPv4, 2-byte port.
-                    byte[] compact = new byte[26];
-                    Random.Shared.NextBytes(compact.AsSpan(0, 20));
-                    address.GetAddressBytes().CopyTo(compact, 20);
-                    BinaryPrimitives.WriteUInt16BigEndian(compact.AsSpan(24, 2), (ushort)port);
-                    nodes.Add(compact);
-                }
-            }
-            catch
-            {
-                // One dead bootstrap host must not stop the rest.
-            }
-        }
-
-        if (nodes.Count == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            dht.Add(nodes);
-        }
-        catch
-        {
-            // A cached routing table can still be enough on its own.
-        }
+        _ = _torrent.RestartAsync(item);
     }
 
     public void Pause(DownloadItem item)
@@ -1734,7 +1656,7 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         if (item.Torrent is { } manager)
         {
-            _ = PauseTorrentAsync(manager);
+            _torrent.Pause(manager);
         }
 
         item.Http?.Pause();
@@ -1754,7 +1676,7 @@ internal sealed class DownloadManager : IAsyncDisposable
         if (item.Torrent is { } manager)
         {
             item.Status = DownloadStatus.Queued;
-            _ = ResumeTorrentAsync(manager);
+            _torrent.Resume(manager);
         }
         else if (item.Http is { } http)
         {
@@ -1775,7 +1697,7 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         if (item.Torrent is { } manager)
         {
-            _ = ForgetAsync(manager);
+            _torrent.Forget(manager);
         }
 
         item.Http?.Dispose();
@@ -1788,7 +1710,7 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         if (item.Kind == DownloadKind.Torrent)
         {
-            _ = StartTorrentAsync(item);
+            _ = _torrent.StartAsync(item);
         }
         else
         {
@@ -1801,106 +1723,6 @@ internal sealed class DownloadManager : IAsyncDisposable
         HttpJob job = new(item.Source, item.SaveDirectory);
         item.Http = job;
         job.Start();
-    }
-
-    private async Task StartTorrentAsync(DownloadItem item)
-    {
-        if (_engine is null)
-        {
-            item.Status = DownloadStatus.Failed;
-            item.Error = _engineError ?? "The BitTorrent engine could not start.";
-            return;
-        }
-
-        try
-        {
-            await EnsureDhtAsync().ConfigureAwait(false);
-
-            MagnetLink magnet = WithTrackers(MagnetLink.Parse(item.Source));
-            if (item.Tracker.Length == 0)
-            {
-                item.Tracker = Format.Host(magnet.AnnounceUrls.FirstOrDefault() ?? "");
-            }
-
-            TorrentManager manager = await _engine.AddAsync(magnet, item.SaveDirectory, _torrentSettings).ConfigureAwait(false);
-
-            item.Torrent = manager;
-            item.InfoHash = manager.InfoHashes.V1OrV2?.ToHex() ?? item.InfoHash;
-
-            if (item.Removed)
-            {
-                await ForgetAsync(manager).ConfigureAwait(false);
-                return;
-            }
-
-            if (item.UserPaused)
-            {
-                await manager.PauseAsync().ConfigureAwait(false);
-                return;
-            }
-
-            await manager.StartAsync().ConfigureAwait(false);
-
-            // A pause pressed while AddAsync was still registering arrives here.
-            if (item.UserPaused)
-            {
-                await manager.PauseAsync().ConfigureAwait(false);
-            }
-        }
-        catch (Exception error)
-        {
-            if (item.Removed)
-            {
-                return;
-            }
-
-            item.Status = DownloadStatus.Failed;
-            item.Error = error.Message;
-        }
-    }
-
-    private static async Task ResumeTorrentAsync(TorrentManager manager)
-    {
-        try
-        {
-            await manager.StartAsync().ConfigureAwait(false);
-        }
-        catch
-        {
-            // The tick reports whatever state the manager lands in.
-        }
-    }
-
-    private static async Task PauseTorrentAsync(TorrentManager manager)
-    {
-        try
-        {
-            await manager.PauseAsync().ConfigureAwait(false);
-        }
-        catch
-        {
-            // A manager that has already stopped is fine.
-        }
-    }
-
-    private async Task ForgetAsync(TorrentManager manager)
-    {
-        try
-        {
-            if (manager.State != TorrentState.Stopped)
-            {
-                await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
-            }
-
-            if (_engine is not null)
-            {
-                await _engine.RemoveAsync(manager, RemoveMode.KeepAllData).ConfigureAwait(false);
-            }
-        }
-        catch
-        {
-            // Removing a download must never take the list down with it.
-        }
     }
 
     /// <summary>Pull the engine and the HTTP jobs into the list; sample speed once a second.</summary>
@@ -2006,7 +1828,7 @@ internal sealed class DownloadManager : IAsyncDisposable
         if (item.Status != DownloadStatus.Completed)
         {
             DownloadStatus previous = item.Status;
-            DownloadStatus next = Map(manager, item.UserPaused);
+            DownloadStatus next = TorrentEngine.Map(manager, item.UserPaused);
 
             if (next == DownloadStatus.Metadata)
             {
@@ -2027,26 +1849,6 @@ internal sealed class DownloadManager : IAsyncDisposable
         {
             Finish(item);
         }
-    }
-
-    private static DownloadStatus Map(TorrentManager manager, bool paused)
-    {
-        if (paused)
-        {
-            return DownloadStatus.Paused;
-        }
-
-        return manager.State switch
-        {
-            TorrentState.Metadata or TorrentState.FetchingHashes => DownloadStatus.Metadata,
-            TorrentState.Downloading => DownloadStatus.Downloading,
-            TorrentState.Seeding => DownloadStatus.Completed,
-            TorrentState.Hashing or TorrentState.HashingPaused => DownloadStatus.Checking,
-            TorrentState.Starting or TorrentState.Stopping => DownloadStatus.Connecting,
-            TorrentState.Paused or TorrentState.Stopped => DownloadStatus.Paused,
-            TorrentState.Error => DownloadStatus.Failed,
-            _ => DownloadStatus.Queued,
-        };
     }
 
     private void Finish(DownloadItem item)
@@ -2076,22 +1878,7 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         if (item.Torrent is { } manager)
         {
-            _ = StopTorrentAsync(manager);
-        }
-    }
-
-    private static async Task StopTorrentAsync(TorrentManager manager)
-    {
-        try
-        {
-            if (manager.State != TorrentState.Stopped)
-            {
-                await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
-            }
-        }
-        catch
-        {
-            // The data is already on disk; stopping is only about the network.
+            _torrent.Stop(manager);
         }
     }
 
@@ -2139,6 +1926,375 @@ internal sealed class DownloadManager : IAsyncDisposable
             item.Http?.Cancel();
         }
 
+        await _torrent.ShutdownAsync().ConfigureAwait(false);
+    }
+
+    public async ValueTask DisposeAsync() => await ShutdownAsync().ConfigureAwait(false);
+}
+
+// ---------------------------------------------------------------------------
+// The BitTorrent side: one engine, one DHT, and a torrent's whole lifecycle.
+// ---------------------------------------------------------------------------
+
+internal sealed class TorrentEngine
+{
+    // MonoTorrent 3.0.2 bootstraps from router.bittorrent.com only, which is
+    // not reliably reachable. Seeding the engine with live nodes is what makes
+    // magnet metadata arrive instead of spinning forever.
+    private static readonly (string Host, int Port)[] DhtBootstrap =
+    [
+        ("dht.transmissionbt.com", 6881),
+        ("dht.libtorrent.org", 25401),
+        ("dht.aelitis.com", 6881),
+        ("router.bittorrent.com", 6881),
+        ("router.utorrent.com", 6881),
+    ];
+
+    private static readonly string[] FallbackTrackers =
+    [
+        "udp://tracker.opentrackr.org:1337/announce",
+        "udp://open.stealth.si:80/announce",
+        "udp://tracker.torrent.eu.org:451/announce",
+        "udp://exodus.desync.com:6969/announce",
+        "udp://tracker.openbittorrent.com:6969/announce",
+        "http://tracker.openbittorrent.com:80/announce",
+    ];
+
+    private readonly ClientEngine? _engine;
+    private readonly IDhtEngine? _dht;
+    private readonly string? _error;
+    private readonly TorrentSettings _settings;
+
+    private Task? _dhtSeed;
+
+    public TorrentEngine()
+    {
+        EngineSettingsBuilder builder = new()
+        {
+            CacheDirectory = Path.Combine(StateStore.Home, "cache"),
+            MaximumConnections = 300,
+            MaximumHalfOpenConnections = 16,
+            MaximumOpenFiles = 256,
+            DiskCacheBytes = 16 << 20,
+            ConnectionTimeout = TimeSpan.FromSeconds(10),
+            AllowPortForwarding = false,
+            AllowLocalPeerDiscovery = true,
+            AutoSaveLoadDhtCache = true,
+            AutoSaveLoadFastResume = true,
+            AutoSaveLoadMagnetLinkMetadata = true,
+        };
+
+        _settings = new TorrentSettingsBuilder
+        {
+            MaximumConnections = 120,
+            UploadSlots = 4,
+            CreateContainingDirectory = true,
+            AllowDht = true,
+            AllowPeerExchange = true,
+        }.ToSettings();
+
+        DhtEngine dht = new();
+        _dht = dht;
+
+        try
+        {
+            _engine = new ClientEngine(
+                builder.ToSettings(),
+                Factories.Default.WithDhtCreator(() => dht));
+        }
+        catch (Exception error)
+        {
+            _error = error.Message;
+            dht.Dispose();
+        }
+
+        // Resolve the bootstrap hosts while the window is still starting, so a
+        // magnet added a second later does not wait on DNS before it can start.
+        _ = EnsureAsync();
+    }
+
+    public bool Ready => State == DhtState.Ready;
+
+    /// <summary>What the footer says about the DHT, in the reader's words.</summary>
+    public string Label(bool busy)
+    {
+        int nodes = Nodes;
+
+        return State switch
+        {
+            DhtState.Ready => nodes > 0 ? $"ready · {Format.Number(nodes)} nodes" : "ready",
+            DhtState.Initialising => "bootstrapping",
+            _ when !busy => "idle",
+            _ => "offline",
+        };
+    }
+
+    private int Nodes
+    {
+        get
+        {
+            try
+            {
+                return _engine?.Dht?.NodeCount ?? 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+    }
+
+    private DhtState State
+    {
+        get
+        {
+            try
+            {
+                return _engine?.Dht?.State ?? DhtState.NotReady;
+            }
+            catch
+            {
+                return DhtState.NotReady;
+            }
+        }
+    }
+
+    /// <summary>Keep the user's trackers, then add public ones that may know the swarm.</summary>
+    public static MagnetLink WithTrackers(MagnetLink magnet)
+    {
+        List<string> trackers = new(magnet.AnnounceUrls);
+        foreach (string tracker in FallbackTrackers)
+        {
+            if (!trackers.Contains(tracker, StringComparer.OrdinalIgnoreCase))
+            {
+                trackers.Add(tracker);
+            }
+        }
+
+        return trackers.Count == magnet.AnnounceUrls.Count
+            ? magnet
+            : new MagnetLink(magnet.InfoHashes, magnet.Name, trackers, magnet.Webseeds, magnet.Size);
+    }
+
+    /// <summary>Engine state as the status a row shows.</summary>
+    public static DownloadStatus Map(TorrentManager manager, bool paused)
+    {
+        if (paused)
+        {
+            return DownloadStatus.Paused;
+        }
+
+        return manager.State switch
+        {
+            TorrentState.Metadata or TorrentState.FetchingHashes => DownloadStatus.Metadata,
+            TorrentState.Downloading => DownloadStatus.Downloading,
+            TorrentState.Seeding => DownloadStatus.Completed,
+            TorrentState.Hashing or TorrentState.HashingPaused => DownloadStatus.Checking,
+            TorrentState.Starting or TorrentState.Stopping => DownloadStatus.Connecting,
+            TorrentState.Paused or TorrentState.Stopped => DownloadStatus.Paused,
+            TorrentState.Error => DownloadStatus.Failed,
+            _ => DownloadStatus.Queued,
+        };
+    }
+
+    public async Task StartAsync(DownloadItem item)
+    {
+        if (_engine is null)
+        {
+            item.Status = DownloadStatus.Failed;
+            item.Error = _error ?? "The BitTorrent engine could not start.";
+            return;
+        }
+
+        try
+        {
+            await EnsureAsync().ConfigureAwait(false);
+
+            MagnetLink magnet = WithTrackers(MagnetLink.Parse(item.Source));
+            if (item.Tracker.Length == 0)
+            {
+                item.Tracker = Format.Host(magnet.AnnounceUrls.FirstOrDefault() ?? "");
+            }
+
+            TorrentManager manager = await _engine
+                .AddAsync(magnet, item.SaveDirectory, _settings)
+                .ConfigureAwait(false);
+
+            item.Torrent = manager;
+            item.InfoHash = manager.InfoHashes.V1OrV2?.ToHex() ?? item.InfoHash;
+
+            if (item.Removed)
+            {
+                await ForgetAsync(manager).ConfigureAwait(false);
+                return;
+            }
+
+            if (item.UserPaused)
+            {
+                await manager.PauseAsync().ConfigureAwait(false);
+                return;
+            }
+
+            await manager.StartAsync().ConfigureAwait(false);
+
+            // A pause pressed while AddAsync was still registering arrives here.
+            if (item.UserPaused)
+            {
+                await manager.PauseAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception error)
+        {
+            if (item.Removed)
+            {
+                return;
+            }
+
+            item.Status = DownloadStatus.Failed;
+            item.Error = error.Message;
+        }
+    }
+
+    /// <summary>Forget the current manager and add the torrent again from its link.</summary>
+    public async Task RestartAsync(DownloadItem item)
+    {
+        if (item.Torrent is { } manager)
+        {
+            item.Torrent = null;
+            await ForgetAsync(manager).ConfigureAwait(false);
+        }
+
+        if (!item.Removed)
+        {
+            await StartAsync(item).ConfigureAwait(false);
+        }
+    }
+
+    public void Pause(TorrentManager manager) => _ = PauseAsync(manager);
+
+    public void Resume(TorrentManager manager) => _ = ResumeAsync(manager);
+
+    public void Forget(TorrentManager manager) => _ = ForgetAsync(manager);
+
+    public void Stop(TorrentManager manager) => _ = StopAsync(manager);
+
+    /// <summary>Resolve the live DHT bootstrap hosts once, before the first torrent starts.</summary>
+    private Task EnsureAsync()
+    {
+        if (_engine is null || _dht is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _dhtSeed ??= SeedAsync(_dht);
+    }
+
+    private static async Task SeedAsync(IDhtEngine dht)
+    {
+        List<ReadOnlyMemory<byte>> nodes = new(8);
+
+        foreach ((string? host, int port) in DhtBootstrap)
+        {
+            try
+            {
+                IPAddress[] addresses = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
+                foreach (IPAddress address in addresses)
+                {
+                    if (address.AddressFamily != AddressFamily.InterNetwork)
+                    {
+                        continue;
+                    }
+
+                    // DHT "compact node" form: 20-byte id, 4-byte IPv4, 2-byte port.
+                    byte[] compact = new byte[26];
+                    Random.Shared.NextBytes(compact.AsSpan(0, 20));
+                    address.GetAddressBytes().CopyTo(compact, 20);
+                    BinaryPrimitives.WriteUInt16BigEndian(compact.AsSpan(24, 2), (ushort)port);
+                    nodes.Add(compact);
+                }
+            }
+            catch
+            {
+                // One dead bootstrap host must not stop the rest.
+            }
+        }
+
+        if (nodes.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            dht.Add(nodes);
+        }
+        catch
+        {
+            // A cached routing table can still be enough on its own.
+        }
+    }
+
+    private static async Task PauseAsync(TorrentManager manager)
+    {
+        try
+        {
+            await manager.PauseAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // A manager that has already stopped is fine.
+        }
+    }
+
+    private static async Task ResumeAsync(TorrentManager manager)
+    {
+        try
+        {
+            await manager.StartAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // The tick reports whatever state the manager lands in.
+        }
+    }
+
+    private async Task ForgetAsync(TorrentManager manager)
+    {
+        try
+        {
+            if (manager.State != TorrentState.Stopped)
+            {
+                await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
+
+            if (_engine is not null)
+            {
+                await _engine.RemoveAsync(manager, RemoveMode.KeepAllData).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Removing a download must never take the list down with it.
+        }
+    }
+
+    private static async Task StopAsync(TorrentManager manager)
+    {
+        try
+        {
+            if (manager.State != TorrentState.Stopped)
+            {
+                await manager.StopAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // The data is already on disk; stopping is only about the network.
+        }
+    }
+
+    public async Task ShutdownAsync()
+    {
         if (_engine is null)
         {
             return;
@@ -2155,8 +2311,6 @@ internal sealed class DownloadManager : IAsyncDisposable
 
         _engine.Dispose();
     }
-
-    public async ValueTask DisposeAsync() => await ShutdownAsync().ConfigureAwait(false);
 }
 
 // ---------------------------------------------------------------------------
@@ -3285,25 +3439,6 @@ internal static class Format
         catch
         {
             // A locked partial file is not worth failing the app over.
-        }
-    }
-
-    public static long? FreeSpace(string path)
-    {
-        try
-        {
-            string? root = Path.GetPathRoot(path);
-            if (string.IsNullOrEmpty(root))
-            {
-                return null;
-            }
-
-            DriveInfo drive = new(root);
-            return drive.IsReady ? drive.AvailableFreeSpace : null;
-        }
-        catch
-        {
-            return null;
         }
     }
 }
