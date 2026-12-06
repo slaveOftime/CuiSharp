@@ -129,7 +129,6 @@ public class AppSupportTests
         {
             string zenity = Path.Combine(temp.FullName, "zenity");
             string kdialog = Path.Combine(temp.FullName, "kdialog");
-            Directory.CreateDirectory(kdialog);
             const string Script = "#!/bin/sh\nexit 1\n";
             File.WriteAllText(zenity, Script);
             File.WriteAllText(kdialog, Script);
