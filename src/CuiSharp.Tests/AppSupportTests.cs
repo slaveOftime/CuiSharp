@@ -130,17 +130,17 @@ public class AppSupportTests
             string zenity = Path.Combine(temp.FullName, "zenity");
             string kdialog = Path.Combine(temp.FullName, "kdialog");
             Directory.CreateDirectory(kdialog);
-            File.WriteAllText(zenity, "not a program");
+            const string Script = "#!/bin/sh\nexit 1\n";
+            File.WriteAllText(zenity, Script);
+            File.WriteAllText(kdialog, Script);
             File.SetUnixFileMode(zenity, UnixFileMode.UserRead);
 
+            // Present but not executable: not a helper the dialog can run.
             Assert.Null(Interop.LinuxFileDialog.FindHelper(temp.FullName));
 
-            Directory.Delete(kdialog);
-            File.WriteAllText(kdialog, "#!/bin/sh\nexit 1\n");
             File.SetUnixFileMode(kdialog, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             Assert.Equal("kdialog", Interop.LinuxFileDialog.FindHelper(temp.FullName));
 
-            File.WriteAllText(zenity, "#!/bin/sh\nexit 1\n");
             File.SetUnixFileMode(zenity, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             Assert.Equal("zenity", Interop.LinuxFileDialog.FindHelper(temp.FullName));
         }
