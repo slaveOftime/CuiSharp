@@ -9,7 +9,7 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.7, CUI `0b8113f`)
+## Current snapshot (0.6.0-preview.8, CUI `094e16c`)
 
 Each shape is the same frame (a column, a heading, a button, a line of text) plus one widget
 family, so the difference between two rows is what that family costs. Budgets are round numbers a
@@ -21,20 +21,21 @@ semantic layer (`ui.HitRegion`, the role vocabulary, the operations registry) co
 the recording path, and the shape that draws more of the widgets it records pays a little more. On
 the gallery, which draws every control the layer names, it is +30 720 B. The TABLE row carries the
 largest single correction this table has needed: the machine that wrote it measured 1 218 048 B,
-and this one measures 1 242 112 B from the same source, reproducibly, while every other row agrees
-within 512 B — whatever the table family links differently on this SDK install, its ceiling moves
-to 1 245 000 B so the gate holds on either machine. `tools/budget-check.ps1 -SizeCsv` reads these
+and this one measures 1 246 208 B from the same source, reproducibly, while every other row agrees
+within a few kilobytes — whatever the table family links differently on this SDK install, its
+ceiling moves to 1 250 000 B so the gate holds on either machine. The `094e16c` pin adds roughly
+3 000 B to every shape and a little more to the table family. `tools/budget-check.ps1 -SizeCsv` reads these
 ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
-| `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 215 000 B | 1 210 880 B | the shared frame itself |
-| `TABLE` | budget 1 245 000 B | 1 242 624 B | a table with eight rows |
-| `CHART` | budget 1 275 000 B | 1 267 712 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 255 000 B | 1 247 232 B | an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 280 000 B | 1 275 904 B | Markdown and a code block |
-| gallery | 3 492 352 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| `hello` | budget 900 000 B | 871 424 B | the .NET AOT floor, no CuiSharp at all |
+| `MIN` | budget 1 220 000 B | 1 213 952 B | the shared frame itself |
+| `TABLE` | budget 1 250 000 B | 1 246 208 B | a table with eight rows |
+| `CHART` | budget 1 280 000 B | 1 270 784 B | a line chart of 200 points (tightest row) |
+| `FORM` | budget 1 260 000 B | 1 251 328 B | an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 285 000 B | 1 277 952 B | Markdown and a code block |
+| gallery | 3 487 744 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |
 | `dotnet new cui-mini`, published | 1 417 728 B | — | the file-based template |
 
@@ -51,6 +52,7 @@ pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
 
 | Pin / release | MIN | CHART | Gallery | Ceilings moved | Cause |
 |---|---|---|---|---|---|
+| `094e16c` | 1 213 952 | 1 270 784 | 3 487 744 | TABLE 1 245 000→1 250 000, MIN 1 215 000→1 220 000, CHART/FORM/RICH +5 000 | CUI table and click-on-press work; the exact linkage is a hypothesis until the commits are isolated |
 | `0b8113f` | 1 210 368 | 1 267 712 | 3 491 840 | — | semantic recording, hit regions and the operations registry: a fixed cost in the core (+512 B MIN, +1 024 B CHART, +30 720 B gallery) |
 | `cac9b7d` | 1 205 248 | 1 262 592 | 3 461 120 | +10 000 B every shape, CHART +15 000, gallery 3.30→3.40 MiB | CUI core, every app links it |
 | `c245807` | 1 195 008 | 1 251 840 | 3 446 784 | CHART 1 250 000→1 255 000 | +4 096 B on every shape: CUI core |

@@ -1066,6 +1066,8 @@ public unsafe struct NativeTableOpts
     public byte Compact;
     /// <summary>rows take keyboard focus and show the hand cursor (pass the chosen row&apos;s state to `cui_table_row`) (offset 26)</summary>
     public byte Selectable;
+    /// <summary>no surface, border or rounded corners: the table sits on what you draw behind it (offset 27)</summary>
+    public byte Plain;
 }
 
 /// <summary>Charts (24 bytes)</summary>
@@ -1762,7 +1764,7 @@ public unsafe struct NativeCodeOpts
     public byte NoHeader;
 }
 
-/// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error). (16 bytes)</summary>
+/// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error). (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeJsonOpts
 {
@@ -1774,6 +1776,8 @@ public unsafe struct NativeJsonOpts
     public float MaxHeight;
     /// <summary>the most values a document may hold before it shows as too large, default 4096 (offset 12)</summary>
     public int MaxNodes;
+    /// <summary>no background, border or rounded corners: the tree sits on what you draw behind it (offset 16)</summary>
+    public byte Plain;
 }
 
 /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy: (32 bytes)</summary>
@@ -3042,6 +3046,8 @@ public unsafe struct NativeWeekOpts
     public NativeSize Height;
     /// <summary>_Bool (offset 24)</summary>
     public byte ReadOnly;
+    /// <summary>no surface, border or rounded corners: the grid sits on what you draw behind it (offset 25)</summary>
+    public byte Plain;
 }
 
 /// <summary>Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says &quot;+N more&quot; and opens a list of them. On a narrow screen the cells show colored dots and the selected day&apos;s events are listed under the grid. (48 bytes)</summary>
@@ -3138,6 +3144,8 @@ public unsafe struct NativeGanttOpts
     public int Today;
     /// <summary>_Bool (offset 24)</summary>
     public byte ReadOnly;
+    /// <summary>no surface, border or rounded corners: the chart sits on what you draw behind it (offset 25)</summary>
+    public byte Plain;
 }
 
 /// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. (16 bytes)</summary>
@@ -3638,6 +3646,8 @@ public unsafe struct NativeNodeEditorOpts
     public byte NoGrid;
     /// <summary>an overview of the graph in the bottom right corner; click it to move there (offset 29)</summary>
     public byte Minimap;
+    /// <summary>no background or border: the canvas sits on what you draw behind it (offset 30)</summary>
+    public byte Plain;
 }
 
 /// <summary>A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected. (16 bytes)</summary>
@@ -4260,7 +4270,7 @@ public unsafe struct NativeFlameView
     public float Scroll;
 }
 
-/// <summary>cui_flame_opts (32 bytes)</summary>
+/// <summary>cui_flame_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeFlameOpts
 {
@@ -4274,6 +4284,10 @@ public unsafe struct NativeFlameOpts
     public float RowHeight;
     /// <summary>deepest zoom in seconds, default 1e-8 (offset 24)</summary>
     public double MinRange;
+    /// <summary>span colors, theme tokens or RGBA, read during the call; `NULL`: the six series colors (offset 32)</summary>
+    public nint Colors;
+    /// <summary>number of `colors`; 0 or less: the six series colors (offset 40)</summary>
+    public int ColorCount;
 }
 
 /// <summary>cui_flame_result (12 bytes)</summary>
@@ -5024,7 +5038,7 @@ public unsafe struct NativeGraphEdge
     public int To;
 }
 
-/// <summary>cui_graph_opts (32 bytes)</summary>
+/// <summary>cui_graph_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeGraphOpts
 {
@@ -5038,6 +5052,8 @@ public unsafe struct NativeGraphOpts
     public byte TopDown;
     /// <summary>the selected node or -1, kept by you; `NULL` keeps it in the component (offset 24)</summary>
     public nint Selected;
+    /// <summary>no background or border: the graph sits on what you draw behind it (offset 32)</summary>
+    public byte Plain;
 }
 
 /// <summary>cui_graph_result (12 bytes)</summary>
@@ -5174,7 +5190,7 @@ public unsafe struct NativeTraceView
     public double MarkEnd;
 }
 
-/// <summary>cui_trace_opts (56 bytes)</summary>
+/// <summary>cui_trace_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeTraceOpts
 {
@@ -5194,6 +5210,10 @@ public unsafe struct NativeTraceOpts
     public nint Links;
     /// <summary>number of `links` (offset 48)</summary>
     public int LinkCount;
+    /// <summary>span colors, as in cui_flame_opts; `NULL`: the six series colors (offset 56)</summary>
+    public nint Colors;
+    /// <summary>number of `colors`; 0 or less: the six series colors (offset 64)</summary>
+    public int ColorCount;
 }
 
 /// <summary>cui_trace_result (12 bytes)</summary>
@@ -5480,20 +5500,22 @@ public unsafe struct NativeCoverageFile
     public int FunctionsHit;
 }
 
-/// <summary>cui_coverage_opts (24 bytes)</summary>
+/// <summary>cui_coverage_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeCoverageOpts
 {
-    /// <summary>percent; default 50 and 80 (offset 0)</summary>
+    /// <summary>int (offset 0)</summary>
     public int Sentinel;
-    /// <summary>percent; default 50 and 80 (offset 4)</summary>
+    /// <summary>cui_size (offset 4)</summary>
     public NativeSize Width;
-    /// <summary>percent; default 50 and 80 (offset 12)</summary>
+    /// <summary>float (offset 12)</summary>
     public float Height;
     /// <summary>percent; default 50 and 80 (offset 16)</summary>
     public float Low;
     /// <summary>percent; default 50 and 80 (offset 20)</summary>
     public float High;
+    /// <summary>no surface, border or rounded corners: the tree sits on what you draw behind it (offset 24)</summary>
+    public byte Plain;
 }
 
 /// <summary>cui_coverage_result (8 bytes)</summary>

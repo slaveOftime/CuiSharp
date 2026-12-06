@@ -450,6 +450,7 @@ C `cui_coverage_opts`.
 - `Height`: float (default `Height`)
 - `Low`: float (default `Low`)
 - `High`: float (default `High`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `CropperOpts`
 
@@ -732,6 +733,7 @@ C `cui_flame_opts`.
 - `Height`: float (default `Height`)
 - `RowHeight`: float (default `RowHeight`)
 - `MinRange`: double (default `MinRange`)
+- `Colors`: Color[]? (default `UiMarshal.Colors(Colors)`)
 
 ## `FormatBarOpts`
 
@@ -763,6 +765,7 @@ C `cui_gantt_opts`.
 - `Height`: Size (default `UiMarshal.ToNative(Height)`)
 - `Today`: int (default `Today`)
 - `ReadOnly`: bool (default `(byte)(ReadOnly ? 1 : 0)`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `GradientOpts`
 
@@ -806,6 +809,7 @@ C `cui_graph_opts`.
 - `Width`: Size (default `UiMarshal.ToNative(Width)`)
 - `Height`: float (default `Height`)
 - `TopDown`: bool (default `(byte)(TopDown ? 1 : 0)`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `GridOpts`
 
@@ -928,6 +932,7 @@ C `cui_json_opts`.
 - `ExpandDepth`: int (default `ExpandDepth`)
 - `MaxHeight`: float (default `MaxHeight`)
 - `MaxNodes`: int (default `MaxNodes`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `KanbanColumnOpts`
 
@@ -1139,6 +1144,7 @@ C `cui_node_editor_opts`.
 - `MaxZoom`: float (default `MaxZoom`)
 - `NoGrid`: bool (default `(byte)(NoGrid ? 1 : 0)`)
 - `Minimap`: bool (default `(byte)(Minimap ? 1 : 0)`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `NodeOpts`
 
@@ -1689,6 +1695,7 @@ C `cui_table_opts`.
 - `Striped`: bool (default `(byte)(Striped ? 1 : 0)`)
 - `Compact`: bool (default `(byte)(Compact ? 1 : 0)`)
 - `Selectable`: bool (default `(byte)(Selectable ? 1 : 0)`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `TabsOpts`
 
@@ -1894,6 +1901,7 @@ C `cui_trace_opts`.
 - `RowHeight`: float (default `RowHeight`)
 - `Markers`: TraceMarker[]? (default `TraceMarker.ToFrameArray(Markers)`)
 - `Links`: TraceLink[]? (default `TraceLink.ToFrameArray(Links)`)
+- `Colors`: Color[]? (default `UiMarshal.Colors(Colors)`)
 
 ## `TreeOpts`
 
@@ -2028,6 +2036,7 @@ C `cui_week_opts`.
 - `HourHeight`: float (default `HourHeight`)
 - `Height`: Size (default `UiMarshal.ToNative(Height)`)
 - `ReadOnly`: bool (default `(byte)(ReadOnly ? 1 : 0)`)
+- `Plain`: bool (default `(byte)(Plain ? 1 : 0)`)
 
 ## `WheelOpts`
 

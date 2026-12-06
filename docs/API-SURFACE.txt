@@ -717,6 +717,7 @@ struct CuiSharp.CoverageFile
   field Int32 LinesHit
   field String Path
 struct CuiSharp.CoverageOpts
+  field Boolean Plain
   field Single Height
   field Single High
   field Single Low
@@ -1509,6 +1510,7 @@ class CuiSharp.FlameGraphUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   RectF FlameSpanRect(UInt32, in FlameSpan)
 class CuiSharp.FlameGraphUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 struct CuiSharp.FlameOpts
+  field Color[] Colors
   field Double MinRange
   field Single Height
   field Single RowHeight
@@ -1582,6 +1584,7 @@ struct CuiSharp.FunnelOpts
   field Size Width
   field String Format
 struct CuiSharp.GanttOpts
+  field Boolean Plain
   field Boolean ReadOnly
   field Int32 Today
   field Single DayWidth
@@ -1660,6 +1663,7 @@ struct CuiSharp.GraphNode
   field String Label
   field Tone Tone
 struct CuiSharp.GraphOpts
+  field Boolean Plain
   field Boolean TopDown
   field Single Height
   field Size Width
@@ -2308,6 +2312,7 @@ class CuiSharp.Interop.Native
   static Byte InputRepeated(IntPtr)
   static Byte InspectorBegin(IntPtr, IntPtr, in NativeInspectorOpts)
   static Byte InspectorGroup(IntPtr, IntPtr, IntPtr)
+  static Byte IsClickOnPress(IntPtr)
   static Byte IsDisabled(IntPtr)
   static Byte JsonView(IntPtr, IntPtr, IntPtr, in NativeJsonOpts)
   static Byte KanbanCardBegin(IntPtr, Int32)
@@ -2727,6 +2732,7 @@ class CuiSharp.Interop.Native
   static Void NodeEnd(IntPtr)
   static Void NumberRoll(IntPtr, IntPtr, IntPtr, in NativeTextFxOpts)
   static Void PathBarMenuEnd(IntPtr)
+  static Void PopClickOnPress(IntPtr)
   static Void PopClip(IntPtr)
   static Void PopDisabled(IntPtr)
   static Void PopFocusScope(IntPtr)
@@ -2739,6 +2745,7 @@ class CuiSharp.Interop.Native
   static Void PresencePill(IntPtr, IntPtr, IntPtr, Int32, in NativePresencePillOpts)
   static Void Progress(IntPtr, Single, in NativeProgressOpts)
   static Void ProgressRing(IntPtr, IntPtr, Single, Single)
+  static Void PushClickOnPress(IntPtr, Byte)
   static Void PushClip(IntPtr, NativeRect)
   static Void PushDisabled(IntPtr, Byte)
   static Void PushFocusScope(IntPtr, UInt32, Byte)
@@ -2762,6 +2769,7 @@ class CuiSharp.Interop.Native
   static Void SelectionRing(IntPtr, NativeColor, in NativeSelectionRingOpts)
   static Void Separator(IntPtr)
   static Void SetAccent(IntPtr, Accent)
+  static Void SetClickOnPress(IntPtr, Byte)
   static Void SetClipboardText(IntPtr, IntPtr)
   static Void SetCursor(IntPtr, Cursor)
   static Void SetInputHook(IntPtr, IntPtr, IntPtr)
@@ -3325,6 +3333,7 @@ struct CuiSharp.Interop.NativeCoverageFile
   field Int32 LinesHit
   field IntPtr Path
 struct CuiSharp.Interop.NativeCoverageOpts
+  field Byte Plain
   field Int32 Sentinel
   field NativeSize Width
   field Single Height
@@ -3690,7 +3699,9 @@ struct CuiSharp.Interop.NativeFilterField
   field IntPtr Options
 struct CuiSharp.Interop.NativeFlameOpts
   field Double MinRange
+  field Int32 ColorCount
   field Int32 Sentinel
+  field IntPtr Colors
   field NativeSize Width
   field Single Height
   field Single RowHeight
@@ -3727,6 +3738,7 @@ struct CuiSharp.Interop.NativeFunnelOpts
   field NativeSize Width
   field Single Height
 struct CuiSharp.Interop.NativeGanttOpts
+  field Byte Plain
   field Byte ReadOnly
   field Int32 Sentinel
   field Int32 Today
@@ -3792,6 +3804,7 @@ struct CuiSharp.Interop.NativeGraphNode
   field IntPtr Label
   field Tone Tone
 struct CuiSharp.Interop.NativeGraphOpts
+  field Byte Plain
   field Byte TopDown
   field Int32 Sentinel
   field IntPtr Selected
@@ -3922,6 +3935,7 @@ struct CuiSharp.Interop.NativeInspectorOpts
   field NativeSize Width
   field Single LabelWidth
 struct CuiSharp.Interop.NativeJsonOpts
+  field Byte Plain
   field Int32 ExpandDepth
   field Int32 MaxNodes
   field Int32 Sentinel
@@ -4165,6 +4179,7 @@ struct CuiSharp.Interop.NativeNetRequest+<Timing>e__FixedBuffer
 struct CuiSharp.Interop.NativeNodeEditorOpts
   field Byte Minimap
   field Byte NoGrid
+  field Byte Plain
   field Int32 Sentinel
   field NativeSize Height
   field NativeSize Width
@@ -4721,6 +4736,7 @@ struct CuiSharp.Interop.NativeTableColumn
   field TextAlign Align
 struct CuiSharp.Interop.NativeTableOpts
   field Byte Compact
+  field Byte Plain
   field Byte Selectable
   field Byte Striped
   field Int32 Sentinel
@@ -5034,9 +5050,11 @@ struct CuiSharp.Interop.NativeTraceMarker
   field IntPtr Name
   field Tone Tone
 struct CuiSharp.Interop.NativeTraceOpts
+  field Int32 ColorCount
   field Int32 LinkCount
   field Int32 MarkerCount
   field Int32 Sentinel
+  field IntPtr Colors
   field IntPtr Links
   field IntPtr Markers
   field NativeSize Width
@@ -5217,6 +5235,7 @@ struct CuiSharp.Interop.NativeWaveformOpts
   field Single Gap
   field Single Height
 struct CuiSharp.Interop.NativeWeekOpts
+  field Byte Plain
   field Byte ReadOnly
   field Int32 Sentinel
   field NativeSize Height
@@ -5248,6 +5267,7 @@ enum CuiSharp.JobStatus
   Running
   Skipped
 struct CuiSharp.JsonOpts
+  field Boolean Plain
   field Int32 ExpandDepth
   field Int32 MaxNodes
   field Single MaxHeight
@@ -5878,6 +5898,7 @@ class CuiSharp.NetworkWaterfallUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
 struct CuiSharp.NodeEditorOpts
   field Boolean Minimap
   field Boolean NoGrid
+  field Boolean Plain
   field Single MaxZoom
   field Single MinZoom
   field Size Height
@@ -6784,6 +6805,7 @@ struct CuiSharp.TableColumn
   field TextAlign Align
 struct CuiSharp.TableOpts
   field Boolean Compact
+  field Boolean Plain
   field Boolean Selectable
   field Boolean Striped
   field Size Height
@@ -7180,6 +7202,7 @@ struct CuiSharp.TraceMarker
   field String Name
   field Tone Tone
 struct CuiSharp.TraceOpts
+  field Color[] Colors
   field Single Height
   field Single RowHeight
   field Size Width
@@ -7560,6 +7583,7 @@ struct CuiSharp.WaveformOpts
   field Single Height
   field Size Width
 struct CuiSharp.WeekOpts
+  field Boolean Plain
   field Boolean ReadOnly
   field Single EndHour
   field Single HourHeight

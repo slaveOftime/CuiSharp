@@ -122,7 +122,7 @@ GENERATED cui_hex_result -> HexResult (+ write-back)
 
 WIDGETS
 One status per non-variadic C function; RAW-SKIP lists unsupported declarations separately.
-Generated wrappers: 320; raw functions covered including scope ends: 367/603
+Generated wrappers: 320; raw functions covered including scope ends: 367/607
 MANUAL cui_create: `CuiSurface.Create` owns context creation (CuiSurface.cs).
 MANUAL cui_destroy: `CuiSurface.Dispose` (CuiSurface.cs).
 MANUAL cui_set_renderer: `CuiSurface.Create` installs the software renderer; CuiApp lets CUI pick (CuiSurface.cs).
@@ -223,6 +223,10 @@ MANUAL cui_last_hovered: `ui.Canvas` reports Hovered through CanvasResult; the r
 MANUAL cui_is_disabled: `ui.IsDisabled` (Ui.Frame.cs).
 MANUAL cui_push_disabled: `ui.Disabled(bool)` and `ui.Disabled(bool, body)` (Ui.Frame.cs): a DisabledScope the caller closes.
 MANUAL cui_pop_disabled: The DisabledScope's Dispose (Ui.Frame.cs).
+EXCLUDED cui_set_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
+EXCLUDED cui_is_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
+EXCLUDED cui_push_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
+EXCLUDED cui_pop_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
 EXCLUDED cui_push_focus_scope: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
 EXCLUDED cui_pop_focus_scope: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
 GENERATED cui_text_ex
