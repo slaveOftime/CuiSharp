@@ -690,11 +690,12 @@ million-sample feed holds 144 fps with 0 B of managed allocation per frame.
 
 **`ui.FilePicker` is the picker that belongs in `Draw`.** It is CUI's own dialog, drawn like every
 other component, so it keeps the frame loop running and needs no platform dialog. The OS picker
-(`window.PickFile`, or `CuiAppOptions.FileDialog`) is modal and blocking on every platform: it can
-only run from a click, and the frame that opened it does not finish until the user answers. Never
-call it from a component's `Draw` body unless that body is the click branch and pausing there is
-acceptable. In a bare `CuiApp.Run`, capture the window once with
-`WindowCreated = window => _window = window`; a hosted `CuiApplication` has `Window`. Tests replace
+(`ui.Window?.PickFile(...)`) is modal and blocking on every platform: call it on the window thread
+from a click, and expect that frame to pause until the user answers. On Windows no `[STAThread]`
+attribute or apartment-specific code is needed for the folder picker. On Linux, install `zenity`
+or `kdialog` and make it executable on `PATH`; an explicitly configured `PATH` without either
+helper produces a `FilePickResult.Error`, not a user cancellation. `ui.Window` is null on a
+headless surface. Tests replace
 `FileDialog` with an `IFileDialogProvider`, which is also how a picker flow is checked headlessly;
 `ui.FilePicker` needs no replacement because it is just a frame.
 

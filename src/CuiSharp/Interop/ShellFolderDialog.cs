@@ -3,6 +3,7 @@
 // the dialog Explorer itself opens is IFileOpenDialog with FOS_PICKFOLDERS, reached here instead.
 // Every COM call goes through the interface's vtable as a function pointer, because the interop
 // metadata that [ComImport] would need is exactly what NativeAOT cannot trim.
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -11,7 +12,6 @@ namespace CuiSharp.Interop;
 [SupportedOSPlatform("windows")]
 internal static unsafe partial class ShellFolderDialog
 {
-    private const int SFalse = 1;
     private const int HrCancelled = unchecked((int)0x800704C7);
 
     private const uint CoinitApartmentThreaded = 0x2;
@@ -44,119 +44,34 @@ internal static unsafe partial class ShellFolderDialog
 
     private const int ReleaseSlot = 2;
 
-    // WM_SETICON/WM_GETICON and the class icons: a parentless dialog has no owner to inherit an
-    // app icon from, so it is applied directly. #32770 is the class Windows common dialogs use.
-    private const string DialogClass = "#32770";
-    private const uint WmSetIcon = 0x0080;
-    private const uint WmGetIcon = 0x007F;
-    private const nint IconSmall = 0;
-    private const nint IconBig = 1;
-    private const int GclpHIcon = -14;
-    private const int GclpHIconSm = -34;
-    private const nint AppIconResource = 1;
-    private const nint IdiApplication = 32512;
-
-    /// <summary>
-    /// Shows the folder picker and returns the folder the user chose, or null when they cancelled.
-    /// A modal dialog blocks, so this is called from a click in a frame and nowhere else.
-    /// </summary>
-    internal static string? Pick(nint owner, string? title)
+    /// <summary>Shows a modal folder picker. Call on the thread that owns <paramref name="window"/>.</summary>
+    internal static string? Pick(nint window, string? title)
     {
-        // The frame thread here is a .NET MTA (CUI does not init COM on it) and IFileDialog needs
-        // an STA; a Join'd STA worker that also owns the parent window deadlocks against the
-        // owner's message pump. Run Show on a joined STA worker with no owner window instead: no
-        // cross-thread EnableWindow/SendMessage, no pumping needed. The frame thread still runs its
-        // own pump, and a parentless dialog cannot send anything back to a blocked owner. Showing
-        // parentless drops the app icon the dialog would inherit from an owner, so a watchdog
-        // applies the app's own icon to the dialog window with WM_SETICON.
-        nint appIcon = AppIcon(owner);
-
-        string? result = null;
-        Exception? failure = null;
-        Thread worker = new(() =>
+        // The shell must not own the frame HWND: it would send synchronous messages to the
+        // thread waiting for Show. Keep the app modal by disabling it here instead. Even an STA
+        // caller uses the worker so the shell does not run its full modal loop inside a frame.
+        bool restoreEnabled = IsWindowEnabled(window) != 0;
+        bool restoreActive = restoreEnabled && Win32.GetActiveWindow() == window;
+        if (restoreEnabled)
         {
-            int hr = CoInitializeEx(0, CoinitApartmentThreaded);
-            bool initialized = hr is 0 or SFalse;
-            try
+            _ = EnableWindow(window, 0);
+        }
+
+        try
+        {
+            return RunSta(() => Show(title));
+        }
+        finally
+        {
+            if (restoreEnabled && Win32.IsWindow(window) != 0)
             {
-                result = Show(0, title);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                if (initialized)
+                _ = EnableWindow(window, 1);
+                if (restoreActive)
                 {
-                    CoUninitialize();
+                    _ = SetActiveWindow(window);
                 }
             }
-        });
-        worker.SetApartmentState(ApartmentState.STA);
-
-        ManualResetEventSlim closed = new(false);
-        Thread icons = new(() =>
-        {
-            while (!closed.Wait(25))
-            {
-                nint dialog = FindWindowW(DialogClass, title);
-                if (dialog != 0 && appIcon != 0)
-                {
-                    _ = SendMessageW(dialog, WmSetIcon, IconSmall, appIcon);
-                    _ = SendMessageW(dialog, WmSetIcon, IconBig, appIcon);
-                }
-            }
-        });
-
-        worker.Start();
-        icons.Start();
-        worker.Join();
-        closed.Set();
-        icons.Join();
-
-        if (failure is not null)
-        {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
-
-        return result;
-    }
-
-    /// <summary>The app's own icon for the dialog: the owner window's, then the module's, then a default.</summary>
-    private static nint AppIcon(nint owner)
-    {
-        if (owner != 0)
-        {
-            nint icon = SendMessageW(owner, WmGetIcon, IconBig, 0);
-            if (icon == 0)
-            {
-                icon = SendMessageW(owner, WmGetIcon, IconSmall, 0);
-            }
-
-            if (icon == 0)
-            {
-                icon = GetClassLongPtrW(owner, GclpHIcon);
-            }
-
-            if (icon == 0)
-            {
-                icon = GetClassLongPtrW(owner, GclpHIconSm);
-            }
-
-            if (icon != 0)
-            {
-                return icon;
-            }
-        }
-
-        nint application = LoadIconW(GetModuleHandleW(null), AppIconResource);
-        if (application != 0)
-        {
-            return application;
-        }
-
-        return LoadIconW(0, IdiApplication);
     }
 
     /// <summary>
@@ -184,14 +99,14 @@ internal static unsafe partial class ShellFolderDialog
         return options;
     }
 
-    private static string? Show(nint owner, string? title)
+    private static string? Show(string? title)
     {
         nint dialog = Create(title);
         nint item = 0;
         nint path = 0;
         try
         {
-            int hr = ((delegate* unmanaged[Stdcall]<nint, nint, int>)(*(nint**)dialog)[ShowSlot])(dialog, owner);
+            int hr = ((delegate* unmanaged[Stdcall]<nint, nint, int>)(*(nint**)dialog)[ShowSlot])(dialog, 0);
             if (hr == HrCancelled)
             {
                 return null;
@@ -261,60 +176,38 @@ internal static unsafe partial class ShellFolderDialog
     {
         if (hr < 0)
         {
-            Marshal.ThrowExceptionForHR(hr);
+            throw new COMException(Marshal.GetExceptionForHR(hr, new nint(-1))?.Message, hr);
         }
     }
 
-    /// <summary>
-    /// Runs <paramref name="action"/> on a single-threaded apartment. Used only where no modal
-    /// dialog is shown, so a joined worker cannot deadlock against an owner window's message pump;
-    /// <see cref="Pick"/> instead shows its dialog on a parentless joined STA worker. The calling
-    /// thread is used when COM there is uninitialized; an already-initialized thread gets a worker.
-    /// </summary>
+    // Create, show and release the dialog in the same apartment, without changing COM on the caller.
     private static T RunSta<T>(Func<T> action)
     {
-        int hr = CoInitializeEx(0, CoinitApartmentThreaded);
-        if (hr is 0 or SFalse)
-        {
-            try
-            {
-                return action();
-            }
-            finally
-            {
-                CoUninitialize();
-            }
-        }
-
         T? result = default;
-        Exception? failure = null;
+        ExceptionDispatchInfo? failure = null;
         Thread thread = new(() =>
         {
-            int initialized = CoInitializeEx(0, CoinitApartmentThreaded);
             try
             {
-                result = action();
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                if (initialized is 0 or SFalse)
+                Check(CoInitializeEx(0, CoinitApartmentThreaded));
+                try
+                {
+                    result = action();
+                }
+                finally
                 {
                     CoUninitialize();
                 }
+            }
+            catch (Exception error)
+            {
+                failure = ExceptionDispatchInfo.Capture(error);
             }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
-
-        if (failure is not null)
-        {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-        }
+        failure?.Throw();
 
         return result!;
     }
@@ -331,18 +224,12 @@ internal static unsafe partial class ShellFolderDialog
     [LibraryImport("ole32.dll")]
     private static partial void CoTaskMemFree(nint memory);
 
-    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
-    private static partial nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
+    [LibraryImport("user32.dll")]
+    private static partial int IsWindowEnabled(nint window);
 
-    [LibraryImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
-    private static partial nint GetClassLongPtrW(nint window, int index);
+    [LibraryImport("user32.dll")]
+    private static partial int EnableWindow(nint window, int enabled);
 
-    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint FindWindowW(string? className, string? windowName);
-
-    [LibraryImport("user32.dll", EntryPoint = "LoadIconW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint LoadIconW(nint instance, nint name);
-
-    [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint GetModuleHandleW(string? name);
+    [LibraryImport("user32.dll")]
+    private static partial nint SetActiveWindow(nint window);
 }

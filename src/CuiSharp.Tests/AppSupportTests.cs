@@ -104,6 +104,53 @@ public class AppSupportTests
     }
 
     [Fact]
+    public async Task ADesktopPickerCalledOffTheWindowThreadReportsWhyItCannotOpen()
+    {
+        CuiWindow window = new(0);
+        // A pool task could reuse the caller's physical thread after the await yields.
+        FilePickResult result = await Task.Factory.StartNew(
+            () => window.PickFile(new FileDialogOpts { Kind = FileDialogKind.Folder }),
+            CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+        Assert.False(result.Picked);
+        Assert.Contains("window thread", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void LinuxPickerOnlyFindsUsableHelpersAndPrefersZenity()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("cui-picker-");
+        try
+        {
+            string zenity = Path.Combine(temp.FullName, "zenity");
+            string kdialog = Path.Combine(temp.FullName, "kdialog");
+            Directory.CreateDirectory(kdialog);
+            File.WriteAllText(zenity, "not a program");
+            File.SetUnixFileMode(zenity, UnixFileMode.UserRead);
+
+            Assert.Null(Interop.LinuxFileDialog.FindHelper(temp.FullName));
+
+            Directory.Delete(kdialog);
+            File.WriteAllText(kdialog, "#!/bin/sh\nexit 1\n");
+            File.SetUnixFileMode(kdialog, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Assert.Equal("kdialog", Interop.LinuxFileDialog.FindHelper(temp.FullName));
+
+            File.WriteAllText(zenity, "#!/bin/sh\nexit 1\n");
+            File.SetUnixFileMode(zenity, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Assert.Equal("zenity", Interop.LinuxFileDialog.FindHelper(temp.FullName));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void APickerResultSaysWhichOfTheThreeThingsHappened()
     {
         Assert.True(FilePickResult.Chosen("a.csv").Picked);

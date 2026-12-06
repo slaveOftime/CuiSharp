@@ -24,6 +24,11 @@ public sealed class CuiWindow
 {
     private nint _app;
     private bool _alive = true;
+    private readonly int _windowThreadId = Environment.CurrentManagedThreadId;
+
+    internal bool IsOnWindowThread => Environment.CurrentManagedThreadId == _windowThreadId;
+
+    internal bool IsAlive => _alive;
 
     /// <summary>Run by <see cref="SetCustomTitleBar"/> so the frame's cached caption state follows the window.</summary>
     internal Action<bool>? CaptionChanged;
@@ -266,8 +271,9 @@ public sealed class CuiWindow
     public IFileDialogProvider? FileDialog { get; set; }
 
     /// <summary>
-    /// Shows the OS's file, folder or save dialog and reports what the user did. Modal and
-    /// blocking, so call it from a click, not from work that has to keep drawing.
+    /// Shows the OS's file, folder or save dialog and reports what the user did. The default dialog
+    /// must be called on the window thread (STA or MTA on Windows). It blocks until the user answers,
+    /// so call it from a click, not from work that has to keep drawing.
     /// </summary>
     /// <example><code>
     /// var pick = window.PickFile(new FileDialogOpts { Kind = FileDialogKind.Open, Filter = "eth;csv", FilterName = "Data" });
