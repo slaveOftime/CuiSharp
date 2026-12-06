@@ -20,11 +20,11 @@ semantic layer (`ui.HitRegion`, the role vocabulary, the operations registry) co
 +1 024 B on CHART: two different increments, so it is not one uniform core cost — the core carries
 the recording path, and the shape that draws more of the widgets it records pays a little more. On
 the gallery, which draws every control the layer names, it is +30 720 B. The TABLE row carries the
-largest single correction this table has needed: the machine that wrote it measured 1 218 048 B,
-and this one measures 1 246 208 B from the same source, reproducibly, while every other row agrees
-within a few kilobytes — whatever the table family links differently on this SDK install, its
-ceiling moves to 1 250 000 B so the gate holds on either machine. The `094e16c` pin adds roughly
-3 000 B to every shape and a little more to the table family. `tools/budget-check.ps1 -SizeCsv` reads these
+largest single correction this table has needed: the same shape measures 1 246 208 B here, against
+1 218 048 B on the machine that wrote the original entry, and the other rows agree within a few
+kilobytes once the pin is held fixed — whatever the table family links differently on this SDK
+install, its ceiling is 1 250 000 B. The `094e16c` pin adds 512 B to the AOT floor, 2 048–4 096 B to
+the widget shapes, and takes 4 608 B off the gallery. `tools/budget-check.ps1 -SizeCsv` reads these
 ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |

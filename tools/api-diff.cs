@@ -12,10 +12,10 @@ using System.Text.Json;
 // Diffs CUI's public API between two revisions using CUI's own export, tools/export_api.py.
 //
 // The exporter writes cui-api.json: every call, C function, options/data struct field, enum value,
-// color and icon, with the header documentation attached. That is a better delta than scanning
-// headers with regexes, because a moved declaration or a reformatted comment is not an API change.
-// It does not replace `regen -Plan`: the JSON has C type strings but no ABI layout or ownership
-// semantics, which are the decisions bindgen still has to make.
+// typedef, constant, color and icon, with the header documentation attached. That is a better delta
+// than scanning headers with regexes, because a moved declaration or a reformatted comment is not an
+// API change. It does not replace `regen -Plan`: the JSON has C type strings but no ABI layout or
+// ownership semantics, which are the decisions bindgen still has to make.
 //
 // -From/-To accept a JSON file, or a revision in native/CUI. A revision is exported first: its
 // source is fetched with `git archive` into artifacts/api-diff/<short-rev> and the upstream script
@@ -55,7 +55,7 @@ internal static class ApiDiff
     private static readonly string[] Sections =
     [
         "functions", "calls", "opts_structs", "data_structs", "enums",
-        "unnamed_enums", "colors", "icons", "pages", "categories"
+        "unnamed_enums", "constants", "typedefs", "colors", "icons", "pages", "categories"
     ];
 
     public static int Run(string[] args)
@@ -185,12 +185,7 @@ internal static class ApiDiff
             int index = 0;
             foreach (JsonElement item in value.EnumerateArray())
             {
-                string key = item.ValueKind == JsonValueKind.Object &&
-                             item.TryGetProperty("name", out JsonElement name) &&
-                             name.ValueKind == JsonValueKind.String
-                    ? name.GetString()!
-                    : $"[{index}]";
-                entries[key] = JsonSerializer.Serialize(item);
+                entries[ArrayKey(section, item, index)] = JsonSerializer.Serialize(item);
                 index++;
             }
         }
@@ -200,6 +195,40 @@ internal static class ApiDiff
         }
 
         return entries;
+    }
+
+    // Arrays are keyed by the identity that survives an insertion above them: a named declaration's
+    // name, an unnamed enum's first value, a category's id. Index keys would turn one insertion into
+    // a cascade of changes for every later entry.
+    private static string ArrayKey(string section, JsonElement item, int index)
+    {
+        string? key = section switch
+        {
+            "unnamed_enums" => FirstValueName(item),
+            "categories" => StringProperty(item, "id"),
+            _ => StringProperty(item, "name"),
+        };
+
+        return key ?? $"[{index}]";
+    }
+
+    private static string? FirstValueName(JsonElement item)
+    {
+        return item.ValueKind == JsonValueKind.Object &&
+               item.TryGetProperty("values", out JsonElement values) &&
+               values.ValueKind == JsonValueKind.Array &&
+               values.GetArrayLength() > 0
+            ? StringProperty(values[0], "name")
+            : null;
+    }
+
+    private static string? StringProperty(JsonElement item, string name)
+    {
+        return item.ValueKind == JsonValueKind.Object &&
+               item.TryGetProperty(name, out JsonElement value) &&
+               value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
     }
 
     private static string Resolve(string value, string root, string submodule, string outDir)

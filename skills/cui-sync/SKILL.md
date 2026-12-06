@@ -17,12 +17,12 @@ Work from a clean branch. `native/CUI` is pristine upstream; never patch it or h
    `-From`/`-To` also accept paths to already-exported `cui-api.json` files. For a revision, the tool
    stages its source in `artifacts/api-diff/<short-rev>` with `git archive`, then runs CUI's
    `tools/export_api.py` there (Python 3.8+ is the only extra tool). It lists added, removed and
-   changed calls, functions, struct fields, enums, colors and icons — declarations, not changed
-   lines. Use `git -C native/CUI log --oneline <old-pin>..<target>` for commit messages and
-   `git -C native/CUI show <target>:CHANGELOG.md` for upstream notes when you need them; read only
-   the relevant notes. A forward struct declaration is not a new layout, and a moved declaration is
-   not a new function. This does not replace step 3: the JSON has C type strings but no ABI layout
-   or pointer ownership semantics.
+   changed calls, functions, struct fields, enums, constants, typedefs, colors and icons —
+   declarations, not changed lines. Use `git -C native/CUI log --oneline <old-pin>..<target>` for
+   commit messages and `git -C native/CUI show <target>:CHANGELOG.md` for upstream notes when you
+   need them; read only the relevant notes. A forward struct declaration is not a new layout, and a
+   moved declaration is not a new function. This does not replace step 3: the JSON has C type
+   strings but no ABI layout or pointer ownership semantics.
 3. Check out the resolved target in the submodule, then run **`pwsh tools/regen.ps1 -Plan`**. It compares fields against `bindings/api.json` and reports unresolved bindings without replacing output or building native. Inspect the named C declarations and the native call/retention site, not whole headers, `.g.cs` files or the JSON diff. Fix root option/record errors first; a cascade of missing wrappers often has one cause.
 
 ## 2. Decide bindings, then generate once

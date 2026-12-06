@@ -52,6 +52,56 @@ public class CuiApiJsonDiffTests
     }
 
     [Fact]
+    public void AnInsertionInAnUnnamedEnumOrCategoryDoesNotCascade()
+    {
+        using Fixture fixture = new();
+        JsonNode old = Base();
+        old["unnamed_enums"] = new JsonArray(
+            UnnamedEnum("CUI_A1", "CUI_A2"),
+            UnnamedEnum("CUI_C1", "CUI_C2"));
+        old["categories"] = new JsonArray(
+            Category("basics", "Basics"),
+            Category("actions", "Actions"));
+        JsonNode next = Base();
+        next["unnamed_enums"] = new JsonArray(
+            UnnamedEnum("CUI_A1", "CUI_A2"),
+            UnnamedEnum("CUI_B1", "CUI_B2"),
+            UnnamedEnum("CUI_C1", "CUI_C2"));
+        next["categories"] = new JsonArray(
+            Category("basics", "Basics"),
+            Category("actions", "Actions and input"));
+
+        (int code, string output) = Run("-From", fixture.Write("old.json", old), "-To", fixture.Write("new.json", next));
+
+        Assert.Equal(0, code);
+        Assert.Contains("unnamed_enums: +1 -0 ~0", output, StringComparison.Ordinal);
+        Assert.Contains("  + CUI_B1", output, StringComparison.Ordinal);
+        Assert.Contains("categories: +0 -0 ~1", output, StringComparison.Ordinal);
+        Assert.Contains("  ~ actions", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheDiffReadsConstantsAndTypedefs()
+    {
+        using Fixture fixture = new();
+        JsonNode old = Base();
+        old["constants"]!["CUI_A"] = Constant(1);
+        old["typedefs"]!["cui_a"] = Typedef("int");
+        JsonNode next = Base();
+        next["constants"]!["CUI_A"] = Constant(1);
+        next["constants"]!["CUI_B"] = Constant(2);
+        next["typedefs"]!["cui_a"] = Typedef("uint32_t");
+
+        (int code, string output) = Run("-From", fixture.Write("old.json", old), "-To", fixture.Write("new.json", next));
+
+        Assert.Equal(0, code);
+        Assert.Contains("constants: +1 -0 ~0", output, StringComparison.Ordinal);
+        Assert.Contains("  + CUI_B", output, StringComparison.Ordinal);
+        Assert.Contains("typedefs: +0 -0 ~1", output, StringComparison.Ordinal);
+        Assert.Contains("  ~ cui_a", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnIdenticalApiReportsNoChanges()
     {
         using Fixture fixture = new();
@@ -87,6 +137,8 @@ public class CuiApiJsonDiffTests
           "data_structs": {},
           "enums": {},
           "unnamed_enums": [],
+          "constants": {},
+          "typedefs": {},
           "colors": [],
           "icons": [],
           "pages": {},
@@ -126,6 +178,42 @@ public class CuiApiJsonDiffTests
         ["name"] = "CUI_ICON_A",
         ["lucide"] = "a",
         ["codepoint"] = codepoint,
+    };
+
+    private static JsonObject UnnamedEnum(string first, string second) => new()
+    {
+        ["doc"] = "",
+        ["header"] = "include/cui/cui.h",
+        ["values"] = new JsonArray(EnumValue(first), EnumValue(second)),
+    };
+
+    private static JsonObject EnumValue(string name) => new()
+    {
+        ["name"] = name,
+        ["value"] = 1,
+        ["doc"] = "",
+    };
+
+    private static JsonObject Category(string id, string title) => new()
+    {
+        ["id"] = id,
+        ["title"] = title,
+    };
+
+    private static JsonObject Constant(int value) => new()
+    {
+        ["header"] = "include/cui/cui.h",
+        ["definition"] = value.ToString(),
+        ["value"] = value,
+    };
+
+    private static JsonObject Typedef(string type) => new()
+    {
+        ["header"] = "include/cui/cui.h",
+        ["declaration"] = "typedef " + type + " cui_a;",
+        ["kind"] = "alias",
+        ["type"] = type,
+        ["doc"] = "",
     };
 
     private static (int Code, string Output) Run(params string[] arguments)

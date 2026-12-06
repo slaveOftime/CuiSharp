@@ -223,12 +223,12 @@ MANUAL cui_last_hovered: `ui.Canvas` reports Hovered through CanvasResult; the r
 MANUAL cui_is_disabled: `ui.IsDisabled` (Ui.Frame.cs).
 MANUAL cui_push_disabled: `ui.Disabled(bool)` and `ui.Disabled(bool, body)` (Ui.Frame.cs): a DisabledScope the caller closes.
 MANUAL cui_pop_disabled: The DisabledScope's Dispose (Ui.Frame.cs).
-EXCLUDED cui_set_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
-EXCLUDED cui_is_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
-EXCLUDED cui_push_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
-EXCLUDED cui_pop_click_on_press: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
-EXCLUDED cui_push_focus_scope: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
-EXCLUDED cui_pop_focus_scope: Ui.Id/Keyed own managed id scopes. Raw identity and Tab-focus scopes are not exposed by this section.
+EXCLUDED cui_set_click_on_press: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
+EXCLUDED cui_is_click_on_press: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
+EXCLUDED cui_push_click_on_press: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
+EXCLUDED cui_pop_click_on_press: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
+EXCLUDED cui_push_focus_scope: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
+EXCLUDED cui_pop_focus_scope: Ui.Id/Keyed own managed id scopes. Raw click-on-press activation and Tab-focus scopes are not exposed by this section; a click is reported on release.
 GENERATED cui_text_ex
 GENERATED cui_heading
 GENERATED cui_label

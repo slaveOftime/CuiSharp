@@ -7,9 +7,10 @@ different things.
 ## [0.6.0-preview.8] — unreleased
 
 This preview pins CUI to `094e16c`, the current `master` of
-[the fork](https://github.com/yappologistic/CUI), 24 commits past the `0.6.0-preview.7` pin. The
-submodule is unmodified. Four new native click-on-press scope functions are `EXCLUDED`: managed
-`ui.Id`/`ui.Keyed` scopes already own that identity, so no wrapper was added. No wrapper was removed.
+[the fork](https://github.com/yappologistic/CUI), 19 commits past the `0.6.0-preview.7` pin. The
+submodule is unmodified. Four new native click-on-press functions are `EXCLUDED`: they choose
+whether an activation fires on press or on release, and CuiSharp keeps CUI's release default. No
+wrapper was removed.
 
 ### Added
 
@@ -23,7 +24,7 @@ submodule is unmodified. Four new native click-on-press scope functions are `EXC
 
 - **The CUI pin follows upstream's click-on-press activation, nested popovers, tooltip truncation and
   chart palette work.** The generated reference picks up the accompanying header documentation for
-  popovers, tooltips and the coverage width.
+  popovers and tooltips.
 
 ## [0.6.0-preview.7] — 2026-12-05
 
