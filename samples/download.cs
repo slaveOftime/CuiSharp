@@ -44,7 +44,7 @@ using MonoTorrent.Dht;
 //
 // STRUCTURE (top to bottom)
 //   Entry           StateStore.Load -> WindowPlacementStore -> CuiApp.Run
-//   DownloadApp     window shell: layout shapes, picker, dialog, notices
+//   DownloadApp     window shell: layout shapes, picker, details page, notices
 //   AppTheme        the design tokens this app draws with
 //   DownloadView    draft link, error, selection, filter, details flag
 //   HeaderBar       title, live totals, sparkline, folder, close
@@ -102,8 +102,8 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
         Title = "Downloads",
         Width = 1160,
         Height = 800,
-        MinWidth = 380,
-        MinHeight = 320,
+        MinWidth = 300,
+        MinHeight = 240,
         Theme = Theme.Dark,
         Accent = Accent.Blue,
         Renderer = Renderer.Software,
@@ -126,52 +126,66 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
         (float width, float height) = ui.ViewportSize();
         bool wide = width >= WideWidth && height >= 400f;
         bool compact = width < CompactWidth;
+        bool detailsPage = !wide && _view.DetailsOpen;
 
         _downloads.Tick();
         Notices(ui);
         _view.EnsureSelection(_downloads.Items);
 
-        // Esc closes the window, except while the details dialog owns the frame.
-        if (ui.KeyPressed(Key.Escape) && !_view.DetailsOpen)
+        // Esc leaves the details page first; only the list itself closes the window.
+        if (ui.KeyPressed(Key.Escape))
         {
-            ui.Window?.RequestClose();
+            if (detailsPage)
+            {
+                _view.DetailsOpen = false;
+                detailsPage = false;
+            }
+            else
+            {
+                ui.Window?.RequestClose();
+            }
         }
 
         bool pickFolder = false;
 
-        using (ui.Column(new Box { Gap = 8, PadBottom = 8, Height = Size.Fill }))
+        using (ui.Column(new Box { Gap = compact ? 6 : 8, PadBottom = 8, Height = Size.Fill }))
         {
             pickFolder = HeaderBar.Draw(ui, _downloads, wide, compact);
 
-            using (ui.Column(new() { PadX = 8, Gap = 12, Height = Size.Fill }))
+            using (ui.Column(new() { PadX = compact ? 6 : 8, Gap = compact ? 8 : 12, Height = Size.Fill }))
             {
-                AddBar.Draw(ui, _downloads, _view, width, autofocus: !_started);
-                _started = true;
-
-                if (wide)
+                if (detailsPage)
                 {
-                    float detailsWidth = Math.Clamp(width * 0.32f, 330f, 420f);
-
-                    using (ui.Row(new Box
-                    {
-                        Width = Size.Fill,
-                        Height = Size.Fill,
-                        Gap = 10,
-                        Align = Align.Stretch,
-                    }))
-                    {
-                        _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: true, compact: false);
-                        _details.Draw(ui, _downloads, _view, Size.Px(detailsWidth), Size.Fill, height);
-                    }
+                    _details.DrawPage(ui, _downloads, _view, height, compact);
                 }
                 else
                 {
-                    _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: false, compact);
+                    AddBar.Draw(ui, _downloads, _view, width, compact, autofocus: !_started);
+                    _started = true;
+
+                    if (wide)
+                    {
+                        float detailsWidth = Math.Clamp(width * 0.32f, 330f, 420f);
+
+                        using (ui.Row(new Box
+                        {
+                            Width = Size.Fill,
+                            Height = Size.Fill,
+                            Gap = 10,
+                            Align = Align.Stretch,
+                        }))
+                        {
+                            _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: true, compact: false);
+                            _details.Draw(ui, _downloads, _view, Size.Px(detailsWidth), Size.Fill, height);
+                        }
+                    }
+                    else
+                    {
+                        _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: false, compact);
+                    }
                 }
             }
         }
-
-        _details.DrawDialog(ui, _downloads, _view, height);
 
         // The OS folder chooser is modal and blocking, and a frame is synchronous: run it once
         // every scope has closed, the click recorded as a flag inside HeaderBar.Draw, rather than
@@ -355,7 +369,7 @@ internal sealed class DownloadView
         return null;
     }
 
-    /// <summary>Selecting a row on a narrow window opens its details as a dialog.</summary>
+    /// <summary>Selecting a row on a narrow window opens its details page.</summary>
     public void Select(DownloadItem item, bool wide)
     {
         Selected = item.Id;
@@ -404,14 +418,22 @@ internal static class HeaderBar
             up += item.UploadRate;
         }
 
-        using (ui.Row(new Box { Gap = 8, PadY = 2, PadLeft = 8, Align = Align.Center, Width = Size.Fill }))
+        using (ui.Row(new Box
+        {
+            Gap = compact ? 6 : 8,
+            PadY = 2,
+            PadLeft = compact ? 6 : 8,
+            Align = Align.Center,
+            Width = Size.Fill,
+        }))
         {
             // The title block is the caption: it moves the window, the controls beside it do not.
             using (ui.TitleBarDragRegion(new Box { Dir = Dir.Row, Gap = 8, Align = Align.Center, Width = Size.Fill }))
             {
                 using (ui.Row(new Box { Gap = 8, MinWidth = 0 }))
                 {
-                    ui.Heading("Downloads", 1);
+                    // One step down on a narrow window keeps the header a header, not a banner.
+                    ui.Heading("Downloads", compact ? 2 : 1);
 
                     if (!compact)
                     {
@@ -460,13 +482,20 @@ internal static class HeaderBar
                 });
             }
 
-            bool folder = ui.Button(Format.Clip(Format.Leaf(downloads.Destination), wide ? 18 : 12), new ButtonOpts
-            {
-                Icon = Icons.FolderOpen,
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
-                Tooltip = $"Downloads go to {downloads.Destination}",
-            });
+            bool folder = compact
+                ? ui.IconButton(Icons.FolderOpen, new ButtonOpts
+                {
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                    Tooltip = $"Downloads go to {downloads.Destination}",
+                })
+                : ui.Button(Format.Clip(Format.Leaf(downloads.Destination), wide ? 18 : 12), new ButtonOpts
+                {
+                    Icon = Icons.FolderOpen,
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                    Tooltip = $"Downloads go to {downloads.Destination}",
+                });
 
             ui.TitleBarButton(WindowButton.Close);
             return folder;
@@ -480,21 +509,25 @@ internal static class HeaderBar
 
 internal static class AddBar
 {
-    public static void Draw(Ui ui, DownloadManager downloads, DownloadView view, float width, bool autofocus)
+    public static void Draw(
+        Ui ui, DownloadManager downloads, DownloadView view, float width, bool compact, bool autofocus)
     {
         using (ui.Row(new()
         {
-            Gap = 8,
+            Gap = compact ? 4 : 8,
             Dir = Dir.Row,
             Align = Align.Center,
             Width = Size.Fill,
         }))
         {
-            ui.Icon(Icons.Link, 15, Color.TextMuted);
+            if (!compact)
+            {
+                ui.Icon(Icons.Link, 15, Color.TextMuted);
+            }
 
             InputResult input = ui.Input("url", ref view.Url, new InputOpts
             {
-                Placeholder = "Paste a magnet link or an HTTP URL",
+                Placeholder = compact ? "Magnet link or URL" : "Paste a magnet link or an HTTP URL",
                 Clearable = true,
                 AutoFocus = autofocus,
                 Error = view.Error.Length > 0 ? view.Error : null,
@@ -534,6 +567,7 @@ internal static class AddBar
 internal sealed class QueuePanel
 {
     public const float RowHeight = 58f;
+    public const float RowCompactHeight = 52f;
     public const float RowGap = 5f;
 
     private static readonly string[] Filters = ["All", "Active", "Done"];
@@ -542,16 +576,18 @@ internal sealed class QueuePanel
 
     public void Draw(Ui ui, DownloadManager downloads, DownloadView view, Size width, Size height, bool wide, bool compact)
     {
+        float rowHeight = compact ? RowCompactHeight : RowHeight;
+
         using (ui.Card(new Card
         {
             Width = width,
             Height = height,
-            Pad = 10,
-            Gap = 8,
+            Pad = compact ? 8 : 10,
+            Gap = compact ? 6 : 8,
             Dir = Dir.Column,
         }))
         {
-            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
+            using (ui.Row(new Box { Gap = compact ? 6 : 8, Align = Align.Center, Width = Size.Fill }))
             {
                 using (ui.Column(new Box { Gap = 0, MinWidth = 0 }))
                 {
@@ -590,7 +626,7 @@ internal sealed class QueuePanel
             using (ui.VirtualList(
                 "queue",
                 _visible.Count,
-                RowHeight + RowGap,
+                rowHeight + RowGap,
                 Size.Fill,
                 out int first,
                 out int last))
@@ -662,11 +698,12 @@ internal static class QueueRow
     {
         Tone tone = ItemText.ToneOf(item);
         Color color = Color.For(tone);
+        float rowHeight = compact ? QueuePanel.RowCompactHeight : QueuePanel.RowHeight;
 
         using (ui.Box(new Box
         {
             Width = Size.Fill,
-            Height = Size.Px(QueuePanel.RowHeight + QueuePanel.RowGap),
+            Height = Size.Px(rowHeight + QueuePanel.RowGap),
             PadBottom = QueuePanel.RowGap,
         }))
         // The row's own widgets must not collide with the same labels in another
@@ -678,8 +715,8 @@ internal static class QueueRow
             Id = "row:" + item.Id,
             Width = Size.Fill,
             Height = Size.Fill,
-            Pad = 8,
-            Gap = 9,
+            Pad = compact ? 7 : 8,
+            Gap = compact ? 7 : 9,
             Dir = Dir.Row,
             Align = Align.Center,
             Hoverable = true,
@@ -688,14 +725,14 @@ internal static class QueueRow
         {
             using (ui.Box(new Box
             {
-                Width = Size.Px(32),
-                Height = Size.Px(32),
+                Width = Size.Px(compact ? 28 : 32),
+                Height = Size.Px(compact ? 28 : 32),
                 Bg = Color.SurfaceMuted,
                 Align = Align.Center,
                 Justify = Justify.Center,
             }))
             {
-                ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, 15, color);
+                ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, compact ? 14 : 15, color);
             }
 
             using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 3 }))
@@ -741,7 +778,9 @@ internal static class QueueRow
 
             bool acted = false;
 
-            if (ui.IconButton(Icons.Copy, new ButtonOpts
+            // The details page carries Copy, so a narrow row spends its width on the
+            // two controls that change the download instead.
+            if (!compact && ui.IconButton(Icons.Copy, new ButtonOpts
             {
                 Tooltip = "Copy original link",
                 Size = ControlSize.Sm,
@@ -812,7 +851,7 @@ internal static class QueueRow
 }
 
 // ---------------------------------------------------------------------------
-// Details: the selected download in full, as a pane or as a dialog.
+// Details: the selected download in full, as a wide pane or a narrow page.
 // ---------------------------------------------------------------------------
 
 internal sealed class DetailsPanel
@@ -890,23 +929,22 @@ internal sealed class DetailsPanel
             }))
             using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
             {
-                Body(ui, downloads, selected, viewportHeight, dialog: false);
+                Body(ui, downloads, selected, viewportHeight, page: false);
             }
 
             // The actions stay put while the details scroll: pausing a download
             // should never require finding the bottom of a long pane.
             ui.Separator();
-            ItemActions.Draw(ui, downloads, selected, dialog: false);
+            ItemActions.Draw(ui, downloads, selected, footer: false);
         }
     }
 
-    public void DrawDialog(Ui ui, DownloadManager downloads, DownloadView view, float height)
+    /// <summary>
+    /// The narrow details page: a back button, the scrolling body and a pinned footer.
+    /// A page, not a dialog, so the footer can never be clipped by a fixed scroll height.
+    /// </summary>
+    public void DrawPage(Ui ui, DownloadManager downloads, DownloadView view, float height, bool compact)
     {
-        if (!view.DetailsOpen)
-        {
-            return;
-        }
-
         DownloadItem? item = view.Find(downloads.Items);
         if (item is null)
         {
@@ -914,41 +952,68 @@ internal sealed class DetailsPanel
             return;
         }
 
-        (float viewportWidth, float _) = ui.ViewportSize();
-        using OpenScope dialog = ui.Dialog(item.Name, ref view.DetailsOpen, new DialogOpts
+        using (ui.Column(new Box { Width = Size.Fill, Height = Size.Fill, Gap = compact ? 6 : 8 }))
         {
-            Description = "Download details",
-            Width = Math.Clamp(viewportWidth - 28f, 300f, 440f),
-        });
+            using (ui.Row(new Box { Gap = 6, Align = Align.Center, Width = Size.Fill }))
+            {
+                if (ui.IconButton(Icons.ChevronLeft, new ButtonOpts
+                {
+                    Tooltip = "Back to downloads",
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                }))
+                {
+                    view.DetailsOpen = false;
+                }
 
-        if (!dialog.Open)
-        {
-            return;
-        }
+                ui.Text(item.Name, new TextOpts
+                {
+                    Width = Size.Fill,
+                    Font = Font.Medium,
+                    Size = 12,
+                    NoWrap = true,
+                });
+                ui.Tooltip(item.Name);
 
-        using (ui.Scroll(new ScrollOpts
-        {
-            Id = "dialog-details",
-            Width = Size.Fill,
-            Height = Size.Px(Math.Clamp(height - 360f, 200f, 480f)),
-            Gap = 8,
-            FadeEdges = true,
-        }))
-        using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
-        {
-            Body(ui, downloads, item, height, dialog: true);
-        }
+                if (ui.IconButton(Icons.Copy, new ButtonOpts
+                {
+                    Tooltip = "Copy original link",
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                }))
+                {
+                    QueueRow.CopyLink(ui, item);
+                }
 
-        using (ui.DialogFooter())
-        {
-            ItemActions.Draw(ui, downloads, item, dialog: true);
+                ui.Badge(item.Kind == DownloadKind.Torrent ? "MAGNET" : "HTTP", new BadgeOpts
+                {
+                    Tone = Tone.Neutral,
+                    Size = ControlSize.Sm,
+                });
+            }
+
+            using (ui.Scroll(new ScrollOpts
+            {
+                Id = "details-page",
+                Width = Size.Fill,
+                Height = Size.Grow(1),
+                Gap = 8,
+                FadeEdges = true,
+            }))
+            using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
+            {
+                Body(ui, downloads, item, height, page: true);
+            }
+
+            ui.Separator();
+            ItemActions.Draw(ui, downloads, item, footer: true);
         }
     }
 
-    /// <summary>Name, ring, speed graph, facts and actions. Shared with the narrow dialog.</summary>
-    private void Body(Ui ui, DownloadManager downloads, DownloadItem item, float height, bool dialog)
+    /// <summary>Name, ring, speed graph, facts and actions. Shared with the narrow page.</summary>
+    private void Body(Ui ui, DownloadManager downloads, DownloadItem item, float height, bool page)
     {
-        if (!dialog)
+        if (!page)
         {
             using (ui.Column(new Box { Gap = 1, Width = Size.Fill }))
             {
@@ -1011,7 +1076,7 @@ internal sealed class DetailsPanel
 
         Fact(ui, "Folder", Format.Leaf(item.SaveDirectory), item.SaveDirectory);
 
-        if (!dialog)
+        if (!page)
         {
             Fact(ui, "Added", Format.Ago(item.AddedAt));
 
@@ -1021,7 +1086,7 @@ internal sealed class DetailsPanel
             }
         }
 
-        if (!dialog && height >= 640f && item.Kind == DownloadKind.Http)
+        if (!page && height >= 640f && item.Kind == DownloadKind.Http)
         {
             Fact(ui, "Source", Format.Host(item.Source), item.Source);
         }
@@ -1232,53 +1297,16 @@ internal sealed class DetailsPanel
 
 internal static class ItemActions
 {
-    public static void Draw(Ui ui, DownloadManager downloads, DownloadItem item, bool dialog)
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadItem item, bool footer)
     {
-        bool full = !dialog;
+        if (footer)
+        {
+            // One row: the primary action takes what is left, the two secondary
+            // actions stay icon-only so nothing wraps at the minimum width.
+            using (ui.Row(new Box { Gap = 6, Width = Size.Fill, Align = Align.Center }))
+            {
+                Primary(ui, downloads, item);
 
-        if (item.Status == DownloadStatus.Completed)
-        {
-            if (ui.Button("Show in Explorer", new ButtonOpts
-            {
-                Icon = Icons.FolderOpen,
-                Size = ControlSize.Sm,
-                FullWidth = full,
-                Variant = ButtonVariant.Secondary,
-            }))
-            {
-                Shell.Reveal(item.SavePath);
-            }
-        }
-        else if (item.Status == DownloadStatus.Failed || item.MetadataStalled)
-        {
-            if (ui.Button("Try again", new ButtonOpts
-            {
-                Icon = Icons.RotateCcw,
-                Size = ControlSize.Sm,
-                FullWidth = full,
-                Variant = ButtonVariant.Primary,
-            }))
-            {
-                downloads.Retry(item);
-            }
-        }
-        else if (ui.Button(item.UserPaused ? "Resume" : "Pause", new ButtonOpts
-        {
-            Icon = item.UserPaused ? Icons.Play : Icons.Pause,
-            Size = ControlSize.Sm,
-            FullWidth = full,
-            Variant = ButtonVariant.Secondary,
-        }))
-        {
-            downloads.Toggle(item);
-        }
-
-        using (ui.Row(new Box { Gap = 8, Width = Size.Fill, Justify = Justify.End }))
-        {
-            if (dialog)
-            {
-                // The dialog footer also holds the primary action and Close;
-                // icon-only secondary actions keep all four readable narrow.
                 if (ui.IconButton(Icons.Copy, new ButtonOpts
                 {
                     Tooltip = "Copy original link",
@@ -1300,29 +1328,74 @@ internal static class ItemActions
                     downloads.Remove(item);
                 }
             }
-            else
-            {
-                if (ui.Button("Remove from list", new ButtonOpts
-                {
-                    Icon = Icons.Trash2,
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Ghost,
-                    Color = Color.Danger,
-                }))
-                {
-                    downloads.Remove(item);
-                }
 
-                if (ui.Button("Copy link", new ButtonOpts
-                {
-                    Icon = Icons.Copy,
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Secondary,
-                }))
-                {
-                    QueueRow.CopyLink(ui, item);
-                }
+            return;
+        }
+
+        Primary(ui, downloads, item);
+
+        using (ui.Row(new Box { Gap = 8, Width = Size.Fill, Justify = Justify.End }))
+        {
+            if (ui.Button("Remove from list", new ButtonOpts
+            {
+                Icon = Icons.Trash2,
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Ghost,
+                Color = Color.Danger,
+            }))
+            {
+                downloads.Remove(item);
             }
+
+            if (ui.Button("Copy link", new ButtonOpts
+            {
+                Icon = Icons.Copy,
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Secondary,
+            }))
+            {
+                QueueRow.CopyLink(ui, item);
+            }
+        }
+    }
+
+    private static void Primary(Ui ui, DownloadManager downloads, DownloadItem item)
+    {
+        if (item.Status == DownloadStatus.Completed)
+        {
+            if (ui.Button("Show in Explorer", new ButtonOpts
+            {
+                Icon = Icons.FolderOpen,
+                Size = ControlSize.Sm,
+                Width = Size.Fill,
+                Variant = ButtonVariant.Secondary,
+            }))
+            {
+                Shell.Reveal(item.SavePath);
+            }
+        }
+        else if (item.Status == DownloadStatus.Failed || item.MetadataStalled)
+        {
+            if (ui.Button("Try again", new ButtonOpts
+            {
+                Icon = Icons.RotateCcw,
+                Size = ControlSize.Sm,
+                Width = Size.Fill,
+                Variant = ButtonVariant.Primary,
+            }))
+            {
+                downloads.Retry(item);
+            }
+        }
+        else if (ui.Button(item.UserPaused ? "Resume" : "Pause", new ButtonOpts
+        {
+            Icon = item.UserPaused ? Icons.Play : Icons.Pause,
+            Size = ControlSize.Sm,
+            Width = Size.Fill,
+            Variant = ButtonVariant.Secondary,
+        }))
+        {
+            downloads.Toggle(item);
         }
     }
 }
