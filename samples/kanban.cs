@@ -43,6 +43,7 @@ using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -2194,27 +2195,32 @@ internal sealed class KanbanApp
                         }
                     }
 
-                    for (int i = 0; i < draft.References.Count; i++)
+                    using (ui.Column(new() { Width = Size.Fill }))
                     {
-                        TaskReference reference = draft.References[i];
-                        using (ui.Id(reference.Path))
-                        using (ui.Row(new Box { Width = Size.Fill, Gap = 8, Align = Align.Center }))
+                        for (int i = 0; i < draft.References.Count; i++)
                         {
-                            ui.Icon(reference.IsFolder ? Icons.Folder : Icons.File, 16, Color.TextSecondary);
-                            using (ui.Column(new Box { Width = Size.Grow(1), MinWidth = 0, Gap = 0 }))
+                            TaskReference reference = draft.References[i];
+                            using (ui.Id(reference.Path))
+                            using (ui.Row(new Box { Width = Size.Fill, Justify = Justify.Between, Gap = 8, Align = Align.Center }))
                             {
-                                ui.Label(reference.Name);
-                                ui.Muted(reference.Path);
-                            }
-                            if (ui.IconButton(Icons.ExternalLink, new ButtonOpts { Tooltip = "Open", Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
-                            {
-                                OpenPath(ResolveReferencePath(reference.Path));
-                            }
-
-                            if (ui.IconButton(Icons.X, new ButtonOpts { Tooltip = "Remove reference", Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
-                            {
-                                draft.References.RemoveAt(i);
-                                break;
+                                ui.Icon(reference.IsFolder ? Icons.Folder : Icons.File, 16, Color.TextSecondary);
+                                using (ui.Column(new() { MaxWidth = 320 }))
+                                {
+                                    ui.Label(reference.Name);
+                                    ui.Muted(reference.Path);
+                                }
+                                using (ui.Row(new() { Align = Align.Center }))
+                                {
+                                    if (ui.IconButton(Icons.ExternalLink, new ButtonOpts { Tooltip = "Open", Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                                    {
+                                        OpenPath(ResolveReferencePath(reference.Path));
+                                    }
+                                    if (ui.IconButton(Icons.X, new ButtonOpts { Tooltip = "Remove reference", Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                                    {
+                                        draft.References.RemoveAt(i);
+                                        break;
+                                    }
+                                }
                             }
                         }
                     }
