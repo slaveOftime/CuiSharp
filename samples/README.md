@@ -88,3 +88,15 @@ shell; a POSIX shell can still pipe the same file into `dotnet cui session` if i
 
 `#:package` and the tool are versioned separately: a sample always builds against the latest
 published package, while the tool only changes when you update it.
+
+## F# weather widget
+
+[`Weather/Weather.fs`](Weather/Weather.fs) is a weather widget written in F#;
+[`Weather/Weather.fsproj`](Weather/Weather.fsproj) is a standalone project using
+the `CuiSharp` NuGet package `0.6.0-preview.8`. It reads Open-Meteo (no API key) and caches the
+last response, so it paints before the network answers.
+
+```sh
+dotnet run --project Weather/Weather.fsproj
+dotnet publish Weather/Weather.fsproj -c Release -r win-x64 -o Weather
+```
