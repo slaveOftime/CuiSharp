@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
+#:package CuiSharp@0.6.0-preview.8
 #:package JAJ.Packages.MiniAudioEx@4.0.1
 #:package TagLibSharp@2.3.0
 #:package StbImageSharp@2.30.16
@@ -36,21 +36,37 @@ using StbImageSharp;
 // ---------------------------------------------------------------------------
 // Music — a native CuiSharp player over the folders you point it at.
 //
-//   run      dotnet run music.cs                        the window
-//   ship     dotnet publish music.cs -c Release -o .    one executable, no runtime needed
-//            (add -p:CuiSharpHeadless=true to publish a build `dotnet cui` can drive)
+//   run     dotnet run music.cs
+//   ship    dotnet publish music.cs -c Release -o .   (add -p:CuiSharpHeadless=true to drive it)
+//   drive   dotnet cui tree|png|session -p music.cs
 //
-//   iterate  CUISHARP_HEADLESS=1 ./music                no window; serves the tool's protocol
-//            (music.exe on Windows)
-//            dotnet cui tree                            the controls the last frame drew
-//            dotnet cui click Play                      click one, print the frame it produced
-//            dotnet cui png shot.png                    that frame as a PNG
-//            dotnet cui docs read live-debugging        the guide, offline
-//            dotnet cui api MenuOpts                    one exact declaration
-//            dotnet cui session --script steps.txt      many clicks against one app instance
+// STRUCTURE (top to bottom)
+//   Entry            Store.Load -> CuiApp.Run -> SyncPreferences / Flush
+//   MusicApp         frame shell: layout shapes, chrome, shortcuts, persistence
+//   AppTheme         the design tokens this app draws with
+//   NowPlayingPanel  cover, transport, seek bar, spectrum
+//   LibraryPanel     search, folder list, track rows
+//   Player           queue, transport, position, volume
+//   AudioOutput      miniaudio engine, backend fallback, device lifetime
+//   Library          folders, scan, filtered queue
+//   Scanner          background folder walk
+//   Tags / Artwork   metadata and cover extraction
+//   ArtCache         decoded covers and their textures
+//   Track            one file and its tags
+//   Store            preferences and library cache
+//   Spectrum         the FFT table measured off the decoded file
+//   Visualizer       the eight effects
+//   SeekBar          the track's own loudness as bars
+//   Format / Palette / MusicWin32
 //
-// Below: the window, its hover-only Windows chrome, its panels, the player, the scan,
-// the spectrum behind the effects, and the state they share.
+// CRITICAL
+//   - A frame is synchronous; decoding and scanning run through Progressive.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - The audio device opens on the first Play; a machine without one still
+//     gets a window, and Player.Error says why it cannot play.
+//   - A frame allocates 0 B in steady state: hoist labels and ids.
+//   - miniaudio and the VC++ runtime travel beside the executable; NativeAOT
+//     cannot bundle a native library into the image.
 // ---------------------------------------------------------------------------
 
 Preferences preferences = Store.LoadPreferences();
@@ -91,7 +107,6 @@ internal sealed class MusicApp : IDisposable
 
     private readonly NowPlayingPanel _nowPlaying;
     private readonly LibraryPanel _libraryPanel;
-    private readonly FolderPicker _picker = new();
 
     private CuiWindow? _window;
 
@@ -164,11 +179,7 @@ internal sealed class MusicApp : IDisposable
         _player.SetQueue(_library.Queue);
         Resolve();
 
-        // The picker is modal: while it is open the keys belong to it.
-        if (!_picker.IsOpen)
-        {
-            Shortcuts(ui);
-        }
+        Shortcuts(ui);
 
         Track? trackBefore = _player.Current;
         _nowPlaying.Advance(ui.DeltaTime, _player.IsPlaying);
@@ -197,7 +208,7 @@ internal sealed class MusicApp : IDisposable
 
             if (OperatingSystem.IsWindows())
             {
-                bool hovered = IsWindowHovered();
+                bool hovered = IsWindowHovered(ui);
 
                 using (ui.Row(new Box
                 {
@@ -217,7 +228,6 @@ internal sealed class MusicApp : IDisposable
             }
         }
 
-        _picker.Draw(ui, _library);
         Persist();
 
         // If a click inside the library changed the active track after the top
@@ -234,9 +244,9 @@ internal sealed class MusicApp : IDisposable
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private bool IsWindowHovered()
+    private static bool IsWindowHovered(Ui ui)
     {
-        if (_window is not { } window)
+        if (ui.Window is not { } window)
         {
             return false;
         }
@@ -411,7 +421,37 @@ internal sealed class MusicApp : IDisposable
         }
     }
 
-    private void AddFolder() => _picker.Request();
+    /// <summary>
+    /// The OS folder chooser. Modal and blocking, so it runs on the button's click and nowhere
+    /// else; a headless surface has no window and nothing to show.
+    /// </summary>
+    private void AddFolder(Ui ui)
+    {
+        if (ui.Window is not { } window)
+        {
+            return;
+        }
+
+        FilePickResult pick = window.PickFile(new FileDialogOpts
+        {
+            Kind = FileDialogKind.Folder,
+            Title = "Add a music folder",
+        });
+
+        if (pick.Picked && pick.Path.Length > 0)
+        {
+            _library.AddFolder(pick.Path);
+            Save();
+        }
+        else if (pick.Error is { } error)
+        {
+            ui.Toast("Could not open the folder chooser", new ToastOpts
+            {
+                Description = error,
+                Tone = Tone.Warning,
+            });
+        }
+    }
 
     private void RemoveFolder(string folder)
     {
@@ -552,17 +592,17 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
     // The decode publishes a preview as rows become available, so the spectrum appears while
     // the rest of the track is still being read; Progressive keeps it off the frame thread,
     // cancels it when the track changes and keeps the window awake until it settles.
-    private readonly Progressive<Sound> _sound = new() { FrameRate = 40 };
-    private string _soundPath = "";
+    private readonly Progressive<Spectrum> _spectrum = new() { FrameRate = 40, Name = "spectrum" };
+    private string _spectrumPath = "";
 
     private string _positionText = "0:00";
     private string _durationText = "0:01";
     private int _lastSecond = -1;
     private int _lastDuration = -1;
 
-    public bool IsReading => _sound.IsRunning || art.IsLoading;
+    public bool IsReading => _spectrum.IsRunning || art.IsLoading;
 
-    public void Dispose() => _sound.Dispose();
+    public void Dispose() => _spectrum.Dispose();
 
     public int VisualizerMode
     {
@@ -572,42 +612,42 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     public void Advance(float delta, bool playing)
     {
-        Sound? sound = Listening();
+        Spectrum? spectrum = Listening();
 
-        _visualizer.Advance(sound, player.Position, player.Duration, delta, playing);
-        _seek.Sound = sound;
+        _visualizer.Advance(spectrum, player.Position, player.Duration, delta, playing);
+        _seek.Spectrum = spectrum;
     }
 
     /// <summary>
     /// The spectrum for the current track: the cached table when there is one,
     /// otherwise a preview that fills in while the track is being measured.
     /// </summary>
-    private Sound? Listening()
+    private Spectrum? Listening()
     {
         if (player.Current is not { } track)
         {
-            if (_soundPath.Length > 0)
+            if (_spectrumPath.Length > 0)
             {
-                _soundPath = "";
-                _sound.Cancel();
+                _spectrumPath = "";
+                _spectrum.Cancel();
             }
 
             return null;
         }
 
-        if (track.Path != _soundPath)
+        if (track.Path != _spectrumPath)
         {
-            _soundPath = track.Path;
+            _spectrumPath = track.Path;
             double startAt = player.Position;
-            Sound.TryGetCached(track.Path, out Sound? cached);
+            Spectrum.TryGetCached(track.Path, out Spectrum? cached);
 
-            _sound.Restart(
+            _spectrum.Restart(
                 (token, publish) =>
                 {
-                    Sound? sound = Sound.Load(track.Path, track.Duration, startAt, publish, token);
-                    if (sound is not null)
+                    Spectrum? spectrum = Spectrum.Load(track.Path, track.Duration, startAt, publish, token);
+                    if (spectrum is not null)
                     {
-                        publish(sound);
+                        publish(spectrum);
                     }
 
                     return Task.CompletedTask;
@@ -615,7 +655,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
                 initial: cached);
         }
 
-        return _sound.Latest;
+        return _spectrum.Latest;
     }
 
     public void DrawTall(Ui ui, float width, Size height, bool tight)
@@ -701,7 +741,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
         _visualizer.Hue = track?.Hue ?? 268f;
         _seek.Hue = _visualizer.Hue;
-        _seek.Sound = Listening();
+        _seek.Spectrum = Listening();
 
         Cover cover = art.Get(ui, track);
         _visualizer.Art = cover.Texture;
@@ -950,7 +990,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 // The library: search, the folders it reads, and the tracks themselves.
 // ---------------------------------------------------------------------------
 
-internal sealed class LibraryPanel(Library library, Player player, Action add, Action<string> remove)
+internal sealed class LibraryPanel(Library library, Player player, Action<Ui> add, Action<string> remove)
 {
     private const float RowHeight = 56f;
     private const float SearchMin = 136f;
@@ -1008,7 +1048,7 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
                 Size = ControlSize.Sm,
             }))
             {
-                add();
+                add(ui);
             }
 
             ui.Spacer();
@@ -1192,42 +1232,8 @@ internal sealed class LibraryPanel(Library library, Player player, Action add, A
 
             if (requested)
             {
-                add();
+                add(ui);
             }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// The folder dialog, drawn by CUI inside the frame rather than as an OS window.
-// ---------------------------------------------------------------------------
-
-internal sealed class FolderPicker
-{
-    private bool _open;
-    private string _path = "";
-
-    public bool IsOpen => _open;
-
-    public void Request() => _open = true;
-
-    public void Draw(Ui ui, Library library)
-    {
-        if (!_open)
-        {
-            return;
-        }
-
-        bool picked = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
-        {
-            Folders = true,
-            Title = "Add a music folder",
-            Start = library.Folders.Count > 0 ? library.Folders[^1] : null,
-        });
-
-        if (picked && _path.Length > 0)
-        {
-            library.AddFolder(_path);
         }
     }
 }
@@ -1246,73 +1252,73 @@ internal enum PlaybackMode
     RepeatOne,
 }
 
-internal sealed class Player : IDisposable
-{
-    private readonly Random _random = new();
+// ---------------------------------------------------------------------------
+// The output device. miniaudio's default backend is tried first, then the older
+// platform backends, because Windows Sandbox exposes its host audio through
+// waveOut while the default WASAPI endpoint often has no usable device there.
+// The device opens lazily on the first Play and stays open until the app exits.
+// ---------------------------------------------------------------------------
 
+internal sealed class AudioOutput : IDisposable
+{
     private MaEngine? _engine;
     private MaContext? _context;
     private ma_device_id_ptr? _deviceId;
-    private MaSound? _sound;
-    private bool _ready;
-    private bool _soundLoaded;
-    private float _volume;
 
-    private Track[] _queue = [];
-    private int _index = -1;
-    private double _position;
-    private double _duration;
-    private double _pendingSeek;
-    private bool _loaded;
-    private bool _playing;
-    private bool _wasPlaying;
-    private string? _error;
+    public MaEngine? Engine => _engine;
 
-    public Player(Preferences preferences)
-    {
-        // A state file from the two-button transport can have both enabled;
-        // the combined control can only show one, so shuffle wins.
-        Shuffle = preferences.Shuffle;
-        Repeat = Shuffle ? 0 : Math.Clamp(preferences.Repeat, 0, 2);
-        _volume = Math.Clamp(preferences.Volume, 0f, 1f);
-    }
+    /// <summary>Why there is no engine; null while one is open.</summary>
+    public string? Error { get; private set; }
 
-    /// <summary>
-    /// Tries miniaudio's normal backend pick first, then the older Windows
-    /// backends. Windows Sandbox exposes its host audio through waveOut, while
-    /// the default WASAPI endpoint often has no usable default device there.
-    /// </summary>
-    private void InitializeAudio()
+    public bool Ready => _engine is not null;
+
+    public void Open(float volume)
     {
         // The decoder is a sidecar next to the executable; failing that, the OS
         // search path (a system-wide install) is the fallback.
         if (!NativeLibrary.TryLoad("miniaudioex", typeof(MiniAudioNative).Assembly, null, out nint library))
         {
-            _error = "Audio library missing";
+            Error = "Audio library missing";
             return;
         }
 
         // This is only a probe; the native imports hold their own reference.
         NativeLibrary.Free(library);
 
-        if (TryDefaultEngine())
+        if (TryDefaultEngine(volume))
         {
             return;
         }
 
         foreach (ma_backend backend in FallbackBackends())
         {
-            if (TryBackend(backend))
+            if (TryBackend(backend, volume))
             {
                 return;
             }
         }
 
         // A machine with no sound card still gets a window; it just cannot play.
-        _error = "No audio output";
+        Error = "No audio output";
     }
 
-    private bool TryDefaultEngine()
+    public void SetVolume(float volume) => _engine?.SetVolume(volume);
+
+    /// <summary>Called once, after the frame loop has returned.</summary>
+    public void Dispose()
+    {
+        _engine?.Dispose();
+
+        // The engine has stopped using the context and the device id by now.
+        if (_deviceId is { } deviceId)
+        {
+            deviceId.Free();
+        }
+
+        _context?.Dispose();
+    }
+
+    private bool TryDefaultEngine(float volume)
     {
         MaEngine? engine = null;
         bool ready = false;
@@ -1326,9 +1332,8 @@ internal sealed class Player : IDisposable
             }
 
             ready = true;
-            engine.SetVolume(_volume);
+            engine.SetVolume(volume);
             _engine = engine;
-            _ready = true;
             return true;
         }
         catch
@@ -1337,7 +1342,7 @@ internal sealed class Player : IDisposable
         }
         finally
         {
-            if (!_ready && engine is not null)
+            if (!Ready && engine is not null)
             {
                 if (ready)
                 {
@@ -1351,7 +1356,7 @@ internal sealed class Player : IDisposable
         }
     }
 
-    private bool TryBackend(ma_backend backend)
+    private bool TryBackend(ma_backend backend, float volume)
     {
         MaContext? context = null;
         MaEngine? engine = null;
@@ -1389,12 +1394,11 @@ internal sealed class Player : IDisposable
             }
 
             engineReady = true;
-            engine!.SetVolume(_volume);
+            engine!.SetVolume(volume);
 
             _context = context;
             _deviceId = deviceId;
             _engine = engine;
-            _ready = true;
             return true;
         }
         catch
@@ -1403,7 +1407,7 @@ internal sealed class Player : IDisposable
         }
         finally
         {
-            if (!_ready)
+            if (!Ready)
             {
                 if (engine is not null)
                 {
@@ -1525,27 +1529,48 @@ internal sealed class Player : IDisposable
         : OperatingSystem.IsMacOS()
             ? [ma_backend.coreaudio]
             : [ma_backend.pulseaudio, ma_backend.alsa];
+}
+
+internal sealed class Player : IDisposable
+{
+    private readonly Random _random = new();
+    private readonly AudioOutput _output = new();
+
+    private MaSound? _sound;
+    private bool _soundLoaded;
+    private float _volume;
+
+    private Track[] _queue = [];
+    private int _index = -1;
+    private double _position;
+    private double _duration;
+    private double _pendingSeek;
+    private bool _loaded;
+    private bool _playing;
+    private bool _wasPlaying;
+    private string? _error;
+
+    public Player(Preferences preferences)
+    {
+        // A state file from the two-button transport can have both enabled;
+        // the combined control can only show one, so shuffle wins.
+        Shuffle = preferences.Shuffle;
+        Repeat = Shuffle ? 0 : Math.Clamp(preferences.Repeat, 0, 2);
+        _volume = Math.Clamp(preferences.Volume, 0f, 1f);
+    }
 
     /// <summary>Called once, after the frame loop has returned.</summary>
     public void Dispose()
     {
         Unload();
-        _engine?.Dispose();
-
-        // The engine has stopped using the context and the device id by now.
-        if (_deviceId is { } deviceId)
-        {
-            deviceId.Free();
-        }
-
-        _context?.Dispose();
+        _output.Dispose();
     }
 
     public Track? Current { get; private set; }
     public bool IsPlaying => _playing;
     public double Position => _position;
     public double Duration => _duration > 0 ? _duration : Current?.Duration ?? 0;
-    public string? Error => _error;
+    public string? Error => _error ?? _output.Error;
     public bool Shuffle { get; set; }
     public int Repeat { get; set; }
 
@@ -1555,7 +1580,7 @@ internal sealed class Player : IDisposable
         set
         {
             _volume = Math.Clamp(value, 0f, 1f);
-            _engine?.SetVolume(_volume);
+            _output.SetVolume(_volume);
         }
     }
 
@@ -1775,12 +1800,12 @@ internal sealed class Player : IDisposable
         Unload();
         _error = null;
         // A player showing a library or a restored position does not need an output device yet.
-        if (!_ready)
+        if (!_output.Ready)
         {
-            InitializeAudio();
+            _output.Open(_volume);
         }
 
-        if (_engine is null)
+        if (_output.Engine is not { } engine)
         {
             return;
         }
@@ -1795,9 +1820,9 @@ internal sealed class Player : IDisposable
         // The wide call is what keeps a Chinese album title in its folder name.
         ma_result opened = OperatingSystem.IsWindows()
             ? MiniAudioNative.ma_sound_init_from_file_w(
-                _engine.Handle, track.Path, flags, default, default, sound.Handle)
+                engine.Handle, track.Path, flags, default, default, sound.Handle)
             : MiniAudioNative.ma_sound_init_from_file(
-                _engine.Handle, track.Path, flags, default, default, sound.Handle);
+                engine.Handle, track.Path, flags, default, default, sound.Handle);
 
         if (opened != ma_result.success)
         {
@@ -3068,7 +3093,7 @@ internal static class Store
 // song rather than a clock, and a seek moves them with it.
 // ---------------------------------------------------------------------------
 
-internal sealed class Sound
+internal sealed class Spectrum
 {
     public const int Bands = 64;
 
@@ -3092,7 +3117,7 @@ internal sealed class Sound
     private const double PreviewSeconds = 3;
 
     private static readonly Lock Gate = new();
-    private static readonly Dictionary<string, Sound?> Cache = [with(StringComparer.OrdinalIgnoreCase)];
+    private static readonly Dictionary<string, Spectrum?> Cache = [with(StringComparer.OrdinalIgnoreCase)];
     private static readonly Queue<string> Order = new();
 
     // The window, the bit order and the twiddle factors are the same for every
@@ -3102,7 +3127,7 @@ internal sealed class Sound
     private static readonly float[] TwiddleRe = new float[Window];
     private static readonly float[] TwiddleIm = new float[Window];
 
-    static Sound()
+    static Spectrum()
     {
         for (int length = 2; length <= Window; length <<= 1)
         {
@@ -3127,7 +3152,7 @@ internal sealed class Sound
     private readonly int _hop;
     private float _loudest;
 
-    private Sound(int rows, int hop, int rate)
+    private Spectrum(int rows, int hop, int rate)
     {
         _rows = rows;
         _hop = hop;
@@ -3138,11 +3163,11 @@ internal sealed class Sound
         _edges = BandEdges(rate);
     }
 
-    public static bool TryGetCached(string path, out Sound? sound)
+    public static bool TryGetCached(string path, out Spectrum? spectrum)
     {
         lock (Gate)
         {
-            return Cache.TryGetValue(path, out sound);
+            return Cache.TryGetValue(path, out spectrum);
         }
     }
 
@@ -3152,24 +3177,24 @@ internal sealed class Sound
     /// spectrum long before the whole file has been read. Never throws: a file
     /// the system will not decode still plays, it just has no spectrum to draw.
     /// </summary>
-    public static Sound? Load(
-        string path, double duration, double startAt, Action<Sound> publish, CancellationToken token)
+    public static Spectrum? Load(
+        string path, double duration, double startAt, Action<Spectrum> publish, CancellationToken token)
     {
         if (path.Length == 0 || duration > MaxSeconds)
         {
             return null;
         }
 
-        if (TryGetCached(path, out Sound? cached))
+        if (TryGetCached(path, out Spectrum? cached))
         {
             return cached;
         }
 
-        Sound? sound;
+        Spectrum? spectrum;
 
         try
         {
-            sound = MeasureFile(path, duration, startAt, publish, token);
+            spectrum = MeasureFile(path, duration, startAt, publish, token);
         }
         catch (OperationCanceledException)
         {
@@ -3178,12 +3203,12 @@ internal sealed class Sound
         catch
         {
             // A file that defeats the reader must not take the frame loop down.
-            sound = null;
+            spectrum = null;
         }
 
         lock (Gate)
         {
-            Cache[path] = sound;
+            Cache[path] = spectrum;
             Order.Enqueue(path);
 
             // Two tracks is enough to make skipping back and forth instant.
@@ -3193,7 +3218,7 @@ internal sealed class Sound
             }
         }
 
-        return sound;
+        return spectrum;
     }
 
     /// <summary>
@@ -3245,8 +3270,8 @@ internal sealed class Sound
         return _loudest > 0f ? MathF.Sqrt(peak / _loudest) : 0f;
     }
 
-    private static Sound? MeasureFile(
-        string path, double duration, double startAt, Action<Sound> publish, CancellationToken token)
+    private static Spectrum? MeasureFile(
+        string path, double duration, double startAt, Action<Spectrum> publish, CancellationToken token)
     {
         using MaDecoder decoder = new();
         ma_decoder_config config = decoder.GetConfig(ma_format.f32, 1, 0);
@@ -3300,7 +3325,7 @@ internal sealed class Sound
         int hop = (int)Math.Max(1, (decTotal - Window) / rows);
         rows = (int)((decTotal - Window) / hop + 1);
 
-        Sound sound = new(rows, hop, decRate);
+        Spectrum spectrum = new(rows, hop, decRate);
         float[] raw = new float[ChunkFrames * factor];
         float[] buffer = new float[Window + ChunkFrames];
         GCHandle pinned = GCHandle.Alloc(raw, GCHandleType.Pinned);
@@ -3313,17 +3338,17 @@ internal sealed class Sound
             {
                 long from = (long)(startAt * rate);
                 long until = Math.Min((long)frames, from + (long)(PreviewSeconds * rate));
-                sound.Decode(decoder, pinned, raw, buffer, factor, from, until, publish, token);
+                spectrum.Decode(decoder, pinned, raw, buffer, factor, from, until, publish, token);
             }
 
-            sound.Decode(decoder, pinned, raw, buffer, factor, 0, (long)frames, publish, token);
+            spectrum.Decode(decoder, pinned, raw, buffer, factor, 0, (long)frames, publish, token);
         }
         finally
         {
             pinned.Free();
         }
 
-        return sound;
+        return spectrum;
     }
 
     /// <summary>
@@ -3333,7 +3358,7 @@ internal sealed class Sound
     /// </summary>
     private void Decode(
         MaDecoder decoder, GCHandle pinned, float[] raw, float[] buffer, int factor,
-        long fromFrame, long untilFrame, Action<Sound> publish, CancellationToken token)
+        long fromFrame, long untilFrame, Action<Spectrum> publish, CancellationToken token)
     {
         if (decoder.SeekToPCMFrame((ulong)fromFrame) != ma_result.success)
         {
@@ -3622,7 +3647,7 @@ internal sealed class SeekBar
     public float Hue { get; set; } = 268f;
 
     /// <summary>The decoded track; null until the background read has one.</summary>
-    public Sound? Sound { get; set; }
+    public Spectrum? Spectrum { get; set; }
 
     public void Draw(Ui ui, UiText id, Size width, float height)
     {
@@ -3654,7 +3679,7 @@ internal sealed class SeekBar
 
         for (int i = 0; i < count; i++)
         {
-            float value = Sound?.Shape(i, count) ?? 0f;
+            float value = Spectrum?.Shape(i, count) ?? 0f;
             float height = MathF.Max(2f, value * span);
             float x = rect.X + i * step;
 
@@ -3686,7 +3711,7 @@ internal sealed class Visualizer
     /// <summary>The Grid effect is drawn with CUI's own Heatmap in the mini window.</summary>
     public const int GridIndex = 6;
 
-    private const int Bands = Sound.Bands;
+    private const int Bands = Spectrum.Bands;
     private const float Tau = MathF.PI * 2f;
     private const float RingLife = 1.5f;
 
@@ -3729,7 +3754,7 @@ internal sealed class Visualizer
     /// <summary>The same cover at 48 pixels, stretched behind the mini player as glass.</summary>
     public ulong Frost { get; set; }
 
-    public void Advance(Sound? sound, double position, double duration, float delta, bool playing)
+    public void Advance(Spectrum? spectrum, double position, double duration, float delta, bool playing)
     {
         delta = Math.Clamp(delta, 0f, 0.1f);
         _time += playing ? delta : 0f;
@@ -3738,7 +3763,7 @@ internal sealed class Visualizer
         float level = 0f;
         float attack = 0f;
 
-        sound?.Read(position, duration, target, out level, out attack);
+        spectrum?.Read(position, duration, target, out level, out attack);
 
         for (int band = 0; band < Bands; band++)
         {

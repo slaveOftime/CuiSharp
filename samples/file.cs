@@ -1,77 +1,41 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
+#:package CuiSharp@0.6.0-preview.8
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and
-// edits text files that git tracks. Pass files as arguments:
+// edits text files that git tracks.
 //
-//   dotnet run file.cs -- <path to a file> [more files...]
+//   run     dotnet run file.cs -- <path> [more files...]
+//   ship    dotnet publish file.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p file.cs -- <path>
 //
-//   The window opens centered; the arrows beside the name switch between the
-//   passed files when there are several.
+// STRUCTURE (top to bottom)
+//   Entry            PickPaths -> FileApp -> CuiApp.Run
+//   FileApp          window shell: header, body, footer, history, actions
+//   FileKinds        extension to kind, tokenizer and buffer hints
+//   FileLabels       names, sizes, durations and exception messages
+//   AppTheme         the design tokens this app draws with
+//   MarkdownPreview  .md pages: layout, inline images, links
+//   MermaidDiagram   ```mermaid fences as node graphs and donuts
+//   ImageTexture     the zoom/pan viewer's decoded picture
+//   CsvTable         a parsed .csv/.tsv, sortable and virtualized
+//   FileContent      one file's text or bytes, loaded off the frame thread
+//   FilePair         two text files compared side by side
+//   FileFacts        what a path is, before anything is opened
+//   FileInspection   bounded analysis: signature, entropy, strings, hex
+//   FileFormats      format detection from the first bytes
+//   MediaFacts       duration and resolution from a container header
+//   Git              status, diff, blame and log for one path
+//   IconFiles        .ico decoding
+//   ImageFiles       .png/.jpg decoding
+//   Native           the Win32 calls CUI does not wrap
 //
-//   On Windows the header is the title bar: drag it to move the window, and the
-//   close button sits at its right edge.
-//
-//   .md / .markdown       ui.Markdown in a scroll area — headings, lists,
-//                         tables, code and links. A local PNG/JPEG that is
-//                         alone on its line is drawn inline, and a table whose
-//                         every cell is a picture becomes a grid of them; click
-//                         one (or the Image button) to open it in the viewer,
-//                         and Back returns to the page.
-//
-//                         A link to another file opens that file the same way:
-//                         a .md beside this one as markdown, a .cs as code, a
-//                         picture in the viewer, a folder or a broken path as
-//                         its metadata page. A web address goes to the browser.
-//                         Back — the button, Esc, or the mouse's Back button —
-//                         returns to the page, at the line it was left on.
-//
-//                         A ```mermaid fence is drawn, not printed: a
-//                         flowchart or state diagram as a node graph (wheel
-//                         zooms, drag pans, F fits), a pie as a donut. Mermaid
-//                         kinds CUI has no widget for stay code blocks.
-//
-//   .csv / .tsv           a sortable grid: click a header to sort by it, click
-//                         it again to reverse, drag the edge to widen a column.
-//                         Edit switches to the text, where Save works.
-//
-//   Esc goes back a page; with nowhere to go it closes the window.
-//   .png/.jpg/.jpeg/.ico  ui.ImageViewer — zoom, pan, a checkerboard behind
-//                         transparency. ICO picks the largest embedded image.
-//   anything else text    ui.CodeEditor — syntax highlighting, editable;
-//                         Ctrl+S (or Save) writes the file back. CUI has no C# or F#
-//                         grammar, so a .cs file uses its C/C++ tokenizer and a
-//                         .fs one its JavaScript tokenizer (see LangOf).
-//   Inspect               any path: signature and container facts, entropy,
-//                         printable strings, and a read-only, paged hex view.
-//                         PE/ELF/Mach-O, SQLite, PNG/JPEG/GIF/BMP/WebP, RIFF,
-//                         MP4, ZIP, PDF, gzip, tar and font headers are decoded.
-//                         Only a bounded sample is analyzed; hex pages are read
-//                         on demand, so a huge file costs no huge allocation.
-//   video, archives,
-//   executables, missing
-//   paths and folders     a metadata page: format, size, dates, and for an
-//                         MP4/MOV its duration and resolution. Inspect adds the
-//                         filesystem node type, attributes, permissions and link
-//                         target. Folders open in a browser; devices, FIFOs,
-//                         sockets and pipes are described but never opened,
-//                         because reading one can block or have side effects.
-//   tracked file with
-//   local changes         the git HEAD version against the working tree,
-//                         shown by default; Code switches back to editing.
-//                         Blame and History load lazily in the background.
-//   two text files        compared side by side by default; binary pairs fall
-//                         back to the normal single-file preview.
-//
-// Files open behind a spinner while the pool reads them; the CSV is parsed
-// there too, and the grid and the editor draw only the rows and lines in view,
-// so a huge file scrolls like a small one. Decoded images are freed when their
-// view closes; a long document decodes only the pictures on screen.
-//
-// Also: `dotnet publish file.cs -c Release -o .` — one native executable that
-// needs no .NET runtime on the machine it runs on. Replace file.ico to change
-// the window icon.
+// CRITICAL
+//   - A frame is synchronous; reads, Git and analysis run through Mutation.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - Only a bounded sample is inspected; hex pages are read on demand.
+//   - A frame allocates 0 B in steady state: hoist labels and ids.
+//   - Devices, FIFOs, sockets and pipes are described, never opened.
 // ---------------------------------------------------------------------------
 
 #:property PublishAot=true
@@ -160,7 +124,6 @@ internal enum ViewMode
 
 internal sealed class FileApp : IDisposable
 {
-    private const int CapMargin = 4096;
     private const int MaxHistory = 64;
     private const float ChromeHeight = 44f;
 
@@ -200,7 +163,6 @@ internal sealed class FileApp : IDisposable
     private int _diffCursor;
     private ImageView _view;            // the viewer's zoom and pan, kept between frames
     private string? _imgPath;
-    private CuiWindow? _window;
     private bool _draggingWindow;
     private (float X, float Y) _dragPointer;
 
@@ -314,7 +276,7 @@ internal sealed class FileApp : IDisposable
             {
                 GoBack();
             }
-            else if (_window is { NativeWindow: not 0 } window)
+            else if (ui.Window is { NativeWindow: not 0 } window)
             {
                 window.RequestClose();
             }
@@ -358,11 +320,9 @@ internal sealed class FileApp : IDisposable
         }
     }
 
-    /// Keeps the window for Esc, and centers it in the work area once it exists.
+    /// <summary>Hooks the mouse's Back button and centers the window in the work area.</summary>
     public void OnWindowCreated(CuiWindow window)
     {
-        _window = window;
-
         // Centering is three Win32 calls: CUI hands out the handle but has no
         // position API, and the other backends have no window this could move.
         if (!OperatingSystem.IsWindows())
@@ -403,7 +363,7 @@ internal sealed class FileApp : IDisposable
     /// </summary>
     private void DragWindow(Ui ui)
     {
-        if (!OperatingSystem.IsWindows() || _window is not { } window
+        if (!OperatingSystem.IsWindows() || ui.Window is not { } window
             || !ui.MouseDown(MouseButton.Left))
         {
             _draggingWindow = false;
@@ -580,7 +540,7 @@ internal sealed class FileApp : IDisposable
 
         _dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path))
             ?? Directory.GetCurrentDirectory();
-        Options.Title = NameOf(path);
+        Options.Title = FileLabels.NameOf(path);
 
         // The scroll keeps its position per id, so a page has its own: coming
         // back to a long document returns to the line it was left on, and a
@@ -597,7 +557,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _kind = Classify(path);
+        _kind = FileKinds.Classify(path);
         _mode = mode ?? _kind switch
         {
             FileKind.Markdown => ViewMode.Markdown,
@@ -607,7 +567,7 @@ internal sealed class FileApp : IDisposable
             FileKind.Binary => ViewMode.Inspect,
             _ => ViewMode.Text,
         };
-        _lang = LangOf(path);
+        _lang = FileKinds.LangOf(path);
 
         // A grid keeps its column widths per id, so a second file with other
         // columns does not inherit the first one's widths.
@@ -630,7 +590,7 @@ internal sealed class FileApp : IDisposable
         }
 
         FileKind kind = _kind;
-        _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token));
+        _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token)) { Name = "file" };
         _load.Run();
     }
 
@@ -649,7 +609,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _load = null;
             load.Dispose();
         }
@@ -664,8 +624,8 @@ internal sealed class FileApp : IDisposable
 
         Open(_paths[0], ViewMode.Compare, startLoad: false);
         _comparePath = _paths[1];
-        Options.Title = $"Compare - {NameOf(_paths[0])} vs {NameOf(_paths[1])}";
-        _pairLoad = new Mutation<FilePair>(token => FilePair.LoadAsync(_paths[0], _paths[1], token));
+        Options.Title = $"Compare - {FileLabels.NameOf(_paths[0])} vs {FileLabels.NameOf(_paths[1])}";
+        _pairLoad = new Mutation<FilePair>(token => FilePair.LoadAsync(_paths[0], _paths[1], token)) { Name = "pair" };
         _pairLoad.Run();
     }
 
@@ -684,10 +644,10 @@ internal sealed class FileApp : IDisposable
             {
                 _text = pair.Left.Text;
                 _compareText = pair.Right.Text;
-                _cap = ComputeCap(_text!);
+                _cap = FileKinds.ComputeCap(_text!);
                 _kind = pair.Left.Kind;
                 _facts = pair.Left.Facts;
-                _lang = LangOf(_path!);
+                _lang = FileKinds.LangOf(_path!);
                 _mode = ViewMode.Compare;
                 _footer = null;
             }
@@ -700,7 +660,7 @@ internal sealed class FileApp : IDisposable
         {
             _pairLoad = null;
             load.Dispose();
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             Open(_paths[0], null);
         }
     }
@@ -763,7 +723,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _tableFailed = true;
             _tableLoad = null;
             load.Dispose();
@@ -786,7 +746,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _hexGoto = null;
             _hexLoad = null;
             load.Dispose();
@@ -808,7 +768,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _stringsLoad = null;
             load.Dispose();
         }
@@ -831,7 +791,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _blameLoad = null;
             load.Dispose();
         }
@@ -854,7 +814,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _historyLoad = null;
             load.Dispose();
         }
@@ -867,7 +827,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token));
+        _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token)) { Name = "blame" };
         _blameLoad.Run();
     }
 
@@ -878,7 +838,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _historyLoad = new Mutation<CommitHistory>(token => Git.ReadHistoryAsync(path, token));
+        _historyLoad = new Mutation<CommitHistory>(token => Git.ReadHistoryAsync(path, token)) { Name = "history" };
         _historyLoad.Run();
     }
 
@@ -897,7 +857,8 @@ internal sealed class FileApp : IDisposable
 
         _stringsLoad?.Dispose();
         _stringsLoad = new Mutation<StringsPage>(_ => Task.FromResult(
-            new StringsPage(index, inspection.StringCount, inspection.StringPage(index))));
+            new StringsPage(index, inspection.StringCount, inspection.StringPage(index))))
+        { Name = "strings" };
         _stringsLoad.Run();
     }
 
@@ -923,7 +884,7 @@ internal sealed class FileApp : IDisposable
         }
 
         _hexLoad?.Dispose();
-        _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token));
+        _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token)) { Name = "hex" };
         _hexLoad.Run();
     }
 
@@ -962,7 +923,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _tableLoad = new Mutation<CsvTable>(token => Task.FromResult(CsvTable.Parse(text, token)));
+        _tableLoad = new Mutation<CsvTable>(token => Task.FromResult(CsvTable.Parse(text, token))) { Name = "csv" };
         _tableLoad.Run();
     }
 
@@ -1044,7 +1005,7 @@ internal sealed class FileApp : IDisposable
         }
 
         _text = text;
-        _cap = ComputeCap(text);
+        _cap = FileKinds.ComputeCap(text);
 
         // A tracked file with local changes opens as a diff, but only while the
         // frame is still showing the mode LoadFor chose: a click on Code/Edit
@@ -1065,7 +1026,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _headLoad = new Mutation<string>(async token => await Git.ReadHeadAsync(path, token) ?? string.Empty);
+        _headLoad = new Mutation<string>(async token => await Git.ReadHeadAsync(path, token) ?? string.Empty) { Name = "head" };
         _headLoad.Run();
     }
 
@@ -1077,7 +1038,7 @@ internal sealed class FileApp : IDisposable
         }
 
         _gitLoad?.Dispose();
-        _gitLoad = new Mutation<GitInfo>(token => Git.ReadAsync(path, token));
+        _gitLoad = new Mutation<GitInfo>(token => Git.ReadAsync(path, token)) { Name = "git" };
         _gitLoad.Run();
     }
 
@@ -1117,7 +1078,7 @@ internal sealed class FileApp : IDisposable
                 // A movie's name is often a paragraph. Leave room for the arrows,
                 // badges and buttons, and let the path ellipsize in what is left.
                 string title = _mode is ViewMode.Compare && _comparePath is { } right
-                    ? $"{NameOf(_path ?? "File")} vs {NameOf(right)}"
+                    ? $"{FileLabels.NameOf(_path ?? "File")} vs {FileLabels.NameOf(right)}"
                     : _path ?? "File Preview";
                 ui.Text(title, new TextOpts
                 {
@@ -1149,7 +1110,7 @@ internal sealed class FileApp : IDisposable
             }
             if (_error is { } error)
             {
-                ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
+                ui.Badge(FileLabels.Trim(error, 100), new() { Tone = Tone.Danger });
             }
 
             using (ui.Row(new Box { Gap = 0, Align = Align.Center, Wrap = false, Height = Size.Fit }))
@@ -1342,7 +1303,7 @@ internal sealed class FileApp : IDisposable
             }))
             {
                 ui.Icon(IconFor(facts), 44, Color.TextMuted);
-                ui.Text(NameOf(_path ?? "File"), new TextOpts
+                ui.Text(FileLabels.NameOf(_path ?? "File"), new TextOpts
                 {
                     Size = 16,
                     Width = Size.Fill,
@@ -1362,7 +1323,7 @@ internal sealed class FileApp : IDisposable
                 InfoRow(ui, "Type", facts.NodeKind.ToString());
                 if (facts.Length is { } length)
                 {
-                    InfoRow(ui, "Size", HumanSize(length));
+                    InfoRow(ui, "Size", FileLabels.HumanSize(length));
                 }
 
                 if (facts.Width > 0 && facts.Height > 0)
@@ -1372,7 +1333,7 @@ internal sealed class FileApp : IDisposable
 
                 if (facts.Duration is { } duration)
                 {
-                    InfoRow(ui, "Duration", FormatDuration(duration));
+                    InfoRow(ui, "Duration", FileLabels.FormatDuration(duration));
                     if (facts.Length is { } bytes && duration.TotalSeconds > 0)
                     {
                         InfoRow(ui, "Bit rate", $"{bytes * 8 / duration.TotalSeconds / 1_000_000:0.#} Mbps");
@@ -1390,7 +1351,7 @@ internal sealed class FileApp : IDisposable
 
                 if (_path is { } path)
                 {
-                    InfoRow(ui, "Location", FolderOf(path));
+                    InfoRow(ui, "Location", FileLabels.FolderOf(path));
                 }
 
                 DrawNodeRows(ui, facts);
@@ -1499,7 +1460,7 @@ internal sealed class FileApp : IDisposable
         }
         catch (Exception error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
         }
     }
 
@@ -1529,7 +1490,7 @@ internal sealed class FileApp : IDisposable
 
                 using (ui.Column(new Box { Gap = 2, Width = Size.Grow(1) }))
                 {
-                    ui.Text(NameOf(_path ?? "File"), new TextOpts
+                    ui.Text(FileLabels.NameOf(_path ?? "File"), new TextOpts
                     {
                         Size = 15,
                         NoWrap = true,
@@ -1539,7 +1500,7 @@ internal sealed class FileApp : IDisposable
 
                 if (_inspection is { } inspection1)
                 {
-                    SummaryMetric(ui, "Analyzed", $"{HumanSize(inspection1.Bytes.Length)} / {HumanSize(facts.Length ?? inspection1.Bytes.Length)}");
+                    SummaryMetric(ui, "Analyzed", $"{FileLabels.HumanSize(inspection1.Bytes.Length)} / {FileLabels.HumanSize(facts.Length ?? inspection1.Bytes.Length)}");
                     SummaryMetric(ui, "Entropy", $"{inspection1.Entropy:0.000} / 8");
                 }
             }
@@ -1756,7 +1717,7 @@ internal sealed class FileApp : IDisposable
             {
                 ui.Secondary(length == 0
                     ? "Empty file"
-                    : $"0x{_hexOffset:X8}..0x{pageEnd:X8} · {HumanSize(pageEnd - _hexOffset)} page");
+                    : $"0x{_hexOffset:X8}..0x{pageEnd:X8} · {FileLabels.HumanSize(pageEnd - _hexOffset)} page");
                 ui.Spacer();
                 ui.Secondary(length == 0 ? "No pages" : $"Page {pageNumber:N0} of {pageCount:N0}");
             }
@@ -2081,8 +2042,8 @@ internal sealed class FileApp : IDisposable
             {
                 Height = -1,
                 Language = _lang == "text" ? null : _lang,
-                OldTitle = NameOf(_path ?? "Left"),
-                NewTitle = NameOf(_comparePath ?? "Right"),
+                OldTitle = FileLabels.NameOf(_path ?? "Left"),
+                NewTitle = FileLabels.NameOf(_comparePath ?? "Right"),
             });
     }
 
@@ -2253,7 +2214,7 @@ internal sealed class FileApp : IDisposable
             List<string> parts = new(3);
             if (facts.Length is { } length)
             {
-                parts.Add(HumanSize(length));
+                parts.Add(FileLabels.HumanSize(length));
             }
 
             if (facts.Modified is { } modifiedAt)
@@ -2269,7 +2230,7 @@ internal sealed class FileApp : IDisposable
         {
             long left = _path is { } leftPath && File.Exists(leftPath) ? new FileInfo(leftPath).Length : 0;
             long right = _comparePath is { } rightPath && File.Exists(rightPath) ? new FileInfo(rightPath).Length : 0;
-            return $"{HumanSize(left)} vs {HumanSize(right)} - comparison";
+            return $"{FileLabels.HumanSize(left)} vs {FileLabels.HumanSize(right)} - comparison";
         }
         if (_mode is ViewMode.Blame)
         {
@@ -2290,7 +2251,7 @@ internal sealed class FileApp : IDisposable
 
             if (_inspection is { } inspection && facts.Length is { } size)
             {
-                return $"{HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
+                return $"{FileLabels.HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
             }
 
             return $"{facts.NodeKind} - {facts.Format}";
@@ -2335,7 +2296,7 @@ internal sealed class FileApp : IDisposable
         };
     }
 
-    private int LineCount() => _editor.LineCount > 0 ? _editor.LineCount : CountLines(_text ?? "");
+    private int LineCount() => _editor.LineCount > 0 ? _editor.LineCount : FileKinds.CountLines(_text ?? "");
 
     // ---- actions ----------------------------------------------------------
 
@@ -2361,7 +2322,7 @@ internal sealed class FileApp : IDisposable
         }
         catch (Exception error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _notice = null;
         }
     }
@@ -2560,16 +2521,28 @@ internal sealed class FileApp : IDisposable
         _footer = null;
     }
 
-    // ---- helpers ----------------------------------------------------------
+}
 
-    internal static FileKind Classify(string path) =>
+// ---------------------------------------------------------------------------
+// What a path is, and the tokenizer its text wants. The extension table lives
+// here rather than in the window so the pair loader can ask it too.
+// ---------------------------------------------------------------------------
+
+internal static class FileKinds
+{
+    // The editor buffer holds UTF-8 bytes, so the hint has to count bytes, not
+    // chars: a CJK page is three times its char count and used to grow the
+    // buffer on its first frame.
+    private const int CapMargin = 4096;
+
+    public static FileKind Classify(string path) =>
         ImageFiles.IsImage(path) ? FileKind.Image
         : ImageFiles.IsMarkdown(path) ? FileKind.Markdown
         : IsCsv(path) ? FileKind.Csv
         : MediaFiles.IsVideo(path) ? FileKind.Video
         : FileKind.Text;
 
-    private static bool IsCsv(string path)
+    public static bool IsCsv(string path)
     {
         ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".csv", StringComparison.OrdinalIgnoreCase)
@@ -2596,7 +2569,7 @@ internal sealed class FileApp : IDisposable
     /// <c>module</c>, <c>open</c>, <c>member</c>, <c>rec</c>, <c>mutable</c>…),
     /// <c>(* *)</c> block comments, and it colors a backtick as a string.
     /// </para>
-    private static string LangOf(string path)
+    public static string LangOf(string path)
     {
         ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
 
@@ -2672,23 +2645,28 @@ internal sealed class FileApp : IDisposable
         return "text";
     }
 
-    /// The editor buffer holds UTF-8 bytes, so the hint has to count bytes, not
-    /// chars: a CJK page is three times its char count and used to grow the
-    /// buffer on its first frame.
-    private static int ComputeCap(string text) => Encoding.UTF8.GetByteCount(text) + CapMargin;
+    public static int ComputeCap(string text) => Encoding.UTF8.GetByteCount(text) + CapMargin;
 
-    private static int CountLines(string text) =>
+    public static int CountLines(string text) =>
         text.Length == 0 ? 0 : text.AsSpan().Count('\n') + (text[^1] == '\n' ? 0 : 1);
+}
 
+// ---------------------------------------------------------------------------
+// The labels the header and the info page print: a name, a folder, a byte
+// count, a duration, and the message behind an exception.
+// ---------------------------------------------------------------------------
+
+internal static class FileLabels
+{
     /// The name a path shows, for a file or a folder given with a trailing slash.
-    private static string NameOf(string path) =>
+    public static string NameOf(string path) =>
         Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 
-    private static string FolderOf(string path) =>
+    public static string FolderOf(string path) =>
         Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) ?? path;
 
     /// A byte count a person can read, in the largest unit that keeps it above 1.
-    private static string HumanSize(long bytes) => bytes switch
+    public static string HumanSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
         < 1024 * 1024 => $"{bytes / 1024d:0.#} KB",
@@ -2696,12 +2674,12 @@ internal sealed class FileApp : IDisposable
         _ => $"{bytes / (1024d * 1024 * 1024):0.#} GB",
     };
 
-    private static string FormatDuration(TimeSpan duration) =>
+    public static string FormatDuration(TimeSpan duration) =>
         duration.TotalHours >= 1
             ? $"{(int)duration.TotalHours}:{duration.Minutes:00}:{duration.Seconds:00}"
             : $"{duration.Minutes}:{duration.Seconds:00}";
 
-    private static string Trim(string text, int max)
+    public static string Trim(string text, int max)
     {
         if (text.Length <= max)
         {
@@ -2711,7 +2689,7 @@ internal sealed class FileApp : IDisposable
         return text[..(max - 3)] + "...";
     }
 
-    private static string Describe(Exception error)
+    public static string Describe(Exception error)
     {
         Exception cause = error.GetBaseException();
         return string.IsNullOrWhiteSpace(cause.Message) ? cause.GetType().Name : cause.Message;
@@ -3063,6 +3041,7 @@ internal sealed class MarkdownPreview
             Width = Size.Fill,
             Height = diagram.Height,
             TopDown = diagram.TopDown,
+            Plain = true,
         });
     }
 
@@ -5202,8 +5181,8 @@ internal sealed record FilePair(FileContent Left, FileContent Right)
 
     public static async Task<FilePair> LoadAsync(string left, string right, CancellationToken token)
     {
-        Task<FileContent> leftTask = FileContent.LoadTextOnlyAsync(left, FileApp.Classify(left), token);
-        Task<FileContent> rightTask = FileContent.LoadTextOnlyAsync(right, FileApp.Classify(right), token);
+        Task<FileContent> leftTask = FileContent.LoadTextOnlyAsync(left, FileKinds.Classify(left), token);
+        Task<FileContent> rightTask = FileContent.LoadTextOnlyAsync(right, FileKinds.Classify(right), token);
         await Task.WhenAll(leftTask, rightTask);
         return new FilePair(await leftTask, await rightTask);
     }
@@ -5315,7 +5294,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
             {
                 NodeKind = FileNodeKind.Unknown,
                 CanReadBytes = false,
-                Note = Describe(error),
+                Note = FileLabels.Describe(error),
             };
         }
 

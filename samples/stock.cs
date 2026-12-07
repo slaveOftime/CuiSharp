@@ -1,9 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
-
-// The properties below are what make `dotnet publish stock.cs -c Release -o .`
-// leave one small native executable beside this file, with no .NET on the target.
-// The size profile, including the diagnostics below, comes from CuiSharp.Size.targets.
+#:package CuiSharp@0.6.0-preview.8
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -23,28 +19,45 @@ using CuiSharp;
 using CuiSharp.Hosting;
 
 // ---------------------------------------------------------------------------
-// Global Market Cap — a native CuiSharp market tracker over two switchable feeds:
-// Eastmoney (东方财富, reachable from mainland China) and TradingView + Yahoo Finance.
-// The footer switch picks one, and the choice is saved beside the cached snapshot.
+// Global Market Cap — a market tracker over two switchable feeds: Eastmoney
+// (东方财富, reachable from mainland China) and TradingView + Yahoo Finance.
+// The footer switch picks one, and the choice is saved beside the snapshot.
 //
-//   run      dotnet run stock.cs                        opens in MiniView by default
-//   ship     dotnet publish stock.cs -c Release -o .    one native executable, no runtime needed
-//            (add -p:CuiSharpHeadless=true to publish a build `dotnet cui` can drive)
+//   run     dotnet run stock.cs
+//   ship    dotnet publish stock.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p stock.cs
 //
-//   iterate  CUISHARP_HEADLESS=1 ./stock               no window; serves the tool's protocol
-//            dotnet cui tree                            the controls the last frame drew
-//            dotnet cui click Refresh                   click one, print the frame it produced
-//            dotnet cui png shot.png                    that frame as a PNG
-//            dotnet cui docs read live-debugging        the guide, offline
-//            dotnet cui api ChartOpts                   one exact declaration
-//            dotnet cui session --script steps.txt      many clicks against one app instance
+// STRUCTURE (top to bottom)
+//   Entry             MarketService -> Dashboard -> CuiApp.Run -> SaveWindow
+//   Dashboard         the window: Mini, Narrow and Wide layouts, placement
+//   DashboardState    selection, top-N, horizon and feed index
+//   AppTheme          the design tokens this app draws with
+//   WindowChrome      drag strip, close button, status, refresh
+//   MiniView          the compact window
+//   HeaderView        the dashboard heading and controls
+//   SummaryView       the four summary statistics
+//   ChartPanel        the line chart and its caption
+//   RankingPanel      the ranked list
+//   FooterView        feed switch, attribution, update time
+//   MarketUiExtensions Stat, StatCard, RankRow, SourceSwitch
+//   Format            money, percent and price text
+//   Palette           per-company colours
+//   Models            Company, Catalog, QuoteRow, MarketSnapshot, SummaryStats
+//   MarketService     the Mutation that keeps the snapshot fresh
+//   MarketSource      quotes, history, retry, and the per-source caches
+//   SnapshotBuilder   caches + quotes -> the snapshot a frame draws
+//   EastmoneySource   the Eastmoney feed
+//   YahooSource       the TradingView + Yahoo feed
+//   Wire DTOs         the JSON shapes and their JsonSerializerContext
+//   Cache             the snapshot and window placement on disk
+//   Log               optional stderr diagnostics under TRACK_DEBUG
 //
-// Architecture from top to bottom:
-//   1. Dashboard window & responsive layout (MiniView default, Narrow, Wide)
-//   2. MiniView, HeaderView, SummaryView, ChartPanel, RankingPanel, FooterView
-//   3. Reusable UI extensions (`extension(Ui ui)`) & formatting helpers
-//   4. Domain model & C# 15 union types (`MarketView`, `ChartHorizon`)
-//   5. MarketService (`Mutation<MarketView>`), strongly-typed HTTP + JSON & Cache
+// CRITICAL
+//   - A frame is synchronous; fetching runs through Mutation<MarketView>.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - A feed switch is persisted before the network runs, so it survives a restart.
+//   - A cycle that brought no history keeps the series already on screen.
+//   - Every request has a timeout, a retry budget and a per-source gate.
 // ---------------------------------------------------------------------------
 
 using MarketService service = new();
@@ -56,7 +69,6 @@ if (Environment.GetEnvironmentVariable("CUISHARP_HEADLESS") is "1" or "true")
 }
 
 Dashboard dashboard = new(service);
-dashboard.Options.WindowCreated += dashboard.OnWindowCreated;
 
 return CuiApp.Run(dashboard.Options, dashboard.Draw);
 
@@ -107,7 +119,7 @@ internal sealed class Dashboard(MarketService service)
 
         if (ui.KeyPressed(Key.Escape))
         {
-            _window?.RequestClose();
+            ui.Window?.RequestClose();
         }
 
         // The footer binds the switch by ref, so the choice arrives one frame after the click.
@@ -412,8 +424,8 @@ internal static class WindowChrome
             Size = ControlSize.Sm,
         });
 
-    /// <summary>Refresh as an icon when the header is tight, as a labelled button when it is not.</summary>
-    public static void Refresh(Ui ui, MarketService service, bool busy, bool compact)
+    /// <summary>The refresh control, spinning while a fetch is in flight.</summary>
+    public static void Refresh(Ui ui, MarketService service, bool busy)
     {
         if (ui.IconButton(Icons.RefreshCw, new ButtonOpts
         {
@@ -478,7 +490,7 @@ internal static class MiniView
                 WindowChrome.Status(ui, busy, "Syncing");
             }
 
-            WindowChrome.Refresh(ui, service, busy, compact: true);
+            WindowChrome.Refresh(ui, service, busy);
             WindowChrome.Close(ui);
         }
 
@@ -787,7 +799,7 @@ internal static class HeaderView
         bool busy = service.IsBusy;
 
         WindowChrome.Status(ui, busy, "Updating");
-        WindowChrome.Refresh(ui, service, busy, compact: false);
+        WindowChrome.Refresh(ui, service, busy);
 
         ui.Text("Top", new TextOpts { Size = 12, Color = Color.TextSecondary });
         ui.Number("topn", ref state.TopN, 5, Catalog.Count, new NumberOpts
@@ -1593,7 +1605,11 @@ internal sealed class MarketService : IDisposable
 
         _current = saved?.Snapshot is { } snapshot ? snapshot : MarketLoading.Instance;
 
-        _mutation = new Mutation<MarketView>(FetchAsync, apply: view => _current = view);
+        // The name is what `dotnet cui ops` prints for this operation.
+        _mutation = new Mutation<MarketView>(FetchAsync, apply: view => _current = view)
+        {
+            Name = "market",
+        };
     }
 
     public MarketView Current => _current;
@@ -1879,12 +1895,49 @@ internal abstract class MarketSource : IDisposable
         List<RawQuote> quotes,
         FxSnapshot fx,
         DateTimeOffset nowUtc,
-        MarketSnapshot? previous)
+        MarketSnapshot? previous) =>
+        SnapshotBuilder.Build(quotes, fx, nowUtc, previous, _dailyCache, _intradayCache);
+
+    private static HttpClient CreateHttpClient(int concurrency)
+    {
+        SocketsHttpHandler handler = new()
+        {
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            MaxConnectionsPerServer = concurrency,
+        };
+
+        HttpClient http = new(handler)
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
+
+        return http;
+    }
+}
+
+/// <summary>
+/// Turns this cycle's quotes and the per-symbol caches into the snapshot a frame draws. A cycle
+/// that brought no history keeps the previous one's series, so the chart never blanks mid-session.
+/// </summary>
+internal static class SnapshotBuilder
+{
+    public static MarketSnapshot Build(
+        List<RawQuote> quotes,
+        FxSnapshot fx,
+        DateTimeOffset nowUtc,
+        MarketSnapshot? previous,
+        IReadOnlyDictionary<string, DailyClose[]> daily,
+        IReadOnlyDictionary<string, float[]> intraday)
     {
         SortedSet<DateOnly> dates = new();
         foreach (RawQuote quote in quotes)
         {
-            if (_dailyCache.TryGetValue(quote.Company.Ticker, out DailyClose[]? closes))
+            if (daily.TryGetValue(quote.Company.Ticker, out DailyClose[]? closes))
             {
                 foreach (DailyClose point in closes)
                 {
@@ -1918,8 +1971,8 @@ internal abstract class MarketSource : IDisposable
         for (int i = 0; i < quotes.Count; i++)
         {
             RawQuote quote = quotes[i];
-            float[] capHistory = BuildCapSeries(quote, sortedDates);
-            float[] intradayPct = _intradayCache.GetValueOrDefault(quote.Company.Ticker) ?? [];
+            float[] capHistory = CapSeries(quote, sortedDates, daily);
+            float[] intradayPct = intraday.GetValueOrDefault(quote.Company.Ticker) ?? [];
 
             if (previousRows is not null && previousRows.TryGetValue(quote.Company.Ticker, out QuoteRow? old))
             {
@@ -1954,9 +2007,13 @@ internal abstract class MarketSource : IDisposable
             Cached: false);
     }
 
-    private float[] BuildCapSeries(RawQuote quote, ReadOnlySpan<DateOnly> dates)
+    /// <summary>Scales the daily closes by the shares implied by today's price and cap.</summary>
+    private static float[] CapSeries(
+        RawQuote quote,
+        ReadOnlySpan<DateOnly> dates,
+        IReadOnlyDictionary<string, DailyClose[]> daily)
     {
-        if (dates.IsEmpty || !_dailyCache.TryGetValue(quote.Company.Ticker, out DailyClose[]? points) || points.Length < 2)
+        if (dates.IsEmpty || !daily.TryGetValue(quote.Company.Ticker, out DailyClose[]? points) || points.Length < 2)
         {
             return [];
         }
@@ -1984,27 +2041,6 @@ internal abstract class MarketSource : IDisposable
 
         values[^1] = quote.MarketCapUsd / 1e12f;
         return values;
-    }
-
-    private static HttpClient CreateHttpClient(int concurrency)
-    {
-        SocketsHttpHandler handler = new()
-        {
-            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
-            MaxConnectionsPerServer = concurrency,
-        };
-
-        HttpClient http = new(handler)
-        {
-            Timeout = Timeout.InfiniteTimeSpan,
-        };
-
-        http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
-
-        return http;
     }
 }
 

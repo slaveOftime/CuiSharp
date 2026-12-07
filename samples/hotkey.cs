@@ -1,21 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
-
-// Hotkey — a minimal Windows hotkey manager.
-//
-//   dotnet run hotkey.cs
-//   dotnet publish hotkey.cs -c Release -o .
-//
-// Bind a global hotkey to an application, optionally with arguments, a working directory and
-// environment variables. A binding can capture the foreground application's selection first:
-// selected text (Ctrl+C), the clipboard, or the files and folders selected in Explorer or on the
-// desktop. The clipboard is restored after the capture.
-//
-// Windows has no public API that enumerates the hotkeys other processes register, so the app
-// does the two things that are possible: it probes a combination by briefly registering it, and
-// it lists and edits the hotkeys stored in .lnk shortcuts on the desktop and in the Start menu.
-//
-// Replace hotkey.ico to change the executable and the window icon.
+#:package CuiSharp@0.6.0-preview.8
 #:property PublishAot=true
 #:property OutputType=WinExe
 #:property ApplicationIcon=hotkey.ico
@@ -34,6 +18,41 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CuiSharp;
 
+// ---------------------------------------------------------------------------
+// Hotkey — a Windows hotkey manager: one global shortcut per application,
+// with optional arguments, a working directory and environment variables.
+//
+//   run     dotnet run hotkey.cs
+//   ship    dotnet publish hotkey.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p hotkey.cs
+//
+// STRUCTURE (top to bottom)
+//   Entry          HotkeyApp -> CuiApp.Run -> Dispose
+//   HotkeyApp      window shell: tabs, header, status bar, tray, launcher
+//   AppTheme       the design tokens this app draws with
+//   Notice         the one-line result under the tabs
+//   BindingsPage   Bindings tab: list, editor, actions
+//   EnvEditor      the KEY=value rows the editor changes in place
+//   ShortcutsPage  Shortcuts tab: hotkeys stored in .lnk files
+//   ActivityPage   Activity tab: what each hotkey did
+//   Models         Binding, Config, EnvText, CaptureMode
+//   Stores         ConfigStore, ActivityLog, ShortcutStore
+//   HotkeyHost     one thread owns RegisterHotKey and its message loop
+//   Payload        what a hotkey captures; PayloadCapture reads it
+//   Launcher       run a binding: expand tokens, start the process
+//   KeyMap         Key, Mods and Win32 virtual-key names
+//   TrayIcon       the notification-area icon
+//   LauncherWindow the quick-launcher popup and its bridge
+//   Win32          the calls CUI does not wrap
+//
+// CRITICAL
+//   - A frame is synchronous; scanning, launching and clipboard capture run off it.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - The hotkey and launcher threads never touch the model; they post to _uiActions.
+//   - A captured selection is read from the clipboard, which is restored afterwards.
+//   - Windows hides other apps' hotkeys: "Check" registers one briefly to test it.
+// ---------------------------------------------------------------------------
+
 HotkeyApp app = new();
 try
 {
@@ -51,17 +70,12 @@ finally
 
 internal sealed class HotkeyApp : IDisposable
 {
-    private const string DiskExample =
-        @"C:\Users\woo\Documents\Code\Slaveoftime\CuiSharp\samples\disk.exe";
-
     private static readonly string[] TabNames = ["Bindings", "Shortcuts", "Activity"];
-    private static readonly string[] CaptureNames =
-        ["Nothing", "Selected text", "Clipboard", "Selected files and folders"];
 
-    private readonly bool _diskExampleExists = File.Exists(DiskExample);
     private readonly ActivityLog _log = new();
     private readonly HotkeyHost _host;
     private readonly List<Binding> _bindings = ConfigStore.Load();
+    private readonly Notice _notice = new();
 
     // The quick launcher lives in a second, small window. Its bridge is the only thing shared
     // across the two UI threads; actions queued here land on this window's thread before a frame.
@@ -69,28 +83,13 @@ internal sealed class HotkeyApp : IDisposable
     private readonly LauncherWindow _launcher;
     private readonly ConcurrentQueue<Action> _uiActions = new();
 
-    // The key-value editor edits this array in place. It is loaded from the draft on Select and
-    // written back to Binding.Env on Save; _envDirty makes an edit show up as an unsaved change.
-    private const int MaxEnvPairs = 32;
-    private readonly KeyValue[] _envPairs = new KeyValue[MaxEnvPairs];
-    private int _envCount;
-    private bool _envDirty;
+    private readonly BindingsPage _bindingsPage;
+    private readonly ShortcutsPage _shortcutsPage;
+    private readonly ActivityPage _activityPage;
 
-    private ShortcutInfo[] _shortcuts = [];
-    private bool _scanStarted;
-    private bool _scanning;
-
-    private CuiWindow? _window;
     private TrayIcon? _tray;
     private nint _hwnd;
     private int _tab;
-    private int _selected = -1;
-    private Binding? _draft;
-    private KeyCombo _combo;
-    private string _message = "";
-    private Tone _messageTone = Tone.Neutral;
-    private string _probe = "";
-    private Tone _probeTone = Tone.Neutral;
 
     public CuiAppOptions Options { get; }
 
@@ -105,15 +104,24 @@ internal sealed class HotkeyApp : IDisposable
         // Last-access bookkeeping and config writes belong on this window's thread.
         _host.Triggered = id => _uiActions.Enqueue(() => NoteTrigger(id));
 
+        _bindingsPage = new BindingsPage(_bindings, _host, _log, _notice, RefreshLauncher);
+        _shortcutsPage = new ShortcutsPage(_log, _notice, _uiActions.Enqueue, Wake);
+        _activityPage = new ActivityPage(_log);
+
         Options = new CuiAppOptions
         {
             Title = "Hotkey",
             Width = 720,
-            Height = 960,
+            Height = 860,
             MinWidth = 600,
             MinHeight = 400,
             Theme = Theme.Dark,
             Accent = Accent.Rose,
+
+            // BlurAlways keeps the material live: the desktop stays readable behind a window that
+            // is meant to sit beside the app whose hotkeys it manages.
+            Backdrop = Backdrop.BlurAlways,
+            CustomTitleBar = true,
 
             // The GPU context, not the UI, is this app's largest cost: an OpenGL window for a
             // text-only screen holds about 95 MB of driver memory, and this one stays open all
@@ -121,7 +129,6 @@ internal sealed class HotkeyApp : IDisposable
             Renderer = Renderer.Software,
             WindowCreated = window =>
             {
-                _window = window;
                 _hwnd = window.NativeWindow;
                 _host.WakeWindow = _hwnd;
                 _tray = new TrayIcon(_hwnd);
@@ -139,7 +146,7 @@ internal sealed class HotkeyApp : IDisposable
 
         if (_bindings.Count > 0)
         {
-            Select(0);
+            _bindingsPage.Select(0);
         }
 
         _host.SetBindings(_bindings);
@@ -160,15 +167,7 @@ internal sealed class HotkeyApp : IDisposable
         }
 
         ui.UseSystemFontFallbacks();
-
-        // A denser rhythm than the stock theme: tighter corners, small controls, and every default
-        // control one size down. The tokens live in the theme, so no call site has to repeat them.
-        ThemeStyle style = ui.Style;
-        style.RadiusControl = 4;
-        style.RadiusPanel = 4;
-        style.RadiusSurface = 4;
-        style.ControlMd = 30;
-        style.ControlSm = 26;
+        AppTheme.Apply(ui);
 
         // Size.Fill resolves against the frame the app is drawing into, so it stays right across a
         // resize and at any DPI. ViewportSize does neither: it lags a resize by a frame.
@@ -191,13 +190,13 @@ internal sealed class HotkeyApp : IDisposable
                 switch (_tab)
                 {
                     case 0:
-                        DrawBindings(ui);
+                        _bindingsPage.Draw(ui);
                         break;
                     case 1:
-                        DrawShortcuts(ui);
+                        _shortcutsPage.Draw(ui);
                         break;
                     default:
-                        DrawActivity(ui);
+                        _activityPage.Draw(ui);
                         break;
                 }
             }
@@ -208,15 +207,16 @@ internal sealed class HotkeyApp : IDisposable
 
     private void DrawHeader(Ui ui)
     {
-        using (ui.Row(new Box { PadX = 16, PadY = 10, Gap = 10, Align = Align.Center, Width = Size.Fill }))
+        using (ui.Row(new Box { Gap = 10, PadLeft = 8, PadRight = 4, PadY = 2, Align = Align.Center, Width = Size.Fill }))
         {
-            using (ui.Column(new Box { Gap = 1 }))
+            using (ui.TitleBarDragRegion(new() { Width = Size.Fill }))
             {
-                ui.Heading("Hotkey", 3);
-                ui.Muted("Global shortcuts for Windows");
+                using (ui.Row(new Box { Gap = 8, Align = Align.Center }))
+                {
+                    ui.Heading("Hotkey", 3);
+                    ui.Muted("Global shortcuts for Windows");
+                }
             }
-
-            ui.Spacer();
 
             int active = 0;
             int unavailable = 0;
@@ -249,8 +249,10 @@ internal sealed class HotkeyApp : IDisposable
 
             if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary }))
             {
-                AddBinding();
+                _bindingsPage.Add();
             }
+
+            ui.TitleBarButton(WindowButton.Close);
         }
     }
 
@@ -264,7 +266,7 @@ internal sealed class HotkeyApp : IDisposable
         {
             if (latest is { } entry)
             {
-                DrawResultBadge(ui, entry.Ok);
+                ActivityPage.DrawResultBadge(ui, entry.Ok);
                 ui.Text($"{entry.When:HH:mm:ss}", new TextOpts(12, Color.TextMuted));
                 ui.Text(entry.Binding, new TextOpts(12, Color.TextSecondary));
                 ui.Text(entry.Text, new TextOpts(12, Color.TextMuted) { NoWrap = true });
@@ -284,18 +286,199 @@ internal sealed class HotkeyApp : IDisposable
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Bindings
-    // -----------------------------------------------------------------------
+    private void RefreshLauncher() => _launcherBridge.SetItems(_bindings);
 
-    private void DrawBindings(Ui ui)
+    /// <summary>
+    /// Called on the UI thread after a binding fired from either the hotkey thread or the launcher.
+    /// The timestamp is persisted and the launcher's snapshot is refreshed for the next open.
+    /// </summary>
+    private void NoteTrigger(string id)
+    {
+        int index = _bindings.FindIndex(b => b.Id == id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _bindings[index].LastAccess = DateTime.UtcNow.Ticks;
+        ConfigStore.Save(_bindings);
+        RefreshLauncher();
+    }
+
+    private void Wake()
+    {
+        nint hwnd = _hwnd;
+        if (hwnd != 0)
+        {
+            Win32.PostMessage(hwnd, 0, 0, 0);
+        }
+    }
+
+    public void Dispose()
+    {
+        _tray?.Dispose();
+        _tray = null;
+        _launcher.Dispose();
+        _host.Dispose();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The design tokens: kanban's palette and elevation, on a dense rhythm.
+// ---------------------------------------------------------------------------
+
+internal static class AppTheme
+{
+    public static void Apply(Ui ui)
+    {
+        ThemeStyle style = ui.Style;
+
+        // A denser rhythm than the stock theme: tighter corners and every default control one
+        // size down. The tokens live here, so no call site has to repeat them.
+        style.RadiusControl = 8;
+        style.RadiusPanel = 8;
+        style.RadiusSurface = 8;
+        style.ControlSm = 26;
+        style.ControlMd = 24;
+        style.ControlLg = 32;
+        style.Motion = 1;
+
+        style.TextXs = 9;
+        style.TextSm = 10;
+        style.TextBody = 11;
+        style.TextLg = 14;
+        style.SetHeading(1, 20);
+        style.SetHeading(2, 16);
+        style.SetHeading(3, 14);
+        style.SetHeading(4, 13);
+        style.FontScale = 1;
+
+        if (ui.Theme == Theme.Dark)
+        {
+            ApplyDarkPalette(style);
+        }
+        else
+        {
+            ApplyLightPalette(style);
+        }
+
+        ApplyElevation(style);
+    }
+
+    private static void ApplyLightPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0xF5F5F755);
+        style[Token.Surface] = Color.Rgba(0xFFFFFF37);
+        style[Token.SurfaceRaised] = Color.Rgba(0xFFFFFF47);
+        style[Token.SurfaceMuted] = Color.Rgba(0xEFF0F353);
+        style[Token.Foreground] = Color.Rgb(0x1D1D20);
+        style[Token.TextSecondary] = Color.Rgb(0x5D5D66);
+        style[Token.TextMuted] = Color.Rgb(0x7D7D87);
+        style[Token.Border] = Color.Rgba(0xE2E3E8B0);
+        style[Token.BorderSubtle] = Color.Rgb(0xEDEEF2);
+        style[Token.BorderStrong] = Color.Rgb(0xC6C7CE);
+        style[Token.Hover] = Color.Rgba(0x1D1D200D);
+        style[Token.Active] = Color.Rgba(0x1D1D201F);
+        style[Token.Scrim] = Color.Rgba(0x1D1D2020);
+    }
+
+    private static void ApplyDarkPalette(ThemeStyle style)
+    {
+        style[Token.Background] = Color.Rgba(0x19191835);
+        style[Token.Surface] = Color.Rgba(0x20202037);
+        style[Token.SurfaceRaised] = Color.Rgba(0x2A2A2847);
+        style[Token.SurfaceMuted] = Color.Rgba(0x23232253);
+        style[Token.Foreground] = Color.Rgb(0xEDEDF0);
+        style[Token.TextSecondary] = Color.Rgb(0xA6A6AE);
+        style[Token.TextMuted] = Color.Rgb(0x7C7C86);
+        style[Token.Border] = Color.Rgba(0x34343C50);
+        style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF12);
+        style[Token.BorderStrong] = Color.Rgba(0x4A4A55F2);
+        style[Token.Hover] = Color.Rgba(0xFFFFFF12);
+        style[Token.Active] = Color.Rgba(0xFFFFFF20);
+        style[Token.Scrim] = Color.Rgba(0x00000050);
+    }
+
+    private static void ApplyElevation(ThemeStyle style)
+    {
+        style.SetShadow(Elevation.Resting, 0, new Shadow(y: 0f, blur: 1f, spread: 0f, alpha: 0.06f));
+        style.SetShadow(Elevation.Resting, 1, new Shadow(y: 1f, blur: 2f, spread: -1f, alpha: 0.05f));
+        style.SetShadow(Elevation.Raised, 0, new Shadow(y: 0f, blur: 2f, spread: 0f, alpha: 0.08f));
+        style.SetShadow(Elevation.Raised, 1, new Shadow(y: 4f, blur: 12f, spread: -3f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 0, new Shadow(y: 2f, blur: 6f, spread: -1f, alpha: 0.1f));
+        style.SetShadow(Elevation.Floating, 1, new Shadow(y: 14f, blur: 40f, spread: -12f, alpha: 0.18f));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The one-line result under the tabs: last save, probe outcome, scan error.
+// ---------------------------------------------------------------------------
+
+internal sealed class Notice
+{
+    public string Text { get; private set; } = "";
+
+    public Tone Kind { get; private set; } = Tone.Neutral;
+
+    public void Set(string text, Tone kind)
+    {
+        Text = text;
+        Kind = kind;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Bindings: the list on the left, the editor on the right. The draft is a
+// clone, so nothing reaches the saved binding until Save.
+// ---------------------------------------------------------------------------
+
+internal sealed class BindingsPage
+{
+    private const string DiskExample =
+        @"C:\Users\woo\Documents\Code\Slaveoftime\CuiSharp\samples\disk.exe";
+
+    private static readonly string[] CaptureNames =
+        ["Nothing", "Selected text", "Clipboard", "Selected files and folders"];
+
+    private readonly List<Binding> _bindings;
+    private readonly HotkeyHost _host;
+    private readonly ActivityLog _log;
+    private readonly Notice _notice;
+    private readonly Action _refresh;
+    private readonly EnvEditor _env = new();
+
+    // The example ships beside this sample; probing for it once keeps a frame off the disk.
+    private readonly bool _diskExampleExists = File.Exists(DiskExample);
+
+    private int _selected = -1;
+    private Binding? _draft;
+    private KeyCombo _combo;
+    private string _probe = "";
+    private Tone _probeTone = Tone.Neutral;
+
+    public BindingsPage(
+        List<Binding> bindings,
+        HotkeyHost host,
+        ActivityLog log,
+        Notice notice,
+        Action refresh)
+    {
+        _bindings = bindings;
+        _host = host;
+        _log = log;
+        _notice = notice;
+        _refresh = refresh;
+    }
+
+    public void Draw(Ui ui)
     {
         using (ui.Row(new Box { Gap = 14, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
         {
-            DrawBindingList(ui);
+            DrawList(ui);
 
             using (ui.Box(new Box { Width = Size.Px(1), Height = Size.Fill, Bg = Color.Border }))
-            { }
+            {
+            }
 
             // A scroll view grows to fit its content, so the pane takes the remaining width and the
             // cards inside it fill the scroll's viewport: otherwise a long paragraph or path
@@ -314,7 +497,7 @@ internal sealed class HotkeyApp : IDisposable
         }
     }
 
-    private void DrawBindingList(Ui ui)
+    private void DrawList(Ui ui)
     {
         using (ui.Column(new Box { Width = Size.Px(220), Height = Size.Fill, Gap = 6 }))
         {
@@ -330,7 +513,7 @@ internal sealed class HotkeyApp : IDisposable
                     Tooltip = "New binding",
                 }))
                 {
-                    AddBinding();
+                    Add();
                 }
             }
 
@@ -338,18 +521,18 @@ internal sealed class HotkeyApp : IDisposable
             {
                 if (_bindings.Count == 0)
                 {
-                    DrawEmptyBindingList(ui);
+                    DrawEmptyList(ui);
                 }
 
                 for (int i = 0; i < _bindings.Count; i++)
                 {
-                    DrawBindingCard(ui, i);
+                    DrawCard(ui, i);
                 }
             }
         }
     }
 
-    private void DrawEmptyBindingList(Ui ui)
+    private void DrawEmptyList(Ui ui)
     {
         using (ui.Card(new Card { Pad = 12, Gap = 8, Width = Size.Fill }))
         {
@@ -361,7 +544,7 @@ internal sealed class HotkeyApp : IDisposable
                 Size = ControlSize.Sm,
             }))
             {
-                AddBinding();
+                Add();
             }
 
             if (_diskExampleExists && ui.Button("Add the disk.exe example", new ButtonOpts
@@ -375,7 +558,7 @@ internal sealed class HotkeyApp : IDisposable
         }
     }
 
-    private void DrawBindingCard(Ui ui, int index)
+    private void DrawCard(Ui ui, int index)
     {
         Binding binding = _bindings[index];
         string status = _host.Status(index);
@@ -446,7 +629,7 @@ internal sealed class HotkeyApp : IDisposable
             {
                 if (ui.Button("New binding", new ButtonOpts { Variant = ButtonVariant.Primary }))
                 {
-                    AddBinding();
+                    Add();
                 }
 
                 if (_diskExampleExists && ui.Button("Add the disk.exe example", new ButtonOpts
@@ -570,7 +753,7 @@ internal sealed class HotkeyApp : IDisposable
             {
                 if (ui.Button("Browse…", new ButtonOpts { Variant = ButtonVariant.Outline }))
                 {
-                    Browse();
+                    Browse(ui);
                 }
 
                 if (_diskExampleExists && ui.Button("Use disk.exe", new ButtonOpts
@@ -600,7 +783,7 @@ internal sealed class HotkeyApp : IDisposable
                        "captured file's parent), falling back to Working directory. A captured value with no token is appended.",
             });
 
-            DrawEnvEditor(ui);
+            _env.Draw(ui);
         }
 
         using (ui.Card(new Card { Pad = 12, Gap = 6, Width = Size.Fill }))
@@ -608,25 +791,6 @@ internal sealed class HotkeyApp : IDisposable
             ui.Label("Test");
             ui.Muted("Reads the clipboard as it is now; the saved hotkey captures a live selection.");
         }
-    }
-
-    private void DrawEnvEditor(Ui ui)
-    {
-        ui.Label("Environment");
-        int envCount = _envCount;
-        if (ui.KvEditor("edit.env", _envPairs, ref envCount, new KvEditorOpts
-        {
-            Width = Size.Fill,
-            KeyPlaceholder = "Variable",
-            ValuePlaceholder = "Value",
-        }))
-        {
-            _envCount = envCount;
-            _envDirty = true;
-        }
-        ui.Muted("The launched process inherits the system and user environment. " +
-                 "Each enabled row overrides one variable; end a name with + to append " +
-                 "to its current value (NAME+ adds to NAME). %VARIABLE% expands from this process.");
     }
 
     private void DrawBuiltInCard(Ui ui)
@@ -647,9 +811,9 @@ internal sealed class HotkeyApp : IDisposable
     {
         using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill, PadY = 10, PadX = 2 }))
         {
-            if (_message.Length > 0)
+            if (_notice.Text.Length > 0)
             {
-                ui.Badge(_message, new BadgeOpts { Tone = _messageTone, Size = ControlSize.Sm });
+                ui.Badge(_notice.Text, new BadgeOpts { Tone = _notice.Kind, Size = ControlSize.Sm });
             }
             else if (dirty)
             {
@@ -663,7 +827,7 @@ internal sealed class HotkeyApp : IDisposable
 
             if (!builtIn && ui.Button("Test", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
             {
-                TestDraft();
+                Test(ui);
             }
             if (!builtIn && ui.Button("Delete", new ButtonOpts
             {
@@ -672,30 +836,366 @@ internal sealed class HotkeyApp : IDisposable
                 Size = ControlSize.Sm,
             }))
             {
-                DeleteDraft();
+                Delete();
             }
             if (ui.Button("Save", new ButtonOpts { Variant = ButtonVariant.Primary, Size = ControlSize.Sm }))
             {
-                SaveDraft();
+                Save();
             }
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Shortcut files: the hotkeys Windows stores in .lnk files
-    // -----------------------------------------------------------------------
+    public void Add()
+    {
+        Binding binding = new()
+        { Name = "New binding", Capture = CaptureMode.SelectedText };
+        _bindings.Add(binding);
+        Select(_bindings.Count - 1);
+        _refresh();
+        _notice.Set("Record a hotkey, then Save.", Tone.Info);
+    }
 
-    private void DrawShortcuts(Ui ui)
+    public void Select(int index)
+    {
+        _selected = index;
+        if (index >= 0 && index < _bindings.Count)
+        {
+            _draft = _bindings[index].Clone();
+            _combo = new KeyCombo(_draft.Mods, (Key)_draft.Key);
+            _env.Load(_draft.Env);
+        }
+        else
+        {
+            _draft = null;
+            _combo = default;
+            _env.Load("");
+        }
+
+        _notice.Set("", Tone.Neutral);
+        _probe = "";
+    }
+
+    private void AddDiskExample()
+    {
+        Binding binding = new()
+        {
+            Name = "Disk usage",
+            Command = DiskExample,
+            Capture = CaptureMode.SelectedFiles,
+            Mods = (int)(Mods.Ctrl | Mods.Alt),
+            Key = (int)Key.D,
+        };
+        _bindings.Add(binding);
+        Select(_bindings.Count - 1);
+        Save();
+        _refresh();
+    }
+
+    private void UseDiskExample()
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        _draft.Name = "Disk usage";
+        _draft.Command = DiskExample;
+        _draft.Args = "";
+        _draft.Capture = CaptureMode.SelectedFiles;
+        _combo = new KeyCombo((int)(Mods.Ctrl | Mods.Alt), Key.D);
+        _notice.Set("disk.exe receives the selected folders as arguments. Save to bind it.", Tone.Info);
+    }
+
+    private bool IsDirty()
+    {
+        if (_draft is null || _selected < 0 || _selected >= _bindings.Count)
+        {
+            return false;
+        }
+
+        Binding saved = _bindings[_selected];
+        return _draft.Name != saved.Name
+               || _draft.Command != saved.Command
+               || _draft.Args != saved.Args
+               || _draft.WorkDir != saved.WorkDir
+               || _draft.Env != saved.Env
+               || _draft.Capture != saved.Capture
+               || _draft.Enabled != saved.Enabled
+               || _env.Dirty
+               || _combo.Mods != saved.Mods
+               || (int)_combo.Key != saved.Key;
+    }
+
+    private void Save()
+    {
+        if (_draft is null || _selected < 0)
+        {
+            return;
+        }
+
+        // The built-in has no external application: it opens the quick launcher instead.
+        if (!_draft.BuiltIn && _draft.Command.Trim().Length == 0)
+        {
+            _notice.Set("Choose an application first.", Tone.Danger);
+            return;
+        }
+        if (_combo.Key == Key.None)
+        {
+            _notice.Set("Record a hotkey.", Tone.Danger);
+            return;
+        }
+        if (_combo.Mods == 0)
+        {
+            _notice.Set("A global hotkey needs at least one modifier.", Tone.Danger);
+            return;
+        }
+
+        for (int i = 0; i < _bindings.Count; i++)
+        {
+            if (i == _selected)
+            {
+                continue;
+            }
+
+            Binding other = _bindings[i];
+            if (other.Enabled && other.Mods == _combo.Mods && other.Key == (int)_combo.Key)
+            {
+                _notice.Set($"That hotkey is already used by \"{other.Name}\".", Tone.Danger);
+                return;
+            }
+        }
+
+        _draft.Mods = _combo.Mods;
+        _draft.Key = (int)_combo.Key;
+        _draft.Env = _env.Save();
+        _env.Dirty = false;
+        _bindings[_selected] = _draft.Clone();
+        string? saveError = ConfigStore.Save(_bindings);
+        _host.SetBindings(_bindings);
+        _refresh();
+        _notice.Set(
+            saveError is null
+                ? "Saved. Registration refreshed."
+                : "Saved in memory, but the file could not be written: " + saveError,
+            saveError is null ? Tone.Success : Tone.Warning);
+
+        _probe = "";
+    }
+
+    private void Test(Ui ui)
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        try
+        {
+            nint hwnd = ui.Window?.NativeWindow ?? 0;
+            Payload payload = PayloadCapture.Capture(_draft.Capture, hwnd, allowCopy: false);
+            string result = Launcher.Run(_draft, payload);
+            _log.Add(_draft.Name, result, true);
+            _notice.Set(result, Tone.Success);
+        }
+        catch (Exception error)
+        {
+            _log.Add(_draft.Name, error.Message, false);
+            _notice.Set(error.Message, Tone.Danger);
+        }
+    }
+
+    private void Delete()
+    {
+        if (_selected < 0 || _draft is null)
+        {
+            return;
+        }
+
+        if (_draft.BuiltIn)
+        {
+            _notice.Set("The quick launcher is built in. You can disable it, but not delete it.", Tone.Warning);
+            return;
+        }
+
+        string name = _bindings[_selected].Name;
+        _bindings.RemoveAt(_selected);
+        string? saveError = ConfigStore.Save(_bindings);
+        _host.SetBindings(_bindings);
+        _refresh();
+        Select(Math.Min(_selected, _bindings.Count - 1));
+        _notice.Set(
+            saveError is null
+                ? $"Deleted \"{name}\"."
+                : $"Deleted \"{name}\", but the file could not be written: {saveError}",
+            saveError is null ? Tone.Neutral : Tone.Warning);
+    }
+
+    private void Probe()
+    {
+        (string text, Tone tone) = _host.Probe(_combo, _bindings, _selected);
+        _probe = text;
+        _probeTone = tone;
+    }
+
+    private void Browse(Ui ui)
+    {
+        if (ui.Window is not { } window || _draft is null)
+        {
+            return;
+        }
+
+        FilePickResult pick = window.PickFile(new FileDialogOpts
+        {
+            Kind = FileDialogKind.Open,
+            Title = "Choose an application",
+            FilterName = "Programs",
+            Filter = "exe;com;bat;cmd;lnk",
+        });
+
+        if (pick.Picked)
+        {
+            _draft.Command = pick.Path;
+        }
+        else if (pick.Error is { } error)
+        {
+            _notice.Set(error, Tone.Danger);
+        }
+    }
+
+    private static Tone StatusTone(string status) => status switch
+    {
+        "Active" => Tone.Success,
+        "Needs a hotkey" => Tone.Warning,
+        "Taken by another app" => Tone.Danger,
+        "Registration failed" => Tone.Danger,
+        _ => Tone.Neutral,
+    };
+
+    // The list is narrow: one short word keeps the badge and the capture mode on the same line.
+    private static string ShortStatus(string status) => status switch
+    {
+        "Taken by another app" => "Taken",
+        "Registration failed" => "Failed",
+        "Needs a hotkey" => "No key",
+        "Disabled" => "Off",
+        _ => status,
+    };
+
+    private static string CaptureHint(CaptureMode mode) => mode switch
+    {
+        CaptureMode.SelectedText =>
+            "Presses Ctrl+C in the foreground application, reads the copied text, then restores the clipboard.",
+        CaptureMode.Clipboard =>
+            "Reads the clipboard as it is, without touching the foreground application.",
+        CaptureMode.SelectedFiles =>
+            "Presses Ctrl+C in Explorer or on the desktop, reads the selected file and folder paths, then restores the clipboard.",
+        _ => "Starts the application with only the arguments above.",
+    };
+}
+
+// ---------------------------------------------------------------------------
+// The environment editor: one KEY=value row per variable, edited in place and
+// written back to the saved text only on Save.
+// ---------------------------------------------------------------------------
+
+internal sealed class EnvEditor
+{
+    private const int MaxPairs = 32;
+
+    private readonly KeyValue[] _pairs = new KeyValue[MaxPairs];
+    private int _count;
+
+    /// <summary>True once a row changed, so the edit shows up as an unsaved change.</summary>
+    public bool Dirty { get; set; }
+
+    public void Load(string text)
+    {
+        _count = 0;
+        foreach (EnvEntry entry in EnvText.Parse(text))
+        {
+            if (_count >= _pairs.Length)
+            {
+                break;
+            }
+
+            _pairs[_count++] = new KeyValue(entry.Key, entry.Value, entry.Enabled);
+        }
+
+        Dirty = false;
+    }
+
+    public string Save()
+    {
+        List<EnvEntry> entries = new(_count);
+        for (int i = 0; i < _count; i++)
+        {
+            KeyValue pair = _pairs[i];
+            if (string.IsNullOrWhiteSpace(pair.Key))
+            {
+                continue;
+            }
+
+            entries.Add(new EnvEntry(pair.Key!, pair.Value ?? "", pair.Enabled));
+        }
+
+        return EnvText.Format(entries);
+    }
+
+    public void Draw(Ui ui)
+    {
+        ui.Label("Environment");
+        int count = _count;
+        if (ui.KvEditor("edit.env", _pairs, ref count, new KvEditorOpts
+        {
+            Width = Size.Fill,
+            KeyPlaceholder = "Variable",
+            ValuePlaceholder = "Value",
+        }))
+        {
+            _count = count;
+            Dirty = true;
+        }
+
+        ui.Muted("The launched process inherits the system and user environment. " +
+                 "Each enabled row overrides one variable; end a name with + to append " +
+                 "to its current value (NAME+ adds to NAME). %VARIABLE% expands from this process.");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Shortcut files: the hotkeys Windows stores in .lnk files.
+// ---------------------------------------------------------------------------
+
+internal sealed class ShortcutsPage
+{
+    private readonly ActivityLog _log;
+    private readonly Notice _notice;
+    private readonly Action<Action> _post;
+    private readonly Action _wake;
+
+    private ShortcutInfo[] _shortcuts = [];
+    private bool _scanStarted;
+    private bool _scanning;
+
+    public ShortcutsPage(ActivityLog log, Notice notice, Action<Action> post, Action wake)
+    {
+        _log = log;
+        _notice = notice;
+        _post = post;
+        _wake = wake;
+    }
+
+    public void Draw(Ui ui)
     {
         if (!_scanStarted)
         {
             _scanStarted = true;
-            ScanShortcuts();
+            Scan();
         }
 
         using (ui.Column(new Box { Gap = 8, Width = Size.Fill, Height = Size.Fill }))
         {
-            DrawShortcutsHeader(ui);
+            DrawHeader(ui);
 
             ui.Muted("Hotkeys stored in .lnk shortcuts on the desktop and in the Start menu. An edit is written " +
                      "into the shortcut file when it allows it; hotkeys that running programs register are " +
@@ -710,13 +1210,13 @@ internal sealed class HotkeyApp : IDisposable
 
                 foreach (ShortcutInfo shortcut in _shortcuts)
                 {
-                    DrawShortcutCard(ui, shortcut);
+                    DrawCard(ui, shortcut);
                 }
             }
         }
     }
 
-    private void DrawShortcutsHeader(Ui ui)
+    private void DrawHeader(Ui ui)
     {
         using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill, PadX = 2 }))
         {
@@ -726,15 +1226,15 @@ internal sealed class HotkeyApp : IDisposable
                 ui.Badge("Scanning", new BadgeOpts { Tone = Tone.Info, Dot = true, Size = ControlSize.Sm });
             }
 
-            if (_message.Length > 0 && _tab == 1)
+            if (_notice.Text.Length > 0)
             {
-                ui.Badge(_message, new BadgeOpts { Tone = _messageTone, Size = ControlSize.Sm });
+                ui.Badge(_notice.Text, new BadgeOpts { Tone = _notice.Kind, Size = ControlSize.Sm });
             }
 
             ui.Spacer();
             if (ui.Button("Rescan", new ButtonOpts { Variant = ButtonVariant.Outline, Size = ControlSize.Sm }))
             {
-                ScanShortcuts();
+                Scan();
             }
         }
     }
@@ -748,7 +1248,7 @@ internal sealed class HotkeyApp : IDisposable
         }
     }
 
-    private void DrawShortcutCard(Ui ui, ShortcutInfo shortcut)
+    private void DrawCard(Ui ui, ShortcutInfo shortcut)
     {
         using (ui.Id(shortcut.Path))
         using (ui.Card(new Card { PadX = 10, PadY = 8, Gap = 6, Width = Size.Fill }))
@@ -786,341 +1286,11 @@ internal sealed class HotkeyApp : IDisposable
                 shortcut.HotKey = combo.Key;
             }
 
-            SetMessage(outcome, saved ? Tone.Success : Tone.Danger);
+            _notice.Set(outcome, saved ? Tone.Success : Tone.Danger);
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Activity
-    // -----------------------------------------------------------------------
-
-    private void DrawActivity(Ui ui)
-    {
-        LogEntry[] entries = _log.Snapshot();
-
-        using (ui.Column(new Box { Gap = 8, Width = Size.Fill, Height = Size.Fill }))
-        {
-            DrawActivityHeader(ui);
-
-            if (entries.Length == 0)
-            {
-                using (ui.Card(new Card { Pad = 12, Gap = 6, Width = Size.Fill }))
-                {
-                    ui.Label("Nothing has run yet");
-                    ui.Muted("Press a saved hotkey while another application is in front; every attempt lands here.");
-                }
-            }
-
-            using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Gap = 6, Pad = 2, FadeEdges = true }))
-            {
-                for (int i = entries.Length - 1; i >= 0; i--)
-                {
-                    using (ui.Id(i))
-                    {
-                        DrawLogCard(ui, entries[i]);
-                    }
-                }
-            }
-        }
-    }
-
-    private void DrawActivityHeader(Ui ui)
-    {
-        using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill, PadX = 2 }))
-        {
-            ui.Label("Activity");
-            ui.Spacer();
-            if (ui.Button("Clear", new ButtonOpts { Variant = ButtonVariant.Outline, Size = ControlSize.Sm }))
-            {
-                _log.Clear();
-            }
-        }
-    }
-
-    private static void DrawLogCard(Ui ui, LogEntry entry)
-    {
-        using (ui.Card(new Card { PadX = 10, PadY = 8, Gap = 6, Width = Size.Fill }))
-        {
-            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
-            {
-                DrawResultBadge(ui, entry.Ok);
-                ui.Label(entry.Binding);
-                ui.Spacer();
-                ui.Text(entry.When.ToString("HH:mm:ss"), new TextOpts(12, Color.TextMuted));
-            }
-
-            ui.Secondary(entry.Text);
-        }
-    }
-
-    private static void DrawResultBadge(Ui ui, bool ok) =>
-        ui.Badge(ok ? "ok" : "error", new BadgeOpts
-        {
-            Tone = ok ? Tone.Success : Tone.Danger,
-            Size = ControlSize.Sm,
-            Dot = true,
-        });
-
-    // -----------------------------------------------------------------------
-    // Actions
-    // -----------------------------------------------------------------------
-
-    private void RefreshLauncher()
-    {
-        _launcherBridge.SetItems(_bindings);
-    }
-
-    private void AddBinding()
-    {
-        Binding binding = new()
-        { Name = "New binding", Capture = CaptureMode.SelectedText };
-        _bindings.Add(binding);
-        Select(_bindings.Count - 1);
-        RefreshLauncher();
-        SetMessage("Record a hotkey, then Save.", Tone.Info);
-    }
-
-    private void AddDiskExample()
-    {
-        Binding binding = new()
-        {
-            Name = "Disk usage",
-            Command = DiskExample,
-            Capture = CaptureMode.SelectedFiles,
-            Mods = (int)(Mods.Ctrl | Mods.Alt),
-            Key = (int)Key.D,
-        };
-        _bindings.Add(binding);
-        Select(_bindings.Count - 1);
-        SaveDraft();
-        RefreshLauncher();
-    }
-
-    private void UseDiskExample()
-    {
-        if (_draft is null)
-        {
-            return;
-        }
-
-        _draft.Name = "Disk usage";
-        _draft.Command = DiskExample;
-        _draft.Args = "";
-        _draft.Capture = CaptureMode.SelectedFiles;
-        _combo = new KeyCombo((int)(Mods.Ctrl | Mods.Alt), Key.D);
-        SetMessage("disk.exe receives the selected folders as arguments. Save to bind it.", Tone.Info);
-    }
-
-    private void Select(int index)
-    {
-        _selected = index;
-        if (index >= 0 && index < _bindings.Count)
-        {
-            _draft = _bindings[index].Clone();
-            _combo = new KeyCombo(_draft.Mods, (Key)_draft.Key);
-        }
-        else
-        {
-            _draft = null;
-            _combo = default;
-        }
-
-        LoadEnv(_draft?.Env ?? "");
-        _message = "";
-        _probe = "";
-    }
-
-    /// <summary>Loads the saved KEY=value text into the key-value editor's array.</summary>
-    private void LoadEnv(string text)
-    {
-        _envCount = 0;
-        foreach (EnvEntry entry in EnvText.Parse(text))
-        {
-            if (_envCount >= _envPairs.Length)
-            {
-                break;
-            }
-
-            _envPairs[_envCount++] = new KeyValue(entry.Key, entry.Value, entry.Enabled);
-        }
-        _envDirty = false;
-    }
-
-    /// <summary>Writes the editor's rows back to the saved KEY=value text format.</summary>
-    private string SaveEnv()
-    {
-        List<EnvEntry> entries = new(_envCount);
-        for (int i = 0; i < _envCount; i++)
-        {
-            KeyValue pair = _envPairs[i];
-            if (string.IsNullOrWhiteSpace(pair.Key))
-            {
-                continue;
-            }
-
-            entries.Add(new EnvEntry(pair.Key!, pair.Value ?? "", pair.Enabled));
-        }
-        return EnvText.Format(entries);
-    }
-
-    private bool IsDirty()
-    {
-        if (_draft is null || _selected < 0 || _selected >= _bindings.Count)
-        {
-            return false;
-        }
-
-        Binding saved = _bindings[_selected];
-        return _draft.Name != saved.Name
-               || _draft.Command != saved.Command
-               || _draft.Args != saved.Args
-               || _draft.WorkDir != saved.WorkDir
-               || _draft.Env != saved.Env
-               || _draft.Capture != saved.Capture
-               || _draft.Enabled != saved.Enabled
-               || _envDirty
-               || _combo.Mods != saved.Mods
-               || (int)_combo.Key != saved.Key;
-    }
-
-    private void SaveDraft()
-    {
-        if (_draft is null || _selected < 0)
-        {
-            return;
-        }
-
-        // The built-in has no external application: it opens the quick launcher instead.
-        if (!_draft.BuiltIn && _draft.Command.Trim().Length == 0)
-        {
-            SetMessage("Choose an application first.", Tone.Danger);
-            return;
-        }
-        if (_combo.Key == Key.None)
-        {
-            SetMessage("Record a hotkey.", Tone.Danger);
-            return;
-        }
-        if (_combo.Mods == 0)
-        {
-            SetMessage("A global hotkey needs at least one modifier.", Tone.Danger);
-            return;
-        }
-
-        for (int i = 0; i < _bindings.Count; i++)
-        {
-            if (i == _selected)
-            {
-                continue;
-            }
-
-            Binding other = _bindings[i];
-            if (other.Enabled && other.Mods == _combo.Mods && other.Key == (int)_combo.Key)
-            {
-                SetMessage($"That hotkey is already used by \"{other.Name}\".", Tone.Danger);
-                return;
-            }
-        }
-
-        _draft.Mods = _combo.Mods;
-        _draft.Key = (int)_combo.Key;
-        _draft.Env = SaveEnv();
-        _envDirty = false;
-        _bindings[_selected] = _draft.Clone();
-        string? saveError = ConfigStore.Save(_bindings);
-        _host.SetBindings(_bindings);
-        RefreshLauncher();
-        if (saveError is null)
-        {
-            SetMessage("Saved. Registration refreshed.", Tone.Success);
-        }
-        else
-        {
-            SetMessage("Saved in memory, but the file could not be written: " + saveError, Tone.Warning);
-        }
-
-        _probe = "";
-    }
-
-    private void TestDraft()
-    {
-        if (_draft is null)
-        {
-            return;
-        }
-
-        try
-        {
-            Payload payload = PayloadCapture.Capture(_draft.Capture, _hwnd, allowCopy: false);
-            string result = Launcher.Run(_draft, payload);
-            _log.Add(_draft.Name, result, true);
-            SetMessage(result, Tone.Success);
-        }
-        catch (Exception error)
-        {
-            _log.Add(_draft.Name, error.Message, false);
-            SetMessage(error.Message, Tone.Danger);
-        }
-    }
-
-    private void DeleteDraft()
-    {
-        if (_selected < 0 || _draft is null)
-        {
-            return;
-        }
-
-        if (_draft.BuiltIn)
-        {
-            SetMessage("The quick launcher is built in. You can disable it, but not delete it.", Tone.Warning);
-            return;
-        }
-
-        string name = _bindings[_selected].Name;
-        _bindings.RemoveAt(_selected);
-        string? saveError = ConfigStore.Save(_bindings);
-        _host.SetBindings(_bindings);
-        RefreshLauncher();
-        Select(Math.Min(_selected, _bindings.Count - 1));
-        SetMessage(saveError is null
-                ? $"Deleted \"{name}\"."
-                : $"Deleted \"{name}\", but the file could not be written: {saveError}",
-            saveError is null ? Tone.Neutral : Tone.Warning);
-    }
-
-    private void Probe()
-    {
-        (string text, Tone tone) = _host.Probe(_combo, _bindings, _selected);
-        _probe = text;
-        _probeTone = tone;
-    }
-
-    private void Browse()
-    {
-        if (_window is null || _draft is null)
-        {
-            return;
-        }
-
-        FilePickResult pick = _window.PickFile(new FileDialogOpts
-        {
-            Kind = FileDialogKind.Open,
-            Title = "Choose an application",
-            FilterName = "Programs",
-            Filter = "exe;com;bat;cmd;lnk",
-        });
-
-        if (pick.Picked)
-        {
-            _draft.Command = pick.Path;
-        }
-        else if (pick.Error is { } error)
-        {
-            SetMessage(error, Tone.Danger);
-        }
-    }
-
-    private void ScanShortcuts()
+    private void Scan()
     {
         if (_scanning)
         {
@@ -1145,7 +1315,7 @@ internal sealed class HotkeyApp : IDisposable
 
             // Hand the result to the UI thread: the array a frame reads is never replaced from
             // here, and the badge and the list change together on the next frame.
-            _uiActions.Enqueue(() =>
+            _post(() =>
             {
                 _shortcuts = shortcuts;
                 _scanning = false;
@@ -1154,79 +1324,83 @@ internal sealed class HotkeyApp : IDisposable
                     _log.Add("Shortcuts", error, false);
                 }
             });
-            Wake();
+            _wake();
         });
     }
+}
 
-    private void SetMessage(string text, Tone tone)
-    {
-        _message = text;
-        _messageTone = tone;
-    }
+// ---------------------------------------------------------------------------
+// Activity: what each hotkey did, most recent first.
+// ---------------------------------------------------------------------------
 
-    private void Wake()
+internal sealed class ActivityPage(ActivityLog log)
+{
+    public void Draw(Ui ui)
     {
-        nint hwnd = _hwnd;
-        if (hwnd != 0)
+        LogEntry[] entries = log.Snapshot();
+
+        using (ui.Column(new Box { Gap = 8, Width = Size.Fill, Height = Size.Fill }))
         {
-            Win32.PostMessage(hwnd, 0, 0, 0);
+            DrawHeader(ui);
+
+            if (entries.Length == 0)
+            {
+                using (ui.Card(new Card { Pad = 12, Gap = 6, Width = Size.Fill }))
+                {
+                    ui.Label("Nothing has run yet");
+                    ui.Muted("Press a saved hotkey while another application is in front; every attempt lands here.");
+                }
+            }
+
+            using (ui.Scroll(new ScrollOpts { Height = Size.Fill, Gap = 6, Pad = 2, FadeEdges = true }))
+            {
+                for (int i = entries.Length - 1; i >= 0; i--)
+                {
+                    using (ui.Id(i))
+                    {
+                        DrawEntry(ui, entries[i]);
+                    }
+                }
+            }
         }
     }
 
-    /// <summary>
-    /// Called on the UI thread after a binding fired from either the hotkey thread or the launcher.
-    /// The timestamp is persisted and the launcher's snapshot is refreshed for the next open.
-    /// </summary>
-    private void NoteTrigger(string id)
+    private void DrawHeader(Ui ui)
     {
-        int index = _bindings.FindIndex(b => b.Id == id);
-        if (index < 0)
+        using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill, PadX = 2 }))
         {
-            return;
+            ui.Label("Activity");
+            ui.Spacer();
+            if (ui.Button("Clear", new ButtonOpts { Variant = ButtonVariant.Outline, Size = ControlSize.Sm }))
+            {
+                log.Clear();
+            }
         }
-
-        _bindings[index].LastAccess = DateTime.UtcNow.Ticks;
-        ConfigStore.Save(_bindings);
-        RefreshLauncher();
     }
 
-    private static Tone StatusTone(string status) => status switch
+    private static void DrawEntry(Ui ui, LogEntry entry)
     {
-        "Active" => Tone.Success,
-        "Needs a hotkey" => Tone.Warning,
-        "Taken by another app" => Tone.Danger,
-        "Registration failed" => Tone.Danger,
-        _ => Tone.Neutral,
-    };
+        using (ui.Card(new Card { PadX = 10, PadY = 8, Gap = 6, Width = Size.Fill }))
+        {
+            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Width = Size.Fill }))
+            {
+                DrawResultBadge(ui, entry.Ok);
+                ui.Label(entry.Binding);
+                ui.Spacer();
+                ui.Text(entry.When.ToString("HH:mm:ss"), new TextOpts(12, Color.TextMuted));
+            }
 
-    // The list is narrow: one short word keeps the badge and the capture mode on the same line.
-    private static string ShortStatus(string status) => status switch
-    {
-        "Taken by another app" => "Taken",
-        "Registration failed" => "Failed",
-        "Needs a hotkey" => "No key",
-        "Disabled" => "Off",
-        _ => status,
-    };
-
-    private static string CaptureHint(CaptureMode mode) => mode switch
-    {
-        CaptureMode.SelectedText =>
-            "Presses Ctrl+C in the foreground application, reads the copied text, then restores the clipboard.",
-        CaptureMode.Clipboard =>
-            "Reads the clipboard as it is, without touching the foreground application.",
-        CaptureMode.SelectedFiles =>
-            "Presses Ctrl+C in Explorer or on the desktop, reads the selected file and folder paths, then restores the clipboard.",
-        _ => "Starts the application with only the arguments above.",
-    };
-
-    public void Dispose()
-    {
-        _tray?.Dispose();
-        _tray = null;
-        _launcher.Dispose();
-        _host.Dispose();
+            ui.Secondary(entry.Text);
+        }
     }
+
+    public static void DrawResultBadge(Ui ui, bool ok) =>
+        ui.Badge(ok ? "ok" : "error", new BadgeOpts
+        {
+            Tone = ok ? Tone.Success : Tone.Danger,
+            Size = ControlSize.Sm,
+            Dot = true,
+        });
 }
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
-
-// The properties below are what make `dotnet publish disk.cs -c Release -o .`
-// leave one small native executable beside this file, with no .NET on the target.
-// The size profile, including the diagnostics below, comes from CuiSharp.Size.targets.
+#:package CuiSharp@0.6.0-preview.8
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -17,22 +13,38 @@ using CuiSharp;
 using CuiSharp.Hosting;
 
 // ---------------------------------------------------------------------------
-// Disk Usage — a native CuiSharp treemap over the file system.
+// Disk Usage — a native treemap over the file system: rectangles whose area is
+// size, beside the same entries as a ranked list.
 //
-//   run      dotnet run disk.cs                        the folder the terminal is in
-//            dotnet run disk.cs -- <folder> [folder...]
-//   ship     dotnet publish disk.cs -c Release -o .     one native executable, no runtime needed
-//            (add -p:CuiSharpHeadless=true to publish a build `dotnet cui` can drive)
+//   run     dotnet run disk.cs [-- <folder>...]
+//   ship    dotnet publish disk.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p disk.cs
 //
-//   iterate  CUISHARP_HEADLESS=1 ./disk                no window; serves the tool's protocol
-//            dotnet cui tree                            the controls the last frame drew
-//            dotnet cui click Up                        click one, print the frame it produced
-//            dotnet cui png shot.png                    that frame as a PNG
-//            dotnet cui docs read live-debugging        the guide, offline
-//            dotnet cui api TreemapOpts                 one exact declaration
-//            dotnet cui session --script steps.txt      many clicks against one app instance
+// STRUCTURE (top to bottom)
+//   Entry          Arguments -> Browser -> DiskApp -> CuiApp.Run
+//   DiskApp        the window: wide and narrow layouts
+//   Browser        where the view is and how it got there
+//   HeaderView     title, Back / Up / Rescan / Choose folder, close
+//   PathView       the breadcrumb
+//   SummaryView    total, items, largest, free space
+//   MapPanel       the treemap
+//   RankingPanel   the largest items as rows
+//   FooterView     what was measured and how long it took
+//   UiExtensions   Stat, VLine, SizeRow, FooterTime
+//   Format         sizes and counts
+//   Palette        treemap colours
+//   Location       one folder, or a group of paths
+//   DiskScanner    runs the scan and publishes it as it arrives
+//   FileTree       reads a folder and measures a tree
+//   Arguments      the paths that exist
+//   PathText       breadcrumb segments
 //
-// Below: the window, its sections, the scan, and the model it fills.
+// CRITICAL
+//   - A frame is synchronous; the scan runs through Progressive<ScanResult>.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - The folder chooser is the OS's modal dialog; call it only from the click.
+//   - The map shows the largest 28 entries; the rest are one "smaller" tile.
+//   - A folder that denies access keeps the size it already reported.
 // ---------------------------------------------------------------------------
 
 string[] targets = Arguments.Existing(args);
@@ -47,7 +59,6 @@ Location start = targets.Length switch
 using DiskScanner scanner = new();
 Browser browser = new(scanner, start);
 DiskApp app = new(browser, scanner);
-app.Options.WindowCreated += app.OnWindowCreated;
 
 return CuiApp.Run(app.Options, app.Draw);
 
@@ -61,8 +72,6 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
     private const float WideBreakpoint = 1000f;
 
     private readonly MapPanel _map = new();
-    private readonly FolderPicker _picker = new();
-    private CuiWindow? _window;
     private bool _started;
 
     public CuiAppOptions Options { get; } = new()
@@ -76,9 +85,6 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         Backdrop = Backdrop.Window,
         CustomTitleBar = true,
     };
-
-    /// <summary>Keeps the window, so Esc can close it the way the title bar's button does.</summary>
-    public void OnWindowCreated(CuiWindow window) => _window = window;
 
     public void Draw(Ui ui)
     {
@@ -97,11 +103,10 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         ThemeStyle theme = ui.Style;
         theme[Token.Surface] = new Color(18, 18, 18, 50);
 
-        // Esc closes the window, except while the folder dialog is open: there it cancels
-        // the dialog, which the dialog reads for itself later in this frame.
-        if (!_picker.IsOpen && ui.KeyPressed(Key.Escape))
+        // Esc closes the window, the way the title bar's button does.
+        if (ui.KeyPressed(Key.Escape))
         {
-            _window?.RequestClose();
+            ui.Window?.RequestClose();
         }
 
         ScanResult? result = scanner.Current;
@@ -115,8 +120,6 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
         {
             DrawNarrow(ui, result, height);
         }
-
-        _picker.Draw(ui, browser);
     }
 
     private static void SquareCorners(Ui ui)
@@ -134,7 +137,7 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
 
         using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8, Height = Size.Fill }))
         {
-            HeaderView.Draw(ui, browser, _picker, result, wide: true);
+            HeaderView.Draw(ui, browser, result, wide: true);
             PathView.Draw(ui, browser);
             SummaryView.Draw(ui, result, wide: true);
 
@@ -154,7 +157,7 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
 
         using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8 }))
         {
-            HeaderView.Draw(ui, browser, _picker, result, wide: false);
+            HeaderView.Draw(ui, browser, result, wide: false);
             using (ui.Scroll(new ScrollOpts { Height = Size.Fill, FadeEdges = true }))
             {
                 PathView.Draw(ui, browser);
@@ -232,7 +235,7 @@ internal sealed class Browser
 
 internal static class HeaderView
 {
-    public static void Draw(Ui ui, Browser browser, FolderPicker picker, ScanResult? result, bool wide)
+    public static void Draw(Ui ui, Browser browser, ScanResult? result, bool wide)
     {
         if (wide)
         {
@@ -242,7 +245,7 @@ internal static class HeaderView
                 {
                     DrawTitle(ui, browser, result);
                 }
-                DrawControls(ui, browser, picker, result);
+                DrawControls(ui, browser, result);
                 ui.TitleBarButton(WindowButton.Close);
             }
         }
@@ -259,7 +262,7 @@ internal static class HeaderView
 
                     using (ui.Row(new Box { Align = Align.Center, Gap = 8, Wrap = true }))
                     {
-                        DrawControls(ui, browser, picker, result);
+                        DrawControls(ui, browser, result);
                     }
                 }
                 ui.TitleBarButton(WindowButton.Close);
@@ -297,7 +300,7 @@ internal static class HeaderView
         var done => $"{Format.Size(done.Total)} · {Format.Count(done.Count)} items",
     };
 
-    private static void DrawControls(Ui ui, Browser browser, FolderPicker picker, ScanResult? result)
+    private static void DrawControls(Ui ui, Browser browser, ScanResult? result)
     {
         bool busy = result is { Complete: false };
 
@@ -341,51 +344,40 @@ internal static class HeaderView
             Variant = ButtonVariant.Secondary,
         }))
         {
-            picker.Request();
+            ChooseFolder(ui, browser);
         }
     }
-}
 
-// ---------------------------------------------------------------------------
-// The folder dialog. Drawn by CUI inside the frame rather than opened as an OS
-// window: the system dialog runs its own message loop on top of the one
-// drawing this frame, which deadlocks the app (AppHang) before it can close.
-// ---------------------------------------------------------------------------
-
-internal sealed class FolderPicker
-{
-    private bool _open;
-    private string _path = "";
-
-    public bool IsOpen => _open;
-
-    /// <summary>Called from the button; the app draws the dialog at the end of the frame.</summary>
-    public void Request() => _open = true;
-
-    public void Draw(Ui ui, Browser browser)
+    /// <summary>
+    /// The OS folder chooser. Modal and blocking, so it runs on the button's click and nowhere
+    /// else; a headless surface has no window and nothing to show.
+    /// </summary>
+    private static void ChooseFolder(Ui ui, Browser browser)
     {
-        if (!_open)
+        if (ui.Window is not { } window)
         {
             return;
         }
 
-        bool confirmed = ui.FilePicker("folder-picker", ref _open, ref _path, 1024, new FilePickerOpts
+        FilePickResult pick = window.PickFile(new FileDialogOpts
         {
-            Folders = true,
+            Kind = FileDialogKind.Folder,
             Title = "Choose a folder",
-            Start = Start(browser.Current),
         });
 
-        if (confirmed)
+        if (pick.Picked)
         {
-            browser.OpenPath(_path);
+            browser.OpenPath(pick.Path);
+        }
+        else if (pick.Error is { } error)
+        {
+            ui.Toast("Could not open the folder chooser", new ToastOpts
+            {
+                Description = error,
+                Tone = Tone.Warning,
+            });
         }
     }
-
-    /// <summary>A group of paths has no folder of its own; start where its first path lives.</summary>
-    private static string? Start(Location location) => location.IsGroup
-        ? Path.GetDirectoryName(location.Paths[0])
-        : location.Paths[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -1040,16 +1032,10 @@ internal sealed class DiskScanner : IDisposable
 
     private static readonly long PublishEvery = Stopwatch.Frequency / 6;
 
-    private static readonly EnumerationOptions Options = new()
-    {
-        IgnoreInaccessible = true,
-        AttributesToSkip = FileAttributes.ReparsePoint,
-        RecurseSubdirectories = false,
-    };
-
     // Five frames a second while sizes are still arriving is enough for the map; a completion
-    // always draws its final frame before the window sleeps.
-    private readonly Progressive<ScanResult> _scan = new() { FrameRate = 5 };
+    // always draws its final frame before the window sleeps. The name is what `dotnet cui ops`
+    // prints for this operation.
+    private readonly Progressive<ScanResult> _scan = new() { FrameRate = 5, Name = "scan" };
 
     private long _publishedAt;
 
@@ -1081,11 +1067,11 @@ internal sealed class DiskScanner : IDisposable
 
                 if (Directory.Exists(path))
                 {
-                    entries.AddRange(ReadChildren(path));
+                    entries.AddRange(FileTree.Children(path));
                 }
                 else if (File.Exists(path))
                 {
-                    entries.Add(ReadFile(new(path)));
+                    entries.Add(FileTree.ReadFile(new(path)));
                 }
             }
 
@@ -1099,7 +1085,7 @@ internal sealed class DiskScanner : IDisposable
 
             Parallel.ForEach(entries.Where(static entry => entry.IsDirectory), options, entry =>
             {
-                Measurement measured = Measure(entry.Path, token);
+                Measurement measured = FileTree.Measure(entry.Path, token);
                 entry.Size = measured.Size;
                 entry.Files = measured.Files;
                 entry.Folders = measured.Folders;
@@ -1119,90 +1105,6 @@ internal sealed class DiskScanner : IDisposable
         }
     }
 
-    private static List<DiskEntry> ReadChildren(string folder)
-    {
-        List<DiskEntry> children = new();
-
-        foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
-        {
-            if (info is FileInfo file)
-            {
-                children.Add(ReadFile(file));
-            }
-            else if (info is DirectoryInfo directory)
-            {
-                children.Add(ReadDirectory(directory));
-            }
-        }
-
-        return children;
-    }
-
-    private static DiskEntry ReadFile(FileInfo file) => new()
-    {
-        Name = file.Name,
-        Path = file.FullName,
-        IsDirectory = false,
-        Size = Length(file),
-        Files = 1,
-    };
-
-    private static DiskEntry ReadDirectory(DirectoryInfo directory) => new()
-    {
-        Name = directory.Name,
-        Path = directory.FullName,
-        IsDirectory = true,
-    };
-
-    private static Measurement Measure(string folder, CancellationToken token)
-    {
-        long size = 0L;
-        int files = 0;
-        int folders = 0;
-
-        try
-        {
-            foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
-            {
-                token.ThrowIfCancellationRequested();
-
-                if (info is FileInfo file)
-                {
-                    size += Length(file);
-                    files++;
-                }
-                else if (info is DirectoryInfo directory)
-                {
-                    Measurement inner = Measure(directory.FullName, token);
-                    size += inner.Size;
-                    files += inner.Files;
-                    folders += inner.Folders + 1;
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch
-        {
-            // A folder that vanished or denies access keeps what it had.
-        }
-
-        return new(size, files, folders);
-    }
-
-    private static long Length(FileInfo file)
-    {
-        try
-        {
-            return file.Length;
-        }
-        catch
-        {
-            return 0;
-        }
-    }
 
     private void PublishThrottled(Location location, List<DiskEntry> entries, TimeSpan elapsed, Action<ScanResult> publish)
     {
@@ -1272,6 +1174,109 @@ internal sealed class DiskScanner : IDisposable
             Elapsed = elapsed,
             Error = error,
         });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// FileTree: read a folder's children and measure a tree.
+// ---------------------------------------------------------------------------
+
+/// <summary>
+/// Reads a folder's children and measures a tree. Every call tolerates a folder that vanished or
+/// denies access, so one locked branch cannot fail the scan that is walking the rest.
+/// </summary>
+internal static class FileTree
+{
+    private static readonly EnumerationOptions Options = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.ReparsePoint,
+        RecurseSubdirectories = false,
+    };
+
+    public static List<DiskEntry> Children(string folder)
+    {
+        List<DiskEntry> children = new();
+
+        foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
+        {
+            if (info is FileInfo file)
+            {
+                children.Add(ReadFile(file));
+            }
+            else if (info is DirectoryInfo directory)
+            {
+                children.Add(ReadDirectory(directory));
+            }
+        }
+
+        return children;
+    }
+
+    public static DiskEntry ReadFile(FileInfo file) => new()
+    {
+        Name = file.Name,
+        Path = file.FullName,
+        IsDirectory = false,
+        Size = Length(file),
+        Files = 1,
+    };
+
+    private static DiskEntry ReadDirectory(DirectoryInfo directory) => new()
+    {
+        Name = directory.Name,
+        Path = directory.FullName,
+        IsDirectory = true,
+    };
+
+    public static Measurement Measure(string folder, CancellationToken token)
+    {
+        long size = 0L;
+        int files = 0;
+        int folders = 0;
+
+        try
+        {
+            foreach (FileSystemInfo info in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", Options))
+            {
+                token.ThrowIfCancellationRequested();
+
+                if (info is FileInfo file)
+                {
+                    size += Length(file);
+                    files++;
+                }
+                else if (info is DirectoryInfo directory)
+                {
+                    Measurement inner = Measure(directory.FullName, token);
+                    size += inner.Size;
+                    files += inner.Files;
+                    folders += inner.Folders + 1;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // A folder that vanished or denies access keeps what it had.
+        }
+
+        return new(size, files, folders);
+    }
+
+    private static long Length(FileInfo file)
+    {
+        try
+        {
+            return file.Length;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 }
 
