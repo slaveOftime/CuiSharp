@@ -17,13 +17,13 @@
 // STRUCTURE (top to bottom)
 //   Text            toUiText, the string -> UiText bridge
 //   Conditions      WMO weather code -> Sky, label
-//   Format          temperature, wind, rain and clock text
+//   Format          temperature, rain and labels
 //   Model           Place, CurrentWeather, HourPoint, DayPoint, Forecast, ViewState
 //   WeatherApi      Open-Meteo URLs and the JsonDocument parsers
 //   Store           place, raw response cache and window placement on disk
 //   WeatherService  background fetch, cancellation, 10 minute refresh
 //   AppTheme        the aurora palette this widget draws with
-//   Widgets         header drag strip, current conditions, hourly strip
+//   Widgets         composed sky indicator, header drag strip, current conditions, hourly strip
 //   WidgetState     the mutable unit switch
 //   Dashboard       the widget layout, window options
 //   Entry           load cache -> service -> CuiApp.Run
@@ -78,79 +78,43 @@ type Sky =
     | Storm
 
 module Conditions =
-    let ofCode code =
+    /// One table answers both questions a weather code asks — how to draw it and
+    /// how to name it — so a code cannot be drawn as one sky and captioned as another.
+    let describe code =
         match code with
-        | 0 -> Clear
-        | 1
-        | 2 -> Partly
-        | 3 -> Cloudy
+        | 0 -> Clear, "Clear sky"
+        | 1 -> Partly, "Mostly clear"
+        | 2 -> Partly, "Partly cloudy"
+        | 3 -> Cloudy, "Overcast"
         | 45
-        | 48 -> Fog
+        | 48 -> Fog, "Fog"
         | 51
         | 53
-        | 55
+        | 55 -> Rain, "Drizzle"
         | 56
-        | 57
-        | 61
-        | 63
-        | 65
+        | 57 -> Rain, "Freezing drizzle"
+        | 61 -> Rain, "Light rain"
+        | 63 -> Rain, "Rain"
+        | 65 -> Rain, "Heavy rain"
         | 66
-        | 67
+        | 67 -> Rain, "Freezing rain"
+        | 71 -> Snow, "Light snow"
+        | 73 -> Snow, "Snow"
+        | 75 -> Snow, "Heavy snow"
+        | 77 -> Snow, "Snow grains"
         | 80
-        | 81
-        | 82 -> Rain
-        | 71
-        | 73
-        | 75
-        | 77
+        | 81 -> Rain, "Showers"
+        | 82 -> Rain, "Heavy showers"
         | 85
-        | 86 -> Snow
-        | 95
+        | 86 -> Snow, "Snow showers"
+        | 95 -> Storm, "Thunderstorm"
         | 96
-        | 99 -> Storm
-        | _ -> Cloudy
+        | 99 -> Storm, "Storm with hail"
+        | _ -> Cloudy, "Cloudy"
 
-    let label code =
-        match code with
-        | 0 -> "Clear sky"
-        | 1 -> "Mostly clear"
-        | 2 -> "Partly cloudy"
-        | 3 -> "Overcast"
-        | 45
-        | 48 -> "Fog"
-        | 51
-        | 53
-        | 55 -> "Drizzle"
-        | 56
-        | 57 -> "Freezing drizzle"
-        | 61 -> "Light rain"
-        | 63 -> "Rain"
-        | 65 -> "Heavy rain"
-        | 66
-        | 67 -> "Freezing rain"
-        | 71 -> "Light snow"
-        | 73 -> "Snow"
-        | 75 -> "Heavy snow"
-        | 77 -> "Snow grains"
-        | 80
-        | 81 -> "Showers"
-        | 82 -> "Heavy showers"
-        | 85
-        | 86 -> "Snow showers"
-        | 95 -> "Thunderstorm"
-        | 96
-        | 99 -> "Storm with hail"
-        | _ -> "Cloudy"
+    let ofCode code = fst (describe code)
 
-    let glyph sky =
-        match sky with
-        | Clear
-        | Partly -> Icons.Sun
-        | Cloudy
-        | Fog
-        | Rain
-        | Snow -> Icons.Cloud
-        | Storm -> Icons.Zap
+    let label code = snd (describe code)
 
 // ---------------------------------------------------------------------------
 // Formatting
@@ -179,8 +143,6 @@ module Fmt =
         else
             one millimetres + " mm"
 
-    let wind kph = whole kph + " km/h"
-
     let private compassPoints =
         [| "N"
            "NNE"
@@ -202,9 +164,6 @@ module Fmt =
     let compass degrees =
         let index = int (Math.Round(float degrees / 22.5)) % 16
         compassPoints.[(index + 16) % 16]
-
-    let clock (time: DateTimeOffset) =
-        time.ToLocalTime().ToString("HH:mm", invariant)
 
     let hourLabel (iso: string) =
         if iso.Length >= 16 then iso.Substring(11, 5) else iso
@@ -241,7 +200,8 @@ type HourPoint =
     { Label: string
       TempC: float
       RainChance: int
-      Code: int }
+      Code: int
+      IsDay: bool }
 
 type DayPoint =
     { Date: string
@@ -296,6 +256,8 @@ module Json =
     let flag name element =
         match prop name element with
         | Some value when value.ValueKind = JsonValueKind.True -> true
+        // Open-Meteo sends is_day as 0/1 numbers in the current block.
+        | Some value when value.ValueKind = JsonValueKind.Number -> value.GetDouble() <> 0.0
         | _ -> false
 
     let floats (element: JsonElement) =
@@ -303,6 +265,11 @@ module Json =
             [| for i in 0 .. element.GetArrayLength() - 1 -> element.[i].GetDouble() |]
         else
             [||]
+
+    let optionalFloats name element =
+        match prop name element with
+        | Some value -> floats value
+        | _ -> [||]
 
     let strings (element: JsonElement) =
         if element.ValueKind = JsonValueKind.Array then
@@ -328,7 +295,7 @@ module WeatherApi =
         + "&longitude="
         + lon
         + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure"
-        + "&hourly=temperature_2m,precipitation_probability,weather_code"
+        + "&hourly=temperature_2m,precipitation_probability,weather_code,is_day"
         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max"
         + "&timezone=auto&forecast_days=7&wind_speed_unit=kmh"
 
@@ -373,10 +340,26 @@ module WeatherApi =
               Pressure = Json.number "surface_pressure" current
               PrecipMm = Json.number "precipitation" current }
 
+        let dayTimes = Json.strings (daily.GetProperty "time")
+        let dayCodes = Json.floats (daily.GetProperty "weather_code")
+        let dayMax = Json.floats (daily.GetProperty "temperature_2m_max")
+        let dayMin = Json.floats (daily.GetProperty "temperature_2m_min")
+        let dayRain = Json.floats (daily.GetProperty "precipitation_probability_max")
+        let sunrises = Json.strings (daily.GetProperty "sunrise")
+        let sunsets = Json.strings (daily.GetProperty "sunset")
+
         let hourTimes = Json.strings (hourly.GetProperty "time")
         let hourTemps = Json.floats (hourly.GetProperty "temperature_2m")
         let hourRain = Json.floats (hourly.GetProperty "precipitation_probability")
         let hourCodes = Json.floats (hourly.GetProperty "weather_code")
+        // Older caches predate hourly is_day; fall back to the current daylight flag.
+        let hourDay =
+            Json.optionalFloats "is_day" hourly
+            |> Array.map (fun value -> value <> 0.0)
+
+        let pick (fallback: 'a) (values: 'a[]) index =
+            if index < values.Length then values.[index] else fallback
+
         let nowIso = Json.string "time" current
 
         let start =
@@ -392,26 +375,19 @@ module WeatherApi =
             else
                 [| for i in start..last ->
                        { Label = Fmt.hourLabel hourTimes.[i]
-                         TempC = hourTemps |> Array.tryItem i |> Option.defaultValue 0.0
-                         RainChance = hourRain |> Array.tryItem i |> Option.map int |> Option.defaultValue 0
-                         Code = hourCodes |> Array.tryItem i |> Option.map int |> Option.defaultValue 0 } |]
-
-        let dayTimes = Json.strings (daily.GetProperty "time")
-        let dayCodes = Json.floats (daily.GetProperty "weather_code")
-        let dayMax = Json.floats (daily.GetProperty "temperature_2m_max")
-        let dayMin = Json.floats (daily.GetProperty "temperature_2m_min")
-        let dayRain = Json.floats (daily.GetProperty "precipitation_probability_max")
-        let sunrises = Json.strings (daily.GetProperty "sunrise")
-        let sunsets = Json.strings (daily.GetProperty "sunset")
+                         TempC = pick 0.0 hourTemps i
+                         RainChance = pick 0.0 hourRain i |> int
+                         Code = pick 0.0 hourCodes i |> int
+                         IsDay = pick currentWeather.IsDay hourDay i } |]
 
         let days =
             [| for i in 0 .. dayTimes.Length - 1 ->
                    { Date = dayTimes.[i]
                      Label = Fmt.dayLabel dayTimes.[i]
-                     Code = dayCodes |> Array.tryItem i |> Option.map int |> Option.defaultValue 0
-                     MaxC = dayMax |> Array.tryItem i |> Option.defaultValue 0.0
-                     MinC = dayMin |> Array.tryItem i |> Option.defaultValue 0.0
-                     RainChance = dayRain |> Array.tryItem i |> Option.map int |> Option.defaultValue 0 } |]
+                     Code = pick 0.0 dayCodes i |> int
+                     MaxC = pick 0.0 dayMax i
+                     MinC = pick 0.0 dayMin i
+                     RainChance = pick 0.0 dayRain i |> int } |]
 
         let firstOf (values: string[]) =
             values |> Array.tryHead |> Option.defaultValue "" |> Fmt.hourLabel
@@ -528,7 +504,25 @@ type WeatherService(initialPlace: Place, initialView: ViewState) =
         source |> Option.iter (fun cts -> cts.Cancel())
         source <- None
 
-    let startJob work =
+    let succeed currentGeneration newPlace forecast =
+        lock gate (fun () ->
+            if currentGeneration = generation then
+                match newPlace with
+                | Some found -> place <- found
+                | None -> ()
+
+                view <- Ready forecast
+                busy <- false)
+
+    let fail currentGeneration replaceReady message =
+        lock gate (fun () ->
+            if currentGeneration = generation then
+                busy <- false
+
+                if replaceReady || not (isReady view) then
+                    view <- Failed message)
+
+    let startJob job =
         cancelCurrent ()
 
         let currentGeneration, cts =
@@ -540,63 +534,38 @@ type WeatherService(initialPlace: Place, initialView: ViewState) =
                 lastAttempt <- DateTimeOffset.UtcNow
                 generation, cts)
 
-        Async.Start(work currentGeneration cts.Token, cts.Token)
+        let guarded =
+            async {
+                try
+                    do! job currentGeneration
+                with
+                | :? OperationCanceledException -> ()
+                | ex -> fail currentGeneration false ex.Message
+            }
 
-    let fetchJob currentGeneration (_: CancellationToken) =
+        Async.Start(guarded, cts.Token)
+
+    let fetchJob currentGeneration =
         async {
             let target = lock gate (fun () -> place)
-
-            try
-                let! text = WeatherApi.getText client (WeatherApi.forecastUrl target)
-                let forecast = WeatherApi.parseForecast target DateTimeOffset.UtcNow text
-                Store.saveForecast text
-
-                lock gate (fun () ->
-                    if currentGeneration = generation then
-                        view <- Ready forecast
-                        busy <- false)
-            with
-            | :? OperationCanceledException -> ()
-            | ex ->
-                lock gate (fun () ->
-                    if currentGeneration = generation then
-                        busy <- false
-
-                        if not (isReady view) then
-                            view <- Failed ex.Message)
+            let! text = WeatherApi.getText client (WeatherApi.forecastUrl target)
+            let forecast = WeatherApi.parseForecast target DateTimeOffset.UtcNow text
+            Store.saveForecast text
+            succeed currentGeneration None forecast
         }
 
-    let searchJob city currentGeneration (_: CancellationToken) =
+    let searchJob city currentGeneration =
         async {
-            try
-                let! geocode = WeatherApi.getText client (WeatherApi.geocodeUrl city)
+            let! geocode = WeatherApi.getText client (WeatherApi.geocodeUrl city)
 
-                match WeatherApi.parsePlace geocode with
-                | Some found ->
-                    Store.savePlace found
-                    let! text = WeatherApi.getText client (WeatherApi.forecastUrl found)
-                    let forecast = WeatherApi.parseForecast found DateTimeOffset.UtcNow text
-                    Store.saveForecast text
-
-                    lock gate (fun () ->
-                        if currentGeneration = generation then
-                            place <- found
-                            view <- Ready forecast
-                            busy <- false)
-                | None ->
-                    lock gate (fun () ->
-                        if currentGeneration = generation then
-                            busy <- false
-                            view <- Failed("No city found for \"" + city + "\"."))
-            with
-            | :? OperationCanceledException -> ()
-            | ex ->
-                lock gate (fun () ->
-                    if currentGeneration = generation then
-                        busy <- false
-
-                        if not (isReady view) then
-                            view <- Failed ex.Message)
+            match WeatherApi.parsePlace geocode with
+            | Some found ->
+                Store.savePlace found
+                let! text = WeatherApi.getText client (WeatherApi.forecastUrl found)
+                let forecast = WeatherApi.parseForecast found DateTimeOffset.UtcNow text
+                Store.saveForecast text
+                succeed currentGeneration (Some found) forecast
+            | None -> fail currentGeneration true ("No city found for \"" + city + "\".")
         }
 
     member _.Place = lock gate (fun () -> place)
@@ -664,61 +633,71 @@ module AppTheme =
 // Widgets
 // ---------------------------------------------------------------------------
 
-let drawDot (ui: Ui) size color =
-    use _ =
-        ui.Box(Box(Width = Size.Px size, Height = Size.Px size, Radius = size / 2.0f, Bg = color))
-
-    ()
-
-let drawDots (ui: Ui) count color =
-    use _ =
-        ui.Row(Box(Dir = Dir.Row, Gap = 3.0f, Align = Align.Center, Justify = Justify.Center))
-
-    for _ in 1..count do
-        drawDot ui 3.5f color
-
-let drawIconLayer (ui: Ui) glyph size color align justify =
+let drawGlyph (ui: Ui) glyph size color align justify =
     use _ =
         ui.Box(Box(Width = Size.Fill, Height = Size.Fill, Align = align, Justify = justify))
 
     ui.Text(toUiText glyph, iconText size color)
 
-let drawWeatherIcon (ui: Ui) code isDay size =
+let drawBar (ui: Ui) width height color =
     use _ =
-        ui.Box(
-            Box(
-                Dir = Dir.Column,
-                Gap = 2.0f,
-                Width = Size.Px size,
-                Height = Size.Px size,
-                Align = Align.Center,
-                Justify = Justify.Center
-            )
-        )
+        ui.Box(Box(Width = Size.Px width, Height = Size.Px height, Radius = height / 2.0f, Bg = color))
 
-    match Conditions.ofCode code with
-    | Clear ->
-        ui.Text(
-            toUiText (if isDay then Icons.Sun else Icons.Moon),
-            iconText (size * 0.62f) (if isDay then Color.Warning else Color.Info)
-        )
+    ()
+
+let drawFogLines (ui: Ui) (size: float32) =
+    let height = max 1.5f (size * 0.08f)
+    let gap = max 1.5f (size * 0.09f)
+    use _ = ui.Box(Box(Width = Size.Fill, Height = Size.Fill, Align = Align.Center, Justify = Justify.End))
+    use _ = ui.Column(Box(Dir = Dir.Column, Gap = gap, Align = Align.Center))
+    drawBar ui (size * 0.62f) height Color.TextMuted
+    drawBar ui (size * 0.4f) height Color.TextMuted
+
+let drawFallingDrops (ui: Ui) (size: float32) (drops: bool) (color: Color) =
+    let item = max 1.5f (size * (if drops then 0.085f else 0.14f))
+    let dropHeight = max 3.0f (size * 0.2f)
+    let gap = max 2.0f (size * 0.12f)
+    use _ = ui.Box(Box(Width = Size.Fill, Height = Size.Fill, Align = Align.Center, Justify = Justify.End))
+    use _ = ui.Row(Box(Dir = Dir.Row, Gap = gap, Align = Align.Center, Justify = Justify.Center))
+
+    for _ in 1..3 do
+        if drops then
+            use _ =
+                ui.Box(Box(Width = Size.Px item, Height = Size.Px dropHeight, Radius = item / 2.0f, Bg = color))
+
+            ()
+        else
+            use _ =
+                ui.Box(Box(Width = Size.Px item, Height = Size.Px item, Radius = item / 2.0f, Bg = color))
+
+            ()
+
+/// One stacked canvas draws every sky, so the hero and the hourly strip share
+/// the same icon: sun or moon behind cloud, lines for fog, drops for rain and
+/// flakes for snow, a bolt under the cloud for storms.
+let drawWeatherGlyph (ui: Ui) (sky: Sky) (isDay: bool) (size: float32) =
+    let orbGlyph = if isDay then Icons.Sun else Icons.Moon
+    let orbColor = if isDay then Color.Warning else Color.Info
+    use _ = ui.Box(Box(Dir = Dir.Stack, Width = Size.Px size, Height = Size.Px size))
+
+    match sky with
+    | Clear -> drawGlyph ui orbGlyph (size * 0.78f) orbColor Align.Center Justify.Center
     | Partly ->
-        use _ = ui.Box(Box(Dir = Dir.Stack, Width = Size.Px size, Height = Size.Px size))
-        // Sun behind the cloud, top right: the two glyphs read as one icon
-        // rather than two stacked labels.
-        drawIconLayer ui Icons.Sun (size * 0.4f) Color.Warning Align.End Justify.Start
-        drawIconLayer ui Icons.Cloud (size * 0.62f) Color.TextSecondary Align.Start Justify.End
-    | Cloudy
-    | Fog -> ui.Text(toUiText Icons.Cloud, iconText (size * 0.62f) Color.TextSecondary)
+        drawGlyph ui orbGlyph (size * 0.5f) orbColor Align.End Justify.Start
+        drawGlyph ui Icons.Cloud (size * 0.72f) Color.TextSecondary Align.Start Justify.End
+    | Cloudy -> drawGlyph ui Icons.Cloud (size * 0.82f) Color.TextSecondary Align.Center Justify.Center
+    | Fog ->
+        drawGlyph ui Icons.Cloud (size * 0.64f) Color.TextSecondary Align.Center Justify.Start
+        drawFogLines ui size
     | Rain ->
-        ui.Text(toUiText Icons.Cloud, iconText (size * 0.56f) Color.TextSecondary)
-        drawDots ui 3 Color.Accent
+        drawGlyph ui Icons.Cloud (size * 0.68f) Color.TextSecondary Align.Center Justify.Start
+        drawFallingDrops ui size true Color.Accent
     | Snow ->
-        ui.Text(toUiText Icons.Cloud, iconText (size * 0.56f) Color.Foreground)
-        drawDots ui 3 Color.Foreground
+        drawGlyph ui Icons.Cloud (size * 0.68f) Color.TextSecondary Align.Center Justify.Start
+        drawFallingDrops ui size false Color.Foreground
     | Storm ->
-        ui.Text(toUiText Icons.Cloud, iconText (size * 0.56f) Color.TextSecondary)
-        ui.Text(toUiText Icons.Zap, iconText (size * 0.34f) Color.Warning)
+        drawGlyph ui Icons.Cloud (size * 0.64f) Color.TextSecondary Align.Center Justify.Start
+        drawGlyph ui Icons.Zap (size * 0.48f) Color.Warning Align.Center Justify.End
 
 let drawCityDrag (ui: Ui) (city: string) (country: string) compact =
     use _ =
@@ -842,8 +821,10 @@ let drawConditionBlock (ui: Ui) (forecast: Forecast) unitIndex compact =
         |> Option.map (fun day -> day.MaxC, day.MinC)
         |> Option.defaultValue (forecast.Current.TempC, forecast.Current.TempC)
 
-    use _ = ui.Column(Box(Dir = Dir.Column, Gap = 2.0f, Width = Size.Fill))
+    use _ = ui.Column(Box(Width = Size.Fill))
     drawTemperature ui forecast unitIndex compact
+
+    use _ = ui.Row(Box(Gap = 4f, Wrap = true, Align = Align.Center))
 
     ui.Text(
         toUiText (Conditions.label forecast.Current.Code),
@@ -857,11 +838,105 @@ let drawConditionBlock (ui: Ui) (forecast: Forecast) unitIndex compact =
 
 let drawCurrent (ui: Ui) (forecast: Forecast) (state: WidgetState) compact =
     use _ =
-        ui.Row(Box(Dir = Dir.Row, Gap = (if compact then 8.0f else 14.0f), Align = Align.Center, Width = Size.Fill))
+        ui.Row(
+            Box(
+                Dir = Dir.Row,
+                Gap = (if compact then 8.0f else 14.0f),
+                PadX = 6f,
+                Align = Align.Center,
+                Width = Size.Fill
+            )
+        )
 
-    drawWeatherIcon ui forecast.Current.Code forecast.Current.IsDay (if compact then 36.0f else 56.0f)
+    drawWeatherGlyph ui (Conditions.ofCode forecast.Current.Code) forecast.Current.IsDay (if compact then 36.0f else 48.0f)
     drawConditionBlock ui forecast state.UnitIndex compact
     drawReadings ui forecast compact
+
+/// A smooth Catmull-Rom sparkline mapped across the six forecast columns. The
+/// canvas sits behind the cells, so the readings stay on top of the trend.
+let drawTrend (ui: Ui) (rect: RectF) (values: float[]) (count: int) =
+    if count >= 2 then
+        let mutable lo = values.[0]
+        let mutable hi = values.[0]
+
+        for i in 1 .. count - 1 do
+            lo <- min lo values.[i]
+            hi <- max hi values.[i]
+
+        let span = hi - lo
+        let pad = 5.0f
+        let top = rect.Y + pad
+        let bottom = rect.Y + rect.H - pad
+        let mid = (top + bottom) * 0.5f
+
+        let yOf (value: float) =
+            if span < 0.1 then
+                mid
+            else
+                let t = float32 ((value - lo) / span)
+                bottom - t * (bottom - top)
+
+        let gap = 2.0f
+        let columnWidth = (rect.W - gap * 5.0f) / 6.0f
+
+        let xOf (column: int) =
+            rect.X + float32 column * (columnWidth + gap) + columnWidth * 0.5f
+
+        let color = ui.TokenColor(Token.Accent).WithAlpha(0.42f)
+        let mutable prevX = xOf 0
+        let mutable prevY = yOf values.[0]
+
+        for i in 0 .. count - 2 do
+            let p0 = yOf values.[max 0 (i - 1)]
+            let p1 = yOf values.[i]
+            let p2 = yOf values.[i + 1]
+            let p3 = yOf values.[min (count - 1) (i + 2)]
+            let x1 = xOf i
+            let x2 = xOf (i + 1)
+            let steps = 8
+
+            for step in 1 .. steps do
+                let t = float32 step / float32 steps
+                let t2 = t * t
+                let t3 = t2 * t
+
+                let y =
+                    0.5f
+                    * (2.0f * p1
+                       + (-p0 + p2) * t
+                       + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2
+                       + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3)
+
+                let clamped = max top (min bottom y)
+                let x = x1 + (x2 - x1) * t
+                ui.DrawLine(prevX, prevY, x, clamped, 1.4f, color)
+                prevX <- x
+                prevY <- clamped
+
+/// Holds the latest six values for one forecast strip and exposes a stable
+/// painter delegate, so the canvas does not allocate a callback each frame.
+type TrendCurve() =
+    let values = Array.zeroCreate<float> 6
+    let mutable count = 0
+    let paint (ui: Ui) (rect: RectF) = drawTrend ui rect values count
+    let painter = PaintFn(paint)
+
+    member _.Painter = painter
+
+    member _.SetHours(hours: HourPoint[]) =
+        count <- min values.Length hours.Length
+
+        for i in 0 .. count - 1 do
+            values.[i] <- hours.[i].TempC
+
+    member _.SetUpcomingDays(days: DayPoint[]) =
+        count <- max 0 (min values.Length (days.Length - 1))
+
+        for i in 0 .. count - 1 do
+            values.[i] <- days.[i + 1].MaxC
+
+let private hourlyTrend = TrendCurve()
+let private dailyTrend = TrendCurve()
 
 let drawHourCell (ui: Ui) (hour: HourPoint) unitIndex compact =
     use _ =
@@ -874,10 +949,11 @@ let drawHourCell (ui: Ui) (hour: HourPoint) unitIndex compact =
         TextOpts(Size = (if compact then 7.0f else 8.0f), Color = Color.TextMuted, NoWrap = true)
     )
 
-    ui.Text(
-        toUiText (Conditions.ofCode hour.Code |> Conditions.glyph),
-        iconText (if compact then 14.0f else 18.0f) (if hour.Code = 0 then Color.Warning else Color.TextSecondary)
-    )
+    drawWeatherGlyph
+        ui
+        (Conditions.ofCode hour.Code)
+        hour.IsDay
+        (if compact then 17.0f else 19.0f)
 
     ui.Text(
         toUiText (Fmt.temp unitIndex hour.TempC),
@@ -885,6 +961,12 @@ let drawHourCell (ui: Ui) (hour: HourPoint) unitIndex compact =
     )
 
 let drawHourly (ui: Ui) (forecast: Forecast) unitIndex compact =
+    hourlyTrend.SetHours forecast.Hours
+
+    use _ = ui.Box(Box(Id = "hour-forecast", Dir = Dir.Stack, Width = Size.Fill))
+    ui.Canvas(toUiText "hour-trend", Size.Fill, Size.Fill, hourlyTrend.Painter)
+    |> ignore
+
     use _ =
         ui.Box(
             Box(
@@ -897,8 +979,66 @@ let drawHourly (ui: Ui) (forecast: Forecast) unitIndex compact =
             )
         )
 
-    for hour in forecast.Hours |> Array.truncate 6 do
-        drawHourCell ui hour unitIndex compact
+    for i in 0 .. min 6 forecast.Hours.Length - 1 do
+        drawHourCell ui forecast.Hours.[i] unitIndex compact
+
+let drawDayCell (ui: Ui) (day: DayPoint) unitIndex compact =
+    use _ =
+        ui.Column(
+            Box(Dir = Dir.Column, Gap = (if compact then 1.0f else 3.0f), Align = Align.Center, Width = Size.Fill)
+        )
+
+    ui.Text(
+        toUiText day.Label,
+        TextOpts(Size = (if compact then 7.0f else 8.0f), Color = Color.TextMuted, NoWrap = true)
+    )
+
+    drawWeatherGlyph ui (Conditions.ofCode day.Code) true (if compact then 17.0f else 19.0f)
+
+    use _ =
+        ui.Row(Box(Dir = Dir.Row, Gap = 2.0f, Align = Align.Center, Justify = Justify.Center, Width = Size.Fill))
+
+    ui.Text(
+        toUiText (Fmt.temp unitIndex day.MaxC),
+        TextOpts(
+            Font = Font.Medium,
+            Size = (if compact then 8.0f else 10.0f),
+            Tabular = true,
+            NoWrap = true
+        )
+    )
+
+    ui.Text(
+        toUiText (Fmt.temp unitIndex day.MinC),
+        TextOpts(
+            Size = (if compact then 7.0f else 9.0f),
+            Color = Color.TextMuted,
+            Tabular = true,
+            NoWrap = true
+        )
+    )
+
+let drawDaily (ui: Ui) (forecast: Forecast) unitIndex compact =
+    dailyTrend.SetUpcomingDays forecast.Days
+
+    use _ = ui.Box(Box(Id = "day-forecast", Dir = Dir.Stack, Width = Size.Fill))
+    ui.Canvas(toUiText "day-trend", Size.Fill, Size.Fill, dailyTrend.Painter)
+    |> ignore
+
+    use _ =
+        ui.Box(
+            Box(
+                Id = "day-strip",
+                Dir = Dir.Grid,
+                Columns = 6,
+                MinColumnWidth = (if compact then 26.0f else 28.0f),
+                Gap = 2.0f,
+                Width = Size.Fill
+            )
+        )
+
+    for i in 1 .. min 6 (forecast.Days.Length - 1) do
+        drawDayCell ui forecast.Days.[i] unitIndex compact
 
 /// The header is the window's drag handle; the close button appears only while
 /// the window has focus, like a widget that shows its chrome only when active.
@@ -924,10 +1064,7 @@ let drawWidget (ui: Ui) (service: WeatherService) (state: WidgetState) =
     let compact = compactViewport ui
 
     use _ =
-        ui.Box(Box(Id = "weather-frame", Dir = Dir.Column, Width = Size.Fill, Height = Size.Fill, Pad = 6.0f))
-
-    use _ =
-        ui.Column(Box(Dir = Dir.Column, Width = Size.Fill, Height = Size.Fill, Gap = (if compact then 8.0f else 12.0f)))
+        ui.Column(Box(Id = "weather-frame", Width = Size.Fill, Height = Size.Fill, PadLeft = 6.0f, PadBottom = 6f))
 
     drawHeader ui service.Place state compact
 
@@ -944,12 +1081,13 @@ let drawWidget (ui: Ui) (service: WeatherService) (state: WidgetState) =
                     Width = Size.Fill,
                     Height = Size.Fill,
                     Justify = Justify.Center,
-                    Gap = (if compact then 8.0f else 14.0f)
+                    Gap = (if compact then 6.0f else 14.0f)
                 )
             )
 
         drawCurrent ui forecast state compact
         drawHourly ui forecast state.UnitIndex compact
+        drawDaily ui forecast state.UnitIndex compact
 
 // ---------------------------------------------------------------------------
 // Dashboard
@@ -963,9 +1101,9 @@ type Dashboard(service: WeatherService) =
         CuiAppOptions(
             Title = "Weather",
             Width = 220,
-            Height = 220,
+            Height = 145,
             MinWidth = 220,
-            MinHeight = 220,
+            MinHeight = 145,
             Theme = Theme.Dark,
             Accent = Accent.Blue,
             Renderer = Renderer.Software,

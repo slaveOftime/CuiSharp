@@ -246,6 +246,7 @@ internal sealed class LocalSettings
     public int MonthYear { get; set; }
     public int Month { get; set; }
     public int Day { get; set; }
+    public DateOnly? SavedToday { get; set; }
     public int SettingsTab;
     public string DataPath { get; set; } = "";
     public string CalendarId { get; set; } = "";
@@ -273,7 +274,7 @@ internal sealed class CalendarSource
 }
 
 internal readonly record struct MonthItem(
-    string Title, string Detail, DateOnly Start, DateOnly End, float Time, bool AllDay, Tone Tone, CalendarSource Source);
+    string Title, string Detail, DateOnly Start, DateOnly End, float Time, bool AllDay, Tone Tone, CalendarSource Source, bool Done = false);
 
 internal sealed class WeekItem
 {
@@ -486,6 +487,9 @@ internal sealed class KanbanApp
     private static readonly string[] PriorityLabels = ["Low", "Normal", "High"];
     private static readonly string[] ToneLabels = ["Neutral", "Info", "Success", "Warning", "Danger", "Violet", "Teal", "Rose", "Accent"];
     private static readonly Tone[] ToneValues = [Tone.Neutral, Tone.Info, Tone.Success, Tone.Warning, Tone.Danger, Tone.Violet, Tone.Teal, Tone.Rose, Tone.Accent];
+    // The week calendar treats Tone.Neutral (0) as "unset" and falls back to the accent.
+    // 9 is outside the named tones, so CUI's tone resolver returns TextSecondary (gray).
+    private const Tone DoneEventTone = (Tone)9;
     private static readonly string[] AccentLabels = ["Neutral", "Violet", "Blue", "Green", "Amber", "Orange", "Coral", "Rose"];
     private static readonly string[] ThemeLabels = ["Light", "Dark", "System"];
     private static readonly string[] SettingsTabLabels = ["General", "Board", "Calendar", "Shortcuts", "Data"];
@@ -524,12 +528,16 @@ internal sealed class KanbanApp
     private string[] _columnNames = [];
     private string[] _calendarNames = [];
     private MonthItem[] _monthItems = [];
+    private readonly float[] _monthCellScroll = new float[42];
+    private int _monthScrollMonth = -1;
+    private uint _monthWheelId;
     private WeekItem[] _weekItems = [];
     private CalendarEvent[] _weekEvents = [];
     private CalendarEvent[] _weekOriginal = [];
     private Date _month;
     private Date _selectedDay;
     private Date _weekStart;
+    private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
     private bool _calendarCacheDirty = true;
     private TaskItem? _draft;
     private bool _taskOpen;
@@ -540,6 +548,7 @@ internal sealed class KanbanApp
     private string _confirmTitle = "";
     private string _confirmMessage = "";
     private int _pendingDeleteTaskId;
+    private int _dateRangeClicks;
     private GraphEvent? _selectedEvent;
     private bool _eventOpen;
     private string _eventStartLabel = "";
@@ -550,6 +559,7 @@ internal sealed class KanbanApp
     private List<string>? _pendingDrops;
     private readonly DrawFn _drawBoard;
     private readonly PaintFn _paintMonth;
+    private readonly PaintFn _paintWeekDrag;
     private readonly PaintFn _paintScrim;
     private readonly PaintFn _paintSheetBackdrop;
     private readonly Mutation<PersistResult> _save;
@@ -581,6 +591,15 @@ internal sealed class KanbanApp
     private string _monthLabel = "";
     private bool _monthDragActive;
     private bool _monthDragMoved;
+    private bool _weekDragActive;
+    private bool _weekDragMoved;
+    private int _weekDragDay;
+    private float _weekDragStart;
+    private float _weekDragEnd;
+    private RectF _weekDragRect;
+    private int[] _weekColk = [];
+    private int[] _weekNcol = [];
+    private bool[] _weekLanes = [];
     private DateOnly _monthDragStart;
     private DateOnly _monthDragEnd;
     private DateOnly _monthLastClickDay;
@@ -653,8 +672,24 @@ internal sealed class KanbanApp
         _selectedDay = new Date(year, month, day);
         _weekStart = WeekStart(_selectedDay);
 
+        DateOnly todayDate = DateOnly.FromDateTime(DateTime.Today);
+        if (_local.SavedToday is { } savedToday && savedToday != todayDate)
+        {
+            bool wasCurrentMonth = _month.Year == savedToday.Year && _month.Month == savedToday.Month;
+            bool wasCurrentWeek = _weekStart.DayNumber == WeekStart(ToDate(savedToday)).DayNumber;
+            if (wasCurrentMonth || wasCurrentWeek)
+            {
+                _selectedDay = ToDate(todayDate);
+                _month = new Date(todayDate.Year, todayDate.Month, 1);
+                _weekStart = WeekStart(ToDate(todayDate));
+            }
+        }
+
+        _today = todayDate;
+
         _drawBoard = DrawBoard;
         _paintMonth = PaintMonth;
+        _paintWeekDrag = PaintWeekDrag;
         _paintScrim = PaintSheetScrim;
         _paintSheetBackdrop = PaintSheetBackdrop;
         _save = new Mutation<PersistResult>(ApplyPersist);
@@ -698,6 +733,7 @@ internal sealed class KanbanApp
     public void Draw(Ui ui)
     {
         _placement.Observe(ui);
+        RefreshToday(ui);
         ui.UseSystemFontFallbacks();
         ApplyAppearance(ui);
         HandleAuthProgress(ui);
@@ -1307,7 +1343,13 @@ internal sealed class KanbanApp
 
     private void DrawCardContents(Ui ui, TaskItem task, BoardColumn column)
     {
-        ui.Text(task.Title, new TextOpts { Font = Font.Medium, Size = 13 });
+        bool done = column.IsDone;
+        ui.Text(task.Title, new TextOpts
+        {
+            Font = Font.Medium,
+            Size = 13,
+            Color = done ? Color.TextMuted : Color.Foreground,
+        });
 
         bool hasMeta = task.Priority != Priority.Normal || task.Due is not null || task.References.Count > 0;
         if (hasMeta)
@@ -1325,9 +1367,10 @@ internal sealed class KanbanApp
 
                 if (task.Due is { } due)
                 {
+                    (DateOnly _, DateOnly scheduleEnd) = TaskDates(task, due);
                     ui.Badge(task.DueLabel, new BadgeOpts
                     {
-                        Tone = due < DateOnly.FromDateTime(DateTime.Today) && !column.IsDone ? Tone.Danger : Tone.Info,
+                        Tone = scheduleEnd < DateOnly.FromDateTime(DateTime.Today) && !column.IsDone ? Tone.Danger : Tone.Info,
                         Icon = task.AllDay ? Icons.Calendar : Icons.Clock,
                         Size = ControlSize.Sm,
                     });
@@ -1359,6 +1402,14 @@ internal sealed class KanbanApp
 
         if (_local.View == ViewMode.Month)
         {
+            int monthKey = _month.Year * 12 + _month.Month - 1;
+            if (monthKey != _monthScrollMonth)
+            {
+                _monthScrollMonth = monthKey;
+                Array.Clear(_monthCellScroll);
+            }
+
+            _monthWheelId = ui.MakeId("month-wheel");
             CanvasResult grid = ui.Canvas("month-grid", Size.Fill, Size.Fill, _paintMonth);
             HandleMonthPointer(ui, grid);
             return;
@@ -1372,16 +1423,30 @@ internal sealed class KanbanApp
         // Fit the whole day when the window allows it, like the old app grid; a short window
         // still gets a readable hour and scrolls instead of squeezing 24 rows into nothing.
         float hourHeight = Math.Clamp((ui.ViewportSize().Y - 140f) / 24f, 40f, 52f);
+        int activated = -1;
 
-        int activated = ui.WeekCalendar("week-grid", _weekStart, _weekEvents, new WeekOpts
+        using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill }))
         {
-            StartHour = 0f,
-            EndHour = 24f,
-            HourHeight = hourHeight,
-            Height = Size.Fill,
-            ReadOnly = false,
-            Plain = true,
-        });
+            activated = ui.WeekCalendar("week-grid", _weekStart, _weekEvents, new WeekOpts
+            {
+                StartHour = 0f,
+                EndHour = 24f,
+                HourHeight = hourHeight,
+                Height = Size.Fill,
+                ReadOnly = false,
+                Plain = true,
+            });
+
+            HandleWeekPointer(ui, hourHeight);
+
+            if (_weekDragActive && _weekDragMoved)
+            {
+                using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill, PadTop = 57f }))
+                {
+                    ui.Canvas("week-drag-preview", Size.Fill, Size.Fill, _paintWeekDrag);
+                }
+            }
+        }
 
         if (activated >= 0 && activated < _weekItems.Length)
         {
@@ -1390,6 +1455,288 @@ internal sealed class KanbanApp
         }
 
         ApplyWeekEdits();
+    }
+
+    private void HandleWeekPointer(Ui ui, float hourHeight)
+    {
+        if (InputBlocked)
+        {
+            _weekDragActive = false;
+            _weekDragMoved = false;
+            return;
+        }
+
+        if (_weekDragActive)
+        {
+            if (ui.MouseDown(MouseButton.Left))
+            {
+                if (TryWeekPointerHour(ui, hourHeight, out float hour))
+                {
+                    _weekDragEnd = hour;
+                    _weekDragMoved = _weekDragMoved || MathF.Abs(hour - _weekDragStart) >= 0.01f;
+                }
+
+                UpdateWeekDragPreview(ui, hourHeight);
+                return;
+            }
+
+            FinishWeekDrag();
+            return;
+        }
+
+        if (!ui.MouseClicked(MouseButton.Left))
+        {
+            return;
+        }
+
+        if (!TryWeekCell(ui, hourHeight, out int day, out float startHour, out RectF grid, out float dw))
+        {
+            return;
+        }
+
+        (float mouseX, float mouseY) = ui.MousePosition;
+        if (WeekPointerOnEvent(grid, hourHeight, dw, mouseX, mouseY))
+        {
+            return;
+        }
+
+        _weekDragActive = true;
+        _weekDragMoved = false;
+        _weekDragDay = day;
+        _weekDragStart = startHour;
+        _weekDragEnd = startHour;
+        _weekDragRect = default;
+    }
+
+    // The native week grid's node id is the calendar id XOR 0x6E1D; reading its rect mirrors
+    // the native hit testing, including the week calendar's own vertical scroll offset.
+    private bool TryWeekGeometry(Ui ui, out RectF grid, out float dw)
+    {
+        uint weekId = ui.MakeId("week-grid");
+        grid = ui.RectOf(weekId ^ 0x6E1Du);
+        if (grid.W <= 1f || grid.H <= 1f)
+        {
+            dw = 0f;
+            return false;
+        }
+
+        dw = grid.W > 60f ? (grid.W - 60f) / 7f : 110f;
+        return true;
+    }
+
+    private bool TryWeekCell(Ui ui, float hourHeight, out int day, out float hour, out RectF grid, out float dw)
+    {
+        day = 0;
+        hour = 0f;
+        if (!TryWeekGeometry(ui, out grid, out dw))
+        {
+            return false;
+        }
+
+        uint weekId = ui.MakeId("week-grid");
+        RectF outer = ui.RectOf(weekId);
+        if (outer.W <= 1f || outer.H <= 57f)
+        {
+            return false;
+        }
+
+        (float mouseX, float mouseY) = ui.MousePosition;
+        if (mouseX < outer.X || mouseX >= outer.X + outer.W - 10f
+            || mouseY < outer.Y + 57f || mouseY >= outer.Y + outer.H)
+        {
+            return false;
+        }
+
+        if (grid.W > outer.W + 1f && mouseY > outer.Y + outer.H - 10f)
+        {
+            return false;
+        }
+
+        float x = mouseX - grid.X - 60f;
+        int column = (int)MathF.Floor(x / dw);
+        if (column < 0 || column > 6)
+        {
+            return false;
+        }
+
+        day = column;
+        float raw = (mouseY - grid.Y) / hourHeight;
+        hour = Math.Clamp(MathF.Round(raw * 4f) / 4f, 0f, 24f);
+        return true;
+    }
+
+    private bool TryWeekPointerHour(Ui ui, float hourHeight, out float hour)
+    {
+        hour = 0f;
+        if (!TryWeekGeometry(ui, out RectF grid, out _))
+        {
+            return false;
+        }
+
+        (float mouseX, float mouseY) = ui.MousePosition;
+        if (mouseX < -10000f || mouseY < -10000f)
+        {
+            return false;
+        }
+
+        float raw = (mouseY - grid.Y) / hourHeight;
+        hour = Math.Clamp(MathF.Round(raw * 4f) / 4f, 0f, 24f);
+        return true;
+    }
+
+    private bool WeekPointerOnEvent(RectF grid, float hourHeight, float dw, float mouseX, float mouseY)
+    {
+        int count = _weekEvents.Length;
+        if (count == 0)
+        {
+            return false;
+        }
+
+        if (_weekColk.Length != count)
+        {
+            _weekColk = new int[count];
+            _weekNcol = new int[count];
+            _weekLanes = new bool[count];
+        }
+
+        for (int k = 0; k < count; k++)
+        {
+            _weekColk[k] = 0;
+            _weekNcol[k] = 1;
+            _weekLanes[k] = false;
+        }
+
+        for (int k = 0; k < count; k++)
+        {
+            int column = 0;
+            while (true)
+            {
+                bool clash = false;
+                for (int j = 0; j < k; j++)
+                {
+                    if (_weekEvents[j].Day == _weekEvents[k].Day
+                        && _weekColk[j] == column
+                        && _weekEvents[j].Start < _weekEvents[k].End
+                        && _weekEvents[k].Start < _weekEvents[j].End)
+                    {
+                        clash = true;
+                        break;
+                    }
+                }
+
+                if (!clash)
+                {
+                    break;
+                }
+
+                column++;
+            }
+
+            _weekColk[k] = column;
+        }
+
+        for (int k = 0; k < count; k++)
+        {
+            for (int j = 0; j < count; j++)
+            {
+                if (j == k)
+                {
+                    continue;
+                }
+
+                if (_weekEvents[j].Day == _weekEvents[k].Day
+                    && _weekEvents[j].Start < _weekEvents[k].End
+                    && _weekEvents[k].Start < _weekEvents[j].End)
+                {
+                    _weekNcol[k] = Math.Max(_weekNcol[k], _weekColk[j] + 1);
+                    if (MathF.Abs(_weekEvents[j].Start - _weekEvents[k].Start) < 0.5f)
+                    {
+                        _weekLanes[k] = true;
+                    }
+                }
+            }
+        }
+
+        for (int k = 0; k < count; k++)
+        {
+            CalendarEvent e = _weekEvents[k];
+            if (e.Day < 0 || e.Day > 6 || e.End <= 0f || e.Start >= 24f)
+            {
+                continue;
+            }
+
+            float laneWidth = (dw - 6f) / _weekNcol[k];
+            float x;
+            if (!_weekLanes[k] && _weekNcol[k] > 1)
+            {
+                float indent = Math.Min(dw * 0.3f, 32f) * _weekColk[k];
+                x = 60f + e.Day * dw + 3f + indent;
+                laneWidth = dw - 6f - indent;
+            }
+            else
+            {
+                x = 60f + e.Day * dw + 3f + _weekColk[k] * laneWidth;
+            }
+
+            float y = Math.Max(e.Start, 0f) * hourHeight + 1f;
+            float h = (Math.Min(e.End, 24f) - Math.Max(e.Start, 0f)) * hourHeight - 2f;
+            RectF rect = new(grid.X + x, grid.Y + y, laneWidth - 2f, Math.Max(18f, h));
+            if (mouseX >= rect.X && mouseX < rect.X + rect.W && mouseY >= rect.Y && mouseY < rect.Y + rect.H)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateWeekDragPreview(Ui ui, float hourHeight)
+    {
+        if (!TryWeekGeometry(ui, out RectF grid, out float dw))
+        {
+            _weekDragRect = default;
+            return;
+        }
+
+        float start = MathF.Min(_weekDragStart, _weekDragEnd);
+        float end = MathF.Max(_weekDragStart, _weekDragEnd);
+        float x = grid.X + 60f + _weekDragDay * dw + 3f;
+        float y = grid.Y + start * hourHeight + 1f;
+        float w = Math.Max(4f, dw - 6f);
+        float h = Math.Max(18f, (end - start) * hourHeight - 2f);
+        _weekDragRect = new RectF(x, y, w, h);
+    }
+
+    private void FinishWeekDrag()
+    {
+        bool moved = _weekDragMoved;
+        int dayIndex = _weekDragDay;
+        float start = MathF.Min(_weekDragStart, _weekDragEnd);
+        float end = MathF.Max(_weekDragStart, _weekDragEnd);
+        _weekDragActive = false;
+        _weekDragMoved = false;
+        _weekDragRect = default;
+
+        if (!moved)
+        {
+            return;
+        }
+
+        start = Math.Clamp(start, 0f, 23.5f);
+        end = Math.Clamp(end, start + 0.25f, 23.75f);
+        DateOnly day = ToDateOnly(_weekStart).AddDays(Math.Clamp(dayIndex, 0, 6));
+        BeginNewTaskTimeRange(day, start, end);
+    }
+
+    private void PaintWeekDrag(Ui ui, RectF rect)
+    {
+        if (!_weekDragActive || !_weekDragMoved)
+        {
+            return;
+        }
+
+        Color accent = ui.TokenColor(Token.Accent);
+        ui.DrawRect(_weekDragRect, accent.WithAlpha(0.22f), accent, 1.5f, 6f);
     }
 
     /// <summary>
@@ -1490,12 +1837,13 @@ internal sealed class KanbanApp
         int rows = MonthRows();
         float head = 22f;
         float cellW = rect.W / 7f;
-        float cellH = (rect.H - head) / rows;
 
-        if (cellW < 8f || cellH < 8f)
+        if (cellW < 8f || rect.H - head < 8f)
         {
             return;
         }
+
+        ui.WheelRegion(_monthWheelId, rect);
 
         DateOnly start = MonthGridStart(rows);
         DateOnly today = DateOnly.FromDateTime(DateTime.Today);
@@ -1515,7 +1863,7 @@ internal sealed class KanbanApp
             for (int column = 0; column < 7; column++)
             {
                 DateOnly day = start.AddDays(row * 7 + column);
-                RectF cell = new(rect.X + column * cellW, rect.Y + head + row * cellH, cellW, cellH);
+                RectF cell = MonthCellRect(rect, rows, day);
 
                 if (day.Month != _month.Month || day.Year != _month.Year)
                 {
@@ -1540,18 +1888,21 @@ internal sealed class KanbanApp
             ui.DrawLine(x, rect.Y + head, x, rect.Y + rect.H, 1f, Color.Border);
         }
 
-        for (int row = 0; row <= rows; row++)
+        for (int row = 0; row < rows; row++)
         {
-            float y = rect.Y + head + row * cellH;
-            ui.DrawLine(rect.X, y, rect.X + rect.W, y, 1f, Color.Border);
+            RectF rowCell = MonthCellRect(rect, rows, start.AddDays(row * 7));
+            ui.DrawLine(rect.X, rowCell.Y, rect.X + rect.W, rowCell.Y, 1f, Color.Border);
         }
+
+        RectF bottomCell = MonthCellRect(rect, rows, start.AddDays(rows * 7 - 1));
+        ui.DrawLine(rect.X, bottomCell.Y + bottomCell.H, rect.X + rect.W, bottomCell.Y + bottomCell.H, 1f, Color.Border);
 
         for (int row = 0; row < rows; row++)
         {
             for (int column = 0; column < 7; column++)
             {
                 DateOnly day = start.AddDays(row * 7 + column);
-                RectF cell = new(rect.X + column * cellW, rect.Y + head + row * cellH, cellW, cellH);
+                RectF cell = MonthCellRect(rect, rows, day);
                 bool inMonth = day.Month == _month.Month && day.Year == _month.Year;
                 bool isToday = day == today;
 
@@ -1613,17 +1964,18 @@ internal sealed class KanbanApp
 
     private void DrawMonthEvents(Ui ui, RectF cell, DateOnly day)
     {
-        int slots = MonthSlots(cell);
-        if (slots == 0)
+        bool cards = MonthCards(cell);
+        float slotHeight = MonthSlotHeight(cell);
+        float viewTop = cell.Y + 24f;
+        float viewHeight = Math.Max(0f, cell.H - 26f);
+        if (viewHeight <= 0f)
         {
             return;
         }
 
-        bool cards = MonthCards(cell);
-        float slotHeight = MonthSlotHeight(cell);
-        int shown = 0;
-        int hidden = 0;
-
+        int rows = MonthRows();
+        int cellIndex = Math.Clamp(day.DayNumber - MonthGridStart(rows).DayNumber, 0, _monthCellScroll.Length - 1);
+        int count = 0;
         for (int i = 0; i < _monthItems.Length; i++)
         {
             MonthItem item = _monthItems[i];
@@ -1637,56 +1989,90 @@ internal sealed class KanbanApp
                 continue;
             }
 
-            if (shown >= slots)
+            count++;
+        }
+
+        float totalHeight = count * slotHeight;
+        float maxScroll = Math.Max(0f, totalHeight - viewHeight);
+        float scroll = Math.Clamp(_monthCellScroll[cellIndex], 0f, maxScroll);
+        _monthCellScroll[cellIndex] = scroll;
+
+        bool scrollable = maxScroll > 0f;
+        float rightInset = scrollable ? 9f : 4f;
+        float itemWidth = Math.Max(4f, cell.W - 4f - rightInset);
+        int shown = 0;
+
+        using (ui.Clip(new RectF(cell.X, viewTop, cell.W, viewHeight)))
+        {
+            for (int i = 0; i < _monthItems.Length; i++)
             {
-                hidden++;
-                continue;
-            }
-
-            float top = cell.Y + 24f + shown * slotHeight;
-            Color tone = ui.TokenColor(ToneToken(item.Tone));
-
-            if (cards)
-            {
-                RectF card = new(cell.X + 4f, top, cell.W - 8f, 30f);
-                ui.DrawRect(card, tone.WithAlpha(0.18f), tone.WithAlpha(0.46f), 1f, 4f);
-                ui.DrawRect(new RectF(card.X, card.Y + 2f, 3f, card.H - 4f), tone, 0f);
-
-                using (ui.Clip(new RectF(card.X + 5f, card.Y, card.W - 7f, card.H)))
+                MonthItem item = _monthItems[i];
+                if (day < item.Start || day > item.End)
                 {
-                    ui.DrawText(item.Title, card.X + 7f, card.Y + 2f, Color.Foreground, 9.5f, Font.Medium);
+                    continue;
+                }
 
-                    if (item.Detail.Length > 0)
+                if (_monthItemDrag && _monthItemMoved && ReferenceEquals(item.Source, _monthDragItem.Source))
+                {
+                    continue;
+                }
+
+                float top = viewTop + shown * slotHeight - scroll;
+                shown++;
+
+                if (top + slotHeight <= viewTop || top >= viewTop + viewHeight)
+                {
+                    continue;
+                }
+
+                Color tone = ui.TokenColor(item.Done ? Token.TextSecondary : ToneToken(item.Tone));
+                Color titleColor = item.Done ? Color.TextMuted : Color.Foreground;
+                Color detailColor = item.Done ? Color.TextMuted : Color.TextSecondary;
+
+                if (cards)
+                {
+                    RectF card = new(cell.X + 4f, top, itemWidth, 30f);
+                    ui.DrawRect(card, tone.WithAlpha(0.18f), tone.WithAlpha(0.46f), 1f, 4f);
+                    ui.DrawRect(new RectF(card.X, card.Y + 2f, 3f, card.H - 4f), tone, 0f);
+
+                    using (ui.Clip(new RectF(card.X + 5f, card.Y, card.W - 7f, card.H)))
                     {
-                        ui.DrawText(item.Detail, card.X + 7f, card.Y + 15f, Color.TextSecondary, 8.5f);
+                        ui.DrawText(item.Title, card.X + 7f, card.Y + 2f, titleColor, 9.5f, Font.Medium);
+
+                        if (item.Detail.Length > 0)
+                        {
+                            ui.DrawText(item.Detail, card.X + 7f, card.Y + 15f, detailColor, 8.5f);
+                        }
+                    }
+                }
+                else
+                {
+                    RectF bar = new(cell.X + 4f, top, itemWidth, 14f);
+                    ui.DrawRect(bar, tone.WithAlpha(0.20f), tone.WithAlpha(0.50f), 1f, 3f);
+                    ui.DrawRect(new RectF(bar.X, bar.Y + 2f, 2.5f, bar.H - 4f), tone, 0f);
+                    using (ui.Clip(new RectF(bar.X + 5f, bar.Y, bar.W - 7f, bar.H)))
+                    {
+                        ui.DrawText(item.Title, bar.X + 7f, bar.Y + 2f, titleColor, 8f, Font.Body);
                     }
                 }
             }
-            else
-            {
-                RectF bar = new(cell.X + 4f, top, cell.W - 8f, 14f);
-                ui.DrawRect(bar, tone.WithAlpha(0.20f), tone.WithAlpha(0.50f), 1f, 3f);
-                ui.DrawRect(new RectF(bar.X, bar.Y + 2f, 2.5f, bar.H - 4f), tone, 0f);
-                using (ui.Clip(new RectF(bar.X + 5f, bar.Y, bar.W - 7f, bar.H)))
-                {
-                    ui.DrawText(item.Title, bar.X + 7f, bar.Y + 2f, Color.Foreground, 8f, Font.Body);
-                }
-            }
-
-            shown++;
         }
 
-        if (hidden > 0)
+        if (scrollable)
         {
-            ui.DrawText($"+{hidden} more", cell.X + 8f, cell.Y + cell.H - 13f, Color.TextMuted, 9f);
+            float trackX = cell.X + cell.W - 7f;
+            float trackTop = viewTop + 2f;
+            float trackHeight = Math.Max(4f, viewHeight - 4f);
+            float thumbHeight = Math.Min(trackHeight, Math.Max(12f, trackHeight * viewHeight / totalHeight));
+            float thumbY = trackTop + (trackHeight - thumbHeight) * (scroll / maxScroll);
+            ui.DrawRect(new RectF(trackX, trackTop, 2f, trackHeight), ui.TokenColor(Token.Border), 1f);
+            ui.DrawRect(new RectF(trackX, thumbY, 2f, thumbHeight), ui.TokenColor(Token.TextMuted), 1f);
         }
     }
 
     private static bool MonthCards(RectF cell) => cell.W >= 120f && cell.H >= 64f;
 
     private static float MonthSlotHeight(RectF cell) => MonthCards(cell) ? 34f : 16f;
-
-    private static int MonthSlots(RectF cell) => Math.Max(0, (int)((cell.H - 26f) / MonthSlotHeight(cell)));
 
     private void HandleMonthPointer(Ui ui, CanvasResult canvas)
     {
@@ -1716,6 +2102,12 @@ internal sealed class KanbanApp
             int row = Math.Clamp((int)((mouseY - rect.Y - head) / cellH), 0, rows - 1);
             hover = gridStart.AddDays(row * 7 + column);
             ui.Cursor = Cursor.Hand;
+        }
+
+        if (ui.TryTakeWheel(_monthWheelId, out (float X, float Y) delta) && inside)
+        {
+            RectF wheelCell = MonthCellRect(rect, rows, hover);
+            ScrollMonthCell(hover, wheelCell, delta.Y);
         }
 
         if (ui.MouseClicked(MouseButton.Left) && inside)
@@ -1866,12 +2258,28 @@ internal sealed class KanbanApp
 
     private MonthItem? MonthItemAt(DateOnly day, RectF cell, float pointerY)
     {
-        int slots = MonthSlots(cell);
         bool cards = MonthCards(cell);
         float slotHeight = MonthSlotHeight(cell);
         float barHeight = cards ? 30f : 14f;
-        int slot = 0;
+        float viewTop = cell.Y + 24f;
+        float viewBottom = cell.Y + cell.H - 2f;
 
+        if (pointerY < viewTop || pointerY >= viewBottom)
+        {
+            return null;
+        }
+
+        int rows = MonthRows();
+        int cellIndex = Math.Clamp(day.DayNumber - MonthGridStart(rows).DayNumber, 0, _monthCellScroll.Length - 1);
+        float contentY = pointerY - viewTop + _monthCellScroll[cellIndex];
+        int targetSlot = (int)(contentY / slotHeight);
+        float within = contentY - targetSlot * slotHeight;
+        if (within < 0f || within >= barHeight)
+        {
+            return null;
+        }
+
+        int slot = 0;
         for (int i = 0; i < _monthItems.Length; i++)
         {
             MonthItem item = _monthItems[i];
@@ -1880,13 +2288,7 @@ internal sealed class KanbanApp
                 continue;
             }
 
-            if (slot >= slots)
-            {
-                break;
-            }
-
-            float top = cell.Y + 24f + slot * slotHeight;
-            if (pointerY >= top && pointerY < top + barHeight)
+            if (slot == targetSlot)
             {
                 return item;
             }
@@ -1897,20 +2299,39 @@ internal sealed class KanbanApp
         return null;
     }
 
+    private void ScrollMonthCell(DateOnly day, RectF cell, float wheelY)
+    {
+        int rows = MonthRows();
+        int cellIndex = Math.Clamp(day.DayNumber - MonthGridStart(rows).DayNumber, 0, _monthCellScroll.Length - 1);
+        int count = 0;
+        for (int i = 0; i < _monthItems.Length; i++)
+        {
+            if (day >= _monthItems[i].Start && day <= _monthItems[i].End)
+            {
+                count++;
+            }
+        }
+
+        float slotHeight = MonthSlotHeight(cell);
+        float viewHeight = Math.Max(0f, cell.H - 26f);
+        float maxScroll = Math.Max(0f, count * slotHeight - viewHeight);
+        _monthCellScroll[cellIndex] = Math.Clamp(_monthCellScroll[cellIndex] - wheelY * slotHeight, 0f, maxScroll);
+    }
+
     private void DrawMonthGhost(Ui ui, RectF cell, MonthItem item)
     {
-        Color tone = ui.TokenColor(ToneToken(item.Tone));
+        Color tone = ui.TokenColor(item.Done ? Token.TextSecondary : ToneToken(item.Tone));
         RectF card = new(cell.X + 4f, cell.Y + 24f, cell.W - 8f, 30f);
         ui.DrawRect(card, tone.WithAlpha(0.22f), ui.TokenColor(Token.Accent), 1.5f, 4f);
         ui.DrawRect(new RectF(card.X, card.Y + 2f, 3f, card.H - 4f), tone, 0f);
 
         using (ui.Clip(new RectF(card.X + 5f, card.Y, card.W - 7f, card.H)))
         {
-            ui.DrawText(item.Title, card.X + 7f, card.Y + 2f, Color.Foreground, 9.5f, Font.Medium);
+            ui.DrawText(item.Title, card.X + 7f, card.Y + 2f, item.Done ? Color.TextMuted : Color.Foreground, 9.5f, Font.Medium);
 
             if (item.Detail.Length > 0)
             {
-                ui.DrawText(item.Detail, card.X + 7f, card.Y + 15f, Color.TextSecondary, 8.5f);
+                ui.DrawText(item.Detail, card.X + 7f, card.Y + 15f, item.Done ? Color.TextMuted : Color.TextSecondary, 8.5f);
             }
         }
     }
@@ -1956,6 +2377,26 @@ internal sealed class KanbanApp
             ColumnId = FirstColumnId(),
             Due = start,
             AllDay = true,
+            StartsAt = startsAt,
+            EndsAt = endsAt,
+            CreatedUtc = DateTime.UtcNow,
+            UpdatedUtc = DateTime.UtcNow,
+        };
+        RefreshDueLabel(_draft);
+        _taskError = "";
+        _taskOpen = true;
+    }
+
+    private void BeginNewTaskTimeRange(DateOnly day, float startHour, float endHour)
+    {
+        DateTime startsAt = AtHour(day, startHour);
+        DateTime endsAt = AtHour(day, endHour);
+        _draft = new TaskItem
+        {
+            Id = _nextTaskId,
+            ColumnId = FirstColumnId(),
+            Due = day,
+            AllDay = false,
             StartsAt = startsAt,
             EndsAt = endsAt,
             CreatedUtc = DateTime.UtcNow,
@@ -2107,75 +2548,128 @@ internal sealed class KanbanApp
                         }
                     }
 
-                    Date due = draft.Due is { } value ? ToDate(value) : default;
-                    if (ui.DatePicker("task-due", ref due, new DateOpts { Label = "Due date", Placeholder = "No due date" }))
+                    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+                    using (ui.Id("task-dates"))
                     {
-                        DateOnly? next = due.Year == 0 ? null : ToDateOnly(due);
-
-                        if (draft.StartsAt is { } starts && draft.EndsAt is { } ends && draft.Due is { } previous && next is { } moved)
+                        string dateLabel = draft.DueLabel.Length > 0 ? draft.DueLabel : "No dates";
+                        if (ui.Button(dateLabel, new ButtonOpts
                         {
-                            int shift = moved.DayNumber - previous.DayNumber;
-                            draft.StartsAt = starts.AddDays(shift);
-                            draft.EndsAt = ends.AddDays(shift);
-                        }
-                        else if (next is null)
+                            Icon = Icons.Calendar,
+                            IconRight = Icons.ChevronDown,
+                            FullWidth = true,
+                            Tooltip = "Choose a date range",
+                        }))
                         {
-                            draft.StartsAt = null;
-                            draft.EndsAt = null;
-                            draft.AllDay = true;
+                            _dateRangeClicks = 0;
+                            ui.PopoverToggle("task-dates-pop");
                         }
 
-                        draft.Due = next;
-                        RefreshDueLabel(draft);
-                    }
-
-                    if (draft.Due is not null && ui.Button("Clear due date", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
-                    {
-                        draft.Due = null;
-                        draft.StartsAt = null;
-                        draft.EndsAt = null;
-                        draft.AllDay = true;
-                        RefreshDueLabel(draft);
-                    }
-
-                    if (draft.StartsAt is { } scheduleStart && draft.EndsAt is { } scheduleEnd)
-                    {
-                        using (ui.Row(new Box { Width = Size.Fill, Gap = 8, Wrap = true, Align = Align.Center }))
+                        using (OpenScope popover = ui.Popover("task-dates-pop", new PopoverOpts
                         {
-                            if (draft.AllDay)
+                            Width = 304,
+                            Pad = 10,
+                        }))
+                        {
+                            if (popover)
                             {
-                                ui.Icon(Icons.Calendar, 14, Color.Accent);
-                                ui.Text($"{scheduleStart:ddd, MMM d} – {scheduleEnd:ddd, MMM d}", new TextOpts
+                                using (ui.Row(new Box { Width = Size.Fill, Gap = 4, Wrap = true }))
                                 {
-                                    Size = 11,
-                                    Color = Color.TextSecondary,
-                                    NoWrap = true,
-                                });
-                            }
-                            else
-                            {
-                                ui.Icon(Icons.Clock, 14, Color.Accent);
-                                ui.Text($"{scheduleStart:ddd, MMM d · HH:mm} – {scheduleEnd:HH:mm}", new TextOpts
+                                    if (ui.Button("Today", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                                    {
+                                        ApplyScheduleRange(draft, today, today);
+                                        ui.PopoverClose("task-dates-pop");
+                                    }
+
+                                    if (ui.Button("This week", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                                    {
+                                        DateOnly monday = ToDateOnly(WeekStart(ToDate(today)));
+                                        ApplyScheduleRange(draft, monday, monday.AddDays(6));
+                                        ui.PopoverClose("task-dates-pop");
+                                    }
+
+                                    if (ui.Button("Next 7 days", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                                    {
+                                        ApplyScheduleRange(draft, today, today.AddDays(6));
+                                        ui.PopoverClose("task-dates-pop");
+                                    }
+                                }
+
+                                ui.Separator();
+
+                                DateOnly baseDate = draft.Due ?? today;
+                                (DateOnly startDate, DateOnly endDate) = TaskDates(draft, baseDate);
+                                DateRange dates = new(ToDate(startDate), ToDate(endDate));
+                                if (ui.RangeCalendar("task-dates-cal", ref dates, 1))
                                 {
-                                    Size = 11,
-                                    Color = Color.TextSecondary,
-                                    NoWrap = true,
-                                });
+                                    DateOnly? nextStart = dates.Start.Year == 0 ? null : ToDateOnly(dates.Start);
+                                    DateOnly? nextEnd = dates.End.Year == 0 ? nextStart : ToDateOnly(dates.End);
+                                    ApplyScheduleRange(draft, nextStart, nextEnd);
+                                    _dateRangeClicks++;
+                                    if (_dateRangeClicks >= 2 && dates.Start.Year != 0 && dates.End.Year != 0)
+                                    {
+                                        ui.PopoverClose("task-dates-pop");
+                                    }
+                                }
                             }
+                        }
+                    }
 
-                            ui.Spacer();
+                    if (draft.Due is not null)
+                    {
+                        bool allDay = draft.AllDay;
+                        if (ui.Switch("All day", ref allDay))
+                        {
+                            ApplyAllDay(draft, allDay);
+                        }
 
-                            if (ui.Button(draft.AllDay ? "Clear range" : "Clear time", new ButtonOpts
+                        if (draft.AllDay)
+                        {
+                            ui.Muted("The task covers the whole date range.");
+                        }
+                        else
+                        {
+                            DateTime startAt = draft.StartsAt ?? draft.Due.Value.ToDateTime(new TimeOnly(9, 0));
+                            DateTime endAt = draft.EndsAt ?? startAt.AddHours(1);
+                            int startHour = startAt.Hour;
+                            int startMinute = startAt.Minute;
+                            int endHour = endAt.Hour;
+                            int endMinute = endAt.Minute;
+
+                            using (ui.Row(new Box { Width = Size.Fill, Gap = 10, Wrap = true, Align = Align.Stretch }))
                             {
-                                Variant = ButtonVariant.Ghost,
-                                Size = ControlSize.Sm,
-                            }))
-                            {
-                                draft.StartsAt = null;
-                                draft.EndsAt = null;
-                                draft.AllDay = true;
-                                RefreshDueLabel(draft);
+                                using (ui.Column(new Box { Width = Size.Grow(1), MinWidth = 140, Gap = 0 }))
+                                {
+                                    if (ui.TimePicker("task-start-time", ref startHour, ref startMinute, new TimeOpts
+                                    {
+                                        Label = "Starts",
+                                        MinuteStep = 5,
+                                    }))
+                                    {
+                                        draft.StartsAt = DateOnly.FromDateTime(startAt).ToDateTime(new TimeOnly(startHour, startMinute));
+                                        EnsureEndAfterStart(draft);
+                                        RefreshDueLabel(draft);
+                                    }
+                                }
+
+                                using (ui.Column(new Box { Width = Size.Grow(1), MinWidth = 140, Gap = 0 }))
+                                {
+                                    if (ui.TimePicker("task-end-time", ref endHour, ref endMinute, new TimeOpts
+                                    {
+                                        Label = "Ends",
+                                        MinuteStep = 5,
+                                    }))
+                                    {
+                                        draft.EndsAt = DateOnly.FromDateTime(endAt).ToDateTime(new TimeOnly(endHour, endMinute));
+                                        EnsureEndAfterStart(draft);
+                                        RefreshDueLabel(draft);
+                                    }
+                                }
                             }
+                        }
+
+                        if (ui.Button("Clear dates", new ButtonOpts { Variant = ButtonVariant.Ghost, Size = ControlSize.Sm }))
+                        {
+                            ApplyScheduleRange(draft, null, null);
                         }
                     }
 
@@ -2259,6 +2753,21 @@ internal sealed class KanbanApp
                     if (ContainsTask(draft.Id) && ui.Button("Delete", new ButtonOpts { Variant = ButtonVariant.Danger, Icon = Icons.Trash2 }))
                     {
                         BeginDeleteTask(draft.Id);
+                    }
+
+                    BoardColumn? currentColumn = FindColumn(draft.ColumnId);
+                    if (currentColumn?.IsDone == true)
+                    {
+                        if (ui.Button("Reopen", new ButtonOpts { Variant = ButtonVariant.Outline, Icon = Icons.RotateCcw }))
+                        {
+                            draft.ColumnId = FirstColumnId();
+                            SaveDraftTask();
+                        }
+                    }
+                    else if (ui.Button("Mark as done", new ButtonOpts { Variant = ButtonVariant.Outline, Icon = Icons.CircleCheck }))
+                    {
+                        draft.ColumnId = FirstDoneColumnId();
+                        SaveDraftTask();
                     }
 
                     ui.Spacer();
@@ -3310,7 +3819,9 @@ internal sealed class KanbanApp
             }
 
             BoardColumn? column = FindColumn(task.ColumnId);
-            Tone tone = column?.Tone ?? Tone.Neutral;
+            bool done = column?.IsDone == true;
+            Tone tone = done ? DoneEventTone : column?.Tone ?? Tone.Neutral;
+            string title = done ? "✓ " + task.Title : task.Title;
             (DateOnly startDate, DateOnly endDate) = TaskDates(task, due);
             bool allDay = task.AllDay || startDate != endDate || task.StartsAt is null || task.EndsAt is null;
             float time = allDay ? 0f : HourOf(task.StartsAt!.Value);
@@ -3333,8 +3844,14 @@ internal sealed class KanbanApp
                     $"{task.StartsAt!.Value:MMM d HH:mm} – {task.EndsAt!.Value:MMM d HH:mm}");
             }
 
+            if (done)
+            {
+                detail = detail.Length == 0 ? "Done" : detail + " · Done";
+            }
+
+            string weekDetail = done ? "Done" : column?.Name ?? "";
             CalendarSource source = new() { TaskId = task.Id };
-            month.Add(new MonthItem(task.Title, detail, startDate, endDate, time, allDay, tone, source));
+            month.Add(new MonthItem(title, detail, startDate, endDate, time, allDay, tone, source, done));
 
             if (allDay)
             {
@@ -3346,7 +3863,7 @@ internal sealed class KanbanApp
                     int day = date.DayNumber - weekStart.DayNumber;
                     week.Add(new WeekItem
                     {
-                        Event = new CalendarEvent(task.Title, column?.Name, day, 9, 10, tone),
+                        Event = new CalendarEvent(title, weekDetail, day, 9, 10, tone),
                         Source = source,
                         AllDay = true,
                     });
@@ -3369,7 +3886,7 @@ internal sealed class KanbanApp
                 int day = date.DayNumber - weekStart.DayNumber;
                 week.Add(new WeekItem
                 {
-                    Event = new CalendarEvent(task.Title, column?.Name, day, startHour, endHour, tone),
+                    Event = new CalendarEvent(title, weekDetail, day, startHour, endHour, tone),
                     Source = source,
                     AllDay = false,
                 });
@@ -3477,6 +3994,70 @@ internal sealed class KanbanApp
         DateOnly end = task.EndsAt is { } ends ? DateOnly.FromDateTime(ends) : start;
 
         return end < start ? (start, start) : (start, end);
+    }
+
+    private static void ApplyScheduleRange(TaskItem task, DateOnly? start, DateOnly? end)
+    {
+        if (start is null)
+        {
+            task.Due = null;
+            task.StartsAt = null;
+            task.EndsAt = null;
+            task.AllDay = true;
+            RefreshDueLabel(task);
+            return;
+        }
+
+        DateOnly last = end is { } candidate && candidate >= start.Value ? candidate : start.Value;
+        task.Due = start;
+
+        if (task.AllDay)
+        {
+            task.StartsAt = start.Value.ToDateTime(TimeOnly.MinValue);
+            task.EndsAt = last.ToDateTime(TimeOnly.MaxValue);
+        }
+        else
+        {
+            TimeOnly startTime = task.StartsAt is { } oldStart ? TimeOnly.FromDateTime(oldStart) : new TimeOnly(9, 0);
+            TimeOnly endTime = task.EndsAt is { } oldEnd ? TimeOnly.FromDateTime(oldEnd) : new TimeOnly(10, 0);
+            task.StartsAt = start.Value.ToDateTime(startTime);
+            task.EndsAt = last.ToDateTime(endTime);
+            EnsureEndAfterStart(task);
+        }
+
+        RefreshDueLabel(task);
+    }
+
+    private static void ApplyAllDay(TaskItem task, bool allDay)
+    {
+        task.AllDay = allDay;
+        if (task.Due is not { } due)
+        {
+            return;
+        }
+
+        (DateOnly startDate, DateOnly endDate) = TaskDates(task, due);
+        if (allDay)
+        {
+            task.StartsAt = startDate.ToDateTime(TimeOnly.MinValue);
+            task.EndsAt = endDate.ToDateTime(TimeOnly.MaxValue);
+        }
+        else
+        {
+            task.StartsAt = startDate.ToDateTime(new TimeOnly(9, 0));
+            task.EndsAt = endDate.ToDateTime(new TimeOnly(10, 0));
+            EnsureEndAfterStart(task);
+        }
+
+        RefreshDueLabel(task);
+    }
+
+    private static void EnsureEndAfterStart(TaskItem task)
+    {
+        if (task.StartsAt is { } start && task.EndsAt is { } end && end <= start)
+        {
+            task.EndsAt = start.AddHours(1);
+        }
     }
 
     private static float HourOf(DateTime value) => value.Hour + value.Minute / 60f;
@@ -4156,6 +4737,7 @@ internal sealed class KanbanApp
         _local.MonthYear = _month.Year;
         _local.Month = _month.Month;
         _local.Day = _selectedDay.Day;
+        _local.SavedToday = DateOnly.FromDateTime(DateTime.Today);
     }
 
     private void QueueLocalSave()
@@ -4365,6 +4947,19 @@ internal sealed class KanbanApp
     private bool ContainsTask(int id) => TaskIndex(id) >= 0;
     private string FirstColumnId() => _data.Columns.Count > 0 ? _data.Columns[0].Id : "";
 
+    private string FirstDoneColumnId()
+    {
+        for (int i = 0; i < _data.Columns.Count; i++)
+        {
+            if (_data.Columns[i].IsDone)
+            {
+                return _data.Columns[i].Id;
+            }
+        }
+
+        return _data.Columns.Count > 0 ? _data.Columns[^1].Id : FirstColumnId();
+    }
+
     private int ColumnIndex(string id)
     {
         for (int i = 0; i < _data.Columns.Count; i++)
@@ -4444,10 +5039,37 @@ internal sealed class KanbanApp
     private void GoToday()
     {
         Date today = ToDate(DateOnly.FromDateTime(DateTime.Today));
+        _today = ToDateOnly(today);
         _selectedDay = today;
         _month = new Date(today.Year, today.Month, 1);
         _weekStart = WeekStart(today);
         _calendarCacheDirty = true;
+    }
+
+    /// <summary>
+    /// Keeps the visible month and week on today across midnight. A view the user
+    /// navigated away from is left alone; the board always follows the real date so
+    /// opening a calendar after a rollover starts on today.
+    /// </summary>
+    private void RefreshToday(Ui ui)
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        if (today != _today)
+        {
+            bool wasCurrentMonth = _month.Year == _today.Year && _month.Month == _today.Month;
+            bool wasCurrentWeek = _weekStart.DayNumber == WeekStart(ToDate(_today)).DayNumber;
+            _today = today;
+
+            if (_local.View == ViewMode.Board
+                || (_local.View == ViewMode.Month && wasCurrentMonth)
+                || (_local.View == ViewMode.Week && wasCurrentWeek))
+            {
+                GoToday();
+            }
+        }
+
+        double untilMidnight = (DateTime.Today.AddDays(1) - DateTime.Now).TotalSeconds;
+        ui.RequestWakeup((float)Math.Clamp(untilMidnight, 1d, 86400d));
     }
 
     private string StoreReferencePath(string fullPath)

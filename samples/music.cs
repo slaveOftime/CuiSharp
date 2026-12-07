@@ -25,7 +25,9 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using CuiSharp;
 using CuiSharp.Hosting;
@@ -45,6 +47,7 @@ using StbImageSharp;
 //   MusicApp         frame shell: layout shapes, chrome, shortcuts, persistence
 //   AppTheme         the design tokens this app draws with
 //   NowPlayingPanel  cover, transport, seek bar, spectrum
+//   LyricsView       synced and plain lyrics for the playing track
 //   LibraryPanel     search, folder list, track rows
 //   Player           queue, transport, position, volume
 //   AudioOutput      miniaudio engine, backend fallback, device lifetime
@@ -54,6 +57,7 @@ using StbImageSharp;
 //   ArtCache         decoded covers and their textures
 //   Track            one file and its tags
 //   Store            preferences and library cache
+//   LyricsSearch     LRCLIB lookup, LRC parsing and the lyrics cache
 //   Spectrum         the FFT table measured off the decoded file
 //   Visualizer       the eight effects
 //   SeekBar          the track's own loudness as bars
@@ -87,7 +91,7 @@ return exitCode;
 internal sealed class MusicApp : IDisposable
 {
     private const int MinWindowWidth = 300;
-    private const int MinWindowHeight = 160;
+    private const int MinWindowHeight = 150;
     private const float SideBySideWidth = 860f;
 
     // Below this the side-by-side card drops its tag line so the visualizer
@@ -198,7 +202,20 @@ internal sealed class MusicApp : IDisposable
                 using (ui.Column(new Box { Pad = 0, Width = Size.Fill, Height = Size.Fill }))
                 {
                     _nowPlaying.DrawWide(ui);
-                    _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - 24f, compact: true);
+
+                    // In the stacked layout the space under the player is either the
+                    // library or the lyrics, so the words get the whole card.
+                    if (_nowPlaying.LyricsVisible)
+                    {
+                        using (ui.Box(new Box { PadTop = 8, PadX = 8, Height = Size.Fill, Width = Size.Fill }))
+                        {
+                            _nowPlaying.DrawLyrics(ui, Size.Fill, Size.Fill);
+                        }
+                    }
+                    else
+                    {
+                        _libraryPanel.Draw(ui, Size.Fill, Size.Fill, width - 24f, compact: true);
+                    }
                 }
             }
             else
@@ -208,8 +225,6 @@ internal sealed class MusicApp : IDisposable
 
             if (OperatingSystem.IsWindows())
             {
-                bool hovered = IsWindowHovered(ui);
-
                 using (ui.Row(new Box
                 {
                     Id = "window-chrome",
@@ -220,7 +235,7 @@ internal sealed class MusicApp : IDisposable
                 {
                     using (ui.TitleBarDragRegion(new Box { Id = "window-drag", Width = Size.Fill, Height = Size.Fill }))
                     { }
-                    if (hovered)
+                    if (ui.IsWindowHovered)
                     {
                         ui.TitleBarButton(WindowButton.Close);
                     }
@@ -239,22 +254,8 @@ internal sealed class MusicApp : IDisposable
         ui.RequestWakeup(
             _draggingWindow ? 1f / 60f :
             trackChanged ? 0f :
-            _player.IsPlaying || _nowPlaying.IsReading ? 1f / 40f :
+            _player.IsPlaying || _nowPlaying.IsReading || _nowPlaying.IsAnimating ? 1f / 40f :
             _library.IsScanning ? 1f / 10f : 1f);
-    }
-
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static bool IsWindowHovered(Ui ui)
-    {
-        if (ui.Window is not { } window)
-        {
-            return false;
-        }
-
-        nint hwnd = window.NativeWindow;
-        return hwnd != 0
-            && MusicWin32.GetCursorPos(out MusicWin32.Point point) != 0
-            && MusicWin32.WindowFromPoint(point) == hwnd;
     }
 
     private void DrawSideBySide(Ui ui, float width, float height)
@@ -309,8 +310,9 @@ internal sealed class MusicApp : IDisposable
     /// <summary>
     /// Transport keys, so the player works without the pointer: Space toggles,
     /// Left and Right seek, and Ctrl with the arrows skips a track or sets the
-    /// volume. M mutes, Home starts over, R cycles the playback mode and V the
-    /// effect. A focused text field owns the keyboard and turns all of this off.
+    /// volume. M mutes, Home starts over, R cycles the playback mode, V the
+    /// effect and L the lyrics. A focused text field owns the keyboard and turns
+    /// all of this off.
     /// </summary>
     private void Shortcuts(Ui ui)
     {
@@ -379,6 +381,12 @@ internal sealed class MusicApp : IDisposable
         {
             _nowPlaying.VisualizerMode = (_nowPlaying.VisualizerMode + 1) % Visualizer.Count;
             Save();
+        }
+
+        if (ui.Shortcut((Mods)0, Key.L))
+        {
+            _nowPlaying.ToggleLyrics();
+            ui.RequestRedraw();
         }
     }
 
@@ -463,6 +471,33 @@ internal sealed class MusicApp : IDisposable
     {
         SyncPreferences();
         Store.Save(_preferences, _player, _library);
+    }
+}
+
+internal static class UiExtentions
+{
+    extension(Ui ui)
+    {
+        internal bool IsWindowHovered
+        {
+            get
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    return false;
+                }
+
+                if (ui.Window is not { } window)
+                {
+                    return false;
+                }
+
+                nint hwnd = window.NativeWindow;
+                return hwnd != 0
+                    && MusicWin32.GetCursorPos(out MusicWin32.Point point) != 0
+                    && MusicWin32.WindowFromPoint(point) == hwnd;
+            }
+        }
     }
 }
 
@@ -588,6 +623,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     private readonly Visualizer _visualizer = new(visualizer);
     private readonly SeekBar _seek = new(player);
+    private readonly LyricsView _lyrics = new(player);
 
     // The decode publishes a preview as rows become available, so the spectrum appears while
     // the rest of the track is still being read; Progressive keeps it off the frame thread,
@@ -602,7 +638,15 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
 
     public bool IsReading => _spectrum.IsRunning || art.IsLoading;
 
-    public void Dispose() => _spectrum.Dispose();
+    public bool IsAnimating => _lyrics.IsAnimating;
+
+    public bool LyricsVisible { get; private set; }
+
+    public void Dispose()
+    {
+        _spectrum.Dispose();
+        _lyrics.Dispose();
+    }
 
     public int VisualizerMode
     {
@@ -610,12 +654,15 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
         set => _visualizer.Mode = value;
     }
 
+    public void ToggleLyrics() => LyricsVisible = !LyricsVisible;
+
     public void Advance(float delta, bool playing)
     {
         Spectrum? spectrum = Listening();
 
         _visualizer.Advance(spectrum, player.Position, player.Duration, delta, playing);
         _seek.Spectrum = spectrum;
+        _lyrics.Advance(LyricsVisible, delta, playing);
     }
 
     /// <summary>
@@ -671,8 +718,15 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
         }))
         {
             // The visualizer takes every point left over, so a tall window never
-            // leaves a dead band below the transport.
-            DrawVisualizer(ui, Size.Fill, Size.Fill);
+            // leaves a dead band below the transport. Lyrics take the same area.
+            if (LyricsVisible)
+            {
+                _lyrics.Draw(ui, Size.Fill, Size.Fill);
+            }
+            else
+            {
+                DrawVisualizer(ui, Size.Fill, Size.Fill);
+            }
 
             using (ui.Column(new() { PadX = 8, Gap = 4 }))
             {
@@ -733,6 +787,8 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             Transport(ui, mini: false);
         }
     }
+
+    public void DrawLyrics(Ui ui, Size width, Size height) => _lyrics.Draw(ui, width, height);
 
     /// <summary>Points the visualizer and the seek bar at the track being played.</summary>
     private void Show(Ui ui)
@@ -854,6 +910,7 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             }))
             {
                 Buttons(ui);
+                LyricsButton(ui);
                 EffectMenu(ui);
                 Mute(ui);
             }
@@ -865,8 +922,27 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
         {
             Buttons(ui);
             ui.Spacer();
+            LyricsButton(ui);
             EffectMenu(ui);
             Volume(ui);
+        }
+    }
+
+    /// <summary>Shows the lyrics for the playing track in place of the visualizer.</summary>
+    private void LyricsButton(Ui ui)
+    {
+        if (ui.IconButton(Icons.AlignLeft, new ButtonOpts
+        {
+            Tooltip = LyricsVisible ? "Hide lyrics" : "Show lyrics",
+            Shortcut = "L",
+            Variant = ButtonVariant.Ghost,
+            Selected = LyricsVisible,
+            Color = LyricsVisible ? Color.Accent : default,
+            Size = ControlSize.Sm,
+        }))
+        {
+            ToggleLyrics();
+            ui.RequestRedraw();
         }
     }
 
@@ -983,6 +1059,507 @@ internal sealed class NowPlayingPanel(Player player, int visualizer, Action save
             player.Volume = volume <= 0.001f ? 0.7f : 0f;
             save();
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lyrics for the playing track. The lookup runs off the frame thread and the
+// result is cached; synced lines follow the playback position and scroll the
+// active line towards the middle of the panel.
+// ---------------------------------------------------------------------------
+
+internal sealed class LyricsView(Player player) : IDisposable
+{
+    private const float LineSize = 14f;
+    private const float LineHeight = 1.4f;
+    private const float RestLightness = 0.67f;
+    private const float RestChroma = 0.035f;
+    private const float ActiveLightness = 0.74f;
+    private const float ActiveChroma = 0.16f;
+    private const float PlainLightness = 0.70f;
+    private const float PlainChroma = 0.04f;
+    private const float BarWidth = 3f;
+    private const float BarMin = 5f;
+    private const float BarMax = 18f;
+    private const float AttackRate = 14f;
+    private const float ReleaseRate = 8f;
+    private const float PulseRate = 2.6f;
+    private const float Tau = MathF.PI * 2f;
+
+    private readonly Progressive<Lyrics> _load = new() { FrameRate = 20, Name = "lyrics" };
+
+    private bool _visible;
+    private bool _playing;
+    private float _pulse;
+    private Track? _source;
+    private int _scrolledActive = -2;
+    private Lyrics? _motionSource;
+    private float[] _emphasis = [];
+    private bool _animating;
+
+    public bool IsAnimating => _animating;
+
+    public void Dispose() => _load.Dispose();
+
+    /// <summary>Starts, cancels or restarts the lookup as the view and track change.</summary>
+    public void Advance(bool visible, float delta, bool playing)
+    {
+        _playing = playing;
+
+        if (!visible)
+        {
+            if (_visible)
+            {
+                _visible = false;
+                _source = null;
+                _scrolledActive = -2;
+                _load.Cancel();
+            }
+
+            _motionSource = null;
+            _emphasis = [];
+            _animating = false;
+            return;
+        }
+
+        if (playing)
+        {
+            _pulse += Math.Clamp(delta, 0f, 0.1f) * PulseRate;
+            if (_pulse >= Tau)
+            {
+                _pulse -= Tau;
+            }
+        }
+
+        Track? track = player.Current;
+
+        if (!_visible)
+        {
+            _visible = true;
+            _source = track;
+            _scrolledActive = -2;
+
+            if (track is not null)
+            {
+                Start(track, force: false);
+            }
+        }
+        else if (!ReferenceEquals(track, _source))
+        {
+            _source = track;
+            _scrolledActive = -2;
+
+            if (track is null)
+            {
+                _load.Cancel();
+            }
+            else
+            {
+                Start(track, force: false);
+            }
+        }
+
+        UpdateMotion(delta);
+    }
+
+    private void UpdateMotion(float delta)
+    {
+        Lyrics? lyrics = _load.Latest;
+
+        if (lyrics is not { Status: LyricsStatus.Found, Synced: true } || lyrics.Lines.Length == 0)
+        {
+            _motionSource = null;
+            _emphasis = [];
+            _animating = false;
+            return;
+        }
+
+        if (!ReferenceEquals(_motionSource, lyrics) || _emphasis.Length != lyrics.Lines.Length)
+        {
+            _motionSource = lyrics;
+            _emphasis = new float[lyrics.Lines.Length];
+        }
+
+        int active = ActiveLine(lyrics.Lines);
+        float dt = Math.Clamp(delta, 0f, 0.1f);
+        float attack = 1f - MathF.Exp(-dt * AttackRate);
+        float release = 1f - MathF.Exp(-dt * ReleaseRate);
+        bool animating = false;
+
+        for (int i = 0; i < _emphasis.Length; i++)
+        {
+            float target = i == active ? 1f : 0f;
+            float value = _emphasis[i];
+
+            if (value != target)
+            {
+                value += (target - value) * (target > value ? attack : release);
+
+                if (MathF.Abs(target - value) < 0.008f)
+                {
+                    value = target;
+                }
+
+                _emphasis[i] = value;
+            }
+
+            if (value != target)
+            {
+                animating = true;
+            }
+        }
+
+        _animating = animating;
+    }
+
+    public void Draw(Ui ui, Size width, Size height)
+    {
+        using (ui.Id("lyrics-panel"))
+        using (ui.Box(new Box
+        {
+            Dir = Dir.Stack,
+            Width = width,
+            Height = height,
+            Bg = Color.Surface,
+            Border = 1,
+            RadiusTl = 8,
+            RadiusTr = 8,
+            Gap = 10,
+            Clip = true,
+        }))
+        {
+            if (ui.IsWindowHovered)
+            {
+                Header(ui);
+            }
+            Body(ui);
+        }
+    }
+
+    private void Start(Track track, bool force)
+    {
+        _scrolledActive = -2;
+        _load.Restart(async (token, publish) =>
+        {
+            Lyrics result = await LyricsSearch.FindAsync(track, force, token).ConfigureAwait(false);
+            publish(result);
+        }, initial: null);
+    }
+
+    private void Header(Ui ui)
+    {
+        using (ui.Row(new Box { Width = Size.Fill, Gap = 8, Align = Align.Center }))
+        {
+            ui.Spacer();
+
+            if (ui.IconButton(Icons.RefreshCw, new ButtonOpts
+            {
+                Tooltip = "Search again",
+                Variant = ButtonVariant.Ghost,
+                Size = ControlSize.Sm,
+                Loading = _load.IsRunning,
+                Disabled = player.Current is null,
+            }))
+            {
+                if (player.Current is { } track)
+                {
+                    Start(track, force: true);
+                    ui.RequestRedraw();
+                }
+            }
+        }
+    }
+
+    private void Body(Ui ui)
+    {
+        Track? track = player.Current;
+
+        if (track is null)
+        {
+            Message(ui, "Nothing playing", "Play a track to search for lyrics.", null);
+            return;
+        }
+
+        if (_load.IsRunning)
+        {
+            Loading(ui);
+            return;
+        }
+
+        if (_load.Error is not null)
+        {
+            Message(ui, "Couldn't load lyrics", "Check the connection and try again.", "Try again");
+            return;
+        }
+
+        Lyrics? lyrics = _load.Latest;
+
+        if (lyrics is null)
+        {
+            Loading(ui);
+            return;
+        }
+
+        switch (lyrics.Status)
+        {
+            case LyricsStatus.Found when lyrics.Lines.Length > 0:
+                Lines(ui, lyrics);
+                break;
+            case LyricsStatus.Instrumental:
+                Message(ui, "Instrumental", "This track has no lyrics.", "Search again");
+                break;
+            case LyricsStatus.Failed:
+                Message(ui, "Couldn't load lyrics", "Check the connection and try again.", "Try again");
+                break;
+            default:
+                Message(ui, "No lyrics found", "LRCLIB has no match for this track.", "Search again");
+                break;
+        }
+    }
+
+    private void Loading(Ui ui)
+    {
+        using (ui.Column(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Fill,
+            Align = Align.Center,
+            Justify = Justify.Center,
+            Gap = 8,
+        }))
+        {
+            ui.Spinner(20);
+            ui.Secondary("Searching lyrics…");
+        }
+    }
+
+    private void Message(Ui ui, string title, string description, string? action)
+    {
+        using (ui.Column(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Fill,
+            Align = Align.Center,
+            Justify = Justify.Center,
+            Gap = 8,
+            Pad = 16,
+        }))
+        {
+            ui.Icon(Icons.AlignLeft, 22, Color.TextMuted);
+            ui.Text(title, new TextOpts
+            {
+                Font = Font.Medium,
+                Size = 14,
+                Align = TextAlign.Center,
+                Width = Size.Fill,
+            });
+            ui.Text(description, new TextOpts
+            {
+                Size = 12,
+                Color = Color.TextSecondary,
+                Align = TextAlign.Center,
+                Width = Size.Fill,
+            });
+
+            if (action is not null && ui.Button(action, new ButtonOpts
+            {
+                Variant = ButtonVariant.Secondary,
+                Size = ControlSize.Sm,
+            }))
+            {
+                if (player.Current is { } track)
+                {
+                    Start(track, force: true);
+                    ui.RequestRedraw();
+                }
+            }
+        }
+    }
+
+    private void Lines(Ui ui, Lyrics lyrics)
+    {
+        LyricLine[] lines = lyrics.Lines;
+        int active = lyrics.Synced ? ActiveLine(lines) : -1;
+        int scrollActive = -2;
+        RectF scrollRow = default;
+        uint topId = ui.MakeId("lyrics-top");
+        uint scrollId = ui.MakeId("lyrics-scroll");
+        float hue = player.Current?.Hue ?? 268f;
+        float breathe = _playing ? MathF.Sin(_pulse) : 0f;
+        Color accent = Color.Oklch(ActiveLightness, ActiveChroma, hue);
+        Color plain = Color.Oklch(PlainLightness, PlainChroma, hue);
+
+        using (ui.Scroll(new ScrollOpts
+        {
+            Id = "lyrics-scroll",
+            Width = Size.Fill,
+            Height = Size.Fill,
+            FadeEdges = true,
+        }))
+        using (ui.Column(new Box { Width = Size.Fill, Gap = 2 }))
+        {
+            using (ui.Box(new Box { Id = "lyrics-top", Width = Size.Fill, Height = Size.Px(1) }))
+            {
+            }
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                LyricLine line = lines[i];
+
+                if (!lyrics.Synced && line.Text.Length == 0)
+                {
+                    ui.Gap(8);
+                    continue;
+                }
+
+                using (ui.Id(i))
+                {
+                    uint lineId = ui.MakeId("lyric-row");
+                    RectF lineRect = lyrics.Synced ? ui.RectOf(lineId) : default;
+                    bool current = lyrics.Synced && i == active;
+
+                    if (lyrics.Synced && lineRect.W > 0f && lineRect.H > 0f)
+                    {
+                        HitRegionResult hit = ui.HitRegion($"lyric-{i}", lineRect, new HitRegionOpts
+                        {
+                            Label = line.Text,
+                            Tooltip = "Play from here",
+                            Role = SemanticRole.Button,
+                            State = current ? SemanticState.Selected : SemanticState.None,
+                        });
+
+                        if (hit.Clicked)
+                        {
+                            player.Seek(line.At);
+                            ui.RequestRedraw();
+                        }
+                    }
+
+                    if (lyrics.Synced)
+                    {
+                        float emphasis = i < _emphasis.Length ? _emphasis[i] : 0f;
+                        Color color = Color.Oklch(
+                            RestLightness + (ActiveLightness - RestLightness) * emphasis,
+                            RestChroma + (ActiveChroma - RestChroma) * emphasis,
+                            hue);
+                        Color bar = emphasis > 0.01f
+                            ? accent.WithAlpha(MathF.Min(1f, (0.86f + 0.10f * breathe) * emphasis))
+                            : default;
+                        float barHeight = BarMin + (BarMax - BarMin) * emphasis + emphasis * breathe;
+
+                        using (ui.Row(new Box
+                        {
+                            Id = "lyric-row",
+                            Width = Size.Fill,
+                            Gap = 6,
+                            PadX = 6,
+                            PadY = 5,
+                            Align = Align.Center,
+                        }))
+                        {
+                            using (ui.Box(new Box
+                            {
+                                Width = Size.Px(BarWidth),
+                                Height = Size.Px(barHeight),
+                                Radius = BarWidth * 0.5f,
+                                Bg = bar,
+                            }))
+                            {
+                            }
+
+                            ui.Text(line.Text, new TextOpts
+                            {
+                                Size = LineSize,
+                                Color = color,
+                                LineHeight = LineHeight,
+                                Width = Size.Fill,
+                            });
+                        }
+                    }
+                    else
+                    {
+                        using (ui.Box(new Box
+                        {
+                            Id = "lyric-row",
+                            Width = Size.Fill,
+                            PadLeft = 15,
+                            PadRight = 6,
+                            PadY = 5,
+                        }))
+                        {
+                            ui.Text(line.Text, new TextOpts
+                            {
+                                Size = LineSize,
+                                Color = plain,
+                                LineHeight = LineHeight,
+                            });
+                        }
+                    }
+
+                    if (current && i != _scrolledActive)
+                    {
+                        scrollActive = i;
+                        scrollRow = lineRect;
+                    }
+                }
+            }
+        }
+
+        if (!lyrics.Synced || active == _scrolledActive)
+        {
+            return;
+        }
+
+        if (active < 0)
+        {
+            ui.ScrollTo("lyrics-scroll", 0f);
+            _scrolledActive = active;
+            ui.RequestRedraw();
+            return;
+        }
+
+        if (scrollActive != active)
+        {
+            return;
+        }
+
+        RectF top = ui.RectOf(topId);
+        RectF view = ui.RectOf(scrollId);
+
+        if (top.W > 0f && view.H > 0f && scrollRow.H > 0f)
+        {
+            float contentY = scrollRow.Y - top.Y;
+            float target = contentY + scrollRow.H * 0.5f - view.H * 0.5f;
+            ui.ScrollTo("lyrics-scroll", MathF.Max(0f, target));
+            _scrolledActive = active;
+            ui.RequestRedraw();
+        }
+        else
+        {
+            // The first layout of a track has no row rectangles yet; ask for
+            // the next frame so the active line can be centred.
+            ui.RequestRedraw();
+        }
+    }
+
+    private int ActiveLine(LyricLine[] lines)
+    {
+        double position = player.Position;
+        int active = -1;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].At <= position + 0.05)
+            {
+                active = i;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return active;
     }
 }
 
@@ -3080,6 +3657,704 @@ internal static class Store
             catch
             {
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lyrics lookup. LRCLIB is a free database of time-stamped and plain lyrics
+// with no API key; requests identify the app, results are cached on disk per
+// track so a replay works offline, and all of it runs off the frame thread.
+// ---------------------------------------------------------------------------
+
+internal enum LyricsStatus
+{
+    Found,
+    Instrumental,
+    NotFound,
+    Failed,
+}
+
+internal readonly record struct LyricLine(double At, string Text);
+
+internal sealed record Lyrics(LyricsStatus Status, bool Synced, LyricLine[] Lines)
+{
+    public static readonly Lyrics Failed = new(LyricsStatus.Failed, false, []);
+    public static readonly Lyrics NotFound = new(LyricsStatus.NotFound, false, []);
+    public static readonly Lyrics Instrumental = new(LyricsStatus.Instrumental, false, []);
+}
+
+internal static class LyricsSearch
+{
+    private const string ApiBase = "https://lrclib.net/api";
+    private const string UserAgent = "CuiMusic/0.1 (CuiSharp sample)";
+    private const int Keep = 8;
+    private const double NearSeconds = 3.0;
+
+    private static readonly HttpClient Http = CreateHttp();
+    private static readonly Lock Gate = new();
+    private static readonly Dictionary<string, Lyrics> Memory = [with(StringComparer.Ordinal)];
+    private static readonly Queue<string> Order = new();
+
+    public static async Task<Lyrics> FindAsync(Track track, bool force, CancellationToken token)
+    {
+        string key = KeyOf(track);
+
+        if (!force)
+        {
+            if (TryGetMemory(key, out Lyrics? remembered) && remembered is not null)
+            {
+                return remembered;
+            }
+
+            if (TryReadDisk(key, out Lyrics? cached) && cached is not null)
+            {
+                Remember(key, cached);
+                return cached;
+            }
+        }
+
+        Lyrics result;
+
+        try
+        {
+            result = await FetchAsync(track, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return Lyrics.Failed;
+        }
+
+        if (result.Status != LyricsStatus.Failed)
+        {
+            Remember(key, result);
+            SaveDisk(key, result);
+        }
+
+        return result;
+    }
+
+    private static HttpClient CreateHttp()
+    {
+        SocketsHttpHandler handler = new()
+        {
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        };
+        HttpClient http = new(handler) { Timeout = TimeSpan.FromSeconds(12) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        return http;
+    }
+
+    private static string KeyOf(Track track)
+    {
+        int seconds = track.Duration > 0 ? (int)Math.Round(track.Duration) : 0;
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{track.Title.Trim()}|{track.Artist.Trim()}|{track.Album.Trim()}|{seconds}")
+            .ToLowerInvariant();
+    }
+
+    private static bool TryGetMemory(string key, out Lyrics? lyrics)
+    {
+        lock (Gate)
+        {
+            return Memory.TryGetValue(key, out lyrics);
+        }
+    }
+
+    private static void Remember(string key, Lyrics lyrics)
+    {
+        lock (Gate)
+        {
+            if (Memory.ContainsKey(key))
+            {
+                Memory[key] = lyrics;
+                return;
+            }
+
+            Memory[key] = lyrics;
+            Order.Enqueue(key);
+
+            while (Order.Count > Keep)
+            {
+                Memory.Remove(Order.Dequeue());
+            }
+        }
+    }
+
+    private static string CachePath(string key)
+    {
+        ulong hash = 14695981039346656037UL;
+
+        foreach (char c in key)
+        {
+            hash ^= c;
+            hash *= 1099511628211UL;
+        }
+
+        return Path.Combine(
+            Store.Home,
+            "lyrics",
+            hash.ToString("x16", CultureInfo.InvariantCulture) + ".json");
+    }
+
+    private static bool TryReadDisk(string key, out Lyrics? lyrics)
+    {
+        lyrics = null;
+
+        try
+        {
+            string path = CachePath(key);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(path));
+            JsonElement root = json.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("v", out JsonElement version)
+                || version.ValueKind != JsonValueKind.Number
+                || version.GetInt32() != 1
+                || !TryParseStatus(GetText(root, "status"), out LyricsStatus status)
+                || !root.TryGetProperty("lines", out JsonElement list)
+                || list.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            bool synced = root.TryGetProperty("synced", out JsonElement syncedElement)
+                && syncedElement.ValueKind == JsonValueKind.True;
+            List<LyricLine> lines = new(list.GetArrayLength());
+
+            foreach (JsonElement item in list.EnumerateArray())
+            {
+                if (synced)
+                {
+                    if (item.ValueKind != JsonValueKind.Array || item.GetArrayLength() < 2)
+                    {
+                        continue;
+                    }
+
+                    double at = item[0].ValueKind == JsonValueKind.Number ? item[0].GetDouble() : 0d;
+                    lines.Add(new LyricLine(at, Text(item[1])));
+                }
+                else
+                {
+                    lines.Add(new LyricLine(-1d, Text(item)));
+                }
+            }
+
+            lyrics = new Lyrics(status, synced, lines.ToArray());
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void SaveDisk(string key, Lyrics lyrics)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(Store.Home, "lyrics"));
+
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter json = new(buffer))
+            {
+                json.WriteStartObject();
+                json.WriteNumber("v", 1);
+                json.WriteString("status", StatusName(lyrics.Status));
+                json.WriteBoolean("synced", lyrics.Synced);
+                json.WriteStartArray("lines");
+
+                foreach (LyricLine line in lyrics.Lines)
+                {
+                    if (lyrics.Synced)
+                    {
+                        json.WriteStartArray();
+                        json.WriteNumberValue(Math.Round(line.At, 3));
+                        json.WriteStringValue(line.Text);
+                        json.WriteEndArray();
+                    }
+                    else
+                    {
+                        json.WriteStringValue(line.Text);
+                    }
+                }
+
+                json.WriteEndArray();
+                json.WriteEndObject();
+            }
+
+            File.WriteAllBytes(CachePath(key), buffer.ToArray());
+        }
+        catch
+        {
+            // Lyrics still work without a cache.
+        }
+    }
+
+    private static async Task<Lyrics> FetchAsync(Track track, CancellationToken token)
+    {
+        string title = track.Title.Trim();
+        string artist = track.Artist.Trim();
+        string album = track.Album.Trim();
+
+        if (title.Length > 0 && artist.Length > 0 && album.Length > 0 && track.Duration > 0)
+        {
+            string duration = ((int)Math.Round(track.Duration)).ToString(CultureInfo.InvariantCulture);
+            string url = string.Create(
+                CultureInfo.InvariantCulture,
+                $"{ApiBase}/get?artist_name={Uri.EscapeDataString(artist)}&track_name={Uri.EscapeDataString(title)}&album_name={Uri.EscapeDataString(album)}&duration={duration}");
+
+            Lyrics? exact;
+
+            try
+            {
+                byte[] body = await Http.GetByteArrayAsync(url, token).ConfigureAwait(false);
+                exact = ParseSingle(body);
+            }
+            catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.NotFound)
+            {
+                exact = null;
+            }
+
+            if (exact is not null)
+            {
+                return exact;
+            }
+        }
+
+        Lyrics? found = null;
+
+        if (title.Length > 0)
+        {
+            string url = artist.Length > 0
+                ? $"{ApiBase}/search?track_name={Uri.EscapeDataString(title)}&artist_name={Uri.EscapeDataString(artist)}"
+                : $"{ApiBase}/search?track_name={Uri.EscapeDataString(title)}";
+            byte[] body = await Http.GetByteArrayAsync(url, token).ConfigureAwait(false);
+            found = ParseSearch(body, track);
+        }
+
+        if (found is null && title.Length > 0 && artist.Length > 0)
+        {
+            string url = $"{ApiBase}/search?q={Uri.EscapeDataString(title + " " + artist)}";
+            byte[] body = await Http.GetByteArrayAsync(url, token).ConfigureAwait(false);
+            found = ParseSearch(body, track);
+        }
+
+        return found ?? Lyrics.NotFound;
+    }
+
+    private static Lyrics? ParseSingle(byte[] body)
+    {
+        using JsonDocument json = JsonDocument.Parse(body);
+
+        if (json.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        Lyrics result = Build(json.RootElement);
+        return result.Status == LyricsStatus.NotFound ? null : result;
+    }
+
+    private static Lyrics? ParseSearch(byte[] body, Track track)
+    {
+        using JsonDocument json = JsonDocument.Parse(body);
+
+        if (json.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        Lyrics? best = null;
+        bool bestSynced = false;
+        double bestDistance = double.MaxValue;
+        bool bestNear = false;
+        Lyrics? instrumental = null;
+
+        foreach (JsonElement item in json.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            Lyrics candidate = Build(item);
+
+            if (candidate.Status == LyricsStatus.NotFound)
+            {
+                continue;
+            }
+
+            if (candidate.Status == LyricsStatus.Instrumental)
+            {
+                instrumental ??= candidate;
+                continue;
+            }
+
+            bool synced = candidate.Synced;
+            double distance = Distance(item, track.Duration);
+            bool near = distance <= NearSeconds;
+
+            bool better;
+
+            if (best is null)
+            {
+                better = true;
+            }
+            else if (near != bestNear)
+            {
+                better = near;
+            }
+            else if (synced != bestSynced)
+            {
+                better = synced;
+            }
+            else
+            {
+                better = distance < bestDistance;
+            }
+
+            if (better)
+            {
+                best = candidate;
+                bestSynced = synced;
+                bestDistance = distance;
+                bestNear = near;
+            }
+        }
+
+        return best ?? instrumental;
+    }
+
+    private static double Distance(JsonElement item, double duration)
+    {
+        if (duration <= 0
+            || !item.TryGetProperty("duration", out JsonElement value)
+            || value.ValueKind != JsonValueKind.Number)
+        {
+            return 0d;
+        }
+
+        double other = value.GetDouble();
+        return other > 0 ? Math.Abs(other - duration) : 0d;
+    }
+
+    private static Lyrics Build(JsonElement item)
+    {
+        bool instrumental = item.TryGetProperty("instrumental", out JsonElement flag)
+            && flag.ValueKind == JsonValueKind.True;
+        string syncedText = GetText(item, "syncedLyrics");
+        string plainText = GetText(item, "plainLyrics");
+
+        if (syncedText.Length > 0)
+        {
+            LyricLine[] syncedLines = ParseSynced(syncedText);
+            if (syncedLines.Length > 0)
+            {
+                return new Lyrics(LyricsStatus.Found, true, syncedLines);
+            }
+        }
+
+        if (plainText.Length > 0)
+        {
+            LyricLine[] plainLines = ParsePlain(plainText);
+            if (plainLines.Length > 0)
+            {
+                return new Lyrics(LyricsStatus.Found, false, plainLines);
+            }
+        }
+
+        return instrumental ? Lyrics.Instrumental : Lyrics.NotFound;
+    }
+
+    private static LyricLine[] ParseSynced(string text)
+    {
+        string[] rows = text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
+        List<LyricLine> lines = new(rows.Length);
+        double offset = 0d;
+
+        foreach (string raw in rows)
+        {
+            string row = raw.Trim();
+
+            if (row.Length == 0)
+            {
+                continue;
+            }
+
+            if (row[0] == '[' && TryMeta(row, ref offset))
+            {
+                continue;
+            }
+
+            int cursor = 0;
+            List<double> times = new(2);
+
+            while (cursor < row.Length && row[cursor] == '[')
+            {
+                int close = row.IndexOf(']', cursor + 1);
+                if (close < 0)
+                {
+                    break;
+                }
+
+                if (!TryTime(row.AsSpan(cursor + 1, close - cursor - 1), out double at))
+                {
+                    break;
+                }
+
+                times.Add(at);
+                cursor = close + 1;
+            }
+
+            if (times.Count == 0)
+            {
+                continue;
+            }
+
+            string body = row[cursor..];
+
+            if (body.IndexOf('<') >= 0)
+            {
+                body = StripWordTags(body);
+            }
+
+            body = body.Trim();
+
+            if (body.Length == 0)
+            {
+                continue;
+            }
+
+            foreach (double at in times)
+            {
+                lines.Add(new LyricLine(at + offset, body));
+            }
+        }
+
+        lines.Sort(static (a, b) => a.At.CompareTo(b.At));
+
+        List<LyricLine> unique = new(lines.Count);
+
+        foreach (LyricLine line in lines)
+        {
+            if (unique.Count > 0
+                && unique[^1].At == line.At
+                && string.Equals(unique[^1].Text, line.Text, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            unique.Add(line);
+        }
+
+        return unique.ToArray();
+    }
+
+    private static bool TryMeta(string row, ref double offset)
+    {
+        int close = row.IndexOf(']');
+
+        if (close <= 1)
+        {
+            return false;
+        }
+
+        string tag = row[1..close];
+
+        if (tag.StartsWith("offset:", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(tag.AsSpan(7), NumberStyles.Integer, CultureInfo.InvariantCulture, out int milliseconds))
+        {
+            offset = milliseconds / 1000d;
+            return true;
+        }
+
+        // A leading bracketed tag that is not a timestamp is LRC metadata.
+        return tag.IndexOf(':') >= 0 && !char.IsDigit(tag[0]);
+    }
+
+    private static bool TryTime(ReadOnlySpan<char> tag, out double at)
+    {
+        at = 0d;
+        int colon = tag.IndexOf(':');
+
+        if (colon <= 0
+            || !int.TryParse(tag[..colon], NumberStyles.None, CultureInfo.InvariantCulture, out int minutes))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> rest = tag[(colon + 1)..];
+        int separator = -1;
+
+        for (int i = 0; i < rest.Length; i++)
+        {
+            if (rest[i] == '.' || rest[i] == ':')
+            {
+                separator = i;
+                break;
+            }
+        }
+
+        ReadOnlySpan<char> secondsText = separator >= 0 ? rest[..separator] : rest;
+
+        if (!int.TryParse(secondsText, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds))
+        {
+            return false;
+        }
+
+        double fraction = 0d;
+
+        if (separator >= 0)
+        {
+            ReadOnlySpan<char> digits = rest[(separator + 1)..];
+
+            if (digits.Length == 0)
+            {
+                return false;
+            }
+
+            double scale = 1d;
+
+            for (int i = 0; i < digits.Length; i++)
+            {
+                char c = digits[i];
+
+                if (c < '0' || c > '9')
+                {
+                    return false;
+                }
+
+                scale *= 10d;
+                fraction = fraction * 10d + (c - '0');
+            }
+
+            fraction /= scale;
+        }
+
+        at = minutes * 60d + seconds + fraction;
+        return true;
+    }
+
+    private static string StripWordTags(string body)
+    {
+        StringBuilder text = new(body.Length);
+        bool inTag = false;
+
+        for (int i = 0; i < body.Length; i++)
+        {
+            char c = body[i];
+
+            if (c == '<')
+            {
+                inTag = true;
+                continue;
+            }
+
+            if (c == '>')
+            {
+                inTag = false;
+                continue;
+            }
+
+            if (!inTag)
+            {
+                text.Append(c);
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static LyricLine[] ParsePlain(string text)
+    {
+        string[] rows = text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
+        int start = 0;
+        int end = rows.Length;
+
+        while (start < end && rows[start].Trim().Length == 0)
+        {
+            start++;
+        }
+
+        while (end > start && rows[end - 1].Trim().Length == 0)
+        {
+            end--;
+        }
+
+        if (start == end)
+        {
+            return [];
+        }
+
+        LyricLine[] lines = new LyricLine[end - start];
+
+        for (int i = start; i < end; i++)
+        {
+            lines[i - start] = new LyricLine(-1d, rows[i].Trim());
+        }
+
+        return lines;
+    }
+
+    private static string Text(JsonElement item)
+    {
+        if (item.ValueKind == JsonValueKind.String)
+        {
+            return item.GetString() ?? "";
+        }
+
+        if (item.ValueKind == JsonValueKind.Null)
+        {
+            return "";
+        }
+
+        return item.GetRawText();
+    }
+
+    private static string GetText(JsonElement item, string name) =>
+        item.TryGetProperty(name, out JsonElement value) ? Text(value) : "";
+
+    private static string StatusName(LyricsStatus status) => status switch
+    {
+        LyricsStatus.Found => "found",
+        LyricsStatus.Instrumental => "instrumental",
+        LyricsStatus.NotFound => "notfound",
+        _ => "failed",
+    };
+
+    private static bool TryParseStatus(string text, out LyricsStatus status)
+    {
+        switch (text)
+        {
+            case "found":
+                status = LyricsStatus.Found;
+                return true;
+            case "instrumental":
+                status = LyricsStatus.Instrumental;
+                return true;
+            case "notfound":
+                status = LyricsStatus.NotFound;
+                return true;
+            default:
+                status = LyricsStatus.Failed;
+                return false;
         }
     }
 }

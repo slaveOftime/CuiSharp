@@ -95,17 +95,15 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
     private readonly QueuePanel _queue = new();
     private readonly DetailsPanel _details = new();
 
-    private bool _started;
-
     public CuiAppOptions Options { get; } = new()
     {
         Title = "Downloads",
         Width = 1160,
         Height = 800,
-        MinWidth = 300,
-        MinHeight = 240,
+        MinWidth = 200,
+        MinHeight = 100,
         Theme = Theme.Dark,
-        Accent = Accent.Blue,
+        Accent = Accent.Green,
         Renderer = Renderer.Software,
         CustomTitleBar = true,
         Backdrop = Backdrop.BlurAlways,
@@ -132,27 +130,33 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
         Notices(ui);
         _view.EnsureSelection(_downloads.Items);
 
-        // Esc leaves the details page first; only the list itself closes the window.
+        // Escape walks back through the transient UI instead of closing the window
+        // from underneath an open panel.
         if (ui.KeyPressed(Key.Escape))
         {
-            if (detailsPage)
+            if (_view.DetailsOpen)
             {
                 _view.DetailsOpen = false;
-                detailsPage = false;
+            }
+            else if (_view.AddOpen || _view.FiltersOpen || _view.StatsOpen)
+            {
+                _view.ClosePanels();
             }
             else
             {
                 ui.Window?.RequestClose();
             }
+
+            detailsPage = false;
         }
 
         bool pickFolder = false;
 
-        using (ui.Column(new Box { Gap = compact ? 6 : 8, PadBottom = 8, Height = Size.Fill }))
+        using (ui.Column(new Box { Gap = 0, Height = Size.Fill }))
         {
-            pickFolder = HeaderBar.Draw(ui, _downloads, wide, compact);
+            pickFolder = HeaderBar.Draw(ui, _downloads, _view, compact, showTools: !detailsPage);
 
-            using (ui.Column(new() { PadX = compact ? 6 : 8, Gap = compact ? 8 : 12, Height = Size.Fill }))
+            using (ui.Column(new() { PadX = compact ? 8 : 12, PadY = compact ? 8 : 10, Gap = 8, Height = Size.Fill }))
             {
                 if (detailsPage)
                 {
@@ -160,10 +164,17 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
                 }
                 else
                 {
-                    AddBar.Draw(ui, _downloads, _view, width, compact, autofocus: !_started);
-                    _started = true;
+                    if (_view.AddOpen)
+                    {
+                        AddBar.Draw(ui, _downloads, _view, compact);
+                    }
 
-                    if (wide)
+                    if (_view.StatsOpen)
+                    {
+                        TransferBar.Draw(ui, _downloads, wide, compact);
+                    }
+
+                    if (wide && _view.DetailsOpen)
                     {
                         float detailsWidth = Math.Clamp(width * 0.32f, 330f, 420f);
 
@@ -181,7 +192,7 @@ internal sealed class DownloadApp(DownloadManager downloads, WindowPlacementStor
                     }
                     else
                     {
-                        _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide: false, compact);
+                        _queue.Draw(ui, _downloads, _view, Size.Fill, Size.Fill, wide, compact);
                     }
                 }
             }
@@ -257,24 +268,23 @@ internal static class AppTheme
     {
         ThemeStyle style = ui.Style;
 
-        // Softer corners than the stock theme and every control one size down, so a queue row
-        // can carry its own buttons without the row growing. The tokens live here only.
-        style.RadiusControl = 8;
-        style.RadiusPanel = 8;
-        style.RadiusSurface = 8;
+        // Crisp terminal corners on a dense rhythm; one control size keeps rows compact.
+        style.RadiusControl = 4;
+        style.RadiusPanel = 6;
+        style.RadiusSurface = 6;
         style.ControlSm = 26;
-        style.ControlMd = 24;
-        style.ControlLg = 32;
+        style.ControlMd = 28;
+        style.ControlLg = 34;
         style.Motion = 1;
 
-        style.TextXs = 9;
-        style.TextSm = 10;
-        style.TextBody = 11;
-        style.TextLg = 14;
-        style.SetHeading(1, 20);
-        style.SetHeading(2, 16);
-        style.SetHeading(3, 14);
-        style.SetHeading(4, 13);
+        style.TextXs = 8.5f;
+        style.TextSm = 9.5f;
+        style.TextBody = 10.5f;
+        style.TextLg = 13;
+        style.SetHeading(1, 18);
+        style.SetHeading(2, 15);
+        style.SetHeading(3, 13);
+        style.SetHeading(4, 12);
         style.FontScale = 1;
 
         if (ui.Theme == Theme.Dark)
@@ -291,37 +301,55 @@ internal static class AppTheme
 
     private static void ApplyLightPalette(ThemeStyle style)
     {
-        style[Token.Background] = Color.Rgba(0xF5F5F755);
-        style[Token.Surface] = Color.Rgba(0xFFFFFF37);
-        style[Token.SurfaceRaised] = Color.Rgba(0xFFFFFFF2);
-        style[Token.SurfaceMuted] = Color.Rgba(0xEFF0F353);
-        style[Token.Foreground] = Color.Rgb(0x1D1D20);
-        style[Token.TextSecondary] = Color.Rgb(0x5D5D66);
-        style[Token.TextMuted] = Color.Rgb(0x7D7D87);
-        style[Token.Border] = Color.Rgba(0xE2E3E8B0);
-        style[Token.BorderSubtle] = Color.Rgb(0xEDEEF2);
-        style[Token.BorderStrong] = Color.Rgb(0xC6C7CE);
-        style[Token.Hover] = Color.Rgba(0x1D1D200D);
-        style[Token.Active] = Color.Rgba(0x1D1D201F);
-        style[Token.Scrim] = Color.Rgba(0x1D1D2020);
+        style[Token.Background] = Color.Rgba(0xEDF6F1D8);
+        style[Token.Surface] = Color.Rgba(0xFFFFFFD8);
+        style[Token.SurfaceRaised] = Color.Rgba(0xFFFFFFFF);
+        style[Token.SurfaceMuted] = Color.Rgba(0xDDF0E7A8);
+        style[Token.Foreground] = Color.Rgb(0x071A13);
+        style[Token.TextSecondary] = Color.Rgb(0x315C4C);
+        style[Token.TextMuted] = Color.Rgb(0x5B7F70);
+        style[Token.Border] = Color.Rgba(0x0C49343D);
+        style[Token.BorderSubtle] = Color.Rgba(0x0C49341F);
+        style[Token.BorderStrong] = Color.Rgba(0x087A544F);
+        style[Token.Accent] = Color.Rgb(0x067F5A);
+        style[Token.AccentStrong] = Color.Rgb(0x046A4A);
+        style[Token.AccentSubtle] = Color.Rgba(0x067F5A1F);
+        style[Token.AccentForeground] = Color.Rgb(0xFFFFFF);
+        style[Token.Success] = Color.Rgb(0x067F5A);
+        style[Token.Warning] = Color.Rgb(0xA86600);
+        style[Token.Danger] = Color.Rgb(0xC42A44);
+        style[Token.Info] = Color.Rgb(0x006F9E);
+        style[Token.Hover] = Color.Rgba(0x067F5A12);
+        style[Token.Active] = Color.Rgba(0x067F5A22);
+        style[Token.Scrim] = Color.Rgba(0x071A1333);
+        style[Token.FocusRing] = Color.Rgba(0x067F5A4D);
     }
 
     private static void ApplyDarkPalette(ThemeStyle style)
     {
-        style[Token.Background] = Color.Rgba(0x19191835);
-        style[Token.Surface] = Color.Rgba(0x20202037);
-        // A dialog is SURFACE_RAISED over a blurred window; glass behind, solid enough to read.
-        style[Token.SurfaceRaised] = Color.Rgba(0x1C1C1FEC);
-        style[Token.SurfaceMuted] = Color.Rgba(0x23232253);
-        style[Token.Foreground] = Color.Rgb(0xEDEDF0);
-        style[Token.TextSecondary] = Color.Rgb(0xA6A6AE);
-        style[Token.TextMuted] = Color.Rgb(0x7C7C86);
-        style[Token.Border] = Color.Rgba(0x34343C50);
-        style[Token.BorderSubtle] = Color.Rgba(0xFFFFFF12);
-        style[Token.BorderStrong] = Color.Rgba(0x4A4A55F2);
-        style[Token.Hover] = Color.Rgba(0xFFFFFF12);
-        style[Token.Active] = Color.Rgba(0xFFFFFF20);
-        style[Token.Scrim] = Color.Rgba(0x00000050);
+        // Deep ink with a mint terminal accent: quiet glass, crisp hairlines, one neon voice.
+        style[Token.Background] = Color.Rgba(0x07100EF2);
+        style[Token.Surface] = Color.Rgba(0x0C1915D9);
+        style[Token.SurfaceRaised] = Color.Rgba(0x10211CFA);
+        style[Token.SurfaceMuted] = Color.Rgba(0x11241E8C);
+        style[Token.Foreground] = Color.Rgb(0xEAFFF5);
+        style[Token.TextSecondary] = Color.Rgb(0x9DC3B3);
+        style[Token.TextMuted] = Color.Rgb(0x668C7C);
+        style[Token.Border] = Color.Rgba(0x2A5A4778);
+        style[Token.BorderSubtle] = Color.Rgba(0x57D8A526);
+        style[Token.BorderStrong] = Color.Rgba(0x4AF2A1A6);
+        style[Token.Accent] = Color.Rgb(0x4AF2A1);
+        style[Token.AccentStrong] = Color.Rgb(0x7EF8C3);
+        style[Token.AccentSubtle] = Color.Rgba(0x4AF2A124);
+        style[Token.AccentForeground] = Color.Rgb(0x03150D);
+        style[Token.Success] = Color.Rgb(0x4AF2A1);
+        style[Token.Warning] = Color.Rgb(0xFFC857);
+        style[Token.Danger] = Color.Rgb(0xFF6B82);
+        style[Token.Info] = Color.Rgb(0x58D7FF);
+        style[Token.Hover] = Color.Rgba(0x4AF2A114);
+        style[Token.Active] = Color.Rgba(0x4AF2A126);
+        style[Token.Scrim] = Color.Rgba(0x020806B8);
+        style[Token.FocusRing] = Color.Rgba(0x4AF2A14D);
     }
 
     private static void ApplyElevation(ThemeStyle style)
@@ -345,12 +373,19 @@ internal sealed class DownloadView
     public string Error = "";
     public string Selected = "";
     public bool DetailsOpen;
+    public bool AddOpen;
+    public bool FiltersOpen;
+    public bool StatsOpen;
     public int Filter;
 
-    /// <summary>Keeps the selection on a row that still exists.</summary>
+    /// <summary>Details follow a real click; the home list never auto-opens the first row.</summary>
     public void EnsureSelection(List<DownloadItem> items)
     {
-        if (items.Count > 0 && Find(items) is null)
+        if (items.Count == 0)
+        {
+            DetailsOpen = false;
+        }
+        else if (DetailsOpen && Find(items) is null)
         {
             Selected = items[0].Id;
         }
@@ -369,15 +404,19 @@ internal sealed class DownloadView
         return null;
     }
 
-    /// <summary>Selecting a row on a narrow window opens its details page.</summary>
-    public void Select(DownloadItem item, bool wide)
+    /// <summary>A row click opens details as a narrow page or beside a wide queue.</summary>
+    public void Select(DownloadItem item)
     {
         Selected = item.Id;
+        DetailsOpen = true;
+        ClosePanels();
+    }
 
-        if (!wide)
-        {
-            DetailsOpen = true;
-        }
+    public void ClosePanels()
+    {
+        AddOpen = false;
+        FiltersOpen = false;
+        StatsOpen = false;
     }
 
     public void Add(DownloadManager downloads)
@@ -391,21 +430,22 @@ internal sealed class DownloadView
         Url = "";
         Error = "";
         Selected = item!.Id;
+        DetailsOpen = true;
+        ClosePanels();
     }
 }
 
 // ---------------------------------------------------------------------------
-// Header: what is downloading, at what speed, and where it lands.
+// Header: a quiet terminal strip. Every command expands on demand; none of the
+// input, filter or network chrome takes space from the list by default.
 // ---------------------------------------------------------------------------
 
 internal static class HeaderBar
 {
     /// <summary>Returns true when the folder button was pressed.</summary>
-    public static bool Draw(Ui ui, DownloadManager downloads, bool wide, bool compact)
+    public static bool Draw(Ui ui, DownloadManager downloads, DownloadView view, bool compact, bool showTools)
     {
         int active = 0;
-        long down = 0;
-        long up = 0;
 
         foreach (DownloadItem item in downloads.Items)
         {
@@ -413,92 +453,251 @@ internal static class HeaderBar
             {
                 active++;
             }
+        }
 
+        bool folderClicked = false;
+
+        using (ui.Column(new Box { Width = Size.Fill, Gap = 0 }))
+        {
+            using (ui.Row(new Box
+            {
+                Gap = compact ? 4 : 6,
+                PadX = compact ? 8 : 12,
+                PadY = compact ? 6 : 7,
+                Align = Align.Center,
+                Width = Size.Fill,
+            }))
+            {
+                // The title block is the caption: it moves the window, the controls beside it do not.
+                using (ui.TitleBarDragRegion(new Box
+                {
+                    Dir = Dir.Row,
+                    Gap = 8,
+                    Align = Align.Center,
+                    Width = Size.Fill,
+                    Height = Size.Fill,
+                }))
+                {
+                    using (ui.Box(new Box
+                    {
+                        Width = Size.Px(25),
+                        Height = Size.Px(25),
+                        Bg = Color.SurfaceMuted,
+                        BorderColor = ui.TokenColor(Token.Accent).WithAlpha(0.30f),
+                        Border = 1,
+                        Radius = 5,
+                        Align = Align.Center,
+                        Justify = Justify.Center,
+                    }))
+                    {
+                        ui.Icon(Icons.SquareTerminal, 13, Color.Accent);
+                    }
+
+                    using (ui.Column(new Box { Gap = 0, MinWidth = 0 }))
+                    {
+                        using (ui.Row(new Box { Gap = 6, Align = Align.Center, MinWidth = 0 }))
+                        {
+                            ui.Text("downloads", new TextOpts
+                            {
+                                Font = Font.Mono,
+                                Size = compact ? 12 : 13,
+                                NoWrap = true,
+                            });
+
+                            ui.Text($"[{downloads.Items.Count:00}]", new TextOpts
+                            {
+                                Font = Font.Mono,
+                                Size = 8.5f,
+                                Color = active > 0 ? Color.Accent : Color.TextMuted,
+                                NoWrap = true,
+                            });
+                        }
+
+                        if (!compact)
+                        {
+                            using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
+                            {
+                                using (ui.Box(new Box
+                                {
+                                    Width = Size.Px(5),
+                                    Height = Size.Px(5),
+                                    Radius = 3,
+                                    Bg = active > 0 ? Color.Accent : Color.TextMuted,
+                                }))
+                                {
+                                }
+
+                                ui.Text(active > 0
+                                    ? $"{active} active · {Format.Downloads(downloads.Items.Count)}"
+                                    : $"idle · {Format.Downloads(downloads.Items.Count)}", new TextOpts
+                                    {
+                                        Font = Font.Mono,
+                                        Size = 8.5f,
+                                        Color = Color.TextMuted,
+                                        NoWrap = true,
+                                    });
+                            }
+                        }
+                    }
+                }
+
+                if (showTools)
+                {
+                    using (ui.Row(new Box { Gap = 2, Align = Align.Center }))
+                    {
+                        if (ui.IconButton(Icons.Plus, new ButtonOpts
+                        {
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                            Tooltip = "Add download",
+                            Selected = view.AddOpen,
+                        }))
+                        {
+                            bool open = !view.AddOpen;
+                            view.ClosePanels();
+                            view.AddOpen = open;
+                        }
+
+                        if (ui.IconButton(Icons.Filter, new ButtonOpts
+                        {
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                            Tooltip = "Filter queue",
+                            Selected = view.FiltersOpen || view.Filter != 0,
+                        }))
+                        {
+                            bool open = !view.FiltersOpen;
+                            view.ClosePanels();
+                            view.FiltersOpen = open;
+                        }
+
+                        if (ui.IconButton(Icons.Activity, new ButtonOpts
+                        {
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                            Tooltip = "Network activity",
+                            Selected = view.StatsOpen,
+                        }))
+                        {
+                            bool open = !view.StatsOpen;
+                            view.ClosePanels();
+                            view.StatsOpen = open;
+                        }
+
+                        folderClicked = ui.IconButton(Icons.FolderOpen, new ButtonOpts
+                        {
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                            Tooltip = $"Downloads go to {downloads.Destination}",
+                        });
+                    }
+
+                    using (ui.Box(new Box
+                    {
+                        Width = Size.Px(1),
+                        Height = Size.Px(16),
+                        Bg = Color.Border,
+                    }))
+                    {
+                    }
+                }
+
+                ui.TitleBarButton(WindowButton.Close);
+            }
+
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = ui.TokenColor(Token.Accent).WithAlpha(0.12f),
+            }))
+            {
+            }
+        }
+
+        return folderClicked;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Network activity: hidden until the waveform button asks for it.
+// ---------------------------------------------------------------------------
+
+internal static class TransferBar
+{
+    public static void Draw(Ui ui, DownloadManager downloads, bool wide, bool compact)
+    {
+        long down = 0;
+        long up = 0;
+
+        foreach (DownloadItem item in downloads.Items)
+        {
             down += item.Rate;
             up += item.UploadRate;
         }
 
-        using (ui.Row(new Box
+        using (ui.Box(new Box
         {
-            Gap = compact ? 6 : 8,
-            PadY = 2,
-            PadLeft = compact ? 6 : 8,
-            Align = Align.Center,
             Width = Size.Fill,
+            Bg = Color.Surface,
+            BorderColor = Color.Border,
+            Border = 1,
+            Radius = 6,
+            PadX = 10,
+            PadY = 6,
+            Gap = 8,
+            Dir = Dir.Row,
+            Align = Align.Center,
         }))
         {
-            // The title block is the caption: it moves the window, the controls beside it do not.
-            using (ui.TitleBarDragRegion(new Box { Dir = Dir.Row, Gap = 8, Align = Align.Center, Width = Size.Fill }))
+            using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
             {
-                using (ui.Row(new Box { Gap = 8, MinWidth = 0 }))
+                using (ui.Box(new Box
                 {
-                    // One step down on a narrow window keeps the header a header, not a banner.
-                    ui.Heading("Downloads", compact ? 2 : 1);
-
-                    if (!compact)
-                    {
-                        using (ui.Row(new Box { Gap = 6, Align = Align.Center }))
-                        {
-                            ui.Text(Format.Items(downloads.Items.Count), new TextOpts
-                            {
-                                Size = 9,
-                                Color = Color.TextSecondary,
-                            });
-
-                            if (active > 0)
-                            {
-                                ui.Text($"{active} active", new TextOpts { Size = 9, Color = Color.Accent });
-                            }
-
-                            ui.Text("newest first", new TextOpts { Size = 9, Color = Color.TextMuted });
-                        }
-                    }
+                    Width = Size.Px(5),
+                    Height = Size.Px(5),
+                    Radius = 3,
+                    Bg = down > 0 ? Color.Accent : Color.TextMuted,
+                }))
+                {
                 }
+
+                ui.Text("net", new TextOpts { Font = Font.Mono, Size = 9, Color = Color.Accent });
             }
 
-            // One glance at the shape of the last minute, beside the live total.
+            ui.Badge(Format.Rate(down), new BadgeOpts
+            {
+                Icon = Icons.ArrowDown,
+                Tone = Tone.Accent,
+                Size = ControlSize.Sm,
+            });
+
+            ui.Badge(Format.Rate(up), new BadgeOpts
+            {
+                Icon = Icons.ArrowUp,
+                Tone = Tone.Neutral,
+                Size = ControlSize.Sm,
+            });
+
             if (wide && Format.HasSignal(downloads.TotalHistory))
             {
-                ui.Sparkline(downloads.TotalHistory, Size.Px(120), 30f, Color.Accent);
+                ui.Sparkline(downloads.TotalHistory, Size.Grow(1), 22f, Color.Accent);
             }
-
-            if (active > 0 && down > 0)
+            else
             {
-                ui.Badge(Format.Rate(down), new BadgeOpts
-                {
-                    Icon = Icons.ArrowDown,
-                    Tone = Tone.Info,
-                    Size = ControlSize.Sm,
-                });
+                ui.Spacer();
             }
 
-            if (!compact && active > 0 && up > 0)
+            if (!compact)
             {
-                ui.Badge(Format.Rate(up), new BadgeOpts
+                ui.Text($"dht {downloads.DhtLabel}", new TextOpts
                 {
-                    Icon = Icons.ArrowUp,
-                    Tone = Tone.Neutral,
-                    Size = ControlSize.Sm,
+                    Font = Font.Mono,
+                    Size = 8.5f,
+                    Color = Color.TextMuted,
+                    NoWrap = true,
                 });
             }
-
-            bool folder = compact
-                ? ui.IconButton(Icons.FolderOpen, new ButtonOpts
-                {
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Ghost,
-                    Tooltip = $"Downloads go to {downloads.Destination}",
-                })
-                : ui.Button(Format.Clip(Format.Leaf(downloads.Destination), wide ? 18 : 12), new ButtonOpts
-                {
-                    Icon = Icons.FolderOpen,
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Ghost,
-                    Tooltip = $"Downloads go to {downloads.Destination}",
-                });
-
-            ui.TitleBarButton(WindowButton.Close);
-            return folder;
         }
     }
 }
@@ -509,27 +708,29 @@ internal static class HeaderBar
 
 internal static class AddBar
 {
-    public static void Draw(
-        Ui ui, DownloadManager downloads, DownloadView view, float width, bool compact, bool autofocus)
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadView view, bool compact)
     {
-        using (ui.Row(new()
+        using (ui.Box(new Box
         {
-            Gap = compact ? 4 : 8,
+            Width = Size.Fill,
+            Bg = Color.Surface,
+            BorderColor = Color.Border,
+            Border = 1,
+            Radius = 6,
+            PadX = compact ? 8 : 10,
+            PadY = 6,
+            Gap = 6,
             Dir = Dir.Row,
             Align = Align.Center,
-            Width = Size.Fill,
         }))
         {
-            if (!compact)
-            {
-                ui.Icon(Icons.Link, 15, Color.TextMuted);
-            }
+            ui.Text(">", new TextOpts { Font = Font.Mono, Size = 12, Color = Color.Accent });
 
             InputResult input = ui.Input("url", ref view.Url, new InputOpts
             {
-                Placeholder = compact ? "Magnet link or URL" : "Paste a magnet link or an HTTP URL",
+                Placeholder = compact ? "magnet: or https://" : "paste a magnet link or an HTTP URL",
                 Clearable = true,
-                AutoFocus = autofocus,
+                AutoFocus = true,
                 Error = view.Error.Length > 0 ? view.Error : null,
                 Size = ControlSize.Sm,
                 Width = Size.Fill,
@@ -541,10 +742,11 @@ internal static class AddBar
             }
 
             bool add = input.Submitted;
-            if (ui.IconButton(Icons.Plus, new ButtonOpts
+            if (ui.Button("Add", new ButtonOpts
             {
+                Icon = Icons.Plus,
                 Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
+                Variant = ButtonVariant.Primary,
                 Tooltip = "Add download",
                 Disabled = view.Url.Trim().Length == 0,
             }))
@@ -566,76 +768,234 @@ internal static class AddBar
 
 internal sealed class QueuePanel
 {
-    public const float RowHeight = 58f;
-    public const float RowCompactHeight = 52f;
-    public const float RowGap = 5f;
+    public const float RowHeight = 56f;
+    public const float RowCompactHeight = 54f;
+    public const float SideWidth = 88f;
+    public const float ProgressWidth = 76f;
+    public const float ActionsWidth = 84f;
 
     private static readonly string[] Filters = ["All", "Active", "Done"];
 
     private readonly List<DownloadItem> _visible = [];
+    private int _active;
 
     public void Draw(Ui ui, DownloadManager downloads, DownloadView view, Size width, Size height, bool wide, bool compact)
     {
         float rowHeight = compact ? RowCompactHeight : RowHeight;
 
-        using (ui.Card(new Card
+        // The queue is the home screen at every width. Its filter is another
+        // on-demand strip rather than a permanent header inside a heavy card.
+        using (ui.Column(new Box { Width = width, Height = height, Gap = 8 }))
         {
-            Width = width,
-            Height = height,
-            Pad = compact ? 8 : 10,
-            Gap = compact ? 6 : 8,
-            Dir = Dir.Column,
-        }))
-        {
-            using (ui.Row(new Box { Gap = compact ? 6 : 8, Align = Align.Center, Width = Size.Fill }))
+            if (view.FiltersOpen)
             {
-                using (ui.Column(new Box { Gap = 0, MinWidth = 0 }))
+                using (ui.Box(new Box
                 {
-                    ui.Text("Queue", new TextOpts { Font = Font.Medium, Size = 13 });
-
-                    if (wide)
+                    Width = Size.Fill,
+                    Bg = Color.Surface,
+                    BorderColor = Color.Border,
+                    Border = 1,
+                    Radius = 6,
+                    PadX = 10,
+                    PadY = 5,
+                    Gap = 8,
+                    Dir = Dir.Row,
+                    Align = Align.Center,
+                }))
+                {
+                    ui.Text("filter", new TextOpts { Font = Font.Mono, Size = 9, Color = Color.Accent });
+                    ui.Spacer();
+                    ui.Segmented("filter", Filters, ref view.Filter, new SegmentedOpts
                     {
-                        ui.Text("Newest first", new TextOpts { Size = 9, Color = Color.TextMuted });
-                    }
+                        Size = ControlSize.Sm,
+                    });
                 }
-
-                ui.Badge(Format.Number(downloads.Items.Count), new BadgeOpts
-                {
-                    Tone = Tone.Neutral,
-                    Size = ControlSize.Sm,
-                });
-
-                ui.Spacer();
-
-                ui.Segmented("filter", Filters, ref view.Filter, new SegmentedOpts
-                {
-                    Size = ControlSize.Sm,
-                });
             }
-
-            ui.Separator();
 
             Fill(downloads, view.Filter);
 
             if (_visible.Count == 0)
             {
-                Empty(ui, downloads, view.Filter);
+                using (ui.Box(new Box
+                {
+                    Width = Size.Fill,
+                    Height = Size.Grow(1),
+                    Bg = Color.Surface,
+                    BorderColor = Color.Border,
+                    Border = 1,
+                    Radius = 6,
+                    Align = Align.Center,
+                    Justify = Justify.Center,
+                }))
+                {
+                    Empty(ui, downloads, view.Filter);
+                }
+
                 return;
             }
 
-            using (ui.VirtualList(
-                "queue",
-                _visible.Count,
-                rowHeight + RowGap,
-                Size.Fill,
-                out int first,
-                out int last))
+            using (ui.Box(new Box
             {
-                for (int i = first; i < last && i < _visible.Count; i++)
+                Width = Size.Fill,
+                Height = Size.Grow(1),
+                Bg = Color.Surface,
+                BorderColor = Color.Border,
+                Border = 1,
+                Radius = 6,
+                Clip = true,
+                Dir = Dir.Column,
+                Gap = 0,
+            }))
+            {
+                if (wide)
                 {
-                    QueueRow.Draw(ui, downloads, view, _visible[i], wide, compact);
+                    ColumnHeader(ui);
                 }
+
+                using (ui.VirtualList(
+                    "queue",
+                    _visible.Count,
+                    rowHeight,
+                    Size.Grow(1),
+                    out int first,
+                    out int last))
+                {
+                    for (int i = first; i < last && i < _visible.Count; i++)
+                    {
+                        QueueRow.Draw(ui, downloads, view, _visible[i], wide, compact);
+                    }
+                }
+
+                StatusFooter(ui, downloads, compact);
             }
+        }
+    }
+
+    private void StatusFooter(Ui ui, DownloadManager downloads, bool compact)
+    {
+        using (ui.Column(new Box { Width = Size.Fill, Gap = 0 }))
+        {
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
+            }))
+            {
+            }
+
+            using (ui.Row(new Box
+            {
+                Width = Size.Fill,
+                PadX = 10,
+                PadY = 4,
+                Gap = 6,
+                Align = Align.Center,
+            }))
+            {
+                using (ui.Box(new Box
+                {
+                    Width = Size.Px(5),
+                    Height = Size.Px(5),
+                    Radius = 3,
+                    Bg = _active > 0 ? Color.Accent : Color.TextMuted,
+                }))
+                {
+                }
+
+                ui.Text(_active > 0 ? $"{_active} active" : "idle", new TextOpts
+                {
+                    Font = Font.Mono,
+                    Size = 8,
+                    Color = _active > 0 ? Color.Accent : Color.TextMuted,
+                    NoWrap = true,
+                });
+
+                if (!compact)
+                {
+                    ui.Text("·", new TextOpts { Font = Font.Mono, Size = 8, Color = Color.TextMuted });
+                    ui.Text(Format.Downloads(downloads.Items.Count), new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 8,
+                        Color = Color.TextMuted,
+                        NoWrap = true,
+                    });
+                }
+
+                ui.Spacer();
+
+                if (!compact)
+                {
+                    ui.Text(Format.Leaf(downloads.Destination), new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 8,
+                        Color = Color.TextMuted,
+                        NoWrap = true,
+                    });
+                    ui.Text("·", new TextOpts { Font = Font.Mono, Size = 8, Color = Color.TextMuted });
+                }
+
+                ui.Text($"dht {downloads.DhtLabel}", new TextOpts
+                {
+                    Font = Font.Mono,
+                    Size = 8,
+                    Color = Color.TextMuted,
+                    NoWrap = true,
+                });
+            }
+        }
+    }
+
+    private static void ColumnHeader(Ui ui)
+    {
+        using (ui.Row(new Box
+        {
+            Width = Size.Fill,
+            PadX = 10,
+            PadY = 5,
+            Gap = 10,
+            Align = Align.Center,
+        }))
+        {
+            using (ui.Box(new Box { Width = Size.Px(40) }))
+            {
+            }
+
+            ui.Text("name", new TextOpts { Width = Size.Fill, Font = Font.Mono, Size = 8, Color = Color.TextMuted });
+            ui.Text("state", new TextOpts
+            {
+                Width = Size.Px(SideWidth),
+                Font = Font.Mono,
+                Size = 8,
+                Color = Color.TextMuted,
+            });
+            ui.Text("progress", new TextOpts
+            {
+                Width = Size.Px(ProgressWidth),
+                Font = Font.Mono,
+                Size = 8,
+                Color = Color.TextMuted,
+                Align = TextAlign.End,
+            });
+            ui.Text("actions", new TextOpts
+            {
+                Width = Size.Px(ActionsWidth),
+                Font = Font.Mono,
+                Size = 8,
+                Color = Color.TextMuted,
+                Align = TextAlign.End,
+            });
+        }
+
+        using (ui.Box(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Px(1),
+            Bg = Color.FromToken(Token.BorderSubtle),
+        }))
+        {
         }
     }
 
@@ -643,9 +1003,15 @@ internal sealed class QueuePanel
     private void Fill(DownloadManager downloads, int filter)
     {
         _visible.Clear();
+        _active = 0;
 
         foreach (DownloadItem item in downloads.Items)
         {
+            if (item.IsActive)
+            {
+                _active++;
+            }
+
             if (filter == 1 && !item.IsActive)
             {
                 continue;
@@ -663,7 +1029,7 @@ internal sealed class QueuePanel
     private static void Empty(Ui ui, DownloadManager downloads, int filter)
     {
         (string title, string description) = downloads.Items.Count == 0
-            ? ("Nothing in the queue", "Paste a magnet link or an HTTP URL above.")
+            ? ("Queue is empty", "Press + to paste a magnet link or an HTTP URL.")
             : filter switch
             {
                 1 => ("Nothing active", "Everything here has finished or is paused."),
@@ -671,25 +1037,16 @@ internal sealed class QueuePanel
                 _ => ("Nothing to show", "Try another filter."),
             };
 
-        using (ui.Box(new Box
+        ui.EmptyState(title, new EmptyOpts
         {
-            Height = Size.Fill,
-            Width = Size.Fill,
-            Align = Align.Center,
-            Justify = Justify.Center,
-        }))
-        {
-            ui.EmptyState(title, new EmptyOpts
-            {
-                Description = description,
-                Icon = Icons.Download,
-            });
-        }
+            Description = description,
+            Icon = Icons.Terminal,
+        });
     }
 }
 
 // ---------------------------------------------------------------------------
-// One row: what it is, how far along, and the three things you can do to it.
+// One row: what it is, how far along, and the actions that fit the width.
 // ---------------------------------------------------------------------------
 
 internal static class QueueRow
@@ -699,142 +1056,295 @@ internal static class QueueRow
         Tone tone = ItemText.ToneOf(item);
         Color color = Color.For(tone);
         float rowHeight = compact ? QueuePanel.RowCompactHeight : QueuePanel.RowHeight;
+        bool selected = item.Id == view.Selected;
+
+        // Selection is a quiet wash, a neon gutter and a terminal marker, never the
+        // stock focus rectangle. Card corners are squared so rows form one continuous list.
+        using StyleScope rowStyle = ui.OverrideStyle();
+        rowStyle.RadiusSurface = 0;
+        rowStyle.RadiusPanel = 0;
+        rowStyle.RadiusControl = 4;
+        rowStyle[Token.Surface] = selected
+            ? ui.TokenColor(Token.Accent).WithAlpha(0.11f)
+            : Color.Transparent;
 
         using (ui.Box(new Box
         {
             Width = Size.Fill,
-            Height = Size.Px(rowHeight + QueuePanel.RowGap),
-            PadBottom = QueuePanel.RowGap,
+            Height = Size.Px(rowHeight),
+            Dir = Dir.Column,
+            Gap = 0,
         }))
         // The row's own widgets must not collide with the same labels in another
         // row. Without this scope every Pause button shares one native id and a
         // click lands on all of them.
         using (ui.Id(item.Id))
-        using (ui.Card(new Card
         {
-            Id = "row:" + item.Id,
-            Width = Size.Fill,
-            Height = Size.Fill,
-            Pad = compact ? 7 : 8,
-            Gap = compact ? 7 : 9,
-            Dir = Dir.Row,
-            Align = Align.Center,
-            Hoverable = true,
-            Selected = item.Id == view.Selected,
-        }, out bool clicked))
-        {
-            using (ui.Box(new Box
+            using (ui.Card(new Card
             {
-                Width = Size.Px(compact ? 28 : 32),
-                Height = Size.Px(compact ? 28 : 32),
-                Bg = Color.SurfaceMuted,
+                Id = "row:" + item.Id,
+                Width = Size.Fill,
+                Height = Size.Px(rowHeight - 1),
+                PadX = compact ? 8 : 10,
+                PadY = 0,
+                Gap = compact ? 8 : 10,
+                Dir = Dir.Row,
                 Align = Align.Center,
-                Justify = Justify.Center,
-            }))
+                Hoverable = true,
+                Muted = true,
+            }, out bool clicked))
             {
-                ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, compact ? 14 : 15, color);
-            }
+                using (ui.Box(new Box
+                {
+                    Width = Size.Px(2),
+                    Height = Size.Px(compact ? 22 : 26),
+                    Bg = selected ? Color.Accent : Color.Transparent,
+                    Radius = 1,
+                }))
+                {
+                }
 
-            using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 3 }))
-            {
-                using (ui.Row(new Box { Gap = 7, Align = Align.Center, Width = Size.Fill }))
+                IconChip(ui, item, color, compact);
+
+                using (ui.Column(new Box
+                {
+                    Width = Size.Fill,
+                    MinWidth = 0,
+                    Gap = compact ? 2 : 3,
+                    Justify = Justify.Center,
+                }))
                 {
                     ui.Text(item.Name, new TextOpts
                     {
                         Width = Size.Fill,
                         Font = Font.Medium,
-                        Size = 12,
+                        Size = compact ? 11 : 12,
                         NoWrap = true,
                     });
                     ui.Tooltip(item.Name);
 
-                    if (!compact && item.Status != DownloadStatus.Downloading)
+                    if (compact && item.Status != DownloadStatus.Completed)
                     {
-                        ui.Badge(ItemText.Status(item), new BadgeOpts
+                        ui.Progress((float)item.Progress, new ProgressOpts
                         {
+                            Width = Size.Fill,
+                            Height = 3,
                             Tone = tone,
-                            Dot = item.IsActive,
-                            Size = ControlSize.Sm,
+                            Indeterminate = (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
+                                            && !item.MetadataStalled,
                         });
                     }
+
+                    ui.Text(ItemText.Meta(item), new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 8.5f,
+                        Color = selected ? Color.TextSecondary : Color.TextMuted,
+                        NoWrap = true,
+                    });
                 }
 
-                ui.Progress((float)item.Progress, new ProgressOpts
+                bool acted = false;
+
+                if (wide)
                 {
-                    Width = Size.Fill,
-                    Height = 4,
-                    Tone = tone,
-                    Indeterminate = (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
-                                    && !item.MetadataStalled,
-                });
+                    StatusCell(ui, item, color);
+                    ProgressCell(ui, item, tone, color);
 
-                ui.Text(ItemText.Meta(item), new TextOpts
-                {
-                    Size = 9,
-                    Color = Color.TextMuted,
-                    NoWrap = true,
-                });
-            }
+                    using (ui.Row(new Box
+                    {
+                        Width = Size.Px(QueuePanel.ActionsWidth),
+                        Gap = 2,
+                        Align = Align.Center,
+                        Justify = Justify.End,
+                    }))
+                    {
+                        if (ui.IconButton(Icons.Copy, new ButtonOpts
+                        {
+                            Tooltip = "Copy original link",
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                        }))
+                        {
+                            acted = true;
+                            CopyLink(ui, item);
+                        }
 
-            bool acted = false;
+                        if (ui.IconButton(item.Status switch
+                        {
+                            DownloadStatus.Completed => Icons.FolderOpen,
+                            DownloadStatus.Paused or DownloadStatus.Failed => Icons.Play,
+                            _ => Icons.Pause,
+                        }, new ButtonOpts
+                        {
+                            Tooltip = item.Status switch
+                            {
+                                DownloadStatus.Completed => "Show in Explorer",
+                                DownloadStatus.Paused or DownloadStatus.Failed => "Resume",
+                                _ => "Pause",
+                            },
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                        }))
+                        {
+                            acted = true;
 
-            // The details page carries Copy, so a narrow row spends its width on the
-            // two controls that change the download instead.
-            if (!compact && ui.IconButton(Icons.Copy, new ButtonOpts
-            {
-                Tooltip = "Copy original link",
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
-            }))
-            {
-                acted = true;
-                CopyLink(ui, item);
-            }
+                            if (item.Status == DownloadStatus.Completed)
+                            {
+                                Shell.Reveal(item.SavePath);
+                            }
+                            else
+                            {
+                                downloads.Toggle(item);
+                            }
+                        }
 
-            if (ui.IconButton(item.Status switch
-            {
-                DownloadStatus.Completed => Icons.FolderOpen,
-                DownloadStatus.Paused or DownloadStatus.Failed => Icons.Play,
-                _ => Icons.Pause,
-            }, new ButtonOpts
-            {
-                Tooltip = item.Status switch
-                {
-                    DownloadStatus.Completed => "Show in Explorer",
-                    DownloadStatus.Paused or DownloadStatus.Failed => "Resume",
-                    _ => "Pause",
-                },
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
-            }))
-            {
-                acted = true;
-
-                if (item.Status == DownloadStatus.Completed)
-                {
-                    Shell.Reveal(item.SavePath);
+                        if (ui.IconButton(Icons.X, new ButtonOpts
+                        {
+                            Tooltip = "Remove from list",
+                            Size = ControlSize.Sm,
+                            Variant = ButtonVariant.Ghost,
+                        }))
+                        {
+                            acted = true;
+                            downloads.Remove(item);
+                        }
+                    }
                 }
-                else
+                else if (item.Status == DownloadStatus.Completed)
                 {
+                    using (ui.Box(new Box
+                    {
+                        Width = Size.Px(26),
+                        Height = Size.Px(26),
+                        Align = Align.Center,
+                        Justify = Justify.Center,
+                    }))
+                    {
+                        ui.Icon(Icons.ChevronRight, 14, selected ? Color.Accent : Color.TextMuted);
+                    }
+                }
+                else if (ui.IconButton(item.Status is DownloadStatus.Paused or DownloadStatus.Failed
+                    ? Icons.Play
+                    : Icons.Pause, new ButtonOpts
+                    {
+                        Tooltip = item.Status is DownloadStatus.Paused or DownloadStatus.Failed ? "Resume" : "Pause",
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                    }))
+                {
+                    acted = true;
                     downloads.Toggle(item);
                 }
+
+                if (clicked && !acted)
+                {
+                    view.Select(item);
+                }
             }
 
-            if (ui.IconButton(Icons.X, new ButtonOpts
+            using (ui.Box(new Box
             {
-                Tooltip = "Remove from list",
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Ghost,
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
             }))
             {
-                acted = true;
-                downloads.Remove(item);
+            }
+        }
+    }
+
+    private static void IconChip(Ui ui, DownloadItem item, Color color, bool compact)
+    {
+        float size = compact ? 26 : 28;
+        Color resolved = ui.ColorOf(color);
+
+        using (ui.Box(new Box
+        {
+            Width = Size.Px(size),
+            Height = Size.Px(size),
+            Bg = resolved.WithAlpha(0.12f),
+            BorderColor = resolved.WithAlpha(0.26f),
+            Border = 1,
+            Radius = 6,
+            Align = Align.Center,
+            Justify = Justify.Center,
+        }))
+        {
+            ui.Icon(item.Kind == DownloadKind.Torrent ? Icons.Download : Icons.Globe, compact ? 13.5f : 14.5f, color);
+        }
+    }
+
+    private static void StatusCell(Ui ui, DownloadItem item, Color color)
+    {
+        using (ui.Row(new Box
+        {
+            Width = Size.Px(QueuePanel.SideWidth),
+            Gap = 5,
+            Align = Align.Center,
+        }))
+        {
+            using (ui.Box(new Box
+            {
+                Width = Size.Px(5),
+                Height = Size.Px(5),
+                Radius = 3,
+                Bg = item.Status == DownloadStatus.Paused ? Color.TextMuted : color,
+            }))
+            {
             }
 
-            if (clicked && !acted)
+            ui.Text(ItemText.Status(item), new TextOpts
             {
-                view.Select(item, wide);
-            }
+                Font = Font.Mono,
+                Size = 9,
+                Color = color,
+                NoWrap = true,
+            });
+        }
+    }
+
+    private static void ProgressCell(Ui ui, DownloadItem item, Tone tone, Color color)
+    {
+        if (item.Status == DownloadStatus.Completed)
+        {
+            ui.Text("100%", new TextOpts
+            {
+                Width = Size.Px(QueuePanel.ProgressWidth),
+                Font = Font.Mono,
+                Size = 9,
+                Color = Color.TextMuted,
+                Align = TextAlign.End,
+                Tabular = true,
+            });
+
+            return;
+        }
+
+        using (ui.Column(new Box
+        {
+            Width = Size.Px(QueuePanel.ProgressWidth),
+            Gap = 3,
+        }))
+        {
+            ui.Text($"{item.Progress * 100:0}%", new TextOpts
+            {
+                Width = Size.Fill,
+                Font = Font.Mono,
+                Size = 9,
+                Color = color,
+                Align = TextAlign.End,
+                Tabular = true,
+            });
+
+            ui.Progress((float)item.Progress, new ProgressOpts
+            {
+                Width = Size.Fill,
+                Height = 3,
+                Tone = tone,
+                Indeterminate = (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
+                                && !item.MetadataStalled,
+            });
         }
     }
 
@@ -863,10 +1373,14 @@ internal sealed class DetailsPanel
 
     public void Draw(Ui ui, DownloadManager downloads, DownloadView view, Size width, Size height, float viewportHeight)
     {
-        using (ui.Card(new Card
+        using (ui.Box(new Box
         {
             Width = width,
             Height = height,
+            Bg = Color.Surface,
+            BorderColor = Color.Border,
+            Border = 1,
+            Radius = 6,
             Pad = 12,
             Gap = 8,
             Dir = Dir.Column,
@@ -874,9 +1388,10 @@ internal sealed class DetailsPanel
         {
             DownloadItem? selected = view.Find(downloads.Items);
 
-            using (ui.Row(new Box { Gap = 8, Align = Align.Center }))
+            using (ui.Row(new Box { Gap = 5, Align = Align.Center, Width = Size.Fill }))
             {
-                ui.Text("Details", new TextOpts { Font = Font.Medium, Size = 13 });
+                ui.Text("//", new TextOpts { Font = Font.Mono, Size = 9, Color = Color.Accent });
+                ui.Text("details", new TextOpts { Font = Font.Mono, Size = 9, Color = Color.TextMuted });
                 ui.Spacer();
 
                 if (selected is not null)
@@ -893,10 +1408,29 @@ internal sealed class DetailsPanel
 
                     ui.Badge(selected.Kind == DownloadKind.Torrent ? "MAGNET" : "HTTP", new BadgeOpts
                     {
-                        Tone = Tone.Neutral,
+                        Tone = Tone.Accent,
                         Size = ControlSize.Sm,
                     });
                 }
+
+                if (ui.IconButton(Icons.X, new ButtonOpts
+                {
+                    Tooltip = "Close details",
+                    Size = ControlSize.Sm,
+                    Variant = ButtonVariant.Ghost,
+                }))
+                {
+                    view.DetailsOpen = false;
+                }
+            }
+
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
+            }))
+            {
             }
 
             if (selected is null)
@@ -904,7 +1438,7 @@ internal sealed class DetailsPanel
                 using (ui.Box(new Box
                 {
                     Width = Size.Fill,
-                    Height = Size.Fill,
+                    Height = Size.Grow(1),
                     Align = Align.Center,
                     Justify = Justify.Center,
                 }))
@@ -927,15 +1461,23 @@ internal sealed class DetailsPanel
                 Gap = 8,
                 FadeEdges = true,
             }))
-            using (ui.Column(new Box { Gap = 8, Width = Size.Fill }))
+            using (ui.Column(new Box { Gap = 10, Width = Size.Fill }))
             {
                 Body(ui, downloads, selected, viewportHeight, page: false);
             }
 
             // The actions stay put while the details scroll: pausing a download
             // should never require finding the bottom of a long pane.
-            ui.Separator();
-            ItemActions.Draw(ui, downloads, selected, footer: false);
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
+            }))
+            {
+            }
+
+            ItemActions.Draw(ui, downloads, selected);
         }
     }
 
@@ -952,7 +1494,18 @@ internal sealed class DetailsPanel
             return;
         }
 
-        using (ui.Column(new Box { Width = Size.Fill, Height = Size.Fill, Gap = compact ? 6 : 8 }))
+        using (ui.Box(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Fill,
+            Bg = Color.Surface,
+            BorderColor = Color.Border,
+            Border = 1,
+            Radius = 6,
+            Pad = compact ? 8 : 12,
+            Gap = compact ? 6 : 8,
+            Dir = Dir.Column,
+        }))
         {
             using (ui.Row(new Box { Gap = 6, Align = Align.Center, Width = Size.Fill }))
             {
@@ -987,9 +1540,18 @@ internal sealed class DetailsPanel
 
                 ui.Badge(item.Kind == DownloadKind.Torrent ? "MAGNET" : "HTTP", new BadgeOpts
                 {
-                    Tone = Tone.Neutral,
+                    Tone = Tone.Accent,
                     Size = ControlSize.Sm,
                 });
+            }
+
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
+            }))
+            {
             }
 
             using (ui.Scroll(new ScrollOpts
@@ -1005,17 +1567,25 @@ internal sealed class DetailsPanel
                 Body(ui, downloads, item, height, page: true);
             }
 
-            ui.Separator();
-            ItemActions.Draw(ui, downloads, item, footer: true);
+            using (ui.Box(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(1),
+                Bg = Color.FromToken(Token.BorderSubtle),
+            }))
+            {
+            }
+
+            ItemActions.Draw(ui, downloads, item);
         }
     }
 
-    /// <summary>Name, ring, speed graph, facts and actions. Shared with the narrow page.</summary>
+    /// <summary>Terminal hero, throughput, metadata and swarm. Shared by pane and page.</summary>
     private void Body(Ui ui, DownloadManager downloads, DownloadItem item, float height, bool page)
     {
         if (!page)
         {
-            using (ui.Column(new Box { Gap = 1, Width = Size.Fill }))
+            using (ui.Column(new Box { Gap = 3, Width = Size.Fill }))
             {
                 ui.Text(item.Name, new TextOpts
                 {
@@ -1026,24 +1596,12 @@ internal sealed class DetailsPanel
                 });
                 ui.Tooltip(item.Name);
 
-                ui.Text(ItemText.Line(item), new TextOpts
-                {
-                    Size = 10,
-                    Color = item.Status == DownloadStatus.Failed ? Color.Danger : Color.TextSecondary,
-                    NoWrap = true,
-                    Width = Size.Fill,
-                });
+                StateLine(ui, item);
             }
         }
         else
         {
-            ui.Text(ItemText.Line(item), new TextOpts
-            {
-                Size = 10,
-                Color = item.Status == DownloadStatus.Failed ? Color.Danger : Color.TextSecondary,
-                NoWrap = true,
-                Width = Size.Fill,
-            });
+            StateLine(ui, item);
         }
 
         if (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
@@ -1055,10 +1613,9 @@ internal sealed class DetailsPanel
             DrawProgress(ui, item);
         }
 
-        ui.Separator();
-
-        Fact(ui, "Peers", ItemText.Peers(item));
-        Fact(ui, "Type", item.Kind == DownloadKind.Torrent
+        Section(ui, "metadata");
+        Fact(ui, "peers", ItemText.Peers(item));
+        Fact(ui, "type", item.Kind == DownloadKind.Torrent
             ? item.FileCount > 0
                 ? $"BitTorrent · {Format.Files(item.FileCount)}"
                 : "BitTorrent"
@@ -1066,29 +1623,25 @@ internal sealed class DetailsPanel
 
         if (item.Kind == DownloadKind.Torrent && item.InfoHash.Length > 0)
         {
-            Fact(ui, "Info hash", Format.ShortHash(item.InfoHash), item.InfoHash);
+            Fact(ui, "info hash", Format.ShortHash(item.InfoHash), item.InfoHash);
         }
 
         if (item.Kind == DownloadKind.Torrent)
         {
-            Fact(ui, "Tracker", item.Tracker.Length > 0 ? item.Tracker : "DHT + public trackers");
+            Fact(ui, "tracker", item.Tracker.Length > 0 ? item.Tracker : "DHT + public trackers");
         }
 
-        Fact(ui, "Folder", Format.Leaf(item.SaveDirectory), item.SaveDirectory);
+        Fact(ui, "folder", Format.Leaf(item.SaveDirectory), item.SaveDirectory);
+        Fact(ui, "added", Format.Ago(item.AddedAt));
 
-        if (!page)
+        if (!page && item.Status == DownloadStatus.Completed && item.CompletedAt is { } completed)
         {
-            Fact(ui, "Added", Format.Ago(item.AddedAt));
-
-            if (item.Status == DownloadStatus.Completed && item.CompletedAt is { } completed)
-            {
-                Fact(ui, "Finished", Format.Ago(completed));
-            }
+            Fact(ui, "finished", Format.Ago(completed));
         }
 
         if (!page && height >= 640f && item.Kind == DownloadKind.Http)
         {
-            Fact(ui, "Source", Format.Host(item.Source), item.Source);
+            Fact(ui, "source", Format.Host(item.Source), item.Source);
         }
 
         if (item.Kind == DownloadKind.Torrent && item.Peers + item.Seeds + item.Available > 0)
@@ -1097,13 +1650,56 @@ internal sealed class DetailsPanel
         }
     }
 
+    private static void StateLine(Ui ui, DownloadItem item)
+    {
+        using (ui.Row(new Box { Gap = 6, Align = Align.Center, Width = Size.Fill }))
+        {
+            using (ui.Box(new Box
+            {
+                Width = Size.Px(5),
+                Height = Size.Px(5),
+                Radius = 3,
+                Bg = item.Status == DownloadStatus.Paused ? Color.TextMuted : Color.For(ItemText.ToneOf(item)),
+            }))
+            {
+            }
+
+            ui.Text(ItemText.Line(item), new TextOpts
+            {
+                Size = 9.5f,
+                Color = item.Status == DownloadStatus.Failed ? Color.Danger : Color.TextSecondary,
+                NoWrap = true,
+                Width = Size.Fill,
+            });
+        }
+    }
+
+    private static void Section(Ui ui, string title)
+    {
+        using (ui.Row(new Box { Gap = 5, Align = Align.Center, Width = Size.Fill }))
+        {
+            ui.Text("//", new TextOpts { Font = Font.Mono, Size = 8, Color = Color.Accent });
+            ui.Text(title, new TextOpts { Font = Font.Mono, Size = 8, Color = Color.TextMuted });
+        }
+    }
+
     /// <summary>Still finding the swarm: a spinner, or the reason it cannot.</summary>
     private static void DrawWaiting(Ui ui, DownloadManager downloads, DownloadItem item)
     {
+        using (ui.Box(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Px(106),
+            Bg = Color.SurfaceMuted,
+            BorderColor = Color.FromToken(Token.BorderSubtle),
+            Border = 1,
+            Radius = 5,
+            Align = Align.Center,
+            Justify = Justify.Center,
+        }))
         using (ui.Column(new Box
         {
             Width = Size.Fill,
-            Height = Size.Px(112),
             Align = Align.Center,
             Justify = Justify.Center,
             Gap = 5,
@@ -1113,25 +1709,27 @@ internal sealed class DetailsPanel
             {
                 if (item.MetadataStalled)
                 {
-                    ui.Icon(Icons.CircleAlert, 17, Color.Warning);
+                    ui.Icon(Icons.CircleAlert, 16, Color.Warning);
                 }
                 else
                 {
-                    ui.Spinner(17);
+                    ui.Spinner(16);
                 }
 
                 ui.Text(ItemText.Status(item), new TextOpts
                 {
-                    Size = 11,
+                    Font = Font.Mono,
+                    Size = 10,
                     Color = item.MetadataStalled ? Color.Warning : Color.TextSecondary,
                 });
             }
 
             if (item.MetadataStalled)
             {
-                ui.Text($"No peer answered in {item.MetadataAge.TotalSeconds:0}s", new TextOpts
+                ui.Text($"no peer answered in {item.MetadataAge.TotalSeconds:0}s", new TextOpts
                 {
-                    Size = 9,
+                    Font = Font.Mono,
+                    Size = 8.5f,
                     Color = Color.Warning,
                 });
                 ui.Text("The swarm may be empty — retry, or copy the link to check it.", new TextOpts
@@ -1140,85 +1738,138 @@ internal sealed class DetailsPanel
                     Color = Color.TextMuted,
                     Align = TextAlign.Center,
                     Width = Size.Fill,
+                    NoWrap = true,
                 });
             }
             else
             {
-                ui.Text($"DHT {downloads.DhtLabel} · asking trackers and peers", new TextOpts
+                ui.Text($"dht {downloads.DhtLabel} · asking trackers and peers", new TextOpts
                 {
-                    Size = 9,
+                    Font = Font.Mono,
+                    Size = 8.5f,
                     Color = Color.TextMuted,
+                    NoWrap = true,
                 });
             }
         }
     }
 
-    /// <summary>The ring, the two rates, the remaining time, and the last minute as a chart.</summary>
+    /// <summary>The terminal hero, the throughput section and its last-minute chart.</summary>
     private void DrawProgress(Ui ui, DownloadItem item)
     {
-        using (ui.Row(new Box { Width = Size.Fill, Align = Align.Center, Gap = 12 }))
+        Tone tone = ItemText.ToneOf(item);
+
+        using (ui.Box(new Box
         {
-            ui.ProgressRing("Progress", (float)item.Progress, 88);
-
-            using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 3 }))
+            Width = Size.Fill,
+            Bg = Color.SurfaceMuted,
+            BorderColor = Color.FromToken(Token.BorderSubtle),
+            Border = 1,
+            Radius = 5,
+            Pad = 8,
+            Gap = 6,
+            Dir = Dir.Column,
+        }))
+        {
+            using (ui.Row(new Box { Width = Size.Fill, Align = Align.End, Gap = 10 }))
             {
-                ui.Text(Format.Size(item.DoneBytes), new TextOpts
+                using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 0 }))
                 {
-                    Font = Font.Medium,
-                    Size = 18,
-                    Tabular = true,
-                });
-
-                ui.Text("of " + Format.Size(item.TotalBytes), new TextOpts
-                {
-                    Size = 9,
-                    Color = Color.TextMuted,
-                    NoWrap = true,
-                });
-
-                using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
-                {
-                    ui.Icon(Icons.ArrowDown, 11, Color.Success);
-                    ui.Text(Format.Rate(item.Rate), new TextOpts
+                    ui.Text("downloaded", new TextOpts
                     {
-                        Size = 10,
+                        Font = Font.Mono,
+                        Size = 8,
+                        Color = Color.TextMuted,
+                    });
+
+                    ui.Text(Format.Size(item.DoneBytes), new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 18,
+                        Color = Color.Foreground,
                         Tabular = true,
-                        Color = Color.TextSecondary,
+                        NoWrap = true,
                     });
                 }
 
-                using (ui.Row(new Box { Gap = 5, Align = Align.Center }))
+                using (ui.Column(new Box { Gap = 1, Align = Align.End }))
                 {
-                    ui.Icon(Icons.ArrowUp, 11, Color.TextMuted);
-                    ui.Text(Format.Rate(item.UploadRate), new TextOpts
+                    ui.Text($"{item.Progress * 100:0}%", new TextOpts
                     {
-                        Size = 10,
+                        Font = Font.Mono,
+                        Size = 18,
+                        Color = Color.Accent,
                         Tabular = true,
+                        NoWrap = true,
+                        Align = TextAlign.Right,
+                    });
+
+                    ui.Text("of " + Format.Size(item.TotalBytes), new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 8,
                         Color = Color.TextMuted,
+                        NoWrap = true,
+                        Align = TextAlign.Right,
                     });
                 }
+            }
 
-                if (item.Status != DownloadStatus.Completed)
+            ui.Progress((float)item.Progress, new ProgressOpts
+            {
+                Width = Size.Fill,
+                Height = 6,
+                Tone = tone,
+                Indeterminate = (item.Status is DownloadStatus.Connecting or DownloadStatus.Metadata)
+                                && !item.MetadataStalled,
+            });
+
+            using (ui.Row(new Box { Width = Size.Fill, Gap = 12 }))
+            {
+                Stat(ui, "down", Format.Rate(item.Rate), Color.Success);
+                Stat(ui, "up", Format.Rate(item.UploadRate), Color.TextMuted);
+
+                if (item.Status == DownloadStatus.Completed)
                 {
-                    ui.Text($"{Format.Eta(item)} left", new TextOpts
-                    {
-                        Size = 9,
-                        Color = Color.TextMuted,
-                    });
+                    Stat(ui, "finished", Format.Ago(item.CompletedAt ?? item.AddedAt), Color.TextSecondary);
+                }
+                else
+                {
+                    Stat(ui, "eta", Format.Eta(item), Color.TextSecondary);
                 }
             }
         }
 
+        Section(ui, "throughput");
         if (Format.HasSignal(item.History) || Format.HasSignal(item.UploadHistory))
         {
             RateChart(ui, item);
         }
         else
         {
-            ui.Text("Throughput · waiting for the first samples", new TextOpts
+            EmptyChart(ui);
+        }
+    }
+
+    private static void Stat(Ui ui, string label, string value, Color color)
+    {
+        using (ui.Column(new Box { Width = Size.Fill, MinWidth = 0, Gap = 1 }))
+        {
+            ui.Text(label, new TextOpts
             {
-                Size = 9,
+                Font = Font.Mono,
+                Size = 8,
                 Color = Color.TextMuted,
+                NoWrap = true,
+            });
+
+            ui.Text(value, new TextOpts
+            {
+                Font = Font.Mono,
+                Size = 9.5f,
+                Color = color,
+                NoWrap = true,
+                Tabular = true,
             });
         }
     }
@@ -1229,20 +1880,37 @@ internal sealed class DetailsPanel
         _rateSeries[0] = new Series("Download", item.History, 0, Color.Accent);
         _rateSeries[1] = new Series("Upload", item.UploadHistory, 0, Color.Success);
 
-        ui.Text("Throughput · KB/s · last 60 seconds", new TextOpts
-        {
-            Size = 9,
-            Color = Color.TextMuted,
-        });
-
         ui.LineChart("rate:" + item.Id, _rateSeries, new ChartOpts
         {
             Width = Size.Fill,
-            Height = 108,
+            Height = 92,
             Area = true,
             Smooth = true,
             Format = "%.0f",
         });
+    }
+
+    private static void EmptyChart(Ui ui)
+    {
+        using (ui.Box(new Box
+        {
+            Width = Size.Fill,
+            Height = Size.Px(40),
+            Bg = Color.SurfaceMuted,
+            BorderColor = Color.FromToken(Token.BorderSubtle),
+            Border = 1,
+            Radius = 5,
+            Align = Align.Center,
+            Justify = Justify.Center,
+        }))
+        {
+            ui.Text("waiting for traffic samples…", new TextOpts
+            {
+                Font = Font.Mono,
+                Size = 8.5f,
+                Color = Color.TextMuted,
+            });
+        }
     }
 
     /// <summary>How the swarm around this torrent is split: seeds, leechers and known peers.</summary>
@@ -1256,11 +1924,11 @@ internal sealed class DetailsPanel
         _swarmValues[1] = leechers;
         _swarmValues[2] = known;
 
-        ui.Text("Swarm", new TextOpts { Size = 9, Color = Color.TextMuted });
+        Section(ui, "swarm");
         ui.DonutChart("swarm:" + item.Id, _swarmValues, SwarmLabels, new ChartOpts
         {
             Width = Size.Fill,
-            Height = 132,
+            Height = 118,
         });
     }
 
@@ -1270,15 +1938,18 @@ internal sealed class DetailsPanel
         {
             ui.Text(label, new TextOpts
             {
-                Width = Size.Px(70),
-                Size = 9,
+                Width = Size.Px(62),
+                Font = Font.Mono,
+                Size = 8.5f,
                 Color = Color.TextMuted,
+                NoWrap = true,
             });
 
             ui.Text(value, new TextOpts
             {
                 Width = Size.Fill,
-                Size = 10,
+                Font = Font.Mono,
+                Size = 9.5f,
                 NoWrap = true,
                 Color = Color.TextSecondary,
             });
@@ -1297,64 +1968,33 @@ internal sealed class DetailsPanel
 
 internal static class ItemActions
 {
-    public static void Draw(Ui ui, DownloadManager downloads, DownloadItem item, bool footer)
+    public static void Draw(Ui ui, DownloadManager downloads, DownloadItem item)
     {
-        if (footer)
+        // One row: the primary action takes what is left, the two secondary
+        // actions stay icon-only so nothing wraps at the minimum width.
+        using (ui.Row(new Box { Gap = 6, Width = Size.Fill, Align = Align.Center }))
         {
-            // One row: the primary action takes what is left, the two secondary
-            // actions stay icon-only so nothing wraps at the minimum width.
-            using (ui.Row(new Box { Gap = 6, Width = Size.Fill, Align = Align.Center }))
+            Primary(ui, downloads, item);
+
+            if (ui.IconButton(Icons.Copy, new ButtonOpts
             {
-                Primary(ui, downloads, item);
-
-                if (ui.IconButton(Icons.Copy, new ButtonOpts
-                {
-                    Tooltip = "Copy original link",
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Secondary,
-                }))
-                {
-                    QueueRow.CopyLink(ui, item);
-                }
-
-                if (ui.IconButton(Icons.Trash2, new ButtonOpts
-                {
-                    Tooltip = "Remove from list",
-                    Size = ControlSize.Sm,
-                    Variant = ButtonVariant.Ghost,
-                    Color = Color.Danger,
-                }))
-                {
-                    downloads.Remove(item);
-                }
+                Tooltip = "Copy original link",
+                Size = ControlSize.Sm,
+                Variant = ButtonVariant.Secondary,
+            }))
+            {
+                QueueRow.CopyLink(ui, item);
             }
 
-            return;
-        }
-
-        Primary(ui, downloads, item);
-
-        using (ui.Row(new Box { Gap = 8, Width = Size.Fill, Justify = Justify.End }))
-        {
-            if (ui.Button("Remove from list", new ButtonOpts
+            if (ui.IconButton(Icons.Trash2, new ButtonOpts
             {
-                Icon = Icons.Trash2,
+                Tooltip = "Remove from list",
                 Size = ControlSize.Sm,
                 Variant = ButtonVariant.Ghost,
                 Color = Color.Danger,
             }))
             {
                 downloads.Remove(item);
-            }
-
-            if (ui.Button("Copy link", new ButtonOpts
-            {
-                Icon = Icons.Copy,
-                Size = ControlSize.Sm,
-                Variant = ButtonVariant.Secondary,
-            }))
-            {
-                QueueRow.CopyLink(ui, item);
             }
         }
     }
@@ -1368,7 +2008,7 @@ internal static class ItemActions
                 Icon = Icons.FolderOpen,
                 Size = ControlSize.Sm,
                 Width = Size.Fill,
-                Variant = ButtonVariant.Secondary,
+                Variant = ButtonVariant.Primary,
             }))
             {
                 Shell.Reveal(item.SavePath);
@@ -1392,7 +2032,7 @@ internal static class ItemActions
             Icon = item.UserPaused ? Icons.Play : Icons.Pause,
             Size = ControlSize.Sm,
             Width = Size.Fill,
-            Variant = ButtonVariant.Secondary,
+            Variant = ButtonVariant.Primary,
         }))
         {
             downloads.Toggle(item);
