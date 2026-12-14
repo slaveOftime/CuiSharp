@@ -169,6 +169,30 @@ The first window was slower while the interpreter and page warmed up (up to 3.9 
 and 5.5 ms p95 on More charts). The measured rAF intervals remained at 60 Hz. Add `?perf=1` to
 report timings; the normal page emits no per-frame logs.
 
+## A second host: NetWasm
+
+[NetWasm](https://github.com/zion-sati/netwasm) compiles C# to wasm with its own compiler, CoreLib
+and GC, and links Emscripten static archives through `<NativeLibrary NetWasmLibraryName=…>`. The
+gallery needs no source change for it, and both pages of it are verified (0.17.0, net10.0-netwasm):
+
+- **The library compiles as it is.** `src/CuiSharp` needs no `netwasm` target; a
+  `net10.0-netwasm` project referencing it links the net10.0 build's IL into the module.
+- **`cui.a` links unchanged**, including `browser_platform.c`'s caret adapter, and the software and
+  WebGL2 paths both draw. `samples/CuiSharp.Gallery.NetWasm` is the sample; its README has the
+  commands and the numbers.
+- **The boundary is views, not pointers.** NetWasm lends JavaScript a `Span<byte>` as a typed array
+  for the call, so the framebuffer and the GL frame's vertices, indices and commands cross as views
+  where the Blazor host passes addresses into a heap JS indexes.
+- **Sizes.** One module (`2,269,925 B` raw, `757,543 B` brotli-11) instead of six `.wasm` files plus
+  three JS; publish tree 5.3 MB against 13.2 MB, both including the same 2.6 MB of fallback fonts.
+- **Frames.** On page 23 at 1254x800, `host.Frame` p50 0.60 ms / p95 2.8 ms on WebGL2 and
+  0.70 / 4.6 ms on software, against 1.4–1.7 / 4.4–5.0 ms and 1.2–1.4 / 6.1–10.7 ms for the Mono
+  build.
+- **Dev loop.** `dotnet watch --no-hot-reload run`: plain `dotnet watch` waits forever for a
+  hot-reload pipe the in-MSBuild dev server never connects to, and `dotnet run` plus a separate
+  `dotnet watch build` fails on Windows because the running server holds the `.wasm` open
+  (`NWSDK026`), which then surfaces in the page as `raw artifact integrity check failed`.
+
 ## Implementation state and remaining work
 
 ### Done and verified locally

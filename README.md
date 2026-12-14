@@ -307,6 +307,7 @@ dotnet run --project samples/CuiSharp.Gallery
 
 - **Standalone samples:** [`samples/`](samples/README.md) includes four single-file apps (Disk Usage, Global Market Cap, Music, Downloads).
 - **WebAssembly gallery:** [`samples/CuiSharp.Gallery.Browser/`](samples/CuiSharp.Gallery.Browser/README.md) runs the 33-page gallery in the browser.
+- **The same gallery on NetWasm:** [`samples/CuiSharp.Gallery.NetWasm/`](samples/CuiSharp.Gallery.NetWasm/README.md) compiles those C# sources with NetWasm's own compiler, CoreLib and GC instead of Mono — `dotnet run` serves it on `localhost:5080`.
 - **Generated bindings:** `Interop/*.g.cs`, `Ui/*.g.cs`, `Icons.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, and the generated docs under `skills/cui-dotnet/` are produced from the CUI headers and built assembly. Never hand-edit them — change `tools/bindgen.cs` or `bindings/overrides.json` and run `pwsh tools/regen.ps1`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PLAN.md](docs/PLAN.md).
 
 ## License
