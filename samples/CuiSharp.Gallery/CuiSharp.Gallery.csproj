@@ -21,6 +21,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CuiSharp.Tests" />
+    <!-- WebAssembly publishes wwwroot as static web assets; NetWasm needs the page's extra files
+         listed as Content. Desktop never carries them. -->
+    <Content Condition="'$(CuiTarget)' == 'netwasm'"
+             Include="wwwroot/fonts/*"
+             Link="fonts/%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="../../src/CuiSharp/Sdk/Sdk.targets" />
