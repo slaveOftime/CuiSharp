@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check rendering, text input and IME in headless Chrome, on a Pages artifact or dev server.
+"""Check rendering, text input, IME, touch tap and touch scroll in headless Chrome, on a
+Pages artifact or dev server.
 
 Requires websocket-client (`python -m pip install websocket-client`). This test helper is not
 copied to the published site.
@@ -55,7 +56,7 @@ def evaluate(ws, expression: str, command_id: int, deadline: float, errors: list
     ws.send(json.dumps({
         "id": command_id,
         "method": "Runtime.evaluate",
-        "params": {"expression": expression, "returnByValue": True},
+        "params": {"expression": expression, "returnByValue": True, "awaitPromise": True},
     }))
 
     while time.monotonic() < deadline:
@@ -178,10 +179,105 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             next_id += 1
             ws.send(json.dumps({"id": next_id, "method": method, "params": params or {}}))
 
+        def evaluate_json(expression: str, seconds: float = 10.0):
+            nonlocal next_id
+            value, next_id = evaluate(ws, expression, next_id, time.monotonic() + seconds, errors)
+            if errors:
+                raise RuntimeError("browser error: " + " | ".join(errors[-5:]))
+            if value is None:
+                raise TimeoutError(f"browser evaluate timed out: {expression[:80]}")
+            return value
+
+        def verify_touch():
+            # A phone viewport makes the gallery's overview taller than the screen and uses
+            # real touch pointers, which have no hover: the regression this guards is
+            # pointerup followed by pointerleave clearing CUI's hover before release is drawn,
+            # and the missing vertical touch scroll.
+            send("Emulation.setDeviceMetricsOverride", {
+                "width": 393, "height": 851, "deviceScaleFactor": 2.75, "mobile": True,
+            })
+            send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+            state = json.loads(evaluate_json("""
+            (async () => {
+              const host = window.__cui?.host;
+              if (!host) throw new Error('debug host is not exposed');
+              const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+              host.SetPage(0);
+              const rect = document.querySelector('#surface').getBoundingClientRect();
+              host.PointerMove(rect.width / 2, rect.height / 2);
+              await wait(80);
+              host.Scroll(100, 0);
+              await wait(700);
+              return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+                bounds: Array.from(host.SmokeBounds('Browse components')) });
+            })()
+            """))
+            rect, bounds = state["rect"], state["bounds"]
+            if bounds[2] <= 0:
+                return False   # a site without the gallery's overview, such as a scaffolded app
+            if bounds[1] < 0 or bounds[1] + bounds[3] > rect["height"]:
+                raise RuntimeError(f"the overview button is not visible for the touch check: {bounds}")
+            x = rect["left"] + bounds[0] + bounds[2] / 2
+            y = rect["top"] + bounds[1] + bounds[3] / 2
+            send("Input.dispatchTouchEvent", {
+                "type": "touchStart",
+                "touchPoints": [{"x": x, "y": y, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
+            })
+            time.sleep(0.08)
+            send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            opened = False
+            end = time.monotonic() + 5
+            while time.monotonic() < end:
+                if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
+                    opened = True
+                    break
+                time.sleep(0.1)
+            if not opened:
+                raise RuntimeError("a touch tap on Browse components did not open the Buttons page")
+
+            state = json.loads(evaluate_json("""
+            (async () => {
+              const host = window.__cui.host;
+              const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+              host.SetPage(0);
+              const rect = document.querySelector('#surface').getBoundingClientRect();
+              host.PointerMove(rect.width / 2, rect.height / 2);
+              await wait(80);
+              host.Scroll(100, 0);
+              await wait(700);
+              return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+                bounds: Array.from(host.SmokeBounds('Browse components')) });
+            })()
+            """))
+            rect, before = state["rect"], state["bounds"]
+            x1 = rect["left"] + rect["width"] * 0.8
+            y1 = rect["top"] + rect["height"] * 0.8
+            y2 = rect["top"] + rect["height"] * 0.3
+            send("Input.dispatchTouchEvent", {
+                "type": "touchStart",
+                "touchPoints": [{"x": x1, "y": y1, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
+            })
+            time.sleep(0.06)
+            steps = 10
+            for i in range(1, steps + 1):
+                send("Input.dispatchTouchEvent", {
+                    "type": "touchMove",
+                    "touchPoints": [{"x": x1, "y": y1 + (y2 - y1) * i / steps,
+                                     "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
+                })
+                time.sleep(0.025)
+            time.sleep(0.06)
+            send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            time.sleep(0.6)
+            after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            if after[1] > before[1] - 100:
+                raise RuntimeError(f"a touch swipe did not scroll the overview: before={before} after={after}")
+            return True
+
         send("Runtime.enable")
         send("Page.enable")
         send("Network.enable")
-        url += "?smoke=1"
+        url += ("&" if "?" in url else "?") + "smoke=1&debug=1"
         if expect_renderer == "2d":
             url += "&renderer=software"
         send("Page.navigate", {"url": url})
@@ -229,11 +325,12 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                         raise RuntimeError(
                             f"the page rendered with {renderer!r}, expected {expect_renderer!r}: {result}"
                         )
+                    touch = " touch=ok" if verify_touch() else ""
                     print(
                         "BROWSER-WASM-SMOKE PASS "
                         f"{result.get('width')}x{result.get('height')} "
                         f"renderer={renderer} "
-                        f"nonBackgroundSamples={result.get('nonBackground')}"
+                        f"nonBackgroundSamples={result.get('nonBackground')}{touch}"
                     )
                     return renderer
             if errors:
