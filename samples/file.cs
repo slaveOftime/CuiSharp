@@ -1,77 +1,43 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.*
+#:package CuiSharp@0.6.0-preview.8
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and
-// edits text files that git tracks. Pass files as arguments:
+// edits text files that git tracks.
 //
-//   dotnet run file.cs -- <path to a file> [more files...]
+//   run     dotnet run file.cs -- <path> [more files...]
+//           dotnet run file.cs -- --size 900,800 --pos 120,80
+//           cat notes.md | dotnet run file.cs -- --type md --stdin
+//   ship    dotnet publish file.cs -c Release -o .
+//   drive   dotnet cui tree|png|session -p file.cs -- <path>
 //
-//   The window opens centered; the arrows beside the name switch between the
-//   passed files when there are several.
+// STRUCTURE (top to bottom)
+//   Entry            FileCli -> FileApp -> CuiApp.Run
+//   FileApp          window shell: header, body, footer, history, actions
+//   FileKinds        extension to kind, tokenizer and buffer hints
+//   FileLabels       names, sizes, durations and exception messages
+//   AppTheme         the design tokens this app draws with
+//   MarkdownPreview  .md pages: layout, inline images, links
+//   MermaidDiagram   ```mermaid fences as node graphs and donuts
+//   ImageTexture     the zoom/pan viewer's decoded picture
+//   CsvTable         a parsed .csv/.tsv, sortable and virtualized
+//   FileContent      one file's text or bytes, loaded off the frame thread
+//   FilePair         two text files compared side by side
+//   FileFacts        what a path is, before anything is opened
+//   FileInspection   bounded analysis: signature, entropy, strings, hex
+//   FileFormats      format detection from the first bytes
+//   MediaFacts       duration and resolution from a container header
+//   Git              status, diff, blame and log for one path
+//   IconFiles        .ico decoding
+//   ImageFiles       .png/.jpg decoding
+//   Native           the Win32 calls CUI does not wrap
 //
-//   On Windows the header is the title bar: drag it to move the window, and the
-//   close button sits at its right edge.
-//
-//   .md / .markdown       ui.Markdown in a scroll area — headings, lists,
-//                         tables, code and links. A local PNG/JPEG that is
-//                         alone on its line is drawn inline, and a table whose
-//                         every cell is a picture becomes a grid of them; click
-//                         one (or the Image button) to open it in the viewer,
-//                         and Back returns to the page.
-//
-//                         A link to another file opens that file the same way:
-//                         a .md beside this one as markdown, a .cs as code, a
-//                         picture in the viewer, a folder or a broken path as
-//                         its metadata page. A web address goes to the browser.
-//                         Back — the button, Esc, or the mouse's Back button —
-//                         returns to the page, at the line it was left on.
-//
-//                         A ```mermaid fence is drawn, not printed: a
-//                         flowchart or state diagram as a node graph (wheel
-//                         zooms, drag pans, F fits), a pie as a donut. Mermaid
-//                         kinds CUI has no widget for stay code blocks.
-//
-//   .csv / .tsv           a sortable grid: click a header to sort by it, click
-//                         it again to reverse, drag the edge to widen a column.
-//                         Edit switches to the text, where Save works.
-//
-//   Esc goes back a page; with nowhere to go it closes the window.
-//   .png/.jpg/.jpeg/.ico  ui.ImageViewer — zoom, pan, a checkerboard behind
-//                         transparency. ICO picks the largest embedded image.
-//   anything else text    ui.CodeEditor — syntax highlighting, editable;
-//                         Ctrl+S (or Save) writes the file back. CUI has no C# or F#
-//                         grammar, so a .cs file uses its C/C++ tokenizer and a
-//                         .fs one its JavaScript tokenizer (see LangOf).
-//   Inspect               any path: signature and container facts, entropy,
-//                         printable strings, and a read-only, paged hex view.
-//                         PE/ELF/Mach-O, SQLite, PNG/JPEG/GIF/BMP/WebP, RIFF,
-//                         MP4, ZIP, PDF, gzip, tar and font headers are decoded.
-//                         Only a bounded sample is analyzed; hex pages are read
-//                         on demand, so a huge file costs no huge allocation.
-//   video, archives,
-//   executables, missing
-//   paths and folders     a metadata page: format, size, dates, and for an
-//                         MP4/MOV its duration and resolution. Inspect adds the
-//                         filesystem node type, attributes, permissions and link
-//                         target. Folders open in a browser; devices, FIFOs,
-//                         sockets and pipes are described but never opened,
-//                         because reading one can block or have side effects.
-//   tracked file with
-//   local changes         the git HEAD version against the working tree,
-//                         shown by default; Code switches back to editing.
-//                         Blame and History load lazily in the background.
-//   two text files        compared side by side by default; binary pairs fall
-//                         back to the normal single-file preview.
-//
-// Files open behind a spinner while the pool reads them; the CSV is parsed
-// there too, and the grid and the editor draw only the rows and lines in view,
-// so a huge file scrolls like a small one. Decoded images are freed when their
-// view closes; a long document decodes only the pictures on screen.
-//
-// Also: `dotnet publish file.cs -c Release -o .` — one native executable that
-// needs no .NET runtime on the machine it runs on. Replace file.ico to change
-// the window icon.
+// CRITICAL
+//   - A frame is synchronous; reads, Git and analysis run through Mutation.
+//   - Ui and every scope are ref structs: `using`, never capture, never await.
+//   - Only a bounded sample is inspected; hex pages are read on demand.
+//   - A frame allocates 0 B in steady state: hoist labels and ids.
+//   - Devices, FIFOs, sockets and pipes are described, never opened.
 // ---------------------------------------------------------------------------
 
 #:property PublishAot=true
@@ -96,21 +62,114 @@ using System.Text.Unicode;
 using CuiSharp;
 using CuiSharp.Hosting;
 
-using FileApp app = new(PickPaths(args));
+FileCli cli = FileCli.Parse(args);
+using FileApp app = new(cli);
 return CuiApp.Run(app.Options, app.Draw);
 
-/// Every argument, made absolute and de-duplicated. A path that is missing or
-/// a folder is kept: the info page says so, which beats a silent drop.
-static string[] PickPaths(string[] args)
+/// Command-line options. Paths are made absolute and de-duplicated; a path that
+/// is missing or a folder is kept, so the page can say what it is.
+internal sealed class FileCli
 {
-    HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-    List<string> paths = new(args.Length);
+    public string[] Paths { get; init; } = [];
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+    public int? X { get; init; }
+    public int? Y { get; init; }
+    public string? Type { get; init; }
+    public bool Stdin { get; init; }
 
-    foreach (string argument in args)
+    public static FileCli Parse(string[] args)
+    {
+        List<string> paths = new();
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        int? width = null;
+        int? height = null;
+        int? x = null;
+        int? y = null;
+        string? type = null;
+        bool stdin = false;
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            string argument = args[i];
+            if (argument == "--")
+            {
+                for (i++; i < args.Length; i++)
+                {
+                    AddPath(args[i], paths, seen);
+                }
+                continue;
+            }
+
+            if (argument == "--stdin")
+            {
+                stdin = true;
+                continue;
+            }
+
+            if (argument.StartsWith("--", StringComparison.Ordinal))
+            {
+                string key = argument;
+                string? value = null;
+                int equals = argument.IndexOf('=');
+                if (equals > 0)
+                {
+                    key = argument[..equals];
+                    value = argument[(equals + 1)..];
+                }
+
+                if (key is "--size" or "--pos" or "--type")
+                {
+                    if (value is null && i + 1 < args.Length)
+                    {
+                        value = args[++i];
+                    }
+
+                    value ??= string.Empty;
+                    if (key == "--type")
+                    {
+                        type = value;
+                    }
+                    else if (key == "--size" && TryParsePair(value, out int widthValue, out int heightValue))
+                    {
+                        if (widthValue > 0)
+                        {
+                            width = widthValue;
+                        }
+                        if (heightValue > 0)
+                        {
+                            height = heightValue;
+                        }
+                    }
+                    else if (key == "--pos" && TryParsePair(value, out int xValue, out int yValue))
+                    {
+                        x = xValue;
+                        y = yValue;
+                    }
+                }
+                continue;
+            }
+
+            AddPath(argument, paths, seen);
+        }
+
+        return new FileCli
+        {
+            Paths = [.. paths],
+            Width = width,
+            Height = height,
+            X = x,
+            Y = y,
+            Type = string.IsNullOrWhiteSpace(type) ? null : type,
+            Stdin = stdin,
+        };
+    }
+
+    private static void AddPath(string argument, List<string> paths, HashSet<string> seen)
     {
         if (string.IsNullOrWhiteSpace(argument))
         {
-            continue;
+            return;
         }
 
         string full;
@@ -120,7 +179,7 @@ static string[] PickPaths(string[] args)
         }
         catch
         {
-            continue;
+            return;
         }
 
         if (seen.Add(full))
@@ -129,8 +188,18 @@ static string[] PickPaths(string[] args)
         }
     }
 
-    return [.. paths];
+    private static bool TryParsePair(string text, out int first, out int second)
+    {
+        first = 0;
+        second = 0;
+        string[] parts = text.Split([',', 'x', 'X', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out first)
+            && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out second);
+    }
 }
+
+internal sealed record StdinContent(string Text);
 
 /// What the file is. <see cref="ViewMode"/> is what is on screen; a text file
 /// can also be shown as a diff.
@@ -155,18 +224,23 @@ internal enum ViewMode
     Inspect,    // bounded analysis, strings and paged hex for any readable file
     Compare,    // two selected text files, side by side
     Blame,      // lazy git blame for the current tracked text file
-    History,    // lazy, bounded git log for the current tracked file
+    History,    // lazy, bounded git log for a file or a repository folder
+    CommitDiff, // one file changed by the selected commit, parent -> commit
 }
 
 internal sealed class FileApp : IDisposable
 {
-    private const int CapMargin = 4096;
     private const int MaxHistory = 64;
     private const float ChromeHeight = 44f;
+    private const float MaxCommitMessageHeight = 180f;
 
     private static readonly string[] InspectTabs = ["Overview", "Hex", "Strings"];
 
     private readonly string[] _paths;            // the files passed on the command line
+    private readonly bool _stdin;
+    private string? _typeOverride;
+    private readonly int? _initialX;
+    private readonly int? _initialY;
     private readonly List<Page> _history = [];   // where Back goes, newest last
     private readonly MarkdownPreview _markdown = new();
     private readonly ImageTexture _viewer = new();
@@ -174,6 +248,7 @@ internal sealed class FileApp : IDisposable
     private string? _path;           // the page on screen: an argument, or a link
     private int _index;              // the argument that page came from, if any
     private bool _started;
+    private bool _isStdin;
     private FileKind _kind;
     private ViewMode _mode;
     private string _dir = Directory.GetCurrentDirectory();
@@ -182,6 +257,7 @@ internal sealed class FileApp : IDisposable
     private string? _text;              // the loaded text; the editor buffer in text mode
     private int _cap;                   // the editor's buffer capacity, in UTF-8 bytes
     private bool _dirty;
+    private bool _openForEdit;
     private string? _notice;            // "Saved"/"Reloaded"; drawn once, then cleared
     private string? _error;
     private string? _footer;            // the status line; rebuilt only when it changes
@@ -193,14 +269,43 @@ internal sealed class FileApp : IDisposable
     private int _compareCursor;
     private BlameData? _blame;
     private int _blameSelected = -1;
-    private CommitHistory? _commitHistory;
+    private bool _blameFailed;
+    private HistoryEntry[]? _historyEntries;
+    private BranchList? _branches;
+    private int _branchIndex;
+    private string _historyFilter = "";
+    private bool _historyRelevantOnly = true;
+    private string? _historyFilterApplied;
+    private bool _historyRelevantApplied;
+    private HistoryEntry[]? _filteredSource;
+    private HistoryEntry[] _filteredEntries = [];
+    private Commit[] _graphCommits = [];
     private int _historySelected = -1;
+    private bool _historyFailed;
+    private CommitDetail? _commitDetail;
+    private string? _commitDetailHash;
+    private bool _commitDetailFailed;
+    private string? _commitMessageMarkdown;
+    private string _commitMessageScrollId = "commit-message";
+    private string _commitMessageMdId = "commit-message-md";
+    private float _commitMessageHeight;
+    private int _commitFileSelected = -1;
+    private string _commitFileFilter = "";
+    private CommitFile[] _filteredFiles = [];
+    private CommitDetail? _filteredFilesSource;
+    private string? _commitFileFilterApplied;
+    private int _lastCommitFileClickIndex = -1;
+    private double _lastCommitFileClickTime;
+    private CommitFileDiff? _commitDiff;
+    private int _commitDiffCursor;
+    private string? _repoRoot;
+    private bool _isGitFolder;
+    private string _blameTitle = "";
     private CodeEditorResult _editor;
     private DiffResult _diff;
     private int _diffCursor;
     private ImageView _view;            // the viewer's zoom and pan, kept between frames
     private string? _imgPath;
-    private CuiWindow? _window;
     private bool _draggingWindow;
     private (float X, float Y) _dragPointer;
 
@@ -220,14 +325,18 @@ internal sealed class FileApp : IDisposable
     private bool _releaseViewer;
 
     private Mutation<FileContent>? _load;
+    private Mutation<StdinContent>? _stdinLoad;
     private Mutation<GitInfo>? _gitLoad;
     private Mutation<string>? _headLoad;
     private Mutation<CsvTable>? _tableLoad;
     private Mutation<HexPage>? _hexLoad;
-    private Mutation<StringsPage>? _stringsLoad;
+    private Mutation<StringsChunk>? _stringsLoad;
     private Mutation<FilePair>? _pairLoad;
     private Mutation<BlameData>? _blameLoad;
-    private Mutation<CommitHistory>? _historyLoad;
+    private Mutation<HistoryResult>? _historyLoad;
+    private Mutation<FolderRepository?>? _folderLoad;
+    private Mutation<CommitDetail>? _commitDetailLoad;
+    private Mutation<CommitFileDiff>? _commitDiffLoad;
 
     // Inspection is bounded: one sample for format/entropy/strings, and one
     // replaceable page for the hex viewer. The original page is kept so the
@@ -243,18 +352,25 @@ internal sealed class FileApp : IDisposable
     private string _hexViewId = "binary-hex";
     private long? _hexGoto;
     private int _inspectTab;
-    private StringsPage? _stringsPage;
+    private List<InspectedString> _strings = [];
+    private int _stringsTotal;
+    private int _stringsCursor;
+    private bool _stringsDone;
     private string _browsePath = "";
     private string _inspectScrollId = "inspect";
 
-    public FileApp(string[] paths)
+    public FileApp(FileCli cli)
     {
-        _paths = paths;
+        _paths = cli.Paths;
+        _stdin = cli.Stdin;
+        _typeOverride = cli.Type;
+        _initialX = cli.X;
+        _initialY = cli.Y;
         Options = new CuiAppOptions
         {
-            Title = paths.Length > 0 ? Path.GetFileName(paths[0]) : "File Preview",
-            Width = 760,
-            Height = 960,
+            Title = cli.Stdin ? "stdin" : _paths.Length > 0 ? Path.GetFileName(_paths[0]) : "File Preview",
+            Width = cli.Width ?? 760,
+            Height = cli.Height ?? 960,
             Theme = Theme.Dark,
             Accent = Accent.Violet,
             CustomTitleBar = true,
@@ -270,6 +386,7 @@ internal sealed class FileApp : IDisposable
     public void Dispose()
     {
         _load?.Dispose();
+        _stdinLoad?.Dispose();
         _gitLoad?.Dispose();
         _headLoad?.Dispose();
         _tableLoad?.Dispose();
@@ -278,6 +395,9 @@ internal sealed class FileApp : IDisposable
         _pairLoad?.Dispose();
         _blameLoad?.Dispose();
         _historyLoad?.Dispose();
+        _folderLoad?.Dispose();
+        _commitDetailLoad?.Dispose();
+        _commitDiffLoad?.Dispose();
         _viewer.Dispose();
     }
 
@@ -286,7 +406,11 @@ internal sealed class FileApp : IDisposable
         if (!_started)
         {
             _started = true;
-            if (_paths.Length == 2 && FileFacts.ForPath(_paths[0]).CanReadBytes
+            if (_stdin)
+            {
+                StartStdin();
+            }
+            else if (_paths.Length == 2 && FileFacts.ForPath(_paths[0]).CanReadBytes
                 && FileFacts.ForPath(_paths[1]).CanReadBytes)
             {
                 OpenPair();
@@ -314,7 +438,7 @@ internal sealed class FileApp : IDisposable
             {
                 GoBack();
             }
-            else if (_window is { NativeWindow: not 0 } window)
+            else if (ui.Window is { NativeWindow: not 0 } window)
             {
                 window.RequestClose();
             }
@@ -322,7 +446,7 @@ internal sealed class FileApp : IDisposable
 
         // Read the key directly rather than ui.Shortcut: the code editor owns
         // keyboard focus while typing, but Ctrl+S belongs to the document.
-        if (_mode is ViewMode.Text && _dirty
+        if (_mode is ViewMode.Text && _dirty && !_isStdin
             && ui.KeyPressed(Key.S) && ui.Modifiers == Mods.Ctrl)
         {
             Save();
@@ -339,6 +463,7 @@ internal sealed class FileApp : IDisposable
         _editor = default;
         _diff = default;
         PollLoad();
+        PollStdin();
         PollGit();
         PollHead();
         PollTable();
@@ -347,6 +472,9 @@ internal sealed class FileApp : IDisposable
         PollPair();
         PollBlame();
         PollHistory();
+        PollFolder();
+        PollCommitDetail();
+        PollCommitDiff();
 
         ui.ApplyAppTheme();
 
@@ -358,11 +486,9 @@ internal sealed class FileApp : IDisposable
         }
     }
 
-    /// Keeps the window for Esc, and centers it in the work area once it exists.
+    /// <summary>Hooks the mouse's Back button and centers the window in the work area.</summary>
     public void OnWindowCreated(CuiWindow window)
     {
-        _window = window;
-
         // Centering is three Win32 calls: CUI hands out the handle but has no
         // position API, and the other backends have no window this could move.
         if (!OperatingSystem.IsWindows())
@@ -377,21 +503,32 @@ internal sealed class FileApp : IDisposable
         }
 
         Native.HookBackButton(hwnd);
-        if (Native.GetWindowRect(hwnd, out Native.Rect rect) == 0)
+        int x;
+        int y;
+        if (_initialX is { } requestedX && _initialY is { } requestedY)
         {
-            return;
+            x = requestedX;
+            y = requestedY;
+        }
+        else
+        {
+            if (Native.GetWindowRect(hwnd, out Native.Rect rect) == 0)
+            {
+                return;
+            }
+
+            int workW = Native.GetSystemMetrics(Native.SmCxWorkarea);
+            int workH = Native.GetSystemMetrics(Native.SmCyWorkarea);
+            if (workW == 0 || workH == 0)
+            {
+                workW = Native.GetSystemMetrics(Native.SmCxScreen);
+                workH = Native.GetSystemMetrics(Native.SmCyScreen);
+            }
+
+            x = Math.Max(0, (workW - (rect.Right - rect.Left)) / 2);
+            y = Math.Max(0, (workH - (rect.Bottom - rect.Top)) / 2);
         }
 
-        int workW = Native.GetSystemMetrics(Native.SmCxWorkarea);
-        int workH = Native.GetSystemMetrics(Native.SmCyWorkarea);
-        if (workW == 0 || workH == 0)
-        {
-            workW = Native.GetSystemMetrics(Native.SmCxScreen);
-            workH = Native.GetSystemMetrics(Native.SmCyScreen);
-        }
-
-        int x = Math.Max(0, (workW - (rect.Right - rect.Left)) / 2);
-        int y = Math.Max(0, (workH - (rect.Bottom - rect.Top)) / 2);
         Native.SetWindowPos(hwnd, 0 /* HWND_TOP */, x, y, 0, 0,
             Native.SwpNosize | Native.SwpNoactivate);
     }
@@ -403,7 +540,7 @@ internal sealed class FileApp : IDisposable
     /// </summary>
     private void DragWindow(Ui ui)
     {
-        if (!OperatingSystem.IsWindows() || _window is not { } window
+        if (!OperatingSystem.IsWindows() || ui.Window is not { } window
             || !ui.MouseDown(MouseButton.Left))
         {
             _draggingWindow = false;
@@ -468,14 +605,14 @@ internal sealed class FileApp : IDisposable
 
     /// Opens a file as a new page, remembering the one on screen so Back can
     /// return to it. A link, and the arrows in the header, both come here.
-    private void Navigate(string path, ViewMode? mode)
+    private void Navigate(string path, ViewMode? mode, bool edit = false)
     {
         if (_path is { } current)
         {
             Remember(new Page(current, _mode));
         }
 
-        Open(path, mode);
+        Open(path, mode, edit: edit);
     }
 
     /// Back: the previous page, in the view it was left in. Going back to the
@@ -514,7 +651,7 @@ internal sealed class FileApp : IDisposable
     /// HEAD when a text file actually needs a diff. Nothing here blocks a frame.
     /// <paramref name="mode"/> keeps a page's view across Back; null picks the
     /// one its kind wants.
-    private void Open(string path, ViewMode? mode, bool startLoad = true)
+    private void Open(string path, ViewMode? mode, bool startLoad = true, bool edit = false)
     {
         if (startLoad && mode is ViewMode.Compare && _paths.Length == 2)
         {
@@ -523,6 +660,10 @@ internal sealed class FileApp : IDisposable
         }
 
         _path = path;
+        _openForEdit = edit;
+        _isStdin = false;
+        _stdinLoad?.Dispose();
+        _stdinLoad = null;
 
         _markdown.Reset();
         DropTable();
@@ -542,6 +683,12 @@ internal sealed class FileApp : IDisposable
         _blameLoad = null;
         _historyLoad?.Dispose();
         _historyLoad = null;
+        _folderLoad?.Dispose();
+        _folderLoad = null;
+        _commitDetailLoad?.Dispose();
+        _commitDetailLoad = null;
+        _commitDiffLoad?.Dispose();
+        _commitDiffLoad = null;
 
         _text = null;
         _cap = 0;
@@ -557,8 +704,35 @@ internal sealed class FileApp : IDisposable
         _compareCursor = 0;
         _blame = null;
         _blameSelected = -1;
-        _commitHistory = null;
+        _blameFailed = false;
+        _historyEntries = null;
+        _branches = null;
+        _branchIndex = 0;
+        _historyFilter = "";
+        _historyFilterApplied = null;
+        _historyRelevantApplied = false;
+        _filteredSource = null;
+        _filteredEntries = [];
+        _graphCommits = [];
         _historySelected = -1;
+        _historyFailed = false;
+        _commitDetail = null;
+        _commitDetailHash = null;
+        _commitDetailFailed = false;
+        _commitMessageMarkdown = null;
+        _commitMessageHeight = 0;
+        _commitFileSelected = -1;
+        _commitFileFilter = "";
+        _filteredFiles = [];
+        _filteredFilesSource = null;
+        _commitFileFilterApplied = null;
+        _lastCommitFileClickIndex = -1;
+        _lastCommitFileClickTime = 0;
+        _commitDiff = null;
+        _commitDiffCursor = 0;
+        _repoRoot = null;
+        _isGitFolder = false;
+        _blameTitle = "";
         _head = null;
         _gitInfo = GitInfo.None;
         _imgPath = null;
@@ -575,12 +749,15 @@ internal sealed class FileApp : IDisposable
         _hexAddress = "00000000";
         _hexGoto = null;
         _inspectTab = 0;
-        _stringsPage = null;
+        _strings.Clear();
+        _stringsTotal = 0;
+        _stringsCursor = 0;
+        _stringsDone = false;
         _browsePath = path;
 
         _dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path))
             ?? Directory.GetCurrentDirectory();
-        Options.Title = NameOf(path);
+        Options.Title = FileLabels.NameOf(path);
 
         // The scroll keeps its position per id, so a page has its own: coming
         // back to a long document returns to the line it was left on, and a
@@ -591,13 +768,43 @@ internal sealed class FileApp : IDisposable
         // Stat the node before choosing a reader. A device, FIFO, socket or
         // named pipe is metadata, not a FileStream waiting to happen.
         _facts = FileFacts.ForPath(path);
-        if (_facts.IsDirectory || !_facts.CanReadBytes)
+        if (_facts.IsDirectory)
+        {
+            _mode = mode ?? ViewMode.Info;
+            if (_mode is ViewMode.History)
+            {
+                _isGitFolder = true;
+                _gitInfo = new GitInfo(true, false);
+                EnsureHistory();
+            }
+            else if (Git.LooksLikeRepository(path))
+            {
+                // The .git directory in this folder or an ancestor is enough
+                // to show the history page at once; the Git processes start
+                // behind its spinner.
+                _isGitFolder = true;
+                _gitInfo = new GitInfo(true, false);
+                _mode = ViewMode.History;
+                EnsureHistory();
+            }
+            else
+            {
+                _folderLoad = new Mutation<FolderRepository?>(token => Git.ReadFolderAsync(path, token))
+                { Name = "folder" };
+                _folderLoad.Run();
+            }
+            return;
+        }
+
+        if (!_facts.CanReadBytes)
         {
             _mode = mode ?? ViewMode.Info;
             return;
         }
 
-        _kind = Classify(path);
+        string? typeOverride = _typeOverride;
+        _typeOverride = null;
+        _kind = FileKinds.Classify(path, typeOverride);
         _mode = mode ?? _kind switch
         {
             FileKind.Markdown => ViewMode.Markdown,
@@ -607,7 +814,7 @@ internal sealed class FileApp : IDisposable
             FileKind.Binary => ViewMode.Inspect,
             _ => ViewMode.Text,
         };
-        _lang = LangOf(path);
+        _lang = FileKinds.LangOf(path, typeOverride);
 
         // A grid keeps its column widths per id, so a second file with other
         // columns does not inherit the first one's widths.
@@ -630,7 +837,7 @@ internal sealed class FileApp : IDisposable
         }
 
         FileKind kind = _kind;
-        _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token));
+        _load = new Mutation<FileContent>(token => FileContent.LoadAsync(path, kind, token)) { Name = "file" };
         _load.Run();
     }
 
@@ -649,10 +856,97 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _load = null;
             load.Dispose();
         }
+    }
+
+    private void StartStdin()
+    {
+        _path = "stdin";
+        _isStdin = true;
+        _stdinLoad = new Mutation<StdinContent>(token => FileApp.ReadStdinAsync(token)) { Name = "stdin" };
+        _stdinLoad.Run();
+    }
+
+    private void PollStdin()
+    {
+        if (_stdinLoad is not { } load)
+        {
+            return;
+        }
+
+        if (load.Latest is { } content)
+        {
+            _stdinLoad = null;
+            load.Dispose();
+            ApplyStdin(content);
+        }
+        else if (load.Error is { } error)
+        {
+            _error = FileLabels.Describe(error);
+            _stdinLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void ApplyStdin(StdinContent content)
+    {
+        string type = _typeOverride ?? "txt";
+        _typeOverride = null;
+        string extension = FileKinds.TypeExtension(type);
+        _path = "stdin" + extension;
+        _isStdin = true;
+        _kind = FileKinds.KindFromType(type);
+        _mode = _kind switch
+        {
+            FileKind.Markdown => ViewMode.Markdown,
+            FileKind.Csv => ViewMode.Csv,
+            _ => ViewMode.Text,
+        };
+        _lang = FileKinds.LangOf(_path);
+        _dir = Directory.GetCurrentDirectory();
+        _text = content.Text;
+        _cap = FileKinds.ComputeCap(content.Text);
+        long bytes = Encoding.UTF8.GetByteCount(content.Text);
+        DateTime now = DateTime.Now;
+        _facts = new FileFacts(FileFormats.Describe(_path), bytes, now, now)
+        {
+            NodeKind = FileNodeKind.File,
+            Attributes = FileAttributes.Normal,
+            CanReadBytes = false,
+        };
+        Options.Title = _path;
+        _scrollId = "md:stdin";
+        _footer = null;
+        _error = null;
+        if (_kind is FileKind.Csv)
+        {
+            DropTable();
+            EnsureTable();
+        }
+    }
+
+    private static async Task<StdinContent> ReadStdinAsync(CancellationToken token)
+    {
+        const int maxChars = 32 * 1024 * 1024;
+        await using Stream stream = Console.OpenStandardInput();
+        using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, 64 * 1024, leaveOpen: true);
+        StringBuilder text = new();
+        char[] buffer = new char[16 * 1024];
+        int read;
+        while ((read = await reader.ReadAsync(buffer.AsMemory(), token)) > 0)
+        {
+            if (text.Length + read > maxChars)
+            {
+                throw new IOException("Standard input is larger than 32 MB.");
+            }
+
+            text.Append(buffer, 0, read);
+        }
+
+        return new StdinContent(text.ToString());
     }
 
     private void OpenPair()
@@ -664,8 +958,8 @@ internal sealed class FileApp : IDisposable
 
         Open(_paths[0], ViewMode.Compare, startLoad: false);
         _comparePath = _paths[1];
-        Options.Title = $"Compare - {NameOf(_paths[0])} vs {NameOf(_paths[1])}";
-        _pairLoad = new Mutation<FilePair>(token => FilePair.LoadAsync(_paths[0], _paths[1], token));
+        Options.Title = $"Compare - {FileLabels.NameOf(_paths[0])} vs {FileLabels.NameOf(_paths[1])}";
+        _pairLoad = new Mutation<FilePair>(token => FilePair.LoadAsync(_paths[0], _paths[1], token)) { Name = "pair" };
         _pairLoad.Run();
     }
 
@@ -684,10 +978,10 @@ internal sealed class FileApp : IDisposable
             {
                 _text = pair.Left.Text;
                 _compareText = pair.Right.Text;
-                _cap = ComputeCap(_text!);
+                _cap = FileKinds.ComputeCap(_text!);
                 _kind = pair.Left.Kind;
                 _facts = pair.Left.Facts;
-                _lang = LangOf(_path!);
+                _lang = FileKinds.LangOf(_path!);
                 _mode = ViewMode.Compare;
                 _footer = null;
             }
@@ -700,7 +994,7 @@ internal sealed class FileApp : IDisposable
         {
             _pairLoad = null;
             load.Dispose();
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             Open(_paths[0], null);
         }
     }
@@ -763,7 +1057,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _tableFailed = true;
             _tableLoad = null;
             load.Dispose();
@@ -786,7 +1080,7 @@ internal sealed class FileApp : IDisposable
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _hexGoto = null;
             _hexLoad = null;
             load.Dispose();
@@ -800,15 +1094,18 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        if (load.Latest is { } page)
+        if (load.Latest is { } chunk)
         {
-            _stringsPage = page;
+            _strings.AddRange(chunk.Items);
+            _stringsCursor = chunk.NextOffset;
+            _stringsDone = chunk.Done || _strings.Count >= _stringsTotal;
             _stringsLoad = null;
             load.Dispose();
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
+            _stringsDone = true;
             _stringsLoad = null;
             load.Dispose();
         }
@@ -825,13 +1122,15 @@ internal sealed class FileApp : IDisposable
         {
             _blame = blame;
             _blameSelected = -1;
+            _blameFailed = false;
             _blameLoad = null;
             load.Dispose();
             _footer = null;
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
+            _blameFailed = true;
             _blameLoad = null;
             load.Dispose();
         }
@@ -844,60 +1143,363 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        if (load.Latest is { } history)
+        if (load.Latest is { } result)
         {
-            _commitHistory = history;
-            _historySelected = history.Commits.Length > 0 ? 0 : -1;
             _historyLoad = null;
+            load.Dispose();
+            ApplyHistoryResult(result.Root, result.Entries, result.Branches, result.BranchIndex);
+        }
+        else if (load.Error is { } error)
+        {
+            _error = FileLabels.Describe(error);
+            _historyFailed = true;
+            _historyLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void PollFolder()
+    {
+        if (_folderLoad is not { } load)
+        {
+            return;
+        }
+
+        if (load.Latest is { } folder)
+        {
+            _folderLoad = null;
+            load.Dispose();
+            _isGitFolder = true;
+            _gitInfo = new GitInfo(true, false);
+            _mode = ViewMode.History;
+            ApplyHistoryResult(folder.Root, folder.Entries, folder.Branches, folder.BranchIndex);
+        }
+        else if (load.Error is not null || !load.IsRunning)
+        {
+            _folderLoad = null;
+            load.Dispose();
+            _isGitFolder = false;
+            _mode = ViewMode.Info;
+            _footer = null;
+        }
+    }
+
+    private void PollCommitDetail()
+    {
+        if (_commitDetailLoad is not { } load)
+        {
+            return;
+        }
+
+        if (load.Latest is { } detail)
+        {
+            _commitDetail = detail;
+            _commitDetailHash = detail.Hash;
+            _commitDetailFailed = false;
+            _commitMessageMarkdown = detail.Body.Length > 0
+                ? detail.Message + "\n\n" + detail.Body
+                : detail.Message;
+            _commitMessageScrollId = "commit-message:" + detail.Hash;
+            _commitMessageMdId = "commit-message-md:" + detail.Hash;
+            _commitMessageHeight = 0;
+            _filteredFilesSource = null;
+            _commitFileFilterApplied = null;
+            EnsureFilteredFiles();
+            _commitFileSelected = _filteredFiles.Length > 0 ? 0 : -1;
+            _lastCommitFileClickIndex = -1;
+            _lastCommitFileClickTime = 0;
+            _commitDetailLoad = null;
+            load.Dispose();
+        }
+        else if (load.Error is { } error)
+        {
+            _error = FileLabels.Describe(error);
+            _commitDetailFailed = true;
+            _commitDetailLoad = null;
+            load.Dispose();
+        }
+    }
+
+    private void PollCommitDiff()
+    {
+        if (_commitDiffLoad is not { } load)
+        {
+            return;
+        }
+
+        if (load.Latest is { } diff)
+        {
+            _commitDiff = diff;
+            _commitDiffLoad = null;
             load.Dispose();
             _footer = null;
         }
         else if (load.Error is { } error)
         {
-            _error = Describe(error);
-            _historyLoad = null;
+            _error = FileLabels.Describe(error);
+            _commitDiffLoad = null;
             load.Dispose();
         }
     }
 
     private void EnsureBlame()
     {
-        if (_blame is not null || _blameLoad is not null || _path is not { } path || !_gitInfo.Tracked)
+        if (_blame is not null || _blameLoad is not null || _blameFailed || _path is not { } path || !_gitInfo.Tracked)
         {
             return;
         }
 
-        _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token));
+        _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(path, token)) { Name = "blame" };
         _blameLoad.Run();
     }
 
     private void EnsureHistory()
     {
-        if (_commitHistory is not null || _historyLoad is not null || _path is not { } path || !_gitInfo.Tracked)
+        if (_historyEntries is not null || _historyLoad is not null || _historyFailed || _path is not { } path
+            || !(_gitInfo.Tracked || _isGitFolder))
         {
             return;
         }
 
-        _historyLoad = new Mutation<CommitHistory>(token => Git.ReadHistoryAsync(path, token));
+        _historyLoad = new Mutation<HistoryResult>(token => Git.ReadHistoryAsync(path, null, token)) { Name = "history" };
         _historyLoad.Run();
     }
 
-    private void LoadStringsPage(int index)
+    private void ApplyHistoryResult(string root, HistoryEntry[] entries, BranchList branches, int branchIndex)
     {
-        if (_inspection is not { } inspection)
+        _repoRoot = root;
+        _historyEntries = entries;
+        _branches = branches;
+        _branchIndex = branchIndex;
+        _historyFailed = false;
+        _historyFilterApplied = null;
+        _filteredSource = null;
+        _filteredEntries = [];
+        _graphCommits = [];
+        _historySelected = -1;
+        ResetHistoryDetail();
+        EnsureFilteredHistory();
+        if (_filteredEntries.Length > 0)
+        {
+            _historySelected = 0;
+            EnsureCommitDetail();
+        }
+        _footer = null;
+    }
+
+    private void ResetHistoryDetail()
+    {
+        _commitDetail = null;
+        _commitDetailHash = null;
+        _commitDetailFailed = false;
+        _commitMessageMarkdown = null;
+        _commitMessageHeight = 0;
+        _commitFileSelected = -1;
+        _filteredFiles = [];
+        _filteredFilesSource = null;
+        _commitFileFilterApplied = null;
+        _lastCommitFileClickIndex = -1;
+        _lastCommitFileClickTime = 0;
+        _commitDetailLoad?.Dispose();
+        _commitDetailLoad = null;
+    }
+
+    private void EnsureFilteredFiles()
+    {
+        if (_commitDetail is not { } detail)
+        {
+            _filteredFiles = [];
+            _filteredFilesSource = null;
+            _commitFileFilterApplied = null;
+            return;
+        }
+
+        if (ReferenceEquals(_filteredFilesSource, detail)
+            && string.Equals(_commitFileFilterApplied, _commitFileFilter, StringComparison.Ordinal))
         {
             return;
         }
 
-        index = Math.Clamp(index, 0, Math.Max(0, inspection.StringPageCount - 1));
-        if (_stringsPage?.Index == index)
+        string filter = _commitFileFilter.Trim();
+        if (filter.Length == 0)
+        {
+            _filteredFiles = detail.Files;
+        }
+        else
+        {
+            List<CommitFile> matches = new();
+            foreach (CommitFile file in detail.Files)
+            {
+                if (file.Path.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                {
+                    matches.Add(file);
+                }
+            }
+            _filteredFiles = [.. matches];
+        }
+
+        _filteredFilesSource = detail;
+        _commitFileFilterApplied = _commitFileFilter;
+    }
+
+    private void EnsureFilteredHistory()
+    {
+        if (_historyEntries is not { } entries)
+        {
+            _filteredEntries = [];
+            _graphCommits = [];
+            _filteredSource = null;
+            _historyFilterApplied = null;
+            return;
+        }
+
+        if (ReferenceEquals(_filteredSource, entries)
+            && _historyRelevantApplied == _historyRelevantOnly
+            && string.Equals(_historyFilterApplied, _historyFilter, StringComparison.Ordinal))
         {
             return;
         }
 
-        _stringsLoad?.Dispose();
-        _stringsLoad = new Mutation<StringsPage>(_ => Task.FromResult(
-            new StringsPage(index, inspection.StringCount, inspection.StringPage(index))));
+        List<HistoryEntry> filtered = new();
+        List<int> original = new();
+        for (int i = 0; i < entries.Length; i++)
+        {
+            HistoryEntry entry = entries[i];
+            Commit commit = entry.Commit;
+            bool relevant = !_historyRelevantOnly || entry.TouchesTarget;
+            bool matches = string.IsNullOrWhiteSpace(_historyFilter)
+                || Matches(commit.Message) || Matches(commit.Author) || Matches(commit.Hash)
+                || Matches(commit.Date) || Matches(commit.Refs);
+            if (relevant && matches)
+            {
+                filtered.Add(entry);
+                original.Add(i);
+            }
+        }
+
+        int[] map = new int[entries.Length];
+        Array.Fill(map, -1);
+        for (int i = 0; i < original.Count; i++)
+        {
+            map[original[i]] = i;
+        }
+
+        Commit[] graphCommits = new Commit[filtered.Count];
+        for (int i = 0; i < filtered.Count; i++)
+        {
+            Commit source = filtered[i].Commit;
+            int[] sourceParents = source.Parent ?? [];
+            int[] parents = new int[sourceParents.Length];
+            for (int p = 0; p < sourceParents.Length; p++)
+            {
+                // A filtered-out parent attaches to its nearest visible
+                // ancestor so the CommitGraph lanes stay connected.
+                int walk = sourceParents[p];
+                int guard = 0;
+                while (walk >= 0 && walk < entries.Length && map[walk] < 0 && guard++ < entries.Length)
+                {
+                    int[] next = entries[walk].Commit.Parent ?? [];
+                    walk = next.Length > 0 ? next[0] : -1;
+                }
+                parents[p] = walk >= 0 && walk < entries.Length ? map[walk] : -1;
+            }
+
+            graphCommits[i] = new Commit
+            {
+                Hash = source.Hash,
+                Message = source.Message,
+                Author = source.Author,
+                Date = source.Date,
+                Refs = source.Refs,
+                Parent = parents,
+            };
+        }
+
+        _filteredEntries = [.. filtered];
+        _graphCommits = graphCommits;
+        _filteredSource = entries;
+        _historyFilterApplied = _historyFilter;
+        _historyRelevantApplied = _historyRelevantOnly;
+
+        bool Matches(string? value) =>
+            value is not null && value.Contains(_historyFilter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ApplyHistoryFilterChange()
+    {
+        _historyFilterApplied = null;
+        EnsureFilteredHistory();
+        _historySelected = _filteredEntries.Length > 0 ? 0 : -1;
+        ResetHistoryDetail();
+        if (_historySelected >= 0)
+        {
+            EnsureCommitDetail();
+        }
+        _footer = null;
+    }
+
+    private void ReloadHistoryForBranch()
+    {
+        if (_branches is not { } branches || _path is not { } path
+            || (uint)_branchIndex >= (uint)branches.Items.Length)
+        {
+            return;
+        }
+
+        string branchRef = branches.Items[_branchIndex].Ref;
+        _historyLoad?.Dispose();
+        _historyEntries = null;
+        _filteredEntries = [];
+        _graphCommits = [];
+        _filteredSource = null;
+        _historyFilterApplied = null;
+        _historySelected = -1;
+        _historyFailed = false;
+        ResetHistoryDetail();
+        _historyLoad = new Mutation<HistoryResult>(
+            token => Git.ReadHistoryAsync(path, branchRef, token))
+        { Name = "history" };
+        _historyLoad.Run();
+        _footer = null;
+    }
+
+    private void EnsureCommitDetail()
+    {
+        EnsureFilteredHistory();
+        if (_historySelected < 0 || _historySelected >= _filteredEntries.Length || _path is not { } path)
+        {
+            return;
+        }
+
+        HistoryEntry entry = _filteredEntries[_historySelected];
+        string? key = entry.IsWorkingTree ? Git.WorkingTreeHash : entry.Commit.Hash;
+        if (key is null || _commitDetailHash == key || _commitDetailLoad is not null)
+        {
+            return;
+        }
+
+        _commitDetailHash = key;
+        _commitDetailFailed = false;
+        string dir = _repoRoot ?? (Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? path);
+        _commitDetailLoad = new Mutation<CommitDetail>(
+            token => entry.IsWorkingTree
+                ? Git.ReadWorkingTreeDetailAsync(dir, token)
+                : Git.ReadCommitDetailAsync(dir, key, token))
+        { Name = "commit" };
+        _commitDetailLoad.Run();
+    }
+
+    private void LoadStringsChunk()
+    {
+        if (_inspection is not { } inspection || _stringsLoad is not null || _stringsDone)
+        {
+            return;
+        }
+
+        int cursor = _stringsCursor;
+        _stringsLoad = new Mutation<StringsChunk>(_ => Task.FromResult(
+            inspection.ReadStrings(cursor, 256)))
+        { Name = "strings" };
         _stringsLoad.Run();
     }
 
@@ -923,7 +1525,7 @@ internal sealed class FileApp : IDisposable
         }
 
         _hexLoad?.Dispose();
-        _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token));
+        _hexLoad = new Mutation<HexPage>(token => HexPage.ReadAsync(path, offset, token)) { Name = "hex" };
         _hexLoad.Run();
     }
 
@@ -962,7 +1564,7 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _tableLoad = new Mutation<CsvTable>(token => Task.FromResult(CsvTable.Parse(text, token)));
+        _tableLoad = new Mutation<CsvTable>(token => Task.FromResult(CsvTable.Parse(text, token))) { Name = "csv" };
         _tableLoad.Run();
     }
 
@@ -1001,6 +1603,8 @@ internal sealed class FileApp : IDisposable
 
     private void Apply(FileContent content)
     {
+        bool keepTextMode = _openForEdit;
+        _openForEdit = false;
         _gitInfo = content.Status;
         _head = content.Head;
         _facts = content.Facts;
@@ -1024,7 +1628,11 @@ internal sealed class FileApp : IDisposable
             _inspection = inspection;
             _hexOffset = 0;
             SetHexPage(inspection.Bytes[..Math.Min(HexPage.Size, inspection.Bytes.Length)]);
-            _stringsPage = new StringsPage(0, inspection.StringCount, inspection.Strings);
+            _strings.Clear();
+            _strings.AddRange(inspection.Strings);
+            _stringsTotal = inspection.StringCount;
+            _stringsCursor = inspection.StringScanOffset;
+            _stringsDone = _strings.Count >= _stringsTotal || _stringsCursor >= inspection.Bytes.Length;
         }
 
         if (content.Text is not { } text)
@@ -1044,12 +1652,21 @@ internal sealed class FileApp : IDisposable
         }
 
         _text = text;
-        _cap = ComputeCap(text);
+        _cap = FileKinds.ComputeCap(text);
+
+        if (_mode is ViewMode.Blame)
+        {
+            EnsureBlame();
+        }
+        else if (_mode is ViewMode.History)
+        {
+            EnsureHistory();
+        }
 
         // A tracked file with local changes opens as a diff, but only while the
         // frame is still showing the mode LoadFor chose: a click on Code/Edit
         // while the read was in flight must not be undone.
-        if (_kind is FileKind.Text && _mode is ViewMode.Text
+        if (_kind is FileKind.Text && _mode is ViewMode.Text && !keepTextMode
             && _gitInfo is { Tracked: true, Changed: true } && _head is not null)
         {
             _mode = ViewMode.Diff;
@@ -1065,19 +1682,19 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
-        _headLoad = new Mutation<string>(async token => await Git.ReadHeadAsync(path, token) ?? string.Empty);
+        _headLoad = new Mutation<string>(async token => await Git.ReadHeadAsync(path, token) ?? string.Empty) { Name = "head" };
         _headLoad.Run();
     }
 
     private void RefreshGit()
     {
-        if (_path is not { } path || _kind is FileKind.Image or FileKind.Video or FileKind.Binary)
+        if (_isStdin || _isGitFolder || _path is not { } path || _kind is FileKind.Image or FileKind.Video or FileKind.Binary)
         {
             return;
         }
 
         _gitLoad?.Dispose();
-        _gitLoad = new Mutation<GitInfo>(token => Git.ReadAsync(path, token));
+        _gitLoad = new Mutation<GitInfo>(token => Git.ReadAsync(path, token)) { Name = "git" };
         _gitLoad.Run();
     }
 
@@ -1116,9 +1733,11 @@ internal sealed class FileApp : IDisposable
             {
                 // A movie's name is often a paragraph. Leave room for the arrows,
                 // badges and buttons, and let the path ellipsize in what is left.
-                string title = _mode is ViewMode.Compare && _comparePath is { } right
-                    ? $"{NameOf(_path ?? "File")} vs {NameOf(right)}"
-                    : _path ?? "File Preview";
+                string title = _mode is ViewMode.Blame && _blameTitle.Length > 0
+                    ? _blameTitle
+                    : _mode is ViewMode.Compare && _comparePath is { } right
+                        ? $"{FileLabels.NameOf(_path ?? "File")} vs {FileLabels.NameOf(right)}"
+                        : _path ?? "File Preview";
                 ui.Text(title, new TextOpts
                 {
                     Size = 12,
@@ -1132,7 +1751,11 @@ internal sealed class FileApp : IDisposable
                 ui.Badge("compare", new() { Tone = Tone.Info });
             }
 
-            if (_gitInfo.Tracked)
+            if (_isGitFolder)
+            {
+                ui.Badge("", new BadgeOpts { Tone = Tone.Info, Icon = Icons.GitBranch });
+            }
+            else if (_gitInfo.Tracked)
             {
                 ui.Badge("tracked", new() { Tone = Tone.Success });
             }
@@ -1149,13 +1772,13 @@ internal sealed class FileApp : IDisposable
             }
             if (_error is { } error)
             {
-                ui.Badge(Trim(error, 100), new() { Tone = Tone.Danger });
+                ui.Badge(FileLabels.Trim(error, 100), new() { Tone = Tone.Danger });
             }
 
             using (ui.Row(new Box { Gap = 0, Align = Align.Center, Wrap = false, Height = Size.Fit }))
             {
                 if (CanGoBack
-                    && ui.Button("Back", new()
+                    && ui.IconButton(Icons.ArrowLeft, new()
                     {
                         Size = ControlSize.Sm,
                         Variant = ButtonVariant.Ghost,
@@ -1167,12 +1790,23 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_mode is ViewMode.Inspect
-                    && ui.Button("Details", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(Icons.Info, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Details",
+                    }))
                 {
                     ShowDetails();
                 }
-                else if (_mode is not ViewMode.Inspect && _path is not null
-                    && ui.Button("Inspect", new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                else if (_mode is not ViewMode.Inspect && _path is not null && !_isStdin
+                    && _facts?.IsDirectory != true
+                    && ui.IconButton(Icons.Search, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Inspect",
+                    }))
                 {
                     ShowInspect();
                 }
@@ -1204,7 +1838,7 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_gitInfo.Tracked && _text is not null
-                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History
+                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History or ViewMode.CommitDiff
                     && ui.IconButton(Icons.Clock, new()
                     {
                         Size = ControlSize.Sm,
@@ -1216,7 +1850,7 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_gitInfo.Tracked && _text is not null
-                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History
+                    && _mode is ViewMode.Text or ViewMode.Diff or ViewMode.Blame or ViewMode.History or ViewMode.CommitDiff
                     && ui.IconButton(Icons.History, new()
                     {
                         Size = ControlSize.Sm,
@@ -1228,7 +1862,12 @@ internal sealed class FileApp : IDisposable
                 }
 
                 if (_mode is ViewMode.Diff
-                    && ui.IconButton(_kind is FileKind.Csv ? Icons.Grid3x3 : Icons.Code, new() { Size = ControlSize.Sm, Variant = ButtonVariant.Ghost }))
+                    && ui.IconButton(_kind is FileKind.Csv ? Icons.Grid3x3 : Icons.Code, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Edit file",
+                    }))
                 {
                     _mode = _kind is FileKind.Csv ? ViewMode.Csv : ViewMode.Text;
                     _head = null;
@@ -1236,6 +1875,21 @@ internal sealed class FileApp : IDisposable
                     _headLoad = null;
                     _footer = null;
                     EnsureTable();
+                }
+
+                if (_mode is ViewMode.CommitDiff
+                    && _repoRoot is not null
+                    && _commitDiff is { } workingDiff
+                    && workingDiff.Hash == Git.WorkingTreeHash
+                    && !workingDiff.Deleted
+                    && ui.IconButton(Icons.Pencil, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Edit file",
+                    }))
+                {
+                    OpenWorkingTreeFileForEdit(workingDiff.Path);
                 }
 
                 if (_mode is ViewMode.Markdown && _text is not null)
@@ -1248,7 +1902,7 @@ internal sealed class FileApp : IDisposable
                     }
                 }
 
-                if (_mode is ViewMode.Text && _path is not null
+                if (_mode is ViewMode.Text && _path is not null && !_isStdin
                     && ui.IconButton(Icons.Save, new()
                     {
                         Variant = ButtonVariant.Ghost,
@@ -1306,6 +1960,9 @@ internal sealed class FileApp : IDisposable
             case ViewMode.History:
                 DrawHistory(ui);
                 break;
+            case ViewMode.CommitDiff:
+                DrawCommitDiff(ui);
+                break;
         }
     }
 
@@ -1323,46 +1980,57 @@ internal sealed class FileApp : IDisposable
             return;
         }
 
+        bool narrow = ui.ViewportSize().X < 620;
         using (ui.Column(new Box
         {
             Height = Size.Fill,
             Align = Align.Center,
             Justify = Justify.Center,
-            Gap = 12,
+            Gap = 10,
         }))
         {
             using (ui.Card(new Card
             {
                 Width = Size.Fill,
-                MinWidth = 300,
-                MaxWidth = 520,
-                Pad = ui.ViewportSize().X < 620 ? 16 : 24,
-                Gap = ui.ViewportSize().X < 620 ? 6 : 10,
-                Align = Align.Center,
+                MinWidth = 320,
+                MaxWidth = 560,
+                Pad = narrow ? 16 : 20,
+                Gap = narrow ? 8 : 10,
             }))
             {
-                ui.Icon(IconFor(facts), 44, Color.TextMuted);
-                ui.Text(NameOf(_path ?? "File"), new TextOpts
+                using (ui.Row(new Box { Gap = 12, Align = Align.Center, Height = Size.Fit }))
                 {
-                    Size = 16,
-                    Width = Size.Fill,
-                    Align = TextAlign.Center,
-                    NoWrap = true,
-                });
-                ui.Secondary(facts.Format);
+                    using (ui.Box(new Box
+                    {
+                        Width = Size.Px(42),
+                        Height = Size.Px(42),
+                        Align = Align.Center,
+                        Justify = Justify.Center,
+                        Bg = Color.SurfaceMuted,
+                        Radius = 8,
+                    }))
+                    {
+                        ui.Icon(IconFor(facts), 22, Color.TextSecondary);
+                    }
 
-                bool hasDetails = facts.Length is not null || facts.Duration is not null
-                    || facts.Width > 0 || facts.Created is not null || facts.Modified is not null
-                    || facts.NodeKind is not FileNodeKind.File;
-                if (hasDetails)
-                {
-                    ui.Separator();
+                    using (ui.Column(new Box { Gap = 1, Width = Size.Fill }))
+                    {
+                        ui.Text(FileLabels.NameOf(_path ?? "File"), new TextOpts
+                        {
+                            Size = 16,
+                            Width = Size.Fill,
+                            NoWrap = true,
+                        });
+                        ui.Secondary(facts.Format);
+                    }
                 }
+
+                ui.Separator();
 
                 InfoRow(ui, "Type", facts.NodeKind.ToString());
                 if (facts.Length is { } length)
                 {
-                    InfoRow(ui, "Size", HumanSize(length));
+                    InfoRow(ui, "Size", FileLabels.HumanSize(length));
                 }
 
                 if (facts.Width > 0 && facts.Height > 0)
@@ -1372,7 +2040,7 @@ internal sealed class FileApp : IDisposable
 
                 if (facts.Duration is { } duration)
                 {
-                    InfoRow(ui, "Duration", FormatDuration(duration));
+                    InfoRow(ui, "Duration", FileLabels.FormatDuration(duration));
                     if (facts.Length is { } bytes && duration.TotalSeconds > 0)
                     {
                         InfoRow(ui, "Bit rate", $"{bytes * 8 / duration.TotalSeconds / 1_000_000:0.#} Mbps");
@@ -1390,7 +2058,7 @@ internal sealed class FileApp : IDisposable
 
                 if (_path is { } path)
                 {
-                    InfoRow(ui, "Location", FolderOf(path));
+                    InfoRow(ui, "Location", FileLabels.FolderOf(path));
                 }
 
                 DrawNodeRows(ui, facts);
@@ -1398,7 +2066,11 @@ internal sealed class FileApp : IDisposable
                 if ((note ?? facts.Note) is { } reason)
                 {
                     ui.Separator();
-                    ui.Secondary(reason);
+                    using (ui.Row(new Box { Gap = 8, Align = Align.Start, Height = Size.Fit }))
+                    {
+                        ui.Icon(Icons.Info, 14, Color.TextMuted);
+                        ui.Text(reason, new TextOpts { Size = 12, Width = Size.Fill, Color = Color.TextMuted });
+                    }
                 }
                 if (_error is { } error)
                 {
@@ -1424,12 +2096,18 @@ internal sealed class FileApp : IDisposable
     private static void InfoRow(Ui ui, string label, string value)
     {
         bool narrow = ui.ViewportSize().X < 620;
-        using (ui.Row(new Box { Gap = narrow ? 8 : 12, Align = Align.Center, Height = Size.Fit }))
+        using (ui.Row(new Box
+        {
+            Gap = narrow ? 8 : 16,
+            Align = Align.Center,
+            Height = Size.Fit,
+            Width = Size.Fill,
+        }))
         {
             ui.Text(label, new TextOpts
             {
                 Size = 12,
-                Width = Size.Px(narrow ? 88 : 112),
+                Width = Size.Px(narrow ? 80 : 96),
                 NoWrap = true,
                 Color = Color.TextMuted,
             });
@@ -1499,7 +2177,7 @@ internal sealed class FileApp : IDisposable
         }
         catch (Exception error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
         }
     }
 
@@ -1529,7 +2207,7 @@ internal sealed class FileApp : IDisposable
 
                 using (ui.Column(new Box { Gap = 2, Width = Size.Grow(1) }))
                 {
-                    ui.Text(NameOf(_path ?? "File"), new TextOpts
+                    ui.Text(FileLabels.NameOf(_path ?? "File"), new TextOpts
                     {
                         Size = 15,
                         NoWrap = true,
@@ -1539,7 +2217,7 @@ internal sealed class FileApp : IDisposable
 
                 if (_inspection is { } inspection1)
                 {
-                    SummaryMetric(ui, "Analyzed", $"{HumanSize(inspection1.Bytes.Length)} / {HumanSize(facts.Length ?? inspection1.Bytes.Length)}");
+                    SummaryMetric(ui, "Analyzed", $"{FileLabels.HumanSize(inspection1.Bytes.Length)} / {FileLabels.HumanSize(facts.Length ?? inspection1.Bytes.Length)}");
                     SummaryMetric(ui, "Entropy", $"{inspection1.Entropy:0.000} / 8");
                 }
             }
@@ -1756,7 +2434,7 @@ internal sealed class FileApp : IDisposable
             {
                 ui.Secondary(length == 0
                     ? "Empty file"
-                    : $"0x{_hexOffset:X8}..0x{pageEnd:X8} · {HumanSize(pageEnd - _hexOffset)} page");
+                    : $"0x{_hexOffset:X8}..0x{pageEnd:X8} · {FileLabels.HumanSize(pageEnd - _hexOffset)} page");
                 ui.Spacer();
                 ui.Secondary(length == 0 ? "No pages" : $"Page {pageNumber:N0} of {pageCount:N0}");
             }
@@ -1799,45 +2477,23 @@ internal sealed class FileApp : IDisposable
 
     private void DrawStrings(Ui ui)
     {
-        StringsPage? page = _stringsPage;
         bool loading = _stringsLoad is { IsRunning: true };
-        int pageCount = page is null ? 0 : (page.Total + FileInspection.StringsPerPage - 1) / FileInspection.StringsPerPage;
-        int pageNumber = page is null ? 1 : page.Index + 1;
+        bool hasMore = !_stringsDone && _strings.Count < _stringsTotal;
 
         using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
         {
             using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
             {
-                switch (DrawPageControls(ui, pageNumber, pageCount, loading))
-                {
-                    case PageMove.First:
-                        LoadStringsPage(0);
-                        break;
-                    case PageMove.Previous:
-                        LoadStringsPage(pageNumber - 2);
-                        break;
-                    case PageMove.Next:
-                        LoadStringsPage(pageNumber);
-                        break;
-                    case PageMove.Last:
-                        LoadStringsPage(pageCount - 1);
-                        break;
-                }
+                ui.Secondary("Printable ASCII · 4+ bytes · scroll to load more");
                 ui.Spacer();
-                ui.Secondary("Printable ASCII · 4+ bytes");
+                ui.Secondary(_stringsTotal == 0
+                    ? "No strings"
+                    : $"{_strings.Count:N0} of {_stringsTotal:N0}");
             }
 
-            using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = true, Height = Size.Fit }))
+            if (_strings.Count == 0 && !_stringsDone)
             {
-                ui.Secondary(page is null || page.Total == 0
-                    ? "No strings in the analyzed sample"
-                    : $"Sample strings {page.Start + 1:N0}–{page.End:N0} of {page.Total:N0}");
-                ui.Spacer();
-                ui.Secondary(pageCount == 0 ? "No pages" : $"Page {pageNumber:N0} of {pageCount:N0}");
-            }
-
-            if (loading || page is null)
-            {
+                LoadStringsChunk();
                 using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
                 {
                     ui.Spinner(28);
@@ -1846,21 +2502,40 @@ internal sealed class FileApp : IDisposable
                 return;
             }
 
-            if (page.Items.Length == 0)
+            if (_strings.Count == 0)
             {
                 ui.Secondary("No printable ASCII strings of four or more bytes were found in the sample.");
                 return;
             }
 
-            using (ui.VirtualList($"inspect-strings:{_path}:{page.Index}", page.Items.Length, 14, Size.Fill, out int first, out int last))
+            // The final row is a loading sentinel while the next chunk is on
+            // its way; the visible range reaching it requests more work.
+            int rows = _strings.Count + (hasMore || loading ? 1 : 0);
+            int first;
+            int last;
+            using (ui.VirtualList($"inspect-strings:{_path}", rows, 20, Size.Fill, out first, out last))
             {
                 for (int i = first; i < last; i++)
                 {
+                    if (i >= _strings.Count)
+                    {
+                        using (ui.Id("string-more"))
+                        {
+                            ui.Secondary(loading ? "Loading more strings..." : "Scroll for more...");
+                        }
+                        continue;
+                    }
+
                     using (ui.Id($"string:{i}"))
                     {
-                        ui.Text($"0x{page.Items[i].Offset:X8}  {page.Items[i].Text}", new TextOpts { Size = 12, NoWrap = true });
+                        ui.Text($"0x{_strings[i].Offset:X8}  {_strings[i].Text}", new TextOpts { Size = 12, NoWrap = true });
                     }
                 }
+            }
+
+            if (hasMore && !loading && last >= _strings.Count - 24)
+            {
+                LoadStringsChunk();
             }
         }
     }
@@ -1951,6 +2626,7 @@ internal sealed class FileApp : IDisposable
             Height = -1,
             Size = 12,
             Lang = _lang,
+            ReadOnly = _isStdin,
         });
 
         if (_editor.Changed)
@@ -2081,8 +2757,8 @@ internal sealed class FileApp : IDisposable
             {
                 Height = -1,
                 Language = _lang == "text" ? null : _lang,
-                OldTitle = NameOf(_path ?? "Left"),
-                NewTitle = NameOf(_comparePath ?? "Right"),
+                OldTitle = FileLabels.NameOf(_path ?? "Left"),
+                NewTitle = FileLabels.NameOf(_comparePath ?? "Right"),
             });
     }
 
@@ -2090,6 +2766,17 @@ internal sealed class FileApp : IDisposable
     {
         if (_blame is not { } blame)
         {
+            if (_blameFailed)
+            {
+                ui.Secondary(_error ?? "Could not load blame.");
+                return;
+            }
+            if (_blameLoad is null && !_gitInfo.Tracked)
+            {
+                ui.Secondary(_error ?? "This file is not tracked by Git.");
+                return;
+            }
+
             EnsureBlame();
             using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
             {
@@ -2132,50 +2819,454 @@ internal sealed class FileApp : IDisposable
 
     private void DrawHistory(Ui ui)
     {
-        if (_commitHistory is not { } history)
+        if (_historyEntries is null && _historyFailed)
+        {
+            ui.Secondary(_error ?? "Could not load Git history.");
+            return;
+        }
+        if (_historyEntries is null && _historyLoad is null && !(_gitInfo.Tracked || _isGitFolder))
+        {
+            ui.Secondary(_error ?? "This path is not in a Git repository.");
+            return;
+        }
+
+        if (_historyEntries is null)
         {
             EnsureHistory();
+        }
+
+        float viewportHeight = ui.ViewportSize().Y;
+        using (ui.Column(new Box { Gap = 8, PadX = 8, Height = Size.Fill }))
+        {
+            if (_branches is { Items.Length: > 0 } branches)
+            {
+                using (ui.Row(new Box { Gap = 8, Align = Align.Center, Wrap = false, Height = Size.Fit }))
+                {
+                    ui.Icon(Icons.GitBranch, 14, Color.TextMuted);
+
+                    using (StyleScope style = ui.OverrideStyle())
+                    {
+                        style[Token.SurfaceRaised] = Color.Rgba(0x2A2A28E0);
+                        if (ui.Select("history-branch", branches.Names, ref _branchIndex, new SelectOpts
+                        {
+                            Width = Size.Px(230),
+                            Searchable = true,
+                            Placeholder = "Select branch",
+                            Disabled = _historyLoad is { IsRunning: true },
+                        }))
+                        {
+                            ReloadHistoryForBranch();
+                            return;
+                        }
+
+                    }
+                    if (ui.Search("history-filter", ref _historyFilter, new InputOpts
+                    {
+                        Placeholder = "Filter commits (message, author, hash)",
+                        Width = Size.Fill,
+                        Clearable = true,
+                    }).Changed)
+                    {
+                        ApplyHistoryFilterChange();
+                    }
+
+                    bool relevantChanged = ui.Switch("##relevant", ref _historyRelevantOnly);
+                    ui.Tooltip("Relevant only");
+                    if (relevantChanged)
+                    {
+                        ApplyHistoryFilterChange();
+                    }
+                }
+            }
+
+            if (_historyEntries is not { } entries)
+            {
+                using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
+                {
+                    ui.Spinner(28);
+                    ui.Secondary(_error ?? "Loading history...");
+                }
+                return;
+            }
+
+            EnsureFilteredHistory();
+            if (_filteredEntries.Length > 0
+                && (_historySelected < 0 || _historySelected >= _filteredEntries.Length))
+            {
+                _historySelected = 0;
+                ResetHistoryDetail();
+            }
+            EnsureCommitDetail();
+
+            if (_filteredEntries.Length == 0)
+            {
+                ui.Secondary(entries.Length == 0
+                    ? "No commits for this path."
+                    : "No commits match this filter.");
+                return;
+            }
+
+            float graphHeight = MathF.Max(140f, MathF.Min(340f, viewportHeight * 0.34f));
+            int previousSelection = _historySelected;
+            CommitGraphResult graph = ui.CommitGraph("history", _graphCommits, ref _historySelected,
+                new CommitGraphOpts
+                {
+                    Width = Size.Fill,
+                    Height = graphHeight,
+                });
+            int nextSelection = _historySelected;
+            if (graph.Clicked >= 0 && graph.Clicked < _graphCommits.Length)
+            {
+                nextSelection = graph.Clicked;
+            }
+            if (graph.Activated >= 0 && graph.Activated < _graphCommits.Length)
+            {
+                nextSelection = graph.Activated;
+            }
+            if (nextSelection != previousSelection)
+            {
+                _historySelected = nextSelection;
+                ResetHistoryDetail();
+                EnsureCommitDetail();
+            }
+
+            HistoryEntry selectedEntry = _filteredEntries[_historySelected];
+            Commit commit = selectedEntry.Commit;
+            using (ui.Card(new() { Width = Size.Fill, Pad = 8, Gap = 2 }))
+            {
+                using (ui.Row(new Box { Gap = 8, Align = Align.Center, Height = Size.Fit }))
+                {
+                    ui.Icon(selectedEntry.IsWorkingTree ? Icons.Pencil : Icons.GitBranch, 14, selectedEntry.IsWorkingTree ? Color.Success : Color.TextMuted);
+                    ui.Text(selectedEntry.Subtitle, new TextOpts { Size = 12, Color = selectedEntry.IsWorkingTree ? Color.Success : Color.TextSecondary, NoWrap = true });
+                    if (!selectedEntry.TouchesTarget)
+                    {
+                        ui.Badge("outside path", new BadgeOpts { Size = ControlSize.Sm, Tone = Tone.Neutral });
+                    }
+                    ui.Spacer();
+                    if (ui.IconButton(Icons.Hash, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = selectedEntry.IsWorkingTree ? "Working tree has no commit ID" : "Copy commit ID",
+                        Disabled = selectedEntry.IsWorkingTree || string.IsNullOrEmpty(commit.Hash),
+                    }))
+                    {
+                        ui.SetClipboard(commit.Hash ?? string.Empty);
+                        _notice = "Commit ID copied";
+                        _footer = null;
+                    }
+                    if (ui.IconButton(Icons.Copy, new()
+                    {
+                        Size = ControlSize.Sm,
+                        Variant = ButtonVariant.Ghost,
+                        Tooltip = "Copy commit message",
+                        Disabled = selectedEntry.IsWorkingTree
+                    }))
+                    {
+                        string messageToCopy = DetailMatchesEntry(_commitDetail, selectedEntry)
+                            && _commitMessageMarkdown is { Length: > 0 } fullMessage
+                                ? fullMessage
+                                : commit.Message ?? string.Empty;
+                        ui.SetClipboard(messageToCopy);
+                        _notice = "Commit message copied";
+                        _footer = null;
+                    }
+                }
+                if (commit.Refs is { Length: > 0 } refs)
+                {
+                    ui.Muted(refs);
+                }
+
+                if (DetailMatchesEntry(_commitDetail, selectedEntry)
+                    && _commitMessageMarkdown is { } markdown
+                    && !selectedEntry.IsWorkingTree)
+                {
+                    ui.Separator();
+
+                    float messageHeight = _commitMessageHeight > 0
+                        ? MathF.Min(MaxCommitMessageHeight, MathF.Max(16f, _commitMessageHeight + 2f))
+                        : MathF.Min(MaxCommitMessageHeight, 16f);
+                    using (ui.Scroll(new ScrollOpts
+                    {
+                        Id = _commitMessageScrollId,
+                        Width = Size.Fill,
+                        Height = Size.Px(messageHeight),
+                        FadeEdges = true,
+                    }))
+                    using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill }))
+                    {
+                        MarkdownResult markdownResult = ui.Markdown(_commitMessageMdId, markdown, new MarkdownOpts
+                        {
+                            Width = Size.Fill,
+                            Size = 12,
+                            Compact = true,
+                        });
+                        _commitMessageHeight = markdownResult.Height;
+                    }
+                }
+            }
+
+            if (_commitDetail is not { } detail || !DetailMatchesEntry(detail, selectedEntry))
+            {
+                if (_commitDetailFailed)
+                {
+                    ui.Secondary(_error ?? "Could not load the changed files.");
+                    return;
+                }
+
+                using (ui.Row(new Box { Gap = 8, Align = Align.Center, Height = Size.Fit }))
+                {
+                    ui.Spinner(18);
+                    ui.Secondary(_error ?? "Loading changed files...");
+                }
+                return;
+            }
+
+            if (detail.Files.Length == 0)
+            {
+                ui.Secondary(selectedEntry.IsWorkingTree
+                    ? "No working tree changes."
+                    : "This commit changed no files in the repository.");
+                return;
+            }
+
+            EnsureFilteredFiles();
+            using (ui.Card(new() { Dir = Dir.Row, Width = Size.Fill, Pad = 8, Gap = 8 }))
+            {
+                ui.Icon(Icons.FileText, 14, Color.TextMuted);
+                ui.Text(_filteredFiles.Length == detail.Files.Length
+                    ? $"{detail.Files.Length:N0} files"
+                    : $"{_filteredFiles.Length:N0} of {detail.Files.Length:N0} files", new TextOpts { Size = 12, NoWrap = true });
+
+                ui.Muted("Double-click to diff · Ctrl+C copies path");
+
+                ui.Spacer();
+
+                if (ui.Search("commit-file-filter", ref _commitFileFilter, new InputOpts
+                {
+                    Placeholder = "Filter files by path",
+                    Width = Size.Fill,
+                    Size = ControlSize.Sm,
+                    Clearable = true,
+                }).Changed)
+                {
+                    EnsureFilteredFiles();
+                    _commitFileSelected = _filteredFiles.Length > 0 ? 0 : -1;
+                    _lastCommitFileClickIndex = -1;
+                    _lastCommitFileClickTime = 0;
+                }
+            }
+
+            if (_filteredFiles.Length == 0)
+            {
+                ui.Secondary("No files match this filter.");
+                return;
+            }
+
+            CommitFile? selectedFile = _commitFileSelected >= 0 && _commitFileSelected < _filteredFiles.Length
+                ? _filteredFiles[_commitFileSelected]
+                : null;
+            if (selectedFile is { } copyFile && _repoRoot is { } copyRoot && !ui.WantsKeyboard
+                && ui.Shortcut(Mods.Primary, Key.C))
+            {
+                string fullPath = Path.Combine(copyRoot, copyFile.Path.Replace('/', Path.DirectorySeparatorChar));
+                ui.SetClipboard(fullPath);
+                _notice = "Path copied";
+                _footer = null;
+            }
+
+            CommitFile? openDiff = null;
+            using (ui.VirtualList("commit-files", _filteredFiles.Length, 28, Size.Fill, out int firstFile, out int lastFile))
+            {
+                for (int i = firstFile; i < lastFile; i++)
+                {
+                    CommitFile file = _filteredFiles[i];
+                    bool clicked;
+                    using (ui.Card(new Card
+                    {
+                        Id = $"commit-file:{i}",
+                        Width = Size.Fill,
+                        Height = Size.Px(26),
+                        PadX = 8,
+                        PadY = 2,
+                        Gap = 8,
+                        Dir = Dir.Row,
+                        Align = Align.Center,
+                        Hoverable = true,
+                        Muted = true,
+                        Selected = i == _commitFileSelected,
+                    }, out clicked))
+                    {
+                        ui.Text(file.Path, new TextOpts { Size = 12, Width = Size.Fill, NoWrap = true });
+                        ui.Badge(file.Status, new BadgeOpts { Size = ControlSize.Sm, Tone = CommitFileTone(file.Status) });
+                    }
+
+                    if (clicked)
+                    {
+                        bool doubleClick = _lastCommitFileClickIndex == i
+                            && ui.Time - _lastCommitFileClickTime <= 0.45;
+                        _commitFileSelected = i;
+                        _lastCommitFileClickIndex = i;
+                        _lastCommitFileClickTime = ui.Time;
+                        if (doubleClick)
+                        {
+                            _lastCommitFileClickIndex = -1;
+                            openDiff = file;
+                        }
+                    }
+                }
+            }
+
+            if (openDiff is { } diffFile)
+            {
+                OpenCommitFileDiff(diffFile);
+            }
+        }
+    }
+
+    private void DrawCommitDiff(Ui ui)
+    {
+        if (_commitDiff is not { } diff)
+        {
             using (ui.Column(new Box { Height = Size.Fill, Align = Align.Center, Justify = Justify.Center }))
             {
                 ui.Spinner(28);
-                ui.Secondary(_error ?? "Loading history...");
+                ui.Secondary(_error ?? "Loading commit diff...");
             }
             return;
         }
 
-        using (ui.Column(new Box { Gap = 8, Height = Size.Fill }))
+        string language = FileKinds.LangOf(diff.Path);
+        _diff = ui.DiffView("commit-diff", diff.OldText, diff.NewText, ref _commitDiffCursor,
+            new DiffOpts
+            {
+                Height = -1,
+                Language = language == "text" ? null : language,
+                OldTitle = diff.OldTitle,
+                NewTitle = diff.NewTitle,
+            });
+    }
+
+    private void OpenCommitFileDiff(CommitFile file)
+    {
+        if (_commitDetail is not { } detail || detail.Hash is not { } hash || _repoRoot is not { } root || _path is not { } path)
         {
-            CommitGraphResult result = ui.CommitGraph("history", history.Commits, ref _historySelected,
-                new CommitGraphOpts
-                {
-                    Width = Size.Fill,
-                    Height = MathF.Max(220f, ui.ViewportSize().Y - (_historySelected >= 0 ? 220f : 120f)),
-                });
-            if (result.Clicked >= 0 && result.Clicked < history.Commits.Length)
-            {
-                _historySelected = result.Clicked;
-            }
+            return;
+        }
 
-            if (result.Activated >= 0 && result.Activated < history.Commits.Length)
-            {
-                _historySelected = result.Activated;
-            }
+        Remember(new Page(path, _mode));
+        _mode = ViewMode.CommitDiff;
+        _commitDiff = null;
+        _commitDiffCursor = 0;
+        _commitDiffLoad?.Dispose();
+        _commitDiffLoad = new Mutation<CommitFileDiff>(token => Git.ReadCommitFileDiffAsync(root, hash, file, token))
+        { Name = "commit-diff" };
+        _commitDiffLoad.Run();
+        _notice = null;
+        _error = null;
+        _footer = null;
+    }
 
-            if (_historySelected >= 0 && _historySelected < history.Commits.Length)
-            {
-                Commit commit = history.Commits[_historySelected];
-                using (ui.Card(new Card { Width = Size.Fill, Pad = 10, Gap = 4 }))
-                {
-                    ui.Text(commit.Message, new TextOpts { Size = 13 });
-                    ui.Secondary($"{commit.Author} · {commit.Date} · {ShortHash(commit.Hash)}");
-                    if (commit.Refs is { Length: > 0 } refs)
-                    {
-                        ui.Muted(refs);
-                    }
-                }
-            }
+    private void OpenCommitFileBlame(CommitFile file)
+    {
+        if (_commitDetail is not { } detail || detail.Hash is not { } hash || _repoRoot is not { } root || _path is not { } path)
+        {
+            return;
+        }
+
+        Remember(new Page(path, _mode));
+        _mode = ViewMode.Blame;
+        _blameTitle = $"{file.Path} @ {RevisionLabel(hash)}";
+        _blame = null;
+        _blameSelected = -1;
+        _blameFailed = false;
+        _blameLoad?.Dispose();
+        if (hash == Git.WorkingTreeHash)
+        {
+            string fullPath = Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar));
+            _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAsync(fullPath, token))
+            { Name = "blame" };
+        }
+        else
+        {
+            string revision = file.Status.StartsWith("D", StringComparison.Ordinal) ? hash + "^" : hash;
+            _blameLoad = new Mutation<BlameData>(token => Git.ReadBlameAtAsync(root, revision, file.Path, token))
+            { Name = "blame" };
+        }
+        _blameLoad.Run();
+        _lang = FileKinds.LangOf(file.Path);
+        _notice = null;
+        _error = null;
+        _footer = null;
+    }
+
+    private void OpenCommitFileInWorkTree(CommitFile file)
+    {
+        if (_repoRoot is not { } root)
+        {
+            return;
+        }
+
+        string full = Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(full))
+        {
+            _error = "This file is not in the working tree.";
+            _footer = null;
+            return;
+        }
+
+        Navigate(full, null);
+    }
+
+    private void OpenWorkingTreeFileForEdit(string repoPath)
+    {
+        if (_repoRoot is not { } root)
+        {
+            return;
+        }
+
+        string full = Path.Combine(root, repoPath.Replace('/', Path.DirectorySeparatorChar));
+        if (_path is { } current
+            && string.Equals(current, full, StringComparison.OrdinalIgnoreCase)
+            && _text is not null
+            && _kind is FileKind.Text or FileKind.Markdown or FileKind.Csv)
+        {
+            ShowText();
+            return;
+        }
+
+        bool backToHistory = _mode is ViewMode.CommitDiff
+            && _history.Count > 0
+            && string.Equals(_history[^1].Path, _path, StringComparison.OrdinalIgnoreCase)
+            && _history[^1].Mode is ViewMode.History;
+        if (backToHistory)
+        {
+            Open(full, ViewMode.Text, edit: true);
+        }
+        else
+        {
+            Navigate(full, ViewMode.Text, edit: true);
         }
     }
+
+    private static bool DetailMatchesEntry(CommitDetail? detail, HistoryEntry entry) =>
+        detail is { } value
+        && (entry.IsWorkingTree ? value.Hash == Git.WorkingTreeHash : value.Hash == entry.Commit.Hash);
+
+    private static string RevisionLabel(string? hash) =>
+        hash == Git.WorkingTreeHash ? "Working tree" : ShortHash(hash);
+
+    private static Tone CommitFileTone(string status) => (status.Length > 0 ? status[0] : ' ') switch
+    {
+        'A' => Tone.Success,
+        'M' => Tone.Warning,
+        'D' => Tone.Danger,
+        'R' => Tone.Info,
+        'C' => Tone.Violet,
+        'U' => Tone.Rose,
+        'T' => Tone.Info,
+        _ => Tone.Neutral,
+    };
 
     private static string ShortHash(string? hash) =>
         string.IsNullOrEmpty(hash) ? "unknown" : hash.Length <= 8 ? hash : hash[..8];
@@ -2190,7 +3281,7 @@ internal sealed class FileApp : IDisposable
             Justify = Justify.Center,
         }))
         {
-            if (_error is null && _load is { IsRunning: true })
+            if (_error is null && (_load is { IsRunning: true } || _stdinLoad is { IsRunning: true }))
             {
                 ui.Spinner(32);
                 ui.Secondary("Loading...");
@@ -2218,7 +3309,8 @@ internal sealed class FileApp : IDisposable
                 ui.Secondary($"Ln {_editor.Line}, Col {_editor.Column}");
             }
             else if ((_mode is ViewMode.Diff && _head is not null)
-                || (_mode is ViewMode.Compare && _compareText is not null))
+                || (_mode is ViewMode.Compare && _compareText is not null)
+                || (_mode is ViewMode.CommitDiff && _commitDiff is not null))
             {
                 ui.Secondary($"+{_diff.Added} -{_diff.Removed}");
             }
@@ -2231,6 +3323,19 @@ internal sealed class FileApp : IDisposable
 
     private string BuildFooter()
     {
+        if (_isStdin)
+        {
+            string format = _facts?.Format ?? "stdin";
+            long bytes = Encoding.UTF8.GetByteCount(_text ?? string.Empty);
+            string detail = _mode switch
+            {
+                ViewMode.Text or ViewMode.Markdown => $" - {LineCount()} lines",
+                ViewMode.Csv => $" - csv - {CsvSummary()}",
+                _ => string.Empty,
+            };
+            return $"{FileLabels.HumanSize(bytes)} - stdin - {format}{detail}";
+        }
+
         // An image with no decoder shows the info page too, so its footer
         // should read like one.
         if (_mode is ViewMode.Info || (_mode is ViewMode.Image && _viewer.Failed))
@@ -2253,7 +3358,7 @@ internal sealed class FileApp : IDisposable
             List<string> parts = new(3);
             if (facts.Length is { } length)
             {
-                parts.Add(HumanSize(length));
+                parts.Add(FileLabels.HumanSize(length));
             }
 
             if (facts.Modified is { } modifiedAt)
@@ -2269,7 +3374,7 @@ internal sealed class FileApp : IDisposable
         {
             long left = _path is { } leftPath && File.Exists(leftPath) ? new FileInfo(leftPath).Length : 0;
             long right = _comparePath is { } rightPath && File.Exists(rightPath) ? new FileInfo(rightPath).Length : 0;
-            return $"{HumanSize(left)} vs {HumanSize(right)} - comparison";
+            return $"{FileLabels.HumanSize(left)} vs {FileLabels.HumanSize(right)} - comparison";
         }
         if (_mode is ViewMode.Blame)
         {
@@ -2278,7 +3383,21 @@ internal sealed class FileApp : IDisposable
 
         if (_mode is ViewMode.History)
         {
-            return _commitHistory is { } history ? $"{history.Commits.Length:N0} commits" : "Loading history...";
+            if (_filteredEntries.Length > 0)
+            {
+                return $"{_filteredEntries.Length:N0} commits";
+            }
+            if (_historyEntries is { Length: > 0 } entries)
+            {
+                return $"{entries.Length:N0} commits - no filter matches";
+            }
+            return _historyLoad is not null || _historyEntries is null && !_historyFailed
+                ? "Loading history..."
+                : "No commits";
+        }
+        if (_mode is ViewMode.CommitDiff)
+        {
+            return _commitDiff is { } diff ? $"{RevisionLabel(diff.Hash)} - {diff.Path}" : "Loading commit diff...";
         }
 
         if (_mode is ViewMode.Inspect)
@@ -2290,7 +3409,7 @@ internal sealed class FileApp : IDisposable
 
             if (_inspection is { } inspection && facts.Length is { } size)
             {
-                return $"{HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
+                return $"{FileLabels.HumanSize(size)} - {inspection.Content} - {inspection.DetectedFormat}";
             }
 
             return $"{facts.NodeKind} - {facts.Format}";
@@ -2335,13 +3454,13 @@ internal sealed class FileApp : IDisposable
         };
     }
 
-    private int LineCount() => _editor.LineCount > 0 ? _editor.LineCount : CountLines(_text ?? "");
+    private int LineCount() => _editor.LineCount > 0 ? _editor.LineCount : FileKinds.CountLines(_text ?? "");
 
     // ---- actions ----------------------------------------------------------
 
     private void Save()
     {
-        if (_path is not { } path || _text is not { } text)
+        if (_isStdin || _path is not { } path || _text is not { } text)
         {
             return;
         }
@@ -2355,20 +3474,20 @@ internal sealed class FileApp : IDisposable
             _footer = null;
             _blame = null;
             _blameSelected = -1;
-            _commitHistory = null;
+            _historyEntries = null;
             _historySelected = -1;
             RefreshGit();
         }
         catch (Exception error)
         {
-            _error = Describe(error);
+            _error = FileLabels.Describe(error);
             _notice = null;
         }
     }
 
     private void Reload()
     {
-        if (_path is not { } path)
+        if (_isStdin || _path is not { } path)
         {
             return;
         }
@@ -2401,6 +3520,7 @@ internal sealed class FileApp : IDisposable
             ViewMode.Inspect => ViewMode.Inspect,
             ViewMode.Blame => ViewMode.Blame,
             ViewMode.History => ViewMode.History,
+            ViewMode.CommitDiff => ViewMode.History,
             _ => (ViewMode?)null,
         };
 
@@ -2449,7 +3569,15 @@ internal sealed class FileApp : IDisposable
             Remember(new Page(path, _mode));
         }
 
+        if (_blameTitle.Length > 0)
+        {
+            _blame = null;
+            _blameSelected = -1;
+        }
+
+        _blameFailed = false;
         _mode = ViewMode.Blame;
+        _blameTitle = "";
         _footer = null;
         EnsureBlame();
     }
@@ -2466,7 +3594,9 @@ internal sealed class FileApp : IDisposable
             Remember(new Page(path, _mode));
         }
 
+        _historyFailed = false;
         _mode = ViewMode.History;
+        _blameTitle = "";
         _footer = null;
         EnsureHistory();
     }
@@ -2560,16 +3690,89 @@ internal sealed class FileApp : IDisposable
         _footer = null;
     }
 
-    // ---- helpers ----------------------------------------------------------
+}
 
-    internal static FileKind Classify(string path) =>
-        ImageFiles.IsImage(path) ? FileKind.Image
-        : ImageFiles.IsMarkdown(path) ? FileKind.Markdown
-        : IsCsv(path) ? FileKind.Csv
-        : MediaFiles.IsVideo(path) ? FileKind.Video
-        : FileKind.Text;
+// ---------------------------------------------------------------------------
+// What a path is, and the tokenizer its text wants. The extension table lives
+// here rather than in the window so the pair loader can ask it too.
+// ---------------------------------------------------------------------------
 
-    private static bool IsCsv(string path)
+internal static class FileKinds
+{
+    // The editor buffer holds UTF-8 bytes, so the hint has to count bytes, not
+    // chars: a CJK page is three times its char count and used to grow the
+    // buffer on its first frame.
+    private const int CapMargin = 4096;
+
+    public static FileKind Classify(string path, string? type = null)
+    {
+        if (type is not null)
+        {
+            return KindFromType(type);
+        }
+
+        return ImageFiles.IsImage(path) ? FileKind.Image
+            : ImageFiles.IsMarkdown(path) ? FileKind.Markdown
+            : IsCsv(path) ? FileKind.Csv
+            : MediaFiles.IsVideo(path) ? FileKind.Video
+            : FileKind.Text;
+    }
+
+    public static FileKind KindFromType(string type)
+    {
+        string ext = TypeExtension(type);
+        if (ext is ".md" or ".markdown")
+        {
+            return FileKind.Markdown;
+        }
+        if (ext is ".csv" or ".tsv")
+        {
+            return FileKind.Csv;
+        }
+        if (ImageFiles.IsImage("input" + ext))
+        {
+            return FileKind.Image;
+        }
+        if (MediaFiles.IsVideo("input" + ext))
+        {
+            return FileKind.Video;
+        }
+        return FileKind.Text;
+    }
+
+    /// <summary>
+    /// Turns an alias like <c>md</c>, <c>markdown</c> or <c>csharp</c> into the
+    /// extension the existing classifier and tokenizer already understand.
+    /// </summary>
+    public static string TypeExtension(string type)
+    {
+        string normalized = type.Trim().TrimStart('.').ToLowerInvariant();
+        return normalized switch
+        {
+            "md" or "markdown" => ".md",
+            "text" or "txt" or "plain" or "plaintext" => ".txt",
+            "csv" => ".csv",
+            "tsv" => ".tsv",
+            "cs" or "csharp" or "c#" => ".cs",
+            "c++" or "cpp" or "cxx" => ".cpp",
+            "js" or "javascript" or "mjs" => ".js",
+            "ts" or "typescript" or "tsx" => ".ts",
+            "py" or "python" => ".py",
+            "rs" or "rust" => ".rs",
+            "go" or "golang" => ".go",
+            "sh" or "bash" or "shell" => ".sh",
+            "jsonc" => ".jsonc",
+            "yml" or "yaml" => ".yml",
+            "html" or "htm" => ".htm",
+            "fs" or "fsharp" or "f#" => ".fs",
+            _ => normalized.Length == 0 ? ".txt" : "." + normalized,
+        };
+    }
+
+    public static string LangOf(string path, string? type = null) =>
+        LangOf(type is null ? path : "input" + TypeExtension(type));
+
+    public static bool IsCsv(string path)
     {
         ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
         return ext.Equals(".csv", StringComparison.OrdinalIgnoreCase)
@@ -2596,7 +3799,7 @@ internal sealed class FileApp : IDisposable
     /// <c>module</c>, <c>open</c>, <c>member</c>, <c>rec</c>, <c>mutable</c>…),
     /// <c>(* *)</c> block comments, and it colors a backtick as a string.
     /// </para>
-    private static string LangOf(string path)
+    public static string LangOf(string path)
     {
         ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
 
@@ -2672,23 +3875,28 @@ internal sealed class FileApp : IDisposable
         return "text";
     }
 
-    /// The editor buffer holds UTF-8 bytes, so the hint has to count bytes, not
-    /// chars: a CJK page is three times its char count and used to grow the
-    /// buffer on its first frame.
-    private static int ComputeCap(string text) => Encoding.UTF8.GetByteCount(text) + CapMargin;
+    public static int ComputeCap(string text) => Encoding.UTF8.GetByteCount(text) + CapMargin;
 
-    private static int CountLines(string text) =>
+    public static int CountLines(string text) =>
         text.Length == 0 ? 0 : text.AsSpan().Count('\n') + (text[^1] == '\n' ? 0 : 1);
+}
 
+// ---------------------------------------------------------------------------
+// The labels the header and the info page print: a name, a folder, a byte
+// count, a duration, and the message behind an exception.
+// ---------------------------------------------------------------------------
+
+internal static class FileLabels
+{
     /// The name a path shows, for a file or a folder given with a trailing slash.
-    private static string NameOf(string path) =>
+    public static string NameOf(string path) =>
         Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 
-    private static string FolderOf(string path) =>
+    public static string FolderOf(string path) =>
         Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) ?? path;
 
     /// A byte count a person can read, in the largest unit that keeps it above 1.
-    private static string HumanSize(long bytes) => bytes switch
+    public static string HumanSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
         < 1024 * 1024 => $"{bytes / 1024d:0.#} KB",
@@ -2696,12 +3904,12 @@ internal sealed class FileApp : IDisposable
         _ => $"{bytes / (1024d * 1024 * 1024):0.#} GB",
     };
 
-    private static string FormatDuration(TimeSpan duration) =>
+    public static string FormatDuration(TimeSpan duration) =>
         duration.TotalHours >= 1
             ? $"{(int)duration.TotalHours}:{duration.Minutes:00}:{duration.Seconds:00}"
             : $"{duration.Minutes}:{duration.Seconds:00}";
 
-    private static string Trim(string text, int max)
+    public static string Trim(string text, int max)
     {
         if (text.Length <= max)
         {
@@ -2711,7 +3919,7 @@ internal sealed class FileApp : IDisposable
         return text[..(max - 3)] + "...";
     }
 
-    private static string Describe(Exception error)
+    public static string Describe(Exception error)
     {
         Exception cause = error.GetBaseException();
         return string.IsNullOrWhiteSpace(cause.Message) ? cause.GetType().Name : cause.Message;
@@ -2895,7 +4103,7 @@ internal sealed class MarkdownPreview
 
             if (fenced)
             {
-                if (FenceRun(trimmed, fence) >= fenceWidth)
+                if (IsFenceClose(line, fence, fenceWidth))
                 {
                     fenced = false;
                 }
@@ -2904,15 +4112,33 @@ internal sealed class MarkdownPreview
             {
                 char mark = trimmed[0];
                 int width = FenceRun(trimmed, mark);
+                ReadOnlySpan<char> info = FenceInfo(trimmed);
                 int fenceEnd = lineEnd;
-                MermaidDiagram? diagram = IsMermaidFence(trimmed)
-                    ? ReadDiagram(text, lineEnd, mark, width, out fenceEnd)
-                    : null;
+                bool liftedFence = false;
 
-                if (diagram is not null)
+                if (IsMermaidFence(trimmed))
                 {
+                    MermaidDiagram? diagram = ReadDiagram(text, lineEnd, mark, width, out fenceEnd);
+                    if (diagram is not null)
+                    {
+                        AddText(text[textStart..position]);
+                        _blocks.Add(new MermaidBlock($"md-mermaid-{_blocks.Count}", diagram));
+                        liftedFence = true;
+                    }
+                }
+                else if (IsPlainCodeFence(info)
+                    && ReadFencedCode(text, lineEnd, mark, width, out string code, out fenceEnd))
+                {
+                    // CUI's plain "text" highlighter drops a line that starts with a
+                    // space, so draw unlabelled fences here instead.
                     AddText(text[textStart..position]);
-                    _blocks.Add(new MermaidBlock($"md-mermaid-{_blocks.Count}", diagram));
+                    string language = info.Length == 0 ? "text" : info.ToString().ToLowerInvariant();
+                    _blocks.Add(new FencedCodeBlock($"md-code-{_blocks.Count}", language, code));
+                    liftedFence = true;
+                }
+
+                if (liftedFence)
+                {
                     textStart = fenceEnd;
                     next = fenceEnd;
                     lifted = true;
@@ -3036,6 +4262,13 @@ internal sealed class MarkdownPreview
                     DrawDiagram(ui, mermaid);
                 }
             }
+            else if (block is FencedCodeBlock code)
+            {
+                using (ui.Box(new Box { PadY = 6 }))
+                {
+                    DrawCodeBlock(ui, code);
+                }
+            }
 
             previousImage = block is ImageBlock;
         }
@@ -3048,6 +4281,66 @@ internal sealed class MarkdownPreview
     /// a flowchart or state diagram is a node graph — wheel zooms, drag pans,
     /// hover lights up a node's neighbours, F fits — and a pie is a donut.
     /// </summary>
+    private static void DrawCodeBlock(Ui ui, FencedCodeBlock block)
+    {
+        using (ui.Box(new Box
+        {
+            Id = block.Id,
+            Dir = Dir.Column,
+            Width = Size.Fill,
+            Gap = 0,
+            Bg = Color.SurfaceMuted,
+            Border = 1,
+            BorderColor = Color.Border,
+            Radius = 8,
+            Clip = true,
+        }))
+        {
+            using (ui.Row(new Box
+            {
+                Width = Size.Fill,
+                Height = Size.Px(38),
+                PadX = 14,
+                Gap = 8,
+                Align = Align.Center,
+                Bg = Color.Surface,
+            }))
+            {
+                ui.Icon(Icons.Code, 14, Color.TextMuted);
+                ui.Text(block.Language, new TextOpts
+                {
+                    Size = 12,
+                    Color = Color.TextSecondary,
+                    Width = Size.Fill,
+                    NoWrap = true,
+                });
+                ui.CopyButton(block.CopyId, block.Code);
+            }
+
+            ui.Separator();
+
+            using (ui.Column(new Box
+            {
+                Width = Size.Fill,
+                PadX = 16,
+                PadY = 12,
+                Gap = 1,
+            }))
+            {
+                foreach (string line in block.Lines)
+                {
+                    ui.Text(line.Length == 0 ? " " : line, new TextOpts
+                    {
+                        Font = Font.Mono,
+                        Size = 13,
+                        Width = Size.Fill,
+                        NoWrap = true,
+                    });
+                }
+            }
+        }
+    }
+
     private static void DrawDiagram(Ui ui, MermaidBlock block)
     {
         MermaidDiagram diagram = block.Diagram;
@@ -3063,6 +4356,7 @@ internal sealed class MarkdownPreview
             Width = Size.Fill,
             Height = diagram.Height,
             TopDown = diagram.TopDown,
+            Plain = true,
         });
     }
 
@@ -3705,14 +4999,16 @@ internal sealed class MarkdownPreview
         return i;
     }
 
-    /// <summary>
-    /// A fence whose info string says mermaid: <c>```mermaid</c>, and the
-    /// <c>```mermaid title="…"</c> some docs use.
-    /// </summary>
-    private static bool IsMermaidFence(ReadOnlySpan<char> line)
+    /// <summary>The first word of a fence's info string, or empty when it has none.</summary>
+    private static ReadOnlySpan<char> FenceInfo(ReadOnlySpan<char> line)
     {
+        if (line.Length == 0)
+        {
+            return default;
+        }
+
         int i = FenceRun(line, line[0]);
-        while (i < line.Length && line[i] == ' ')
+        while (i < line.Length && line[i] is ' ' or '\t')
         {
             i++;
         }
@@ -3723,7 +5019,85 @@ internal sealed class MarkdownPreview
             end++;
         }
 
-        return line[i..end].Equals("mermaid", StringComparison.OrdinalIgnoreCase);
+        return line[i..end];
+    }
+
+    /// <summary>
+    /// A fence whose info string says mermaid: <c>```mermaid</c>, and the
+    /// <c>```mermaid title="…"</c> some docs use.
+    /// </summary>
+    private static bool IsMermaidFence(ReadOnlySpan<char> line) =>
+        FenceInfo(line).Equals("mermaid", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPlainCodeFence(ReadOnlySpan<char> info) =>
+        info.Length == 0
+        || info.Equals("text", StringComparison.OrdinalIgnoreCase)
+        || info.Equals("plain", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsFenceClose(ReadOnlySpan<char> line, char mark, int width)
+    {
+        ReadOnlySpan<char> trimmed = line.TrimStart();
+        int run = FenceRun(trimmed, mark);
+        if (run < width)
+        {
+            return false;
+        }
+
+        for (int i = run; i < trimmed.Length; i++)
+        {
+            if (trimmed[i] is not (' ' or '\t'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool ReadFencedCode(
+        string text, int lineEnd, char mark, int width, out string code, out int end)
+    {
+        code = string.Empty;
+        end = lineEnd;
+
+        int bodyStart = lineEnd + 1;
+        int scan = bodyStart;
+        while (scan <= text.Length)
+        {
+            int e = scan < text.Length ? text.IndexOf('\n', scan) : -1;
+            if (e < 0)
+            {
+                e = text.Length;
+            }
+
+            ReadOnlySpan<char> line = text.AsSpan(scan, e - scan).TrimEnd('\r');
+            if (IsFenceClose(line, mark, width))
+            {
+                string body = text[bodyStart..scan];
+                if (body.EndsWith('\n'))
+                {
+                    body = body[..^1];
+                }
+
+                if (body.EndsWith('\r'))
+                {
+                    body = body[..^1];
+                }
+
+                code = body;
+                end = e < text.Length ? e + 1 : text.Length;
+                return true;
+            }
+
+            if (e >= text.Length)
+            {
+                break;
+            }
+
+            scan = e + 1;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -3790,6 +5164,34 @@ internal sealed class MarkdownPreview
 
         /// The graph keeps the selected node here, frame to frame.
         public int Selected = -1;
+    }
+
+    /// <summary>
+    /// A plain fenced code block drawn as text lines. CUI's markdown feeds
+    /// unlabelled fences to its "text" highlighter, whose painter skips a whole
+    /// line when the line's single token starts with a space.
+    /// </summary>
+    private sealed class FencedCodeBlock : Block
+    {
+        public FencedCodeBlock(string id, string language, string code) : base(id)
+        {
+            Language = language;
+            Code = code;
+            CopyId = id + ":copy";
+            Lines = code.Split('\n');
+            for (int i = 0; i < Lines.Length; i++)
+            {
+                Lines[i] = Lines[i].TrimEnd('\r');
+            }
+        }
+
+        public string Language { get; }
+
+        public string Code { get; }
+
+        public string CopyId { get; }
+
+        public string[] Lines { get; }
     }
 
     /// A table whose cells are pictures: drawn as a grid, one card per cell.
@@ -5202,8 +6604,8 @@ internal sealed record FilePair(FileContent Left, FileContent Right)
 
     public static async Task<FilePair> LoadAsync(string left, string right, CancellationToken token)
     {
-        Task<FileContent> leftTask = FileContent.LoadTextOnlyAsync(left, FileApp.Classify(left), token);
-        Task<FileContent> rightTask = FileContent.LoadTextOnlyAsync(right, FileApp.Classify(right), token);
+        Task<FileContent> leftTask = FileContent.LoadTextOnlyAsync(left, FileKinds.Classify(left), token);
+        Task<FileContent> rightTask = FileContent.LoadTextOnlyAsync(right, FileKinds.Classify(right), token);
         await Task.WhenAll(leftTask, rightTask);
         return new FilePair(await leftTask, await rightTask);
     }
@@ -5264,7 +6666,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
             Attributes = info.Attributes,
             IsDirectory = true,
             CanReadBytes = false,
-            Note = "Inspect opens this folder in a file browser.",
+            Note = "Folders outside Git repositories show metadata only.",
         };
     }
 
@@ -5315,7 +6717,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
             {
                 NodeKind = FileNodeKind.Unknown,
                 CanReadBytes = false,
-                Note = Describe(error),
+                Note = FileLabels.Describe(error),
             };
         }
 
@@ -5402,7 +6804,7 @@ internal sealed record FileFacts(string Format, long? Length, DateTime? Created,
         string? target = link?.FullName;
         string? note = node switch
         {
-            FileNodeKind.Directory => "Inspect opens this folder in a file browser.",
+            FileNodeKind.Directory => "Folders outside Git repositories show metadata only.",
             FileNodeKind.SymbolicLink when !readable => "The link does not lead to a readable regular file.",
             FileNodeKind.ReparsePoint => "This reparse point was not opened as a byte stream.",
             FileNodeKind.BlockDevice or FileNodeKind.CharacterDevice or FileNodeKind.Device
@@ -6150,11 +7552,7 @@ internal sealed record InspectionFact(string Label, string Value);
 
 internal sealed record InspectedString(long Offset, string Text);
 
-internal sealed record StringsPage(int Index, int Total, InspectedString[] Items)
-{
-    public int Start => Total == 0 ? 0 : Index * FileInspection.StringsPerPage;
-    public int End => Math.Min(Total, Start + Items.Length);
-}
+internal sealed record StringsChunk(InspectedString[] Items, int NextOffset, bool Done);
 
 /// <summary>
 /// A bounded, read-only analysis of a regular file. Structure readers consume
@@ -6175,7 +7573,7 @@ internal sealed class FileInspection
     public HexRange[] Ranges { get; init; } = [];
     public InspectedString[] Strings { get; init; } = [];
     public int StringCount { get; init; }
-    public int StringPageCount => (StringCount + StringsPerPage - 1) / StringsPerPage;
+    public int StringScanOffset { get; init; }
 
     public static FileInspection Analyze(string path, byte[] bytes, long length)
     {
@@ -6208,6 +7606,7 @@ internal sealed class FileInspection
         ReadStructure(span, detected, facts, ranges);
         int stringCount = CountStrings(bytes);
         facts.Add(new InspectionFact("Printable strings", stringCount.ToString("N0")));
+        InspectedString[] firstStrings = ExtractStringsFrom(bytes, 0, StringsPerPage, out int nextOffset);
 
         return new FileInspection
         {
@@ -6219,19 +7618,16 @@ internal sealed class FileInspection
             Entropy = entropy,
             Facts = [.. facts],
             Ranges = [.. ranges],
-            Strings = ExtractStrings(bytes, 0),
+            Strings = firstStrings,
             StringCount = stringCount,
+            StringScanOffset = nextOffset,
         };
     }
 
-    public InspectedString[] StringPage(int index)
+    public StringsChunk ReadStrings(int offset, int count)
     {
-        if ((uint)index >= (uint)StringPageCount)
-        {
-            return [];
-        }
-
-        return ExtractStrings(Bytes, index);
+        InspectedString[] items = ExtractStringsFrom(Bytes, offset, count, out int nextOffset);
+        return new StringsChunk(items, nextOffset, nextOffset >= Bytes.Length);
     }
 
     public HexRange[] RangesFor(long offset, int length)
@@ -6341,15 +7737,17 @@ internal sealed class FileInspection
         return count;
     }
 
-    private static InspectedString[] ExtractStrings(byte[] bytes, int pageIndex)
+    private static InspectedString[] ExtractStringsFrom(byte[] bytes, int startPosition, int maxCount, out int nextPosition)
     {
-        List<InspectedString> strings = new(StringsPerPage);
-        int skip = pageIndex * StringsPerPage;
-        int position = 0;
-        while (position < bytes.Length)
+        List<InspectedString> strings = new(maxCount);
+        int position = Math.Clamp(startPosition, 0, bytes.Length);
+        while (position < bytes.Length && strings.Count < maxCount)
         {
             if (!IsPrintable(bytes[position]))
-            { position++; continue; }
+            {
+                position++;
+                continue;
+            }
 
             int start = position;
             while (position < bytes.Length && position - start < 256 && IsPrintable(bytes[position]))
@@ -6359,24 +7757,16 @@ internal sealed class FileInspection
 
             if (position - start >= 4)
             {
-                if (skip > 0)
-                {
-                    skip--;
-                }
-                else if (strings.Count < StringsPerPage)
-                {
-                    strings.Add(new InspectedString(start, Encoding.ASCII.GetString(bytes, start, position - start)));
-                }
-                else
-                {
-                    break;
-                }
+                strings.Add(new InspectedString(start, Encoding.ASCII.GetString(bytes, start, position - start)));
             }
+
             while (position < bytes.Length && IsPrintable(bytes[position]))
             {
                 position++;
             }
         }
+
+        nextPosition = position;
         return [.. strings];
     }
 
@@ -7446,7 +8836,21 @@ internal sealed record GitInfo(bool Tracked, bool Changed)
 
 internal sealed record BlameData(string[] Lines, int[] LineCommit, BlameCommit[] Commits);
 
-internal sealed record CommitHistory(Commit[] Commits);
+internal sealed record BranchInfo(string Name, string Ref);
+
+internal sealed record BranchList(BranchInfo[] Items, string[] Names, int Current);
+
+internal sealed record HistoryEntry(Commit Commit, bool TouchesTarget, string Subtitle, bool IsWorkingTree = false);
+
+internal sealed record HistoryResult(string Root, HistoryEntry[] Entries, BranchList Branches, int BranchIndex);
+
+internal sealed record FolderRepository(string Root, HistoryEntry[] Entries, BranchList Branches, int BranchIndex);
+
+internal sealed record CommitFile(string Status, string Path, string OldPath);
+
+internal sealed record CommitDetail(string Hash, string Message, string Body, string Author, string Date, string Refs, CommitFile[] Files);
+
+internal sealed record CommitFileDiff(string Hash, string Path, string OldText, string NewText, string OldTitle, string NewTitle, bool Deleted = false);
 
 /// <summary>
 /// git, off the frame. Spawning a process in Draw freezes the window for as
@@ -7455,6 +8859,8 @@ internal sealed record CommitHistory(Commit[] Commits);
 /// </summary>
 internal static class Git
 {
+    public const string WorkingTreeHash = "working-tree";
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -7527,25 +8933,755 @@ internal static class Git
         return ParseBlame(output);
     }
 
-    public static async Task<CommitHistory> ReadHistoryAsync(string path, CancellationToken token)
+    public static async Task<BlameData> ReadBlameAtAsync(
+        string root, string revision, string repoPath, CancellationToken token)
     {
+        (bool ok, string? output) = await RunAsync(
+            ["-C", root, "blame", "--line-porcelain", revision, "--", repoPath], token,
+            maxOutputChars: 64 * 1024 * 1024, timeout: TimeSpan.FromSeconds(30));
+        if (!ok)
+        {
+            throw new IOException("git blame failed for this revision.");
+        }
+
+        return ParseBlame(output);
+    }
+
+    private sealed record GitTarget(string Root, string RelativePath, bool IsFolder);
+
+    public static async Task<HistoryResult> ReadHistoryAsync(string path, string? branchRef, CancellationToken token)
+    {
+        GitTarget? target = await ReadTargetAsync(path, token);
+        if (target is null)
+        {
+            return new HistoryResult(path, [], new BranchList([], [], 0), 0);
+        }
+
+        // Branches, commits and working tree do not depend on each other when
+        // the caller asked for HEAD or a named branch; run them at once.
+        Task<BranchList> branchesTask = ReadBranchesAsync(target.Root, token);
+        Task<HistoryEntry[]> entriesTask = ReadEntriesAsync(target, branchRef ?? "HEAD", token);
+        Task<HistoryEntry?> workingTreeTask = branchRef is null
+            ? ReadWorkingTreeEntryAsync(target, token)
+            : Task.FromResult<HistoryEntry?>(null);
+        await Task.WhenAll(branchesTask, entriesTask, workingTreeTask);
+        BranchList branches = await branchesTask;
+        HistoryEntry[] entries = await entriesTask;
+
+        int branchIndex = branches.Current;
+        if (branchRef is not null)
+        {
+            for (int i = 0; i < branches.Items.Length; i++)
+            {
+                if (branches.Items[i].Ref == branchRef || branches.Items[i].Name == branchRef)
+                {
+                    branchIndex = i;
+                    break;
+                }
+            }
+        }
+
+        if (branchIndex < 0 || branchIndex >= branches.Items.Length)
+        {
+            branchIndex = Math.Max(0, branches.Current);
+        }
+
+        if (branchIndex == branches.Current)
+        {
+            HistoryEntry? workingTree = branchRef is null
+                ? await workingTreeTask
+                : await ReadWorkingTreeEntryAsync(target, token);
+            if (workingTree is not null)
+            {
+                entries = PrependWorkingTree(entries, workingTree);
+            }
+        }
+        return new HistoryResult(target.Root, entries, branches, branchIndex);
+    }
+
+    public static async Task<FolderRepository?> ReadFolderAsync(string path, CancellationToken token)
+    {
+        GitTarget? target = await ReadTargetAsync(path, token);
+        if (target is null || !target.IsFolder)
+        {
+            return null;
+        }
+
+        Task<BranchList> branchesTask = ReadBranchesAsync(target.Root, token);
+        Task<HistoryEntry[]> entriesTask = ReadEntriesAsync(target, "HEAD", token);
+        Task<HistoryEntry?> workingTreeTask = ReadWorkingTreeEntryAsync(target, token);
+        await Task.WhenAll(branchesTask, entriesTask, workingTreeTask);
+        BranchList branches = await branchesTask;
+        HistoryEntry[] entries = await entriesTask;
+        if (await workingTreeTask is { } workingTree)
+        {
+            entries = PrependWorkingTree(entries, workingTree);
+        }
+        int branchIndex = Math.Max(0, branches.Current);
+        return new FolderRepository(target.Root, entries, branches, branchIndex);
+    }
+
+    private static async Task<GitTarget?> ReadTargetAsync(string path, CancellationToken token)
+    {
+        if (Directory.Exists(path))
+        {
+            string? folderRoot = FindRootByFilesystem(path) ?? await GetRootAsync(path, token);
+            return folderRoot is null
+                ? null
+                : new GitTarget(folderRoot, RelativePath(folderRoot, path), true);
+        }
+
         string? dir = Path.GetDirectoryName(path);
         if (dir is null)
         {
-            return new CommitHistory([]);
+            return null;
         }
 
-        const string format = "%H%x1f%an%x1f%ad%x1f%s%x1f%D%x1f%P%x1e";
-        (bool ok, string? output) = await RunAsync(
-            ["-C", dir, "log", "--follow", "--max-count=200", "--date=short", "--no-color",
-                $"--pretty=format:{format}", "--", path], token,
-            maxOutputChars: 4 * 1024 * 1024, timeout: TimeSpan.FromSeconds(20));
+        string root = FindRootByFilesystem(dir) ?? await GetRootAsync(dir, token) ?? dir;
+        string relative = Path.GetRelativePath(root, path).Replace('\\', '/');
+        return new GitTarget(root, relative, false);
+    }
+
+    /// <summary>
+    /// The normal case costs no process: a folder with a .git entry, or one of
+    /// its ancestors, is a working tree. Git worktrees use a .git file, so both
+    /// forms count.
+    /// </summary>
+    public static bool LooksLikeRepository(string path) => FindRootByFilesystem(path) is not null;
+
+    private static string? FindRootByFilesystem(string path)
+    {
+        string current;
+        try
+        {
+            current = Directory.Exists(path)
+                ? Path.GetFullPath(path)
+                : Path.GetDirectoryName(Path.GetFullPath(path)) ?? string.Empty;
+        }
+        catch
+        {
+            return null;
+        }
+
+        for (int depth = 0; depth < 64 && current.Length > 0; depth++)
+        {
+            string marker = Path.Combine(current, ".git");
+            if (Directory.Exists(marker) || File.Exists(marker))
+            {
+                return current;
+            }
+
+            DirectoryInfo? parent = Directory.GetParent(current);
+            if (parent is null)
+            {
+                break;
+            }
+            current = parent.FullName;
+        }
+
+        return null;
+    }
+
+    private static async Task<BranchList> ReadBranchesAsync(string root, CancellationToken token)
+    {
+        (bool ok, string output) = await RunAsync(
+            ["-C", root, "for-each-ref", "--format=%(HEAD)%09%(refname)%09%(refname:short)",
+                "refs/heads", "refs/remotes"], token,
+            maxOutputChars: 512 * 1024, timeout: TimeSpan.FromSeconds(5));
+        List<BranchInfo> items = new();
+        int current = -1;
+        if (ok)
+        {
+            foreach (string rawLine in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string line = rawLine.TrimEnd('\r');
+                if (line.Length == 0)
+                {
+                    continue;
+                }
+
+                string[] fields = line.Split('\t');
+                if (fields.Length < 3)
+                {
+                    continue;
+                }
+
+                string shortName = fields[2];
+                if (fields[1].StartsWith("refs/remotes/", StringComparison.Ordinal)
+                    && shortName.EndsWith("/HEAD", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (fields[0] == "*")
+                {
+                    current = items.Count;
+                }
+
+                items.Add(new BranchInfo(shortName, fields[1]));
+            }
+        }
+
+        if (current < 0)
+        {
+            items.Insert(0, new BranchInfo("HEAD (detached)", "HEAD"));
+            current = 0;
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new BranchInfo("HEAD", "HEAD"));
+            current = 0;
+        }
+
+        string[] names = new string[items.Count];
+        for (int i = 0; i < items.Count; i++)
+        {
+            names[i] = items[i].Name;
+        }
+
+        return new BranchList([.. items], names, current);
+    }
+
+    private static async Task<HistoryEntry[]> ReadEntriesAsync(
+        GitTarget target, string branchRef, CancellationToken token)
+    {
+        // A leading record marker lets each chunk hold the header line and the
+        // --name-only lines that follow it, so one process covers the branch.
+        const string format = "\x1e%H%x1f%an%x1f%ad%x1f%s%x1f%D%x1f%P";
+        (bool ok, string output) = await RunAsync(
+            ["-C", target.Root, "log", branchRef, "--max-count=200", "--date=short", "--no-color",
+                $"--pretty=format:{format}", "--name-only"], token,
+            maxOutputChars: 8 * 1024 * 1024, timeout: TimeSpan.FromSeconds(20));
         if (!ok)
         {
-            throw new IOException("git log failed or produced too much output.");
+            return [];
         }
 
-        return new CommitHistory(ParseHistory(output));
+        List<HistoryEntry> entries = new();
+        List<string[]> parentHashes = new();
+        List<int> mergeIndices = new();
+        List<string> mergeHashes = new();
+        foreach (string record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] lines = record.Split('\n');
+            if (lines.Length == 0)
+            {
+                continue;
+            }
+
+            string[] fields = lines[0].TrimEnd('\r').Split('\x1f');
+            if (fields.Length < 6 || fields[0].Length == 0)
+            {
+                continue;
+            }
+
+            List<string> changed = new();
+            for (int i = 1; i < lines.Length; i++)
+            {
+                string changedPath = lines[i].TrimEnd('\r').Trim();
+                if (changedPath.Length > 0)
+                {
+                    changed.Add(changedPath);
+                }
+            }
+
+            string[] parents = fields[5].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            bool merge = parents.Length > 1;
+            if (merge)
+            {
+                // Merge diffs are fetched in one batch below; doing one Git
+                // process per merge was the slow part of opening a folder.
+                changed = new List<string>();
+                mergeIndices.Add(entries.Count);
+                mergeHashes.Add(fields[0]);
+            }
+            else if (parents.Length == 0 && changed.Count == 0)
+            {
+                changed = await ReadChangedFilesAsync(target.Root, fields[0], false, token);
+            }
+
+            bool touches = TouchesTarget(changed, target.RelativePath, target.IsFolder);
+            Commit commit = new()
+            {
+                Hash = fields[0],
+                Author = fields[1],
+                Date = fields[2],
+                Message = fields[3],
+                Refs = fields[4],
+                Parent = [],
+            };
+            string shortHash = fields[0].Length <= 8 ? fields[0] : fields[0][..8];
+            string subtitle = $"{fields[1]} · {fields[2]} · {shortHash}";
+            entries.Add(new HistoryEntry(commit, touches, subtitle));
+            parentHashes.Add(parents);
+        }
+
+        if (mergeHashes.Count > 0)
+        {
+            Dictionary<string, List<string>> mergeFiles = await ReadMergeFilesAsync(
+                target.Root, mergeHashes, token);
+            for (int i = 0; i < mergeIndices.Count; i++)
+            {
+                int index = mergeIndices[i];
+                string hash = mergeHashes[i];
+                List<string> changed = mergeFiles.TryGetValue(hash, out List<string>? files)
+                    ? files
+                    : await ReadChangedFilesAsync(target.Root, hash, true, token);
+                bool touches = TouchesTarget(changed, target.RelativePath, target.IsFolder);
+                entries[index] = entries[index] with { TouchesTarget = touches };
+            }
+        }
+
+        // Parent indices are positions in the branch history; the filtered
+        // world remaps them when building the CommitGraph input.
+        Dictionary<string, int> byHash = new(StringComparer.Ordinal);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].Commit.Hash is { } hash)
+            {
+                byHash[hash] = i;
+            }
+        }
+        for (int i = 0; i < entries.Count; i++)
+        {
+            string[] hashes = parentHashes[i];
+            int[] mapped = new int[hashes.Length];
+            for (int p = 0; p < hashes.Length; p++)
+            {
+                mapped[p] = byHash.TryGetValue(hashes[p], out int parent) ? parent : -1;
+            }
+            Commit raw = entries[i].Commit;
+            entries[i] = entries[i] with
+            {
+                Commit = new Commit
+                {
+                    Hash = raw.Hash,
+                    Message = raw.Message,
+                    Author = raw.Author,
+                    Date = raw.Date,
+                    Refs = raw.Refs,
+                    Parent = mapped,
+                },
+            };
+        }
+        return [.. entries];
+    }
+
+    private static async Task<HistoryEntry?> ReadWorkingTreeEntryAsync(GitTarget target, CancellationToken token)
+    {
+        CommitFile[] files = await ReadWorkingTreeFilesAsync(target.Root, token);
+        if (files.Length == 0)
+        {
+            return null;
+        }
+
+        List<string> paths = new(files.Length);
+        foreach (CommitFile file in files)
+        {
+            paths.Add(file.Path);
+            if (file.OldPath.Length > 0 && !string.Equals(file.OldPath, file.Path, StringComparison.Ordinal))
+            {
+                paths.Add(file.OldPath);
+            }
+        }
+
+        bool touches = TouchesTarget(paths, target.RelativePath, target.IsFolder);
+        string count = files.Length == 1 ? "1 changed file" : $"{files.Length:N0} changed files";
+        Commit commit = new()
+        {
+            Hash = null,
+            Message = "Working tree",
+            Author = "local",
+            Date = "now",
+            Refs = null,
+            Parent = [],
+        };
+        return new HistoryEntry(commit, touches, $"Working tree · {count}", IsWorkingTree: true);
+    }
+
+    private static HistoryEntry[] PrependWorkingTree(HistoryEntry[] entries, HistoryEntry workingTree)
+    {
+        HistoryEntry[] result = new HistoryEntry[entries.Length + 1];
+        Commit worktreeCommit = workingTree.Commit;
+        result[0] = workingTree with
+        {
+            Commit = new Commit
+            {
+                Hash = worktreeCommit.Hash,
+                Message = worktreeCommit.Message,
+                Author = worktreeCommit.Author,
+                Date = worktreeCommit.Date,
+                Refs = worktreeCommit.Refs,
+                Parent = entries.Length > 0 ? [1] : [],
+            },
+        };
+        for (int i = 0; i < entries.Length; i++)
+        {
+            Commit commit = entries[i].Commit;
+            int[] sourceParents = commit.Parent ?? [];
+            int[] parents = new int[sourceParents.Length];
+            for (int p = 0; p < sourceParents.Length; p++)
+            {
+                parents[p] = sourceParents[p] >= 0 ? sourceParents[p] + 1 : -1;
+            }
+            result[i + 1] = entries[i] with
+            {
+                Commit = new Commit
+                {
+                    Hash = commit.Hash,
+                    Message = commit.Message,
+                    Author = commit.Author,
+                    Date = commit.Date,
+                    Refs = commit.Refs,
+                    Parent = parents,
+                },
+            };
+        }
+        return result;
+    }
+
+    private static async Task<CommitFile[]> ReadWorkingTreeFilesAsync(string root, CancellationToken token)
+    {
+        (bool ok, string output) = await RunAsync(
+            ["-C", root, "status", "--porcelain=v1", "-z", "--untracked-files=all"], token,
+            maxOutputChars: 4 * 1024 * 1024, timeout: TimeSpan.FromSeconds(10));
+        if (!ok || output.Length == 0)
+        {
+            return [];
+        }
+
+        string[] tokens = output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        List<CommitFile> files = new();
+        for (int i = 0; i < tokens.Length; i++)
+        {
+            string line = tokens[i];
+            if (line.Length < 4)
+            {
+                continue;
+            }
+
+            char x = line[0];
+            char y = line[1];
+            if (x == '!' && y == '!')
+            {
+                continue;
+            }
+
+            string path = line[3..];
+            string status;
+            if (x == '?' && y == '?')
+            {
+                status = "A";
+            }
+            else if (x == 'U' || y == 'U' || (x == 'A' && y == 'A') || (x == 'D' && y == 'D'))
+            {
+                status = "U";
+            }
+            else
+            {
+                char code = x != ' ' ? x : y;
+                status = code == '?' ? "A" : code.ToString();
+            }
+
+            string oldPath = status == "A" ? string.Empty : path;
+            if (status is "R" or "C" && i + 1 < tokens.Length)
+            {
+                oldPath = tokens[++i];
+            }
+            files.Add(new CommitFile(status, path, oldPath));
+        }
+        return [.. files];
+    }
+
+    public static async Task<CommitDetail> ReadWorkingTreeDetailAsync(string root, CancellationToken token)
+    {
+        CommitFile[] files = await ReadWorkingTreeFilesAsync(root, token);
+        string body = files.Length == 0
+            ? "No uncommitted changes."
+            : files.Length == 1
+                ? "1 uncommitted file compared with HEAD."
+                : $"{files.Length:N0} uncommitted files compared with HEAD.";
+        return new CommitDetail(WorkingTreeHash, "Working tree", body, "local", "now", string.Empty, files);
+    }
+
+    private static async Task<CommitFileDiff> ReadWorkingTreeFileDiffAsync(
+        string root, CommitFile file, CancellationToken token)
+    {
+        const int maxFileChars = 32 * 1024 * 1024;
+        string newText = string.Empty;
+        string oldText = string.Empty;
+        bool deleted = file.Status.StartsWith("D", StringComparison.Ordinal);
+        bool added = file.Status.StartsWith("A", StringComparison.Ordinal);
+        string oldPath = file.OldPath.Length > 0 ? file.OldPath : file.Path;
+
+        if (!deleted)
+        {
+            string fullPath = Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar));
+            FileInfo info = new(fullPath);
+            if (!info.Exists || info.Length > maxFileChars)
+            {
+                throw new IOException("Could not read the working tree file.");
+            }
+            try
+            {
+                newText = await File.ReadAllTextAsync(fullPath, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception error)
+            {
+                throw new IOException("Could not read the working tree file.", error);
+            }
+        }
+
+        if (!added)
+        {
+            (bool ok, string output) = await RunAsync(
+                ["-C", root, "show", $"HEAD:{oldPath}"], token, maxFileChars, TimeSpan.FromSeconds(15));
+            if (ok)
+            {
+                oldText = output;
+            }
+        }
+
+        string oldTitle = added ? "(new file)" : $"HEAD/{oldPath}";
+        string newTitle = deleted ? "(deleted)" : $"working/{file.Path}";
+        return new CommitFileDiff(WorkingTreeHash, file.Path, oldText, newText, oldTitle, newTitle, deleted);
+    }
+
+    private static async Task<Dictionary<string, List<string>>> ReadMergeFilesAsync(
+        string root, List<string> hashes, CancellationToken token)
+    {
+        Dictionary<string, List<string>> result = new(StringComparer.Ordinal);
+        if (hashes.Count == 0)
+        {
+            return result;
+        }
+
+        List<string> arguments = ["-C", root, "log", "--no-walk=unsorted", "--format=%x1e%H",
+            "--name-only", "-m", "--first-parent"];
+        arguments.AddRange(hashes);
+        (bool ok, string output) = await RunAsync(
+            [.. arguments], token, maxOutputChars: 8 * 1024 * 1024, timeout: TimeSpan.FromSeconds(20));
+        if (!ok)
+        {
+            return result;
+        }
+
+        foreach (string record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] lines = record.Split('\n');
+            if (lines.Length == 0)
+            {
+                continue;
+            }
+
+            string hash = lines[0].TrimEnd('\r');
+            if (hash.Length == 0)
+            {
+                continue;
+            }
+
+            List<string> files = new();
+            for (int i = 1; i < lines.Length; i++)
+            {
+                string path = lines[i].TrimEnd('\r').Trim();
+                if (path.Length > 0)
+                {
+                    files.Add(path);
+                }
+            }
+            result[hash] = files;
+        }
+
+        return result;
+    }
+
+    private static async Task<List<string>> ReadChangedFilesAsync(
+        string root, string hash, bool merge, CancellationToken token)
+    {
+        List<string> arguments = ["-C", root, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z"];
+        if (merge)
+        {
+            arguments.Add("-m");
+            arguments.Add("--first-parent");
+        }
+        arguments.Add("--root");
+        arguments.Add(hash);
+        (bool ok, string output) = await RunAsync(
+            [.. arguments], token, maxOutputChars: 4 * 1024 * 1024, timeout: TimeSpan.FromSeconds(10));
+        if (!ok || output.Length == 0)
+        {
+            return new List<string>();
+        }
+
+        string[] tokens = output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        return new List<string>(tokens);
+    }
+
+    private static StringComparison PathComparison =>
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    private static bool TouchesTarget(List<string> files, string target, bool isFolder)
+    {
+        if (target == ".")
+        {
+            return files.Count > 0;
+        }
+
+        foreach (string file in files)
+        {
+            if (file.Equals(target, PathComparison))
+            {
+                return true;
+            }
+
+            if (isFolder && file.StartsWith(target + "/", PathComparison))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    public static async Task<CommitDetail> ReadCommitDetailAsync(string workDir, string hash, CancellationToken token)
+    {
+        const string format = "%H%x1f%an%x1f%ad%x1f%s%x1f%b%x1f%D%x1e";
+        (bool metaOk, string meta) = await RunAsync(
+            ["-C", workDir, "show", "-s", "--no-color", "--date=short", $"--format={format}", hash], token,
+            maxOutputChars: 512 * 1024, timeout: TimeSpan.FromSeconds(10));
+        if (!metaOk)
+        {
+            throw new IOException("Could not read commit details.");
+        }
+
+        string[] fields = meta.Split('\x1e', StringSplitOptions.RemoveEmptyEntries);
+        string[] head = fields.Length > 0 ? fields[0].Split('\x1f') : [];
+        string commitHash = head.Length > 0 && head[0].Length > 0 ? head[0] : hash;
+        string author = head.Length > 1 ? head[1] : string.Empty;
+        string date = head.Length > 2 ? head[2] : string.Empty;
+        string subject = head.Length > 3 ? head[3] : string.Empty;
+        string rawBody = head.Length > 4 ? head[4] : string.Empty;
+        int bodyStart = 0;
+        while (bodyStart < rawBody.Length && rawBody[bodyStart] is '\r' or '\n')
+        {
+            bodyStart++;
+        }
+        string body = rawBody[bodyStart..].Trim();
+        string refs = head.Length > 5 ? head[5] : string.Empty;
+
+        (bool filesOk, string filesOutput) = await RunAsync(
+            ["-C", workDir, "diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "-m", "--first-parent", "--root", "-z", hash], token,
+            maxOutputChars: 2 * 1024 * 1024, timeout: TimeSpan.FromSeconds(10));
+        CommitFile[] files = filesOk ? ParseCommitFiles(filesOutput) : [];
+        return new CommitDetail(commitHash, subject, body, author, date, refs, files);
+    }
+
+    public static async Task<CommitFileDiff> ReadCommitFileDiffAsync(
+        string root, string hash, CommitFile file, CancellationToken token)
+    {
+        if (hash == WorkingTreeHash)
+        {
+            return await ReadWorkingTreeFileDiffAsync(root, file, token);
+        }
+
+        const int maxFileChars = 32 * 1024 * 1024;
+        string newText = string.Empty;
+        string oldText = string.Empty;
+        bool deleted = file.Status.StartsWith("D", StringComparison.Ordinal);
+        bool added = file.Status.StartsWith("A", StringComparison.Ordinal);
+        string oldPath = file.OldPath.Length > 0 ? file.OldPath : file.Path;
+
+        if (!deleted)
+        {
+            (bool ok, string output) = await RunAsync(
+                ["-C", root, "show", $"{hash}:{file.Path}"], token, maxFileChars, TimeSpan.FromSeconds(15));
+            if (!ok)
+            {
+                throw new IOException("Could not read the file at this commit.");
+            }
+            newText = output;
+        }
+
+        if (!added)
+        {
+            (bool ok, string output) = await RunAsync(
+                ["-C", root, "show", $"{hash}^:{oldPath}"], token, maxFileChars, TimeSpan.FromSeconds(15));
+            if (ok)
+            {
+                oldText = output;
+            }
+        }
+
+        string oldTitle = added ? "(new file)" : $"parent/{oldPath}";
+        string shortHash = hash.Length <= 8 ? hash : hash[..8];
+        string newTitle = deleted ? "(deleted)" : $"{shortHash}/{file.Path}";
+        return new CommitFileDiff(hash, file.Path, oldText, newText, oldTitle, newTitle, deleted);
+    }
+
+    private static async Task<string?> GetRootAsync(string dir, CancellationToken token)
+    {
+        (bool ok, string output) = await RunAsync(
+            ["-C", dir, "rev-parse", "--show-toplevel"], token,
+            maxOutputChars: 64 * 1024, timeout: TimeSpan.FromSeconds(5));
+        string root = output.Trim();
+        return ok && root.Length > 0 ? Path.GetFullPath(root) : null;
+    }
+
+    private static string RelativePath(string root, string path)
+    {
+        string relative = Path.GetRelativePath(root, path).Replace('\\', '/').TrimEnd('/');
+        if (relative.Length == 0 || relative == ".")
+        {
+            return ".";
+        }
+
+        return relative.StartsWith("./", StringComparison.Ordinal) ? relative[2..] : relative;
+    }
+
+    private static CommitFile[] ParseCommitFiles(string output)
+    {
+        List<CommitFile> files = new();
+        string[] tokens = output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        int i = 0;
+        while (i < tokens.Length)
+        {
+            string status = tokens[i++];
+            if (status.Length == 0)
+            {
+                continue;
+            }
+
+            char code = status[0];
+            if (code is 'R' or 'C')
+            {
+                if (i + 1 >= tokens.Length)
+                {
+                    break;
+                }
+
+                string oldPath = tokens[i++];
+                string newPath = tokens[i++];
+                files.Add(new CommitFile(status, newPath, oldPath));
+            }
+            else
+            {
+                if (i >= tokens.Length)
+                {
+                    break;
+                }
+
+                string path = tokens[i++];
+                files.Add(new CommitFile(status, path, code == 'A' ? string.Empty : path));
+            }
+        }
+
+        return [.. files];
     }
 
     private static BlameData ParseBlame(string output)
@@ -7554,7 +9690,7 @@ internal static class Git
         List<int> lineCommit = new();
         List<BlameCommit> commits = new();
         Dictionary<string, int> index = new(StringComparer.Ordinal);
-        int current = -1;
+        int headerCommit = -1;
         int position = 0;
 
         while (position < output.Length)
@@ -7574,102 +9710,75 @@ internal static class Git
 
             if (line[0] == '\t')
             {
-                if (current >= 0)
+                if (headerCommit >= 0)
                 {
-                    lines.Add(line[1..].ToString());
-                    lineCommit.Add(current);
+                    ReadOnlySpan<char> content = line[1..];
+                    if (content.Length > 0 && content[^1] == '\r')
+                    {
+                        content = content[..^1];
+                    }
+
+                    lines.Add(content.ToString());
+                    lineCommit.Add(headerCommit);
                 }
-                current = -1;
+                headerCommit = -1;
                 continue;
             }
 
-            int space = line.IndexOf(' ');
-            if (space <= 0)
+            if (TryBlameHeader(line, out ReadOnlySpan<char> hashSpan))
+            {
+                string hash = hashSpan.ToString();
+                if (!index.TryGetValue(hash, out headerCommit))
+                {
+                    headerCommit = commits.Count;
+                    index[hash] = headerCommit;
+                    commits.Add(new BlameCommit(hash, string.Empty, string.Empty, 0));
+                }
+                continue;
+            }
+
+            if (headerCommit < 0)
             {
                 continue;
             }
 
-            string hash = line[..space].ToString();
-            if (!index.TryGetValue(hash, out current))
+            BlameCommit commit = commits[headerCommit];
+            if (line.StartsWith("author ", StringComparison.Ordinal))
             {
-                current = commits.Count;
-                index[hash] = current;
-                commits.Add(new BlameCommit(hash, string.Empty, string.Empty, 0));
+                commit.Author = line[7..].ToString();
             }
-
-            ReadOnlySpan<char> metadata = line[(space + 1)..];
-            BlameCommit commit = commits[current];
-            if (metadata.StartsWith("author ", StringComparison.Ordinal))
+            else if (line.StartsWith("summary ", StringComparison.Ordinal))
             {
-                commit.Author = metadata[7..].ToString();
+                commit.Summary = line[8..].ToString();
             }
-            else if (metadata.StartsWith("summary ", StringComparison.Ordinal))
-            {
-                commit.Summary = metadata[8..].ToString();
-            }
-            else if (metadata.StartsWith("author-time ", StringComparison.Ordinal)
-                && long.TryParse(metadata[12..], NumberStyles.Integer, CultureInfo.InvariantCulture, out long time))
+            else if (line.StartsWith("author-time ", StringComparison.Ordinal)
+                && long.TryParse(line[12..], NumberStyles.Integer, CultureInfo.InvariantCulture, out long time))
             {
                 commit.Time = time;
             }
 
-            commits[current] = commit;
+            commits[headerCommit] = commit;
         }
 
         return new BlameData([.. lines], [.. lineCommit], [.. commits]);
     }
 
-    private static Commit[] ParseHistory(string output)
+    private static bool TryBlameHeader(ReadOnlySpan<char> line, out ReadOnlySpan<char> hash)
     {
-        List<Commit> commits = new();
-        List<string[]> parentHashes = new();
-        foreach (string record in output.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        hash = default;
+        int length = 0;
+        while (length < line.Length && Uri.IsHexDigit(line[length]))
         {
-            string[] fields = record.Split('\x1f');
-            if (fields.Length < 6 || fields[0].Length == 0)
-            {
-                continue;
-            }
-
-            commits.Add(new Commit
-            {
-                Hash = fields[0],
-                Author = fields[1],
-                Date = fields[2],
-                Message = fields[3],
-                Refs = fields[4],
-                Parent = [],
-            });
-            parentHashes.Add(fields[5].Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            length++;
         }
 
-        Dictionary<string, int> index = new(StringComparer.Ordinal);
-        for (int i = 0; i < commits.Count; i++)
+        if (length < 40 || length >= line.Length || line[length] != ' ')
         {
-            index[commits[i].Hash!] = i;
+            return false;
         }
 
-        for (int i = 0; i < commits.Count; i++)
-        {
-            string[] hashes = parentHashes[i];
-            int[] mapped = new int[hashes.Length];
-            for (int p = 0; p < hashes.Length; p++)
-            {
-                mapped[p] = index.TryGetValue(hashes[p], out int parent) ? parent : -1;
-            }
-
-            Commit raw = commits[i];
-            commits[i] = new Commit
-            {
-                Hash = raw.Hash,
-                Message = raw.Message,
-                Author = raw.Author,
-                Date = raw.Date,
-                Refs = raw.Refs,
-                Parent = mapped,
-            };
-        }
-        return [.. commits];
+        hash = line[..length];
+        return true;
     }
 
     private static async Task<(bool Ok, string Output)> RunAsync(
