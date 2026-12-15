@@ -75,6 +75,8 @@ $props = Join-Path $root 'Directory.Build.props'
 $version = ([regex]::Match((Get-Content $props -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
 $template = Join-Path $root 'src/CuiSharp.Templates/CuiSharp.App/.template.config/template.json'
 $templateVersion = ([regex]::Match((Get-Content $template -Raw), '"defaultValue":\s*"([0-9][^"]*)"')).Groups[1].Value
+$miniTemplate = Join-Path $root 'src/CuiSharp.Templates/CuiSharp.Mini/.template.config/template.json'
+$miniTemplateVersion = ([regex]::Match((Get-Content $miniTemplate -Raw), '"defaultValue":\s*"([0-9][^"]*)"')).Groups[1].Value
 $changelog = Join-Path $root 'CHANGELOG.md'
 $logged = ([regex]::Match((Get-Content $changelog -Raw), '(?m)^## \[([0-9][^\]\r\n]*)\]')).Groups[1].Value
 $app = Get-Content (Join-Path $root 'samples/CuiSharp.Gallery/GalleryApp.cs') -Raw
@@ -83,7 +85,8 @@ $catalog = Get-Content (Join-Path $root 'skills/cui-dotnet/api/catalog.json') -R
 Note "Directory.Build.props  $version"
 if (-not $version) { Problem 'Directory.Build.props has no Version' }
 foreach ($copy in @(
-    @{ File = 'template.json'; Value = $templateVersion },
+    @{ File = 'CuiSharp.App/template.json'; Value = $templateVersion },
+    @{ File = 'CuiSharp.Mini/template.json'; Value = $miniTemplateVersion },
     @{ File = 'CHANGELOG.md newest'; Value = $logged },
     @{ File = 'GalleryApp.cs badge'; Value = $badgeVersion },
     @{ File = 'api/catalog.json'; Value = $catalog.version })) {

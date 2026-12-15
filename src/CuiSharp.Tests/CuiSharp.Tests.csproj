@@ -64,6 +64,8 @@
     <None Include="..\CuiSharp.Templates\CuiSharp.App\.template.config\template.json" Link="template/template.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\CuiSharp.Templates\CuiSharp.App\CuiSharp.App\CuiSharp.App.csproj" Link="template/app.csproj" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\CuiSharp.Templates\CuiSharp.App\CuiSharp.App.Tests\CuiSharp.App.Tests.csproj" Link="template/tests.csproj" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\CuiSharp.Templates\CuiSharp.Mini\.template.config\template.json" Link="template/mini-template.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\CuiSharp.Templates\CuiSharp.Mini\MiniApp.cs" Link="template/MiniApp.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\API-SURFACE.txt" Link="api-surface.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(MSBuildThisFileDirectory)..\..\docs\API-SURFACE.txt')" />
     <None Include="..\..\skills\cui-dotnet\llms.txt" Link="llms.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(MSBuildThisFileDirectory)..\..\skills\cui-dotnet\llms.txt')" />
     <None Include="..\..\skills\cui-dotnet\SKILL.md" Link="SKILL.md" CopyToOutputDirectory="PreserveNewest" />
