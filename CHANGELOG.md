@@ -4,6 +4,49 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.9] — 2026-12-15
+
+The browser host moves into the library, and the library becomes the MSBuild SDK that targets it.
+
+### Added
+
+- **`CuiSharp` is its own MSBuild SDK, and one project publishes desktop, NetWasm or WebAssembly.**
+  `<Project Sdk="CuiSharp/0.6.0-preview.9">` with `-p:CuiTarget=netwasm` (or `wasm`, or nothing for
+  the desktop) replaces the per-target project files and copies of the browser plumbing a template
+  used to carry. Templates and file-based apps take the same switch: `dotnet run demo1.cs
+  -p:CuiTarget=netwasm` serves the app on localhost, and the full template gained `PageGraph.cs`,
+  a `Program.Browser.cs` and a local build project so the same sources publish all three ways.
+- **`CuiSharp.Browser` is part of the library.** `CuiBrowserOptions` and `CuiBrowserHost` — one
+  implementation for .NET WebAssembly, one for NativeAOT on NetWasm, shared page code in
+  `cui-page.mjs` — ship in the package with their JS assets and `browser_platform.c`, and the
+  semantic surface covers them. What was a sample (`samples/CuiSharp.Gallery.Browser`) is now the
+  gallery's own `Program.Browser.cs`. A desktop app pays none of it: all six shape measurements and
+  the gallery's are byte-identical to the previous preview, so the trimmer compiles the browser host
+  out of an app that never asks for a browser target.
+
+### Changed
+
+- **The Pages site is served by the NetWasm build**: one wasm module holding the gallery, the
+  runtime and the linked CUI archive, published straight to the deploy tree. The Blazor build of the
+  same gallery still publishes and runs the same smoke gate, but on pull requests only — it is no
+  longer the deployed site.
+- **The template gate smoke-tests browser publishes** alongside the desktop round trip.
+- **Five samples grew, and a new one is in F#.** `download.cs`, `file.cs`, `kanban.cs` and
+  `music.cs` take the newer surfaces; `samples/Weather/Weather.fs` is an F# sample of the same
+  bindings.
+
+### Fixed
+
+- **The gallery allocation flakes had a named cause, and it was neither the runner nor the page.**
+  Over 20 000 frames of the Collaboration page, one frame in about five thousand allocated exactly
+  32 bytes with every mark inside the page reading zero: the bytes land inside a `[LibraryImport]`
+  stub (`cui_pop_disabled`, `cui_pop_id`) after the page has finished drawing, where no app code
+  runs — 200 000 isolated calls allocate the 32 bytes once and never again, and a
+  `GC.Collect` does not re-arm them; a macOS runner once charged 2 040 bytes the same way. The
+  assertion now measures what a frame can honestly own: settle to two quiet frames, then take nine
+  ten-frame batches and require their median to be zero — a page that allocates even 8 bytes a
+  frame fails every batch, verified by injecting one. `docs/PLAN.md` records where the bytes live.
+
 ## [0.6.0-preview.8] — 2026-12-06
 
 This preview pins CUI to `094e16c`, the current `master` of
