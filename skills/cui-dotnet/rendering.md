@@ -157,7 +157,8 @@ project. Browser builds compile `*.Browser.cs` and skip `*.Desktop.cs`, and the 
 so startup code does not need `CUISHARP_BROWSER` preprocessor blocks.
 
 Put app-owned static files in `wwwroot/`; both browser flavors publish that folder at the site
-root. The common MSBuild knobs are:
+root. On a touch screen, taps click and vertical drags scroll; horizontal drags stay with controls
+such as sliders and knobs. The common MSBuild knobs are:
 
 | Property | Effect |
 |---|---|

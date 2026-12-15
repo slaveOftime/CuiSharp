@@ -559,13 +559,82 @@ export async function start(exports) {
     new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize, { passive: true });
 
-    function movePointer(event) {
+    function pointerPoint(event) {
       const rect = canvas.getBoundingClientRect();
-      host.PointerMove(event.clientX - rect.left, event.clientY - rect.top);
+      return [event.clientX - rect.left, event.clientY - rect.top];
     }
-    canvas.addEventListener('pointermove', movePointer);
+    function movePointer(event) {
+      const [x, y] = pointerPoint(event);
+      host.PointerMove(x, y);
+    }
+    // A touch pointer has no hover: after pointerup the browser also sends pointerleave
+    // with buttons 0. Clearing CUI's hover there moves the pointer outside before the
+    // release frame, so a tap never reports a click.
+    let touch = null;
+    let hoverClear = 0;
+    const TOUCH_SLOP = 6;
+    const SCROLL_POINTS_PER_LINE = 44;   // CUI scroll areas move 44 points per wheel line
+    function cancelTouchPress() {
+      host.PointerLeave();
+      for (let button = 0; button < 3; button++) host.PointerUp(button);
+    }
+    // Keep the pointer over the control for the frame that reports the click or release,
+    // then clear hover: a finger does not hover after it lifts.
+    function clearHoverAfterRelease() {
+      if (hoverClear) return;
+      hoverClear = requestAnimationFrame(() => {
+        hoverClear = 0;
+        if (!touch) host.PointerLeave();
+      });
+    }
+    function moveTouch(event) {
+      const [x, y] = pointerPoint(event);
+      if (touch.mode === 'pending') {
+        const dx = x - touch.x, dy = y - touch.y;
+        if (Math.abs(dx) < TOUCH_SLOP && Math.abs(dy) < TOUCH_SLOP) return;
+        // Vertical drags scroll the view under the finger; horizontal drags stay with CUI so
+        // sliders, knobs and sideways drags still work.
+        touch.mode = Math.abs(dy) >= Math.abs(dx) ? 'scroll' : 'drag';
+        host.PointerMove(x, y);
+        if (touch.mode === 'scroll') host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+        touch.x = x; touch.y = y;
+        return;
+      }
+      if (touch.mode === 'scroll') {
+        host.PointerMove(x, y);
+        if (y !== touch.y) host.Scroll((y - touch.y) / SCROLL_POINTS_PER_LINE, 0);
+      } else {
+        host.PointerMove(x, y);
+      }
+      touch.x = x; touch.y = y;
+    }
+    canvas.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') {
+        if (touch?.id === event.pointerId) moveTouch(event);
+        return;
+      }
+      movePointer(event);
+    });
     canvas.addEventListener('pointerdown', event => {
       if (event.button > 2) return;
+      if (event.pointerType === 'touch') {
+        if (touch) {   // the first finger owns the press and any scroll gesture
+          event.preventDefault();
+          return;
+        }
+        if (hoverClear) {
+          cancelAnimationFrame(hoverClear);
+          hoverClear = 0;
+        }
+        try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
+        if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
+        const [x, y] = pointerPoint(event);
+        touch = { id: event.pointerId, mode: 'pending', x, y };
+        host.PointerMove(x, y);
+        host.PointerDown(0);
+        event.preventDefault();
+        return;
+      }
       try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
       if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
       movePointer(event);
@@ -573,16 +642,43 @@ export async function start(exports) {
       event.preventDefault();
     });
     canvas.addEventListener('pointerup', event => {
+      if (event.pointerType === 'touch') {
+        if (touch?.id !== event.pointerId) return;
+        const gesture = touch.mode;
+        touch = null;
+        if (gesture === 'scroll') {
+          // Release outside the widget so a scroll that began on a button does not click it.
+          cancelTouchPress();
+        } else {
+          movePointer(event);
+          host.PointerUp(0);
+          clearHoverAfterRelease();
+        }
+        event.preventDefault();
+        return;
+      }
       if (event.button > 2) return;
       movePointer(event);
       host.PointerUp(buttonCode(event.button));
+      if (event.pointerType !== 'mouse') clearHoverAfterRelease();
     });
-    canvas.addEventListener('pointercancel', () => {
-      host.PointerLeave();
-      for (let button = 0; button < 3; button++) host.PointerUp(button);
+    canvas.addEventListener('pointercancel', event => {
+      if (event.pointerType === 'touch') {
+        if (touch?.id !== event.pointerId) return;
+        touch = null;
+      }
+      if (hoverClear) {
+        cancelAnimationFrame(hoverClear);
+        hoverClear = 0;
+      }
+      cancelTouchPress();
     });
     canvas.addEventListener('pointerleave', event => {
-      if (event.buttons === 0) host.PointerLeave();
+      // Touch has no hover and its leave follows pointerup; a pen's leave does the same on a tap.
+      if (event.buttons === 0 && event.pointerType !== 'touch'
+          && !(event.pointerType === 'pen' && hoverClear)) {
+        host.PointerLeave();
+      }
     });
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     canvas.addEventListener('wheel', event => {
