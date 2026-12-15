@@ -176,7 +176,7 @@ internal static class Doctor
                     "reference",
                     Level.Warning,
                     $"CuiSharp@{declared} floats to the newest stable{now}",
-                    "pin it for a build that does not move under you: #:package CuiSharp@<version> or <PackageReference Version=\"<version>\">"));
+                    "pin it for a build that does not move under you: #:sdk CuiSharp@<version>, #:package CuiSharp@<version>, or <PackageReference Version=\"<version>\">"));
             }
             else
             {

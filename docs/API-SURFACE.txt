@@ -312,6 +312,19 @@ struct CuiSharp.Box
   field Size Height
   field Size Width
   field String Id
+class CuiSharp.Browser.CuiBrowserOptions
+  ctor()
+  property Accent Accent { get; set; }
+  property Action<Int32> PageSelected { get; set; }
+  property Boolean Incremental { get; set; }
+  property Int32 SmokeEmojiPage { get; set; }
+  property Int32 SmokeInputPage { get; set; }
+  property String CjkFontUrl { get; set; }
+  property String EmojiFontUrl { get; set; }
+  property String SmokeEmojiId { get; set; }
+  property String SmokeInputId { get; set; }
+  property String Title { get; set; }
+  property Theme Theme { get; set; }
 struct CuiSharp.ButtonOpts
   field Boolean Disabled
   field Boolean FullWidth

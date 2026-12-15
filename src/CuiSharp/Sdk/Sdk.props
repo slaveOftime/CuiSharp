@@ -1,0 +1,95 @@
+<Project>
+
+  <!--
+    Target selection for a CuiSharp app. The package is an MSBuild SDK, so an app asks for it
+    where MSBuild resolves SDKs and NuGet restore sees the same project:
+
+      <Project Sdk="CuiSharp/x.y.z">
+      #:sdk CuiSharp@x.y.z
+
+    `CuiTarget` selects the target from the command line before evaluation:
+
+      dotnet run                               desktop JIT
+      dotnet publish -c Release                desktop publish with the normal .NET defaults
+      dotnet publish -c Release -r win-x64      desktop NativeAOT for that RID
+      dotnet publish -c Release -p:CuiTarget=osx-arm64
+      dotnet publish -c Release -p:CuiTarget=linux-x64
+      dotnet run -p:CuiTarget=netwasm          NetWasm dev server on localhost:5080
+      dotnet publish -c Release -p:CuiTarget=netwasm
+      dotnet run -p:CuiTarget=wasm             .NET WebAssembly dev server on localhost:5000
+      dotnet publish -c Release -p:CuiTarget=wasm
+
+    With no target, desktop stays the default and ordinary dotnet properties such as
+    TargetFramework, OutputType and RuntimeIdentifier still apply. The in-repo gallery and the
+    template import this file directly so they build against the source project; package consumers
+    get it automatically through their SDK attribute.
+  -->
+  <PropertyGroup>
+    <CuiTarget Condition="'$(CuiTarget)' == ''">desktop</CuiTarget>
+    <_CuiTargetDesktop Condition="'$(CuiTarget)' == 'desktop' Or '$(CuiTarget)' == 'win-x64' Or '$(CuiTarget)' == 'win-arm64' Or '$(CuiTarget)' == 'linux-x64' Or '$(CuiTarget)' == 'linux-arm64' Or '$(CuiTarget)' == 'osx-arm64'">true</_CuiTargetDesktop>
+    <_CuiTargetNetWasm Condition="'$(CuiTarget)' == 'netwasm'">true</_CuiTargetNetWasm>
+    <_CuiTargetWasm Condition="'$(CuiTarget)' == 'wasm'">true</_CuiTargetWasm>
+    <_CuiTargetKnown Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">true</_CuiTargetKnown>
+    <CuiNetWasmSdkVersion Condition="'$(CuiNetWasmSdkVersion)' == ''">0.17.0</CuiNetWasmSdkVersion>
+    <CuiGatewayVersion Condition="'$(CuiGatewayVersion)' == ''">11.0.0</CuiGatewayVersion>
+    <!-- Capture project/command-line symbol settings before the SDK fills its own defaults. -->
+    <_CuiProjectDebugType Condition="'$(DebugType)' != ''">$(DebugType)</_CuiProjectDebugType>
+    <_CuiProjectDebugSymbols Condition="'$(DebugSymbols)' != ''">$(DebugSymbols)</_CuiProjectDebugSymbols>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true'">
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-x64'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-arm64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-x64'">linux-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-arm64'">linux-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'osx-arm64'">osx-arm64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true'">
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>JsModule</OutputType>
+    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
+    <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <InvariantTimezone Condition="'$(InvariantTimezone)' == ''">true</InvariantTimezone>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
+    <TrimMode Condition="'$(TrimMode)' == ''">full</TrimMode>
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-Oz</EmccCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-Oz</EmccLinkOptimizationFlag>
+    <EmccExtraLDFlags Condition="'$(EmccExtraLDFlags)' == ''">-Wl,--gc-sections</EmccExtraLDFlags>
+    <!-- The untrimmed Debug link keeps the P/Invoke stubs for the excluded cui_app_* layer
+         (the browser host owns the app loop, so the archive has no cui_app.c). Nothing calls
+         them; let them link undefined. The Release publish keeps the strict check. -->
+    <WasmAllowUndefinedSymbols Condition="'$(WasmAllowUndefinedSymbols)' == '' And '$(Configuration)' != 'Release'">true</WasmAllowUndefinedSymbols>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_CuiTargetWasm)' == 'true'">
+    <!-- Serves fingerprinted static assets over HTTP (no dev certificate needed) and proxies the
+         watch browser-tools route; development only and never part of the published site. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway"
+                      Version="$(CuiGatewayVersion)"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetDesktop)' == 'true'" />
+  <Import Project="Sdk.props" Sdk="NetWasm.Sdk" Version="$(CuiNetWasmSdkVersion)" Condition="'$(_CuiTargetNetWasm)' == 'true'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_CuiTargetWasm)' == 'true'" />
+
+</Project>

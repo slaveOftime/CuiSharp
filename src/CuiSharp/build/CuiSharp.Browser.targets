@@ -1,0 +1,191 @@
+<Project>
+
+  <!--
+    The browser half of CuiSharp: compiled into a browser app only, plus the default page assets,
+    the wasm32 CUI archive and the flavor's JavaScript bridge. Imported by CuiSharp.targets for
+    package consumers and explicitly by in-repo browser projects.
+
+    A browser project is detected from its SDK/TFM (WebAssembly SDK or netwasm TFM), so the desktop
+    publish never sees these sources, assets or archives.
+
+    Customisation points:
+      CuiSharpBrowserAssets=false      do not publish the default page assets
+      CuiBrowserIndexFile=<path>       override index.html
+      CuiBrowserStyleFile=<path>       override site.css
+      CuiBrowserPageScript=<path>      override cui-page.mjs
+      CuiBrowserHostScript=<path>      override cui-browser.mjs (the flavor JS bridge)
+      CuiBrowserAppScript=<path>       override cui-app.mjs (the bootstrapper)
+      CuiSharpWasmArchive=<path>       override the linked wasm32 CUI archive (cui.a)
+      CuiSharpBrowserHostSource=false  do not compile the shared host sources into the app
+  -->
+
+  <PropertyGroup>
+    <_CuiSharpBrowserRoot Condition="'$(CuiSharpBrowserRoot)' != ''">$(CuiSharpBrowserRoot)</_CuiSharpBrowserRoot>
+    <_CuiSharpBrowserRoot Condition="'$(_CuiSharpBrowserRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../Browser/Assets/index.html')">$([MSBuild]::EnsureTrailingSlash('$(MSBuildThisFileDirectory)../Browser'))</_CuiSharpBrowserRoot>
+    <_CuiSharpBrowserRoot Condition="'$(_CuiSharpBrowserRoot)' == ''">$([MSBuild]::EnsureTrailingSlash('$(MSBuildThisFileDirectory)../browser'))</_CuiSharpBrowserRoot>
+
+    <_CuiIsWebAssembly Condition="'$(UsingMicrosoftNETSdkWebAssembly)' == 'true' Or '$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">true</_CuiIsWebAssembly>
+    <_CuiIsNetWasm Condition="'$(NetWasmGuestFramework)' == 'true' Or ('$(TargetFramework)' != '' And $(TargetFramework.ToLowerInvariant().EndsWith('-netwasm')))">true</_CuiIsNetWasm>
+    <_CuiIsBrowser Condition="'$(_CuiIsWebAssembly)' == 'true' Or '$(_CuiIsNetWasm)' == 'true'">true</_CuiIsBrowser>
+
+    <_CuiSharpWasmArchive Condition="'$(CuiSharpWasmArchive)' != ''">$(CuiSharpWasmArchive)</_CuiSharpWasmArchive>
+    <_CuiSharpWasmArchive Condition="'$(_CuiSharpWasmArchive)' == '' And Exists('$(MSBuildThisFileDirectory)wasm/cui.a')">$(MSBuildThisFileDirectory)wasm/cui.a</_CuiSharpWasmArchive>
+    <_CuiSharpWasmArchive Condition="'$(_CuiSharpWasmArchive)' == ''">$(MSBuildThisFileDirectory)../../../artifacts/wasm/cui.a</_CuiSharpWasmArchive>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiIsBrowser)' == 'true'">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CuiSharpSizeProfile Condition="'$(CuiSharpSizeProfile)' == ''">true</CuiSharpSizeProfile>
+    <CuiSharpHeadless>false</CuiSharpHeadless>
+    <CuiSharpLive>false</CuiSharpLive>
+    <DefineConstants>$(DefineConstants);CUISHARP_BROWSER</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiIsNetWasm)' == 'true'">
+    <DefineConstants>$(DefineConstants);CUISHARP_BROWSER_NETWASM</DefineConstants>
+    <_CuiBrowserBridgeDir>NetWasm</_CuiBrowserBridgeDir>
+    <_CuiBrowserAdapterScript Condition="'$(CuiBrowserHostScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-browser.netwasm.mjs</_CuiBrowserAdapterScript>
+    <_CuiBrowserAppScriptDefault Condition="'$(CuiBrowserAppScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-app.netwasm.mjs</_CuiBrowserAppScriptDefault>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiIsWebAssembly)' == 'true'">
+    <DefineConstants>$(DefineConstants);CUISHARP_BROWSER_WEBASSEMBLY</DefineConstants>
+    <_CuiBrowserBridgeDir>WebAssembly</_CuiBrowserBridgeDir>
+    <_CuiBrowserAdapterScript Condition="'$(CuiBrowserHostScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-browser.webassembly.mjs</_CuiBrowserAdapterScript>
+    <_CuiBrowserAppScriptDefault Condition="'$(CuiBrowserAppScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-app.webassembly.mjs</_CuiBrowserAppScriptDefault>
+  </PropertyGroup>
+
+  <!-- Resolve the default asset paths for every build, not only browser ones: a tool that
+       evaluates item includes before checking their group condition (dotnet run does this)
+       would otherwise call GetFullPath on an empty value. Only browser builds include them. -->
+  <PropertyGroup>
+    <_CuiBrowserAdapterScript Condition="'$(CuiBrowserHostScript)' != ''">$(CuiBrowserHostScript)</_CuiBrowserAdapterScript>
+    <_CuiBrowserAdapterScript Condition="'$(_CuiBrowserAdapterScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-browser.webassembly.mjs</_CuiBrowserAdapterScript>
+    <_CuiBrowserAppScript Condition="'$(CuiBrowserAppScript)' != ''">$(CuiBrowserAppScript)</_CuiBrowserAppScript>
+    <_CuiBrowserAppScript Condition="'$(_CuiBrowserAppScript)' == '' And '$(_CuiBrowserAppScriptDefault)' != ''">$(_CuiBrowserAppScriptDefault)</_CuiBrowserAppScript>
+    <_CuiBrowserAppScript Condition="'$(_CuiBrowserAppScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-app.webassembly.mjs</_CuiBrowserAppScript>
+    <_CuiBrowserIndexFile Condition="'$(CuiBrowserIndexFile)' != ''">$(CuiBrowserIndexFile)</_CuiBrowserIndexFile>
+    <_CuiBrowserIndexFile Condition="'$(_CuiBrowserIndexFile)' == ''">$(_CuiSharpBrowserRoot)Assets/index.html</_CuiBrowserIndexFile>
+    <_CuiBrowserStyleFile Condition="'$(CuiBrowserStyleFile)' != ''">$(CuiBrowserStyleFile)</_CuiBrowserStyleFile>
+    <_CuiBrowserStyleFile Condition="'$(_CuiBrowserStyleFile)' == ''">$(_CuiSharpBrowserRoot)Assets/site.css</_CuiBrowserStyleFile>
+    <_CuiBrowserPageScript Condition="'$(CuiBrowserPageScript)' != ''">$(CuiBrowserPageScript)</_CuiBrowserPageScript>
+    <_CuiBrowserPageScript Condition="'$(_CuiBrowserPageScript)' == ''">$(_CuiSharpBrowserRoot)Assets/cui-page.mjs</_CuiBrowserPageScript>
+  </PropertyGroup>
+
+  <!-- The shared host engine and the chosen flavor's bridge compile into the browser app assembly. -->
+  <ItemGroup Condition="'$(_CuiIsBrowser)' == 'true' And '$(CuiSharpBrowserHostSource)' != 'false'">
+    <Compile Include="$(_CuiSharpBrowserRoot)Shared/*.cs" Link="CuiSharp.Browser/Shared/%(Filename)%(Extension)" />
+    <Compile Include="$(_CuiSharpBrowserRoot)$(_CuiBrowserBridgeDir)/*.cs"
+             Link="CuiSharp.Browser/Bridge/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- NetWasm links the wasm archive through its static native-library item and copies the page at
+       the publish root. The browser service module is declared host-supplied because the page
+       bootstrapper passes the shared module instance to open(). -->
+  <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true'">
+    <NetWasmJavaScriptModule Include="cui.browser" HostSupplied="true" />
+    <NativeLibrary Include="$(_CuiSharpWasmArchive)" NetWasmLibraryName="cui" WasmTarget="wasm32"
+                   Condition="Exists('$(_CuiSharpWasmArchive)')" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true' And '$(CuiSharpBrowserAssets)' != 'false'">
+    <Content Include="$(_CuiBrowserIndexFile)" Link="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(_CuiBrowserStyleFile)" Link="site.css" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(_CuiBrowserPageScript)" Link="cui-page.mjs" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(_CuiBrowserAdapterScript)" Link="cui-browser.mjs" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(_CuiBrowserAppScript)" Link="cui-app.mjs" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- WebAssembly links the same archive through NativeFileReference and publishes its page as
+       static web assets, which is what the WebAssembly dev server serves at the site root. -->
+  <ItemGroup Condition="'$(_CuiIsWebAssembly)' == 'true'">
+    <NativeFileReference Include="$(_CuiSharpWasmArchive)" Condition="Exists('$(_CuiSharpWasmArchive)')" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_CuiIsWebAssembly)' == 'true' And '$(CuiSharpBrowserAssets)' != 'false'">
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserIndexFile)'))">
+      <SourceType>Package</SourceType>
+      <SourceId>CuiSharp</SourceId>
+      <ContentRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetDirectoryName('$(_CuiBrowserIndexFile)'))'))</ContentRoot>
+      <BasePath>/</BasePath>
+      <RelativePath>index.html</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(_CuiBrowserIndexFile)'))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserStyleFile)'))">
+      <SourceType>Package</SourceType>
+      <SourceId>CuiSharp</SourceId>
+      <ContentRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetDirectoryName('$(_CuiBrowserStyleFile)'))'))</ContentRoot>
+      <BasePath>/</BasePath>
+      <RelativePath>site.css</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(_CuiBrowserStyleFile)'))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserPageScript)'))">
+      <SourceType>Package</SourceType>
+      <SourceId>CuiSharp</SourceId>
+      <ContentRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetDirectoryName('$(_CuiBrowserPageScript)'))'))</ContentRoot>
+      <BasePath>/</BasePath>
+      <RelativePath>cui-page.mjs</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(_CuiBrowserPageScript)'))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserAdapterScript)'))">
+      <SourceType>Package</SourceType>
+      <SourceId>CuiSharp</SourceId>
+      <ContentRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetDirectoryName('$(_CuiBrowserAdapterScript)'))'))</ContentRoot>
+      <BasePath>/</BasePath>
+      <RelativePath>cui-browser.mjs</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(_CuiBrowserAdapterScript)'))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserAppScript)'))">
+      <SourceType>Package</SourceType>
+      <SourceId>CuiSharp</SourceId>
+      <ContentRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetDirectoryName('$(_CuiBrowserAppScript)'))'))</ContentRoot>
+      <BasePath>/</BasePath>
+      <RelativePath>cui-app.mjs</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath('$(_CuiBrowserAppScript)'))</OriginalItemSpec>
+    </StaticWebAsset>
+  </ItemGroup>
+
+  <Target Name="CuiSharpCheckBrowserInputs" BeforeTargets="PrepareForBuild" Condition="'$(_CuiIsBrowser)' == 'true'">
+    <Error Condition="'$(_CuiSharpWasmArchive)' == '' Or !Exists('$(_CuiSharpWasmArchive)')"
+           Text="CuiSharp browser publish needs the wasm32 archive cui.a at &quot;$(_CuiSharpWasmArchive)&quot;. Build it with tools/build-cui-wasm.ps1, or set CuiSharpWasmArchive to one." />
+  </Target>
+
+</Project>

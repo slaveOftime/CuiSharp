@@ -11,12 +11,68 @@ caption without duplicating the window buttons in the header.
 
 ![Overview](../../docs/images/gallery/01-overview.png)
 
+One project, several publish targets. `CuiTarget` chooses the SDK and target framework before
+evaluation; the application sources stay the same. Package apps get this selection from
+`<Project Sdk="CuiSharp/...">`, which imports the package's `Sdk/Sdk.props` and `Sdk/Sdk.targets`;
+this in-repo gallery imports those same source files directly so it builds against the project.
+From the repository root:
+
 ```sh
-dotnet run                              # JIT, loads the CUI shared library
-dotnet watch                            # the same, with hot reload on the page files
-dotnet run -- --page=8                  # open one page directly
-dotnet publish -c Release -r win-x64     # one self-contained executable
+dotnet run --project samples/CuiSharp.Gallery                    # desktop JIT, loads the CUI shared library
+dotnet watch run --project samples/CuiSharp.Gallery              # the same, with hot reload on the page files
+dotnet run --project samples/CuiSharp.Gallery -- --page=8        # open one page directly
+dotnet publish samples/CuiSharp.Gallery -c Release               # desktop publish with normal .NET defaults
+dotnet publish samples/CuiSharp.Gallery -c Release -r win-x64    # one self-contained executable
+dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=osx-arm64
+dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=linux-x64
+
+dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=netwasm       # NetWasm dev server, http://localhost:5080/
+dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages
+
+dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=wasm          # .NET WebAssembly dev server, http://localhost:5000/
+dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=wasm -o artifacts/web
 ```
+
+`-r` is a desktop runtime identifier; for NetWasm or .NET WebAssembly use `-p:CuiTarget=netwasm`
+or `-p:CuiTarget=wasm`. With no `CuiTarget` the default is desktop, so ordinary .NET publish and
+`-r` behavior still works.
+
+The desktop target is `net10.0` (JIT locally, NativeAOT when a RID is given); NetWasm is
+`net10.0-netwasm`; .NET WebAssembly (`wasm`) is `net11.0`. The local `wasm` dev server uses the
+development-only Gateway host, so it serves plain HTTP on port 5000 without a dev certificate.
+The browser host, its default `index.html`, `site.css`, JavaScript renderer and page loop, and the
+wasm32 `cui.a` live in `src/CuiSharp` and are published automatically by `CuiSharp.Browser.targets`.
+Before building the native archive:
+
+```powershell
+pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
+```
+
+Customise a target with conditional properties or items, for example:
+
+```xml
+<PropertyGroup Condition="'$(CuiTarget)' == 'wasm'">
+  <CuiBrowserIndexFile>wwwroot/index.html</CuiBrowserIndexFile>
+</PropertyGroup>
+```
+
+The defaults can be overridden with `CuiBrowserIndexFile`, `CuiBrowserStyleFile`,
+`CuiBrowserPageScript`, `CuiBrowserHostScript`, `CuiBrowserAppScript`, `CuiSharpWasmArchive`, or
+`CuiSharpBrowserAssets=false`; extra platform assets can be added as `Content` (NetWasm) or
+`StaticWebAsset` (WebAssembly) items under the same condition.
+
+The browser defaults use WebGL2, falling back to the software rasterizer where WebGL2 is missing or
+fails; `?renderer=software` forces the fallback. `?page=23` opens More charts, `?perf=1` reports
+180-frame cost to the console, and the browser smoke gate runs on both renderers:
+
+```sh
+python tools/test-browser-smoke.py artifacts/pages --renderer webgl2
+python tools/test-browser-smoke.py artifacts/pages --renderer 2d
+# or against a dev server: --url http://localhost:5080/ (NetWasm) or http://localhost:5000/ (wasm)
+```
+
+The gallery's fallback fonts are ordinary static assets under `wwwroot/fonts/`; clear `CjkFontUrl`
+and `EmojiFontUrl` in `Program.cs` to omit them.
 
 Environment and arguments:
 
@@ -49,11 +105,29 @@ costs while it shows each one — the page-by-page table in `docs/PERFORMANCE.md
 
 | File | Contents |
 |---|---|
-| `Program.cs` | the host: `CuiApp.Run` plus the `--page` argument |
+| `Program.cs` | desktop `CuiApp.Run` and the browser `CuiBrowserHost.Configure` registration |
 | `GalleryApp.cs` | state, page list, static data |
 | `GalleryApp.Shell.cs` | frame loop, title bar, sidebar, navigation, command palette, dialogs |
 | `Pages/*.cs` | one page each |
 | `Pages/CustomControls.cs` | hand-written controls as `extension(Ui ui)` members |
+| `wwwroot/fonts/` | the optional CJK and emoji fallback faces |
+
+## Font provenance
+
+`wwwroot/fonts/GallerySansSC-Regular.otf` is a renamed subset of
+[`NotoSansCJKsc-Regular.otf` from Sans 2.004](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf)
+under the [SIL Open Font License](wwwroot/fonts/OFL.txt); source SHA-256
+`2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b`.
+`wwwroot/fonts/GalleryEmoji-Regular.ttf` is a renamed static regular instance of
+[Noto Emoji 3.002](https://github.com/google/fonts/blob/6ebe737e44fd64ee736bbc6feed6136a6dbfd222/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf)
+under the [SIL Open Font License](wwwroot/fonts/OFL-Emoji.txt); source SHA-256
+`de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551`.
+To regenerate them with `fonttools==4.60.1`:
+
+```powershell
+python tools/subset-browser-font.py NotoSansCJKsc-Regular.otf samples/CuiSharp.Gallery/wwwroot/fonts/GallerySansSC-Regular.otf
+python tools/subset-browser-font.py 'NotoEmoji[wght].ttf' samples/CuiSharp.Gallery/wwwroot/fonts/GalleryEmoji-Regular.ttf --emoji
+```
 
 ## What is ported
 

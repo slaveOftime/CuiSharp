@@ -86,8 +86,8 @@ dotnet pack CuiSharp.slnx -c Release -o artifacts/packages
 Then open the packages, because a package that looks right in a file listing can still be wrong:
 
 ```sh
-# the native library, the analyzers and the targets must be inside the main package
-unzip -l artifacts/packages/CuiSharp.*.nupkg | grep -E 'cui\.(dll|lib)|analyzers/|build/'
+# the native library, the analyzers, the MSBuild SDK and the targets must be inside the main package
+unzip -l artifacts/packages/CuiSharp.*.nupkg | grep -E 'cui\.(dll|lib)|analyzers/|build/|Sdk/'
 
 # the template must carry the whole solution, not just one file
 unzip -l artifacts/packages/CuiSharp.Templates.*.nupkg | head -20
@@ -95,7 +95,7 @@ unzip -l artifacts/packages/CuiSharp.Templates.*.nupkg | head -20
 
 | Package | Must contain |
 |---|---|
-| `CuiSharp` | `lib/net10.0/CuiSharp.dll`, each RID's `runtimes/<rid>/native/` files, `runtimes/native-provenance.txt` (revision, compiler, ABI, hashes — see [native-abi.md](../skills/cui-dotnet/native-abi.md)), `analyzers/dotnet/cs/CuiSharp.Analyzers.dll`, `analyzers/dotnet/cs/CuiSharp.CodeFixes.dll`, `build/CuiSharp.targets`, `README.md` |
+| `CuiSharp` | `lib/net10.0/CuiSharp.dll`, each RID's `runtimes/<rid>/native/` files, `runtimes/native-provenance.txt` (revision, compiler, ABI, hashes — see [native-abi.md](../skills/cui-dotnet/native-abi.md)), `analyzers/dotnet/cs/CuiSharp.Analyzers.dll`, `analyzers/dotnet/cs/CuiSharp.CodeFixes.dll`, `Sdk/Sdk.props`, `Sdk/Sdk.targets`, `build/CuiSharp.targets`, `README.md` |
 | `CuiSharp.Testing` | `lib/net10.0/CuiSharp.Testing.dll` and a dependency on `CuiSharp` |
 | `CuiSharp.Tools` | a `DotnetToolSettings.xml` with `CommandName=dotnet-cui` |
 | `CuiSharp.Templates` | `content/CuiSharp.App/…` including the app, its tests and `AGENTS.md` |
@@ -112,6 +112,8 @@ the pack instead of mislabelling an archive.
 mkdir /tmp/nuget-smoke && cd /tmp/nuget-smoke
 dotnet new console -n Smoke && cd Smoke
 dotnet add package CuiSharp -s <repo>/artifacts/packages
+# or name the package as the project's MSBuild SDK for target selection:
+#   <Project Sdk="CuiSharp/<version>">
 # paste the README's five-line example, then:
 dotnet run                       # a window opens
 dotnet publish -c Release -r <rid> -p:PublishAot=true

@@ -1,12 +1,8 @@
-import { dotnet } from './_framework/dotnet.js';
-
-// ---- WebGL2 renderer --------------------------------------------------------
-// A port of CUI's own web renderer (native/CUI/web/site/js/gl.js, itself a port
-// of src/render/cui_render_gl.c): the same shaders, the same blending and
-// scissoring, the same texture handling. The one difference is where the draw
-// data lives: CUI's module exposes helper exports for it, while here the .NET
-// host hands over the cui_draw_data pointer and this code reads the struct
-// straight out of the wasm heap (wasm32 layout: 4-byte pointers).
+// The browser page shared by every CuiSharp web target.
+//
+// The C# host owns the frame; this module owns the canvas, input, IME proxy, font fallbacks,
+// WebGL2 renderer and software framebuffer presentation. The flavor adapter in cui-browser.mjs
+// converts between this module's typed-array views and the runtime's JS interop boundary.
 
 const VS = `#version 300 es
 precision highp float; precision highp int;
@@ -109,7 +105,7 @@ class GLRenderer {
     gl.bindVertexArray(null);
   }
 
-  // texture callbacks, called from wasm through BrowserHost's thunks
+  // px is a view over the guest's pixels, empty for a texture CUI fills in later.
   createTexture(w, h, fmt, px) {
     const gl = this.gl, t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -119,53 +115,37 @@ class GLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    // CUI creates empty textures with a null pixel pointer and fills them in through
-    // texture_update later (a fresh emoji atlas does exactly that), so null has to stay
-    // null: a view starting at wasm address 0 would upload the heap's first bytes as pixels.
-    if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, px ? heapBytes(px, w * h) : null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px ? heapBytes(px, w * h * 4) : null);
+    const pixels = px && px.length ? px : null;
+    if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, pixels);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     const id = this.nextTex++;
     this.textures.set(id, { t, fmt });
     return id;
   }
+
   updateTexture(id, x, y, w, h, px, stride) {
     const gl = this.gl, e = this.textures.get(id);
     if (!e) return;
     gl.bindTexture(gl.TEXTURE_2D, e.t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, stride / e.fmt);
-    // px addresses the first pixel of the damaged rect, not the start of a full row of it,
-    // so the span ends at the last pixel of the last row. stride * h would read up to
-    // x * fmt bytes past the end of the source for a rect that is not flush left - and
-    // throw outright when the source ends near the top of the wasm heap.
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, e.fmt === 1 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE,
-      heapBytes(px, (h - 1) * stride + w * e.fmt));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, e.fmt === 1 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
   }
+
   destroyTexture(id) {
     const e = this.textures.get(id);
     if (e) { this.gl.deleteTexture(e.t); this.textures.delete(id); }
   }
 
-  // draws the cui_draw_data at `dd` (a wasm heap pointer)
-  draw(dd, canvas) {
-    const gl = this.gl, buf = heapBuffer();
-    const i32 = new Int32Array(buf), u32 = new Uint32Array(buf), f32 = new Float32Array(buf);
-    const verts = u32[dd >> 2], vcount = i32[(dd + 4) >> 2];
-    const idx = u32[(dd + 8) >> 2], icount = i32[(dd + 12) >> 2];
-    const cmds = u32[(dd + 16) >> 2], ccount = i32[(dd + 20) >> 2];
-    const W = i32[(dd + 24) >> 2], H = i32[(dd + 28) >> 2];
-    const cc = u32[(dd + 32) >> 2];       // r | g<<8 | b<<16, straight from cui_color
-    const atlas = u32[(dd + 36) >> 2];
-    // The drawing buffer has to match the frame CUI laid out or the viewport clips it. Follow
-    // the draw data instead of trusting the resize path to agree on how a fractional display
-    // scale rounds: a backing store resized here is valid at once, and the alternative -
-    // refusing the frame - loses the whole canvas over a one-pixel disagreement.
+  // Draws one frame: the vertices and indices as views, the command list parsed with a DataView.
+  draw(vertices, indices, commands, W, H, count, clearColor, atlas, canvas) {
+    const gl = this.gl;
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     gl.viewport(0, 0, W, H);
-    gl.clearColor((cc & 255) / 255, ((cc >> 8) & 255) / 255, ((cc >> 16) & 255) / 255, 1);
+    gl.clearColor((clearColor & 255) / 255, ((clearColor >> 8) & 255) / 255, ((clearColor >> 16) & 255) / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!icount) return;
+    if (!indices.length) return;
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -178,21 +158,23 @@ class GLRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, heapBytes(verts, vcount * VERTEX_SIZE), gl.STREAM_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STREAM_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ebo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, heapBytes(idx, icount * 4), gl.STREAM_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STREAM_DRAW);
+    const c = new DataView(commands.buffer, commands.byteOffset, commands.byteLength);
     let bound = -1;
-    for (let i = 0; i < ccount; i++) {
-      const base = cmds + i * CMD_SIZE;
-      const count = u32[(base + 24) >> 2];
-      if (!count) continue;
-      const cx = f32[base >> 2], cy = f32[(base + 4) >> 2], cw = f32[(base + 8) >> 2], ch = f32[(base + 12) >> 2];
+    for (let i = 0; i < count; i++) {
+      const base = i * CMD_SIZE;
+      const indexCount = c.getUint32(base + 24, true);
+      if (!indexCount) continue;
+      const cx = c.getFloat32(base, true), cy = c.getFloat32(base + 4, true);
+      const cw = c.getFloat32(base + 8, true), ch = c.getFloat32(base + 12, true);
       const x0 = Math.floor(cx), y0 = Math.floor(cy), x1 = Math.ceil(cx + cw), y1 = Math.ceil(cy + ch);
       if (x1 <= x0 || y1 <= y0) continue;
       gl.scissor(x0, H - y1, x1 - x0, y1 - y0);
-      const tid = u32[(base + 16) >> 2] || atlas;
+      const tid = c.getUint32(base + 16, true) || atlas;
       if (tid !== bound) { const e = this.textures.get(tid); gl.bindTexture(gl.TEXTURE_2D, e ? e.t : null); bound = tid; }
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, u32[(base + 20) >> 2] * 4);
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, c.getUint32(base + 20, true) * 4);
     }
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
@@ -207,47 +189,43 @@ class GLRenderer {
   }
 }
 
-function heapBuffer() { return globalThis.getDotnetRuntime(0).Module.HEAPU8.buffer; }
-function heapBytes(ptr, len) { return new Uint8Array(heapBuffer(), ptr, len); }
-
 // ---- page -------------------------------------------------------------------
 
 const canvas = document.querySelector('#surface');
 const keyboardSink = document.querySelector('#keyboard-sink');
 const status = document.querySelector('#status');
-let context = null;    // 2d in software mode, set once the renderer is chosen
+let context = null;    // the 2d canvas the software framebuffer is copied into
 let gpu = null;        // GLRenderer in gpu mode
 let host;
+// Read once when the page starts. Callbacks from native code (emoji rasterization, textures)
+// must never re-enter C# through a JSExport while CUI is in the middle of a frame.
+let settings = {};
 let imageData;
-let imageMemory;
-let imagePointer = -1;
 let imageWidth = 0;
 let imageHeight = 0;
 const query = new URLSearchParams(location.search);
 const smoke = query.has('smoke');
-const wantGpu = query.get('renderer') !== 'software';
 const measureFrames = query.has('perf');
-// keep the drawing buffer readable between frames: the CI smoke test and
-// page screenshots read pixels from CDP after the frame has composited
+const wantGpu = query.get('renderer') !== 'software';
+// keep the drawing buffer readable between frames: the smoke test and page screenshots
+// read pixels from CDP after the frame has composited
 const keepBuffer = smoke || query.has('shots');
-const frameCosts = [];
-const frameIntervals = [];
-let previousFrameTimestamp = 0;
 
-// CUI calls these from wasm when a widget needs a GPU texture (the font atlas,
-// page images); they only exist in gpu mode and only touch the GL renderer.
-const textures = {
+export const textures = {
   create(w, h, fmt, px) { return gpu ? gpu.createTexture(w, h, fmt, px) : 0; },
   update(t, x, y, w, h, px, stride) { gpu?.updateTexture(t, x, y, w, h, px, stride); },
   destroy(t) { gpu?.destroyTexture(t); },
 };
+const frameCosts = [];
+const frameIntervals = [];
+let previousFrameTimestamp = 0;
 
 // CUI has no access to system font files in wasm. Rasterize its emoji requests with
 // the browser's system font fallback and copy straight-alpha RGBA into the CUI atlas.
 const utf8 = new TextDecoder();
 let emojiContext;
-function drawEmoji(pointer, length, px, out) {
-  // A selection from the picker is inserted by managed gallery code, not by a
+function drawEmoji(bytes, px, rgba) {
+  // A selection from the picker is inserted by managed code, not by a
   // browser input event. Warm the text fallback as soon as the picker draws.
   loadEmojiFallback();
   emojiContext ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -258,11 +236,11 @@ function drawEmoji(pointer, length, px, out) {
   c.font = `${Math.round(px * 0.84)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(utf8.decode(heapBytes(pointer, length)), px / 2, px * 0.54);
+  c.fillText(utf8.decode(bytes), px / 2, px * 0.54);
   const pixels = c.getImageData(0, 0, px, px).data;
   for (let i = 3; i < pixels.length; i += 4) {
     if (!pixels[i]) continue;
-    heapBytes(out, pixels.length).set(pixels);
+    rgba.set(pixels);
     return true;
   }
   return false;
@@ -300,19 +278,21 @@ function setCaret(x, y, height, focused) {
 let cjkFont;
 let emojiFont;
 function loadEmojiFallback() {
-  return emojiFont ??= loadFallbackFont('GalleryEmoji-Regular.ttf');
+  return emojiFont ??= loadFallbackFont('emojiFont');
 }
 
 function typeText(text) {
   if (!text) return;
-  if (/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(text)) cjkFont ??= loadFallbackFont('GallerySansSC-Regular.otf');
+  if (/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(text)) cjkFont ??= loadFallbackFont('cjkFont');
   if (/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(text)) loadEmojiFallback();
   host.TypeText(text);
 }
 
-async function loadFallbackFont(asset) {
+async function loadFallbackFont(setting) {
+  const asset = settings[setting];
+  if (!asset || !host) return false;
   try {
-    const response = await fetch(new URL(`./fonts/${asset}`, import.meta.url));
+    const response = await fetch(new URL(`./${asset}`, import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     if (!host.AddFont(new Uint8Array(await response.arrayBuffer()))) throw new Error('invalid font');
     return true;
@@ -350,28 +330,23 @@ function resize() {
   placeIme();   // the canvas moved or resized under the caret
 }
 
-function present(pointer, width, height, x, y, dirtyWidth, dirtyHeight) {
-  const module = globalThis.getDotnetRuntime(0).Module;
-  const heap = module.HEAPU8;
-  if (!imageData || imagePointer !== pointer || imageWidth !== width || imageHeight !== height
-      || imageMemory !== heap.buffer) {
-    const pixels = new Uint8ClampedArray(heap.buffer, pointer, width * height * 4);
-    imageData = new ImageData(pixels, width, height);
-    imagePointer = pointer;
-    imageWidth = width;
-    imageHeight = height;
-    imageMemory = heap.buffer;
-  }
-
-  // ImageData directly views the long-lived pinned managed framebuffer; putImageData
-  // copies only the damage rectangle into the canvas backing store.
-  context.putImageData(imageData, 0, 0, x, y, dirtyWidth, dirtyHeight);
+// One frame of GL draw data arrives as three views; the page owns the GL objects that read them.
+export function presentGpu(vertices, indices, commands, width, height, count, clearColor, atlas) {
+  gpu?.draw(vertices, indices, commands, width, height, count, clearColor, atlas, canvas);
 }
 
-function presentGpu(dd) {
-  if (!gpu) return;
-  if (query.has('debug')) window.__cuiDD = dd;
-  gpu.draw(dd, canvas);
+export function present(rgba, width, height, x, y, dirtyWidth, dirtyHeight) {
+  // The ImageData wraps the guest's buffer without a copy and is replaced whenever the
+  // view's backing buffer, offset or dimensions change; putImageData then copies just
+  // the damage rectangle into the canvas backing store.
+  if (!context) return;   // the GL path never calls this
+  if (!imageData || imageWidth !== width || imageHeight !== height
+      || imageData.data.buffer !== rgba.buffer || imageData.data.byteOffset !== rgba.byteOffset) {
+    imageData = new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, width * height * 4), width, height);
+    imageWidth = width;
+    imageHeight = height;
+  }
+  context.putImageData(imageData, 0, 0, x, y, dirtyWidth, dirtyHeight);
 }
 
 function animationFrame(timestamp) {
@@ -437,8 +412,14 @@ async function runSmoke() {
   };
   try {
     await frame();
-    const [x, y, width, height] = host.SmokeBounds('name');
-    check(width > 0 && height > 0, 'name field has no layout bounds');
+    const inputId = settings['smoke.inputId'];
+    if (!inputId) {
+      status.textContent = 'BROWSER-SMOKE-OK: frame drawn';
+      return;
+    }
+
+    const [x, y, width, height] = host.SmokeBounds(inputId);
+    check(width > 0 && height > 0, 'the smoke input field has no layout bounds');
     const rect = canvas.getBoundingClientRect();
     const pointer = { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0,
       clientX: rect.left + x + width / 2, clientY: rect.top + y + height / 2 };
@@ -463,26 +444,31 @@ async function runSmoke() {
     await frame();
     check(host.SmokeInputValue() === 'Browser Input', 'IME preedit or its key leaked into the field');
     keyboardSink.dispatchEvent(new CompositionEvent('compositionend', { data: '中文' }));
-    check(await cjkFont, 'Chinese font fallback did not load');
+    if (settings.cjkFont) check(await cjkFont, 'Chinese font fallback did not load');
     await frame();
     check(host.SmokeInputValue() === '中文', 'IME commit was lost or duplicated');
     check(hasTextInk(x, y, height), 'the committed Chinese text did not paint');
 
     await selectAll();
     input('insertText', '🙂');
-    check(await emojiFont, 'emoji text fallback did not load');
+    if (settings.emojiFont) check(await emojiFont, 'emoji text fallback did not load');
     await frame();
     check(host.SmokeInputValue() === '🙂', 'the text field did not retain the emoji');
     check(hasTextInk(x, y, height), 'the emoji in the text field did not paint');
 
-    // Require warm-colored pixels in the picker itself. Counting raster callbacks
-    // would also pass if the browser returned tofu or the renderer dropped the texture.
-    host.SetPage(10);
+    const emojiId = settings['smoke.emojiId'];
+    if (!emojiId) {
+      status.textContent = 'BROWSER-SMOKE-OK: text input and IME';
+      return;
+    }
+
+    const emojiPage = parseInt(settings['smoke.emojiPage'] ?? '', 10);
+    if (Number.isInteger(emojiPage)) host.SetPage(emojiPage);
     host.PointerMove(rect.width - 8, rect.height / 2); // scroll the page, not the terminal or the log
     await frame();
     let colorPixels = 0;
     for (let i = 0; i < 18 && colorPixels < 20; i++) {
-      const [left, top, w, h] = host.SmokeBounds('emoji');
+      const [left, top, w, h] = host.SmokeBounds(emojiId);
       const topVisible = Math.max(0, top);
       const visibleHeight = Math.min(rect.height, top + h) - topVisible;
       if (w > 0 && visibleHeight > 20) {
@@ -515,25 +501,11 @@ function preventBrowserNavigation(event) {
   }
 }
 
-async function start() {
+export async function start(exports) {
+  host = exports;
   try {
-    const dotnetRuntime = await dotnet.create();
-    dotnetRuntime.setModuleImports('main.js', {
-      canvas: { present, presentGpu },
-      ime: { place: setCaret },
-      textures,
-      emoji: { draw: drawEmoji },
-    });
-    await dotnetRuntime.runMain();
-    const exports = await dotnetRuntime.getAssemblyExports(dotnetRuntime.getConfig().mainAssemblyName);
-    host = exports.CuiSharp.Gallery.Browser.BrowserHost;
-
-    // Renderer choice: WebGL2 by default, software with ?renderer=software or where WebGL2
-    // is unavailable. The surface has to exist before the first frame, so the choice is made
-    // here. Under --disable-gpu the first webgl2 request can race the GPU process coming up
-    // and return null; the retry covers that and the later attempt succeeds. Ask the real
-    // canvas directly - probing a scratch one would spend the one attempt the retry exists
-    // to repeat, and a failed request leaves the canvas free to take a 2d context.
+    // The surface has to exist before the first frame, so the renderer is chosen here. A failed
+    // request leaves the canvas free to take a 2d context afterwards, which is the fallback.
     for (let attempt = 0; wantGpu && !gpu && attempt < 12; attempt++) {
       try {
         gpu = new GLRenderer(canvas, keepBuffer);
@@ -548,19 +520,27 @@ async function start() {
       context = canvas.getContext('2d', { alpha: false });
       if (!context) throw new Error('neither WebGL2 nor a 2d context is available');
     }
-    // What the smoke test reads pixels with. It must not call getContext itself:
-    // on a canvas without a context that would create a 2d one and lock the
-    // canvas out of webgl2.
+    settings = {
+      title: host.Setting('title'),
+      cjkFont: host.Setting('cjkFont'),
+      emojiFont: host.Setting('emojiFont'),
+      'smoke.inputId': host.Setting('smoke.inputId'),
+      'smoke.inputPage': host.Setting('smoke.inputPage'),
+      'smoke.emojiId': host.Setting('smoke.emojiId'),
+      'smoke.emojiPage': host.Setting('smoke.emojiPage'),
+    };
+    if (settings.title) document.title = settings.title;
+    // What the smoke test reads pixels with. It must not call getContext itself: on a canvas
+    // without a context that would create a 2d one and lock the canvas out of webgl2.
     document.documentElement.dataset.renderer = gpu ? 'webgl2' : '2d';
     if (query.has('debug')) {
-      window.__cui = {
-        get gpu() { return gpu; },
-        textures,
-        get host() { return host; },
-      };
+      window.__cui = { get gpu() { return gpu; }, textures, get host() { return host; } };
     }
 
-    const requestedPage = smoke ? 2 : Number(query.get('page'));
+    const inputPage = parseInt(settings['smoke.inputPage'] ?? '', 10);
+    const requestedPage = smoke
+      ? (Number.isInteger(inputPage) ? inputPage : 0)
+      : Number(query.get('page'));
     if (Number.isInteger(requestedPage)) host.SetPage(requestedPage);
 
     resize();
@@ -679,9 +659,23 @@ async function start() {
     requestAnimationFrame(animationFrame);
     if (smoke) void runSmoke();
   } catch (error) {
-    status.textContent = `CuiSharp browser startup failed: ${error}`;
-    console.error(error);
+    report(`CuiSharp browser startup failed: ${error}\n${error?.stack ?? ''}`);
   }
 }
 
-await start();
+export const ime = { place: setCaret };
+export const emoji = { draw: drawEmoji };
+
+/** Puts a startup or frame failure on the page, and in the console for the harness. */
+export function report(text) {
+  if (!status) return;
+  status.textContent = text;
+  status.style.display = 'grid';
+  status.dataset.state = 'failed';
+  if (!status.isConnected) document.body.append(status);
+  console.error(text);
+}
+
+export function fail(message) {
+  report(`BROWSER-SMOKE-FAIL ${message}`);
+}

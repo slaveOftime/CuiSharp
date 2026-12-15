@@ -1,7 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project __CUISHARP_SDK__="CuiSharp/__CUISHARP_VERSION__">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <OutputType>WinExe</OutputType>
     <!-- Replace this .ico file and rebuild to change both the executable and window icon. -->
     <ApplicationIcon>CuiSharp.App.ico</ApplicationIcon>
@@ -10,27 +9,12 @@
     <RootNamespace>CuiSharp.App</RootNamespace>
     <!-- IsOSPlatform avoids dotnet new evaluating $(OS) at scaffold time. -->
     <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">app.manifest</ApplicationManifest>
-    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <!-- Unconditional: dotnet new evaluates a Condition naming a template symbol and drops false lines. -->
-    <CuiSharpVersion>__CUISHARP_VERSION__</CuiSharpVersion>
+  <PropertyGroup Condition="'$(CuiLocal)' == ''">
+    <CuiLocal>true</CuiLocal>
   </PropertyGroup>
-
-  <!-- In-repo builds use Directory.Build.targets; scaffolded apps use the NuGet package. -->
-  <ItemGroup Condition="'$(UseLocalCuiSharp)' != 'true'">
-    <PackageReference Include="CuiSharp" Version="$(CuiSharpVersion)" />
-  </ItemGroup>
-
-  <!-- Single-file NativeAOT: dotnet publish -c Release -r win-x64 -->
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
-    <SelfContained>true</SelfContained>
-    <PublishAot>true</PublishAot>
-    <OptimizationPreference>Size</OptimizationPreference>
-    <StripSymbols>true</StripSymbols>
-    <DebugType>none</DebugType>
-    <DebugSymbols>false</DebugSymbols>
-  </PropertyGroup>
+  <Import Project="..\..\..\CuiSharp\Sdk\Sdk.props" Condition="'$(CuiLocal)' == 'true'" />
+  <Import Project="..\..\..\CuiSharp\Sdk\Sdk.targets" Condition="'$(CuiLocal)' == 'true'" />
 
 </Project>

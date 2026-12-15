@@ -1,6 +1,6 @@
-#:package CuiSharp@__CUISHARP_VERSION__
+#:sdk CuiSharp@__CUISHARP_VERSION__
 
-// One file, one native window. Needs the .NET 10 SDK.
+// One file, one window, desktop or browser. Needs the .NET 10 SDK.
 //   dotnet run MiniApp.cs
 //   dotnet publish MiniApp.cs -c Release -p:DebugType=none -o .
 //
@@ -8,6 +8,12 @@
 // Keep debug symbols in development builds so `dotnet watch run MiniApp.cs` can hot reload.
 // It compiles the two driving channels out to save space: add -p:CuiSharpHeadless=true and
 // -p:CuiSharpLive=true when a tool has to drive that executable.
+//
+// Browser targets use the same file and switch before the build starts:
+//   dotnet run MiniApp.cs -p:CuiTarget=netwasm
+//   dotnet publish MiniApp.cs -c Release -p:CuiTarget=netwasm -o publish-netwasm
+//   dotnet run MiniApp.cs -p:CuiTarget=wasm
+//   dotnet publish MiniApp.cs -c Release -p:CuiTarget=wasm -o publish-wasm
 //
 // Install `dotnet cui` once (dotnet tool install -g CuiSharp.Tools), then drive this app with no
 // window of your own — the tool builds it, runs it headless and prints the frame:
@@ -35,9 +41,14 @@
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
 
+# if CUISHARP_BROWSER
+using System.Runtime.CompilerServices;
+using CuiSharp.Browser;
+# endif
 using CuiSharp;
 using CuiSharp.Hosting;
 
+# if !CUISHARP_BROWSER
 CuiAppOptions options = new()
 {
     Title = "MiniApp",
@@ -46,59 +57,81 @@ CuiAppOptions options = new()
     FollowSystemTheme = true,
     CustomTitleBar = true,
     Backdrop = Backdrop.Blur,
-    // Lets `dotnet cui … -a` drive this window while you look at it. File-based apps run in
+    // Lets `dotnet cui -a` drive this window while you look at it. File-based apps run in
     // Release too; published apps still omit the listener unless CuiSharpLive=true.
     LiveAttach = true,
     Renderer = Renderer.Auto,
 };
 
-int clicks = 0;
-// Wait without blocking Draw, then update the local counter on the UI thread.
-using Mutation increment = new(
-    static token => Task.Delay(TimeSpan.FromSeconds(2), token),
-    onSuccess: () => clicks++
-);
+using Mutation increment = MiniApp.Increment;
+return CuiApp.Run(options, MiniApp.Draw);
+# endif
 
-return CuiApp.Run(options, ui =>
+internal static class MiniApp
 {
-    using (ui.Column(new() { Gap = 12, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
+    private static int clicks;
+
+    // Wait without blocking Draw, then update the local counter on the UI thread.
+    internal static readonly Mutation Increment = new(
+        static token => Task.Delay(TimeSpan.FromSeconds(2), token),
+        onSuccess: () => clicks++);
+
+# if CUISHARP_BROWSER
+#pragma warning disable CA2255 // Module initializers are how a JsModule registers its app factory.
+    [ModuleInitializer]
+    internal static void ConfigureBrowser()
     {
-        using (ui.Row(new() { Align = Align.Start }))
+        CuiBrowserHost.Configure(
+            Draw,
+            Increment.Dispose,
+            new CuiBrowserOptions { Title = "MiniApp" });
+    }
+#pragma warning restore CA2255
+
+    public static int Main(string[] args) => 0;
+# endif
+
+    internal static void Draw(Ui ui)
+    {
+        using (ui.Column(new() { Gap = 12, Height = Size.Fill, Bg = ui.IsWindowFocused ? Color.Transparent : Color.Background }))
         {
-            using (ui.TitleBarDragRegion(new() { Width = Size.Fill, Pad = 24 }))
+            using (ui.Row(new() { Align = Align.Start }))
             {
-                ui.Heading("MiniApp", 1);
-            }
-            ui.TitleBarButton(WindowButton.Close);
-        }
-        using (ui.Column(new() { Gap = 12, Pad = 24 }))
-        {
-            if (ui.Button("Toggle theme"))
-            {
-                ui.ToggleTheme();
-            }
-            using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
-            {
-                if (ui.Button("Increment", new()
+                using (ui.TitleBarDragRegion(new() { Width = Size.Fill, Pad = 24 }))
                 {
-                    Icon = Icons.Plus,
-                    Variant = ButtonVariant.Primary,
-                    Loading = increment.IsRunning,
-                    Disabled = increment.IsRunning
-                }))
-                {
-                    increment.Run();
+                    ui.Heading("MiniApp", 1);
                 }
-                if (increment.IsRunning && ui.Button("Cancel", new()
+                ui.TitleBarButton(WindowButton.Close);
+            }
+            using (ui.Column(new() { Gap = 12, Pad = 24 }))
+            {
+                if (ui.Button("Toggle theme"))
                 {
-                    Icon = Icons.X,
-                    Variant = ButtonVariant.Ghost
-                }))
-                {
-                    increment.Cancel();
+                    ui.ToggleTheme();
                 }
-                ui.Text($"Clicked {clicks} times");
+                using (ui.Row(new() { Align = Align.Center, Gap = 12 }))
+                {
+                    if (ui.Button("Increment", new()
+                    {
+                        Icon = Icons.Plus,
+                        Variant = ButtonVariant.Primary,
+                        Loading = Increment.IsRunning,
+                        Disabled = Increment.IsRunning
+                    }))
+                    {
+                        Increment.Run();
+                    }
+                    if (Increment.IsRunning && ui.Button("Cancel", new()
+                    {
+                        Icon = Icons.X,
+                        Variant = ButtonVariant.Ghost
+                    }))
+                    {
+                        Increment.Cancel();
+                    }
+                    ui.Text($"Clicked {clicks} times");
+                }
             }
         }
     }
-});
+}

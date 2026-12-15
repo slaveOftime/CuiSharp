@@ -1,0 +1,98 @@
+<Project>
+
+  <!--
+    Closes the imports opened by Sdk.props. The target-specific framework, output kind and SDK
+    settings are applied again after the project body so an app only has to describe its own
+    properties, not conditions on CuiTarget.
+  -->
+
+  <!--
+    A browser target compiles *.Browser.cs and leaves *.Desktop.cs out (and the reverse on
+    desktop), so app code needs no CUISHARP_BROWSER preprocessor blocks that a template engine
+    would otherwise evaluate away.
+  -->
+  <ItemGroup Condition="'$(_CuiTargetDesktop)' == 'true'">
+    <Compile Remove="**/*.Browser.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">
+    <Compile Remove="**/*.Desktop.cs" />
+  </ItemGroup>
+
+  <Target Name="CuiValidateTarget" BeforeTargets="PrepareForBuild" Condition="'$(_CuiTargetKnown)' != 'true'">
+    <Error Text="Unknown CuiTarget=&quot;$(CuiTarget)&quot;. Use desktop, win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64, netwasm or wasm." />
+  </Target>
+
+  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true'">
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-x64'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-arm64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-x64'">linux-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-arm64'">linux-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'osx-arm64'">osx-arm64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!--
+    Desktop publish defaults: naming a RID is what turns the app into a single-file NativeAOT
+    build, so `dotnet run` and `dotnet watch` stay on the fast JIT path. The SDK imports these
+    before NuGet restore, so a clean restore already sees PublishAot and downloads the
+    ILCompiler/runtime packs.
+  -->
+  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true' And '$(RuntimeIdentifier)' != ''">
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+    <PublishAot Condition="'$(PublishAot)' == ''">true</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
+    <StripSymbols Condition="'$(StripSymbols)' == ''">true</StripSymbols>
+    <DebugType Condition="'$(_CuiProjectDebugType)' == ''">none</DebugType>
+    <DebugSymbols Condition="'$(_CuiProjectDebugSymbols)' == ''">false</DebugSymbols>
+    <!-- Keep the publish folder to exactly one file. -->
+    <AllowedReferenceRelatedFileExtensions Condition="'$(AllowedReferenceRelatedFileExtensions)' == ''">.none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true'">
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>JsModule</OutputType>
+    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot>false</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot>false</PublishAot>
+    <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
+    <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <InvariantTimezone Condition="'$(InvariantTimezone)' == ''">true</InvariantTimezone>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
+    <TrimMode Condition="'$(TrimMode)' == ''">full</TrimMode>
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-Oz</EmccCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-Oz</EmccLinkOptimizationFlag>
+    <EmccExtraLDFlags Condition="'$(EmccExtraLDFlags)' == ''">-Wl,--gc-sections</EmccExtraLDFlags>
+    <WasmAllowUndefinedSymbols Condition="'$(WasmAllowUndefinedSymbols)' == '' And '$(Configuration)' != 'Release'">true</WasmAllowUndefinedSymbols>
+  </PropertyGroup>
+
+  <!--
+    A package app names the CuiSharp SDK instead of a PackageReference. Reference the package
+    from the SDK itself so NuGet delivers its assemblies, analyzers, build targets and native
+    assets exactly as it does for a normal PackageReference. An explicit PackageReference is left
+    alone, and an in-repo build imports this file against the source project instead.
+  -->
+  <PropertyGroup>
+    <_CuiSharpPackageVersion>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::TrimEndingDirectorySeparator('$(MSBuildThisFileDirectory)'))))))</_CuiSharpPackageVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLocalCuiSharp)' != 'true' And '@(PackageReference->AnyHaveMetadataValue('Identity', 'CuiSharp'))' != 'true'">
+    <PackageReference Include="CuiSharp" Version="$(_CuiSharpPackageVersion)" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetDesktop)' == 'true'" />
+  <Import Project="Sdk.targets" Sdk="NetWasm.Sdk" Version="$(CuiNetWasmSdkVersion)" Condition="'$(_CuiTargetNetWasm)' == 'true'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_CuiTargetWasm)' == 'true'" />
+
+</Project>

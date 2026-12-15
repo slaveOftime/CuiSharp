@@ -30,4 +30,4 @@ The publish-generated `obj/.../wasm/for-publish/pinvoke-table.h` has the CUI imp
 under `"cui"`; `NativeFileReference` supplies the implementations. Its archive filename must be
 `cui.a`: the SDK derives the P/Invoke module name from the basename, and `libcui.a` registers
 `libcui`, not `cui`. `CuiSurface.Create`, direct widgets, `EndFrame`, and `Render` execute in Chrome.
-No `cui_sym`, `DllImportResolver`, Blazor, `JSExport`, or bridge C file is involved.
+No `cui_sym`, `DllImportResolver`, component host framework, `JSExport`, or bridge C file is involved.

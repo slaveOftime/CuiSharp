@@ -17,6 +17,16 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
+  <!--
+    Browser support sources live under Browser/ so the shared host and the two JavaScript bridges
+    stay next to the library. They are compiled into a browser app by CuiSharp.Browser.targets,
+    not into the desktop assembly: standard .NET WebAssembly rejects Span JSImport signatures and
+    NetWasm needs them, so the boundary must be compiled with the consumer's browser SDK.
+  -->
+  <ItemGroup>
+    <Compile Remove="Browser/Shared/**/*.cs;Browser/WebAssembly/**/*.cs;Browser/NetWasm/**/*.cs" />
+  </ItemGroup>
+
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>CuiSharp</PackageId>
@@ -142,11 +152,26 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- MSBuild resolves Sdk/Sdk.props and Sdk/Sdk.targets when an app names CuiSharp as its SDK;
+         the self PackageReference then auto-imports build/CuiSharp.targets exactly as for a
+         normal PackageReference. -->
+    <None Include="Sdk\Sdk.props" Pack="true" PackagePath="Sdk/" />
+    <None Include="Sdk\Sdk.targets" Pack="true" PackagePath="Sdk/" />
+    <None Include="build\CuiSharp.props" Pack="true" PackagePath="build/" />
     <None Include="build\CuiSharp.targets" Pack="true" PackagePath="build/" />
     <!-- Imported by CuiSharp.targets; packed beside it because NuGet only auto-imports the
          file named after the package. -->
     <None Include="build\CuiSharp.Size.targets" Pack="true" PackagePath="build/" />
     <None Include="build\CuiSharp.Win32.targets" Pack="true" PackagePath="build/" />
+    <None Include="build\CuiSharp.Browser.targets" Pack="true" PackagePath="build/" />
+    <!-- Browser host sources are compiled into the consuming browser app by CuiSharp.Browser.targets. -->
+    <None Include="Browser\Shared\*.cs" Pack="true" PackagePath="browser\Shared\" />
+    <None Include="Browser\WebAssembly\*.cs" Pack="true" PackagePath="browser\WebAssembly\" />
+    <None Include="Browser\NetWasm\*.cs" Pack="true" PackagePath="browser\NetWasm\" />
+    <None Include="Browser\Assets\*" Pack="true" PackagePath="browser\Assets\" />
+    <!-- The wasm32 CUI archive is built by tools/build-cui-wasm.ps1 before packing a release. -->
+    <None Include="..\..\artifacts\wasm\cui.a" Pack="true" PackagePath="build\wasm\cui.a"
+          Condition="Exists('..\..\artifacts\wasm\cui.a')" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <!--
       The skill folder is the whole of what an app needs, and it ships at the path it has in the
@@ -260,6 +285,10 @@
 
   <Target Name="CuiSharpWarnMissingNative" BeforeTargets="Pack" Condition="'$(_CuiNativeWin)$(_CuiNativeWinArm64)$(_CuiNativeLinux)$(_CuiNativeLinuxArm64)$(_CuiNativeOsx)' == ''">
     <Warning Text="No native artifacts found - the package will contain managed code only. Run the host's native/build-native script first." />
+  </Target>
+
+  <Target Name="CuiSharpWarnMissingWasm" BeforeTargets="Pack" Condition="!Exists('..\..\artifacts\wasm\cui.a')">
+    <Warning Text="No wasm32 CUI archive at artifacts/wasm/cui.a - the package will not publish browser targets until tools/build-cui-wasm.ps1 is run before packing." />
   </Target>
 
 </Project>

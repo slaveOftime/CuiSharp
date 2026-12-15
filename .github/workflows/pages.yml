@@ -7,8 +7,6 @@ on:
     # is gated to tag refs, and only a release call reaches it, because Pages is published
     # when a release goes out and not before the packages are on nuget.org.
     paths:
-      - 'samples/CuiSharp.Gallery.NetWasm/**'
-      - 'samples/CuiSharp.Gallery.Browser/**'
       - 'samples/CuiSharp.Gallery/**'
       - 'src/CuiSharp/**'
       - 'native/**'
@@ -30,9 +28,9 @@ concurrency:
 
 jobs:
   # The site GitHub Pages serves is the NetWasm build of the gallery: one wasm module that
-  # carries the C# sources, the runtime and the linked CUI archive. The Blazor build of the same
-  # gallery still runs on pull requests, so a change to its page code cannot rot unnoticed; it is
-  # not what gets deployed.
+  # carries the C# sources, the runtime and the linked CUI archive. The .NET WebAssembly (`wasm`)
+  # build of the same gallery still runs on pull requests, so a change to its page code cannot rot
+  # unnoticed; it is not what gets deployed.
   build:
     runs-on: windows-latest
     permissions:
@@ -50,10 +48,10 @@ jobs:
             11.0.x
 
       - name: Install browser workloads
-        working-directory: samples/CuiSharp.Gallery.Browser
         # Both SDKs are installed and the muxer picks the newest, so the workload lands in the
-        # 11.0 band — the one the net11.0 app links against. A wasm workload belongs to the SDK
-        # feature band that installed it, and that band's Emscripten must match build-cui-wasm.
+        # 11.0 band — the one the net11.0 WebAssembly (`wasm`) target links against. A wasm workload
+        # belongs to the SDK feature band that installed it, and that band's Emscripten must match
+        # build-cui-wasm.
         run: dotnet workload install wasm-tools
 
       - uses: actions/setup-python@v6
@@ -68,36 +66,35 @@ jobs:
         run: pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
 
       - name: Publish the gallery with NetWasm
-        working-directory: samples/CuiSharp.Gallery.NetWasm
+        working-directory: samples/CuiSharp.Gallery
         shell: pwsh
-        # The NetWasm SDK, its compiler and its linker are NuGet packages, so the first publish
-        # restores them. The output is the site as published: no wrapper directory, and no
-        # per-assembly wasm files to prune.
+        # One project, one target property. The NetWasm SDK, its compiler and its linker are NuGet
+        # packages, so the first publish restores them. The output is the site as published.
         run: |
           Remove-Item -Recurse -Force '../../artifacts/pages' -ErrorAction SilentlyContinue
-          dotnet publish CuiSharp.Gallery.NetWasm.csproj `
-            --configuration Release --output ../../artifacts/pages
+          dotnet publish CuiSharp.Gallery.csproj `
+            --configuration Release -p:CuiTarget=netwasm --output ../../artifacts/pages
           $site = Resolve-Path '../../artifacts/pages'
           if (-not (Test-Path (Join-Path $site 'index.html'))) {
             throw "NetWasm publish did not produce $site/index.html"
           }
-          if (-not (Test-Path (Join-Path $site 'browser/CuiSharp.Gallery.NetWasm.wasm'))) {
-            throw "NetWasm publish did not produce $site/browser/CuiSharp.Gallery.NetWasm.wasm"
+          if (-not (Test-Path (Join-Path $site 'browser/CuiGallery.wasm'))) {
+            throw "NetWasm publish did not produce $site/browser/CuiGallery.wasm"
           }
           New-Item -ItemType File -Force (Join-Path $site '.nojekyll') | Out-Null
           $bytes = (Get-ChildItem $site -Recurse -File | Measure-Object Length -Sum).Sum
           Write-Host "Pages payload: $bytes bytes"
 
-      - name: Publish the Blazor flavour for its own smoke test
+      - name: Publish the WebAssembly flavour for its own smoke test
         if: github.event_name == 'pull_request'
-        working-directory: samples/CuiSharp.Gallery.Browser
+        working-directory: samples/CuiSharp.Gallery
         shell: pwsh
-        # The Blazor page code (`main.js`, `BrowserHost`) is not deployed any more, so this is the
-        # only thing standing between it and rot. Same gallery sources, different runtime.
+        # The .NET WebAssembly runtime is not deployed any more, so this is the only thing standing
+        # between it and rot. Same project, same gallery sources, different target property.
         run: |
-          Remove-Item -Recurse -Force '../../artifacts/blazor-verify' -ErrorAction SilentlyContinue
-          dotnet publish CuiSharp.Gallery.Browser.csproj `
-            --configuration Release --output ../../artifacts/blazor-verify
+          Remove-Item -Recurse -Force '../../artifacts/wasm-verify' -ErrorAction SilentlyContinue
+          dotnet publish CuiSharp.Gallery.csproj `
+            --configuration Release -p:CuiTarget=wasm --output ../../artifacts/wasm-verify
 
       - name: Smoke-test the published trees in headless Chrome (both renderers)
         shell: pwsh
@@ -106,7 +103,7 @@ jobs:
         # regression fails both attempts.
         run: |
           $sites = @('artifacts/pages')
-          if (Test-Path 'artifacts/blazor-verify/wwwroot') { $sites += 'artifacts/blazor-verify/wwwroot' }
+          if (Test-Path 'artifacts/wasm-verify/wwwroot') { $sites += 'artifacts/wasm-verify/wwwroot' }
           foreach ($site in $sites) {
             foreach ($renderer in 'webgl2', '2d') {
               $passed = $false

@@ -112,9 +112,51 @@ draws everything else.
   `TextureUpdate` replaces the pixels, `TextureDestroy` frees it. Ids are opaque; `0` is always the
   font atlas.
 
-The worked example is `samples/CuiSharp.Gallery.Browser`: `BrowserHost.cs` drives
-`CuiSurface.CreateGpu` with texture thunks and presents `surface.GetDrawData()` once per frame, and
-`wwwroot/main.js` is the WebGL2 renderer — the same shaders and blending as upstream's
-`cui_render_gl.c`, reading vertices straight out of wasm memory. The second reference is upstream's
-software rasterizer, `src/render/cui_render_sw.c`: the same math in plain C. The browser story
-itself — the AOT blocker it hit, what is verified — lives in `docs/WASM-NOTES.md`.
+The worked example is `samples/CuiSharp.Gallery`: the same project also targets NetWasm and .NET
+WebAssembly (`-p:CuiTarget=netwasm` or `-p:CuiTarget=wasm`). CuiSharp's browser host
+(`src/CuiSharp/Browser/`) drives `CuiSurface.CreateGpu` with texture thunks and presents
+`surface.GetDrawData()` once per frame, and its shared `cui-page.mjs` is the WebGL2 renderer — the
+same shaders and blending as upstream's `cui_render_gl.c`, reading vertices from typed-array views.
+The second reference is upstream's software rasterizer, `src/render/cui_render_sw.c`: the same math
+in plain C. The browser story itself — the AOT blocker it hit, what is verified — lives in
+`docs/WASM-NOTES.md`.
+
+## Browser targets
+
+CuiSharp ships the browser host and its page as package sources and assets, not as a separate
+runtime assembly. When an app targets `Microsoft.NET.Sdk.WebAssembly` (or a `net*-netwasm` TFM)
+with a `CuiSharp` reference, `CuiSharp.Browser.targets` compiles `CuiSharp.Browser.CuiBrowserHost`
+and the matching JavaScript bridge into the app, links the wasm32 `cui.a`, and publishes the default
+`index.html`, `site.css`, `cui-page.mjs`, `cui-browser.mjs` and `cui-app.mjs`. The app registers its
+frame once, usually from a module initializer:
+
+```csharp
+using System.Runtime.CompilerServices;
+using CuiSharp;
+using CuiSharp.Browser;
+
+internal static class Host
+{
+    [ModuleInitializer]
+    internal static void Configure() =>
+        CuiBrowserHost.Configure(
+            ui => ui.Label("Hello from the browser"),
+            options: new CuiBrowserOptions { Title = "My app", Theme = Theme.Light });
+}
+```
+
+`CuiBrowserOptions` sets the starting theme/accent, title, optional CJK and emoji fallback font URLs,
+the `?page=` callback, smoke-test hooks, and software incremental rendering. `CuiTarget` chooses
+desktop, a desktop RID, NetWasm or .NET WebAssembly (`wasm`) before evaluation; when it is absent
+desktop is the default and ordinary .NET publish/`-r` behavior still works. `CuiSharp` is an
+MSBuild SDK package: a project names `<Project Sdk="CuiSharp/<version>">` and a file-based
+app writes `#:sdk CuiSharp@<version>`, so MSBuild resolves target selection and NuGet
+restoration together with no targeting files in the project. The SDK files live in
+`src/CuiSharp/Sdk/Sdk.props` and `Sdk/Sdk.targets`; the in-repo gallery imports them directly so it
+builds against the source project. Desktop RID/NativeAOT defaults are in those files. Browser builds
+compile `*.Browser.cs` and skip `*.Desktop.cs`, and the reverse on desktop, so startup code does not
+need `CUISHARP_BROWSER` preprocessor blocks. Override the published files with
+`CuiBrowserIndexFile`, `CuiBrowserStyleFile`, `CuiBrowserPageScript`, `CuiBrowserHostScript`, or
+`CuiBrowserAppScript`; point `CuiSharpWasmArchive` at another archive; or set
+`CuiSharpBrowserAssets=false` to publish your own. Use MSBuild conditions such as
+`Condition="'$(CuiTarget)' == 'wasm'"` to customise one target.

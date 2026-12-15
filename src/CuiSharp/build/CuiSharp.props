@@ -1,0 +1,9 @@
+<Project>
+
+  <!--
+    Intentionally empty: CuiSharp's build settings are imported by CuiSharp.targets after the
+    project body, and target selection lives in Sdk/Sdk.props and Sdk/Sdk.targets, imported by
+    MSBuild when an app names CuiSharp as its SDK.
+  -->
+
+</Project>

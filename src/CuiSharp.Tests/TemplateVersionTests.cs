@@ -68,12 +68,36 @@ public class TemplateVersionTests
             foreach (Match reference in Regex.Matches(condition.Groups[1].Value, @"\$\(([A-Za-z_][A-Za-z0-9_]*)\)"))
             {
                 string name = reference.Groups[1].Value;
+
+                // CuiLocal is a generated-false symbol on purpose: dotnet new evaluates it to
+                // remove the local source imports from the generated project, while MSBuild in
+                // the repository sets it true before importing the source SDK files.
+                if (string.Equals(name, "CuiLocal", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 Assert.False(
                     symbols.Any(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase)),
                     $"Condition '{condition.Groups[1].Value}' names the template symbol '{name}'; " +
                     "dotnet new will evaluate it and rewrite the project.");
             }
         }
+    }
+
+    [Fact]
+    public void TheAppProjectUsesTheCuiSharpSdkInsteadOfTargetingFiles()
+    {
+        string text = File.ReadAllText(Path.Combine(Root, "app.csproj"));
+
+        Assert.Contains("__CUISHARP_SDK__=\"CuiSharp/__CUISHARP_VERSION__\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("CuiSharp.Targeting", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<PackageReference Include=\"CuiSharp\"", text, StringComparison.Ordinal);
+
+        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "template.json")));
+        JsonElement symbols = json.RootElement.GetProperty("symbols");
+        Assert.Equal("Sdk", symbols.GetProperty("CuiSharpSdk").GetProperty("parameters").GetProperty("value").GetString());
+        Assert.Equal("false", symbols.GetProperty("CuiLocal").GetProperty("parameters").GetProperty("value").GetString());
     }
 
     private static string ThisPackageVersion() =>

@@ -1,13 +1,50 @@
+using System.Runtime.CompilerServices;
 using CuiSharp;
+using CuiSharp.Browser;
 
 namespace CuiSharp.Gallery;
 
 /// <summary>
-/// The whole host. CUI creates the window, owns the message loop and the GL
-/// context; this file only supplies a draw callback.
+/// The whole host. Desktop CUI creates the window and owns the message loop; a browser target
+/// configures the same <see cref="GalleryApp"/> for <see cref="CuiBrowserHost"/>.
 /// </summary>
 internal static class Program
 {
+#if CUISHARP_BROWSER
+    private static GalleryApp? _browserApp;
+
+#pragma warning disable CA2255 // Module initializers are how a JsModule registers its app factory.
+    [ModuleInitializer]
+    internal static void ConfigureBrowser()
+    {
+        _browserApp = new GalleryApp();
+        CuiBrowserHost.Configure(
+            _browserApp.Frame,
+            _browserApp.Dispose,
+            new CuiBrowserOptions
+            {
+                Theme = Theme.Light,
+                Accent = Accent.Violet,
+                Title = "CUI Gallery — C# / WebAssembly",
+                CjkFontUrl = "fonts/GallerySansSC-Regular.otf",
+                EmojiFontUrl = "fonts/GalleryEmoji-Regular.ttf",
+                SmokeInputId = "name",
+                SmokeInputPage = 2,
+                SmokeEmojiId = "emoji",
+                SmokeEmojiPage = 10,
+                PageSelected = page =>
+                {
+                    if (_browserApp is not null)
+                    {
+                        _browserApp.Page = page;
+                    }
+                },
+            });
+    }
+#pragma warning restore CA2255
+
+    public static int Main(string[] args) => 0;
+#else
     private static readonly GalleryApp Gallery = new();
     private static string? _failure;
 
@@ -64,4 +101,5 @@ internal static class Program
             Console.Error.WriteLine(_failure);
         }
     }
+#endif
 }

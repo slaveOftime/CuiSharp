@@ -38,12 +38,13 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 
 ## Quick start
 
-**Full project template** — a two-page app with live feed, theme switch, frame profiler, test project, and `AGENTS.md`:
+**Full project template** — a two-page app with live feed, theme switch, frame profiler, test project, `AGENTS.md`, and desktop/NetWasm/WebAssembly publish targets:
 
 ```sh
 dotnet new install CuiSharp.Templates
 dotnet new cui-app -n MyApp && cd MyApp
 dotnet watch run --project MyApp
+dotnet run --project MyApp -p:CuiTarget=netwasm   # or wasm on localhost:5000
 ```
 
 **Single-file app** — no `.csproj` or solution required:
@@ -52,9 +53,19 @@ dotnet watch run --project MyApp
 dotnet new cui-mini -n demo1
 dotnet watch run demo1.cs                                        # JIT build in a second or two
 dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # ~1.2 MB native binary
+dotnet run demo1.cs -p:CuiTarget=netwasm                  # or wasm, published from the same file
 ```
 
 **Existing project** (`net10.0` or `net11.0`):
+
+The package is also the app's MSBuild SDK, so one project can publish to desktop, NetWasm or
+WebAssembly without extra targeting files:
+
+```xml
+<Project Sdk="CuiSharp/<version>">
+```
+
+Or add the package to an ordinary SDK project for desktop use:
 
 ```sh
 dotnet add package CuiSharp
@@ -306,8 +317,7 @@ dotnet run --project samples/CuiSharp.Gallery
 ```
 
 - **Standalone samples:** [`samples/`](samples/README.md) includes four single-file apps (Disk Usage, Global Market Cap, Music, Downloads).
-- **WebAssembly gallery:** [`samples/CuiSharp.Gallery.Browser/`](samples/CuiSharp.Gallery.Browser/README.md) runs the 33-page gallery in the browser.
-- **The same gallery on NetWasm:** [`samples/CuiSharp.Gallery.NetWasm/`](samples/CuiSharp.Gallery.NetWasm/README.md) compiles those C# sources with NetWasm's own compiler, CoreLib and GC instead of Mono — `dotnet run` serves it on `localhost:5080`.
+- **Gallery:** [`samples/CuiSharp.Gallery/`](samples/CuiSharp.Gallery/README.md) is one project that publishes the 33-page gallery as a desktop NativeAOT app, a NetWasm page, or a .NET WebAssembly page — `dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=netwasm` serves it on `localhost:5080`.
 - **Generated bindings:** `Interop/*.g.cs`, `Ui/*.g.cs`, `Icons.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, and the generated docs under `skills/cui-dotnet/` are produced from the CUI headers and built assembly. Never hand-edit them — change `tools/bindgen.cs` or `bindings/overrides.json` and run `pwsh tools/regen.ps1`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PLAN.md](docs/PLAN.md).
 
 ## License
