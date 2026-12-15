@@ -35,8 +35,8 @@ still needs a full validation before adoption.
   pack also failed in `wasm-opt` (`Unknown option --enable-bulk-memory-opt`); the matching 3.1.56
   archive publishes with Release `-Oz` and runs in Chrome.
 - **The full gallery and browser host run under the interpreter.**
-  `samples/CuiSharp.Gallery.Browser` links the real 29-page gallery and presents it to a canvas. A
-  separate all-pages loop reported `GALLERY-28-PAGES-OK faults=0` with the .NET 10.0.403 optimized
+  `samples/CuiSharp.Gallery` (its browser target) links the real gallery and presents it to a
+  canvas. A separate all-pages loop reported `GALLERY-28-PAGES-OK faults=0` with the .NET 10.0.403 optimized
   build. Headless Chrome screenshots show the rendered Overview and Buttons pages; a click changes
   the selected page, and an input smoke types `Browser Input` into the gallery's Full name field.
   The checked-in `tools/test-browser-smoke.py` exercises this against the published output.
@@ -69,14 +69,14 @@ An earlier standalone **non-AOT** .NET 11 browser app using the current 29-page 
 | `_framework` `.br` sidecars, combined | 1,379,758 |
 | largest compressed item, `dotnet.native.wasm.gz` | 956,821 |
 
-These include the .NET runtime, CUI, CuiSharp, and the managed gallery, not a Blazor host. A no-CUI
+These include the .NET runtime, CUI, CuiSharp, and the managed gallery, not a component host framework. A no-CUI
 browser baseline built with the same SDK had a 1,220,836-byte `dotnet.native.wasm`; the gallery
 build's native module was 2,070,463 bytes. This gives an initial, measurable native-link delta of
 about 850 KB raw. An Emscripten link with `--print-gc-sections` reported 167 unused CUI code/data
 sections removed for this gallery. That confirms dead stripping works, but the counts are sections,
 not functions.
 
-The current `samples/CuiSharp.Gallery.Browser` candidate, published for `net11.0` with the matching
+The current `samples/CuiSharp.Gallery` WebAssembly (`wasm`) target, published for `net11.0` with the matching
 .NET 11 SDK / Emscripten 6.0.2 workload, `PublishTrimmed`, and `-Oz`, produced:
 
 | Measure | Bytes |
@@ -101,7 +101,8 @@ once and paints Chinese glyphs, that typed emoji paint in a regular input, and t
 shows color emoji.
 The site is live at <https://slaveoftime.github.io/CuiSharp/>, republished by
 `release.yml` once a release is published, and never by a merge to `main`; the served `index.html`,
-`main.js`, `site.css`, `favicon.ico` and fingerprinted `_framework/*.wasm` all answer 200.
+`cui-app.mjs`, `cui-browser.mjs`, `cui-page.mjs`, `site.css` and fingerprinted
+`_framework/*.wasm` all answer 200.
 
 For comparison only, the full-gallery **AOT** publish emitted 3,142,651 bytes of `.gz` assets and
 2,300,270 bytes of `.br` assets. It is not a valid candidate bundle yet: scope disposal crashes at
@@ -119,7 +120,7 @@ edge-compressed transfer) and smoke-test the deployed headers and app.
 `src/CuiSharp` uses `System.Linq` only in `InputResult.ToString()` and `TextFieldPool.Clear()` for
 this path. Those uses were removed; the later bundle no longer contains `System.Linq.wasm` (about
 5 KB compressed in the earlier output). The C# browser app is `Microsoft.NET.Sdk.WebAssembly`
-(`wasmbrowser`), not Blazor, and needs no third-party JS or managed package for the frame host.
+(`wasmbrowser`), not a component host framework, and needs no third-party JS or managed package for the frame host.
 This is the right starting point for a small bundle.
 
 ### Browser frame cost
@@ -134,7 +135,7 @@ with one reused buffer, 8 warm-up frames and 80 measured frames per sample. Each
 | More charts (index 23, page 24 of 28) | 12.11 / 16.80 ms | 3.95 / 6.00 ms |
 
 Those isolated numbers showed damage tracking is the first performance lever, not AOT or a GPU
-rewrite. The actual .NET 10 browser host now measures `BrowserHost.Frame` synchronously, including
+rewrite. The actual .NET 10 browser host now measures `CuiBrowserHost.Frame` synchronously, including
 managed/CUI work, software render, the JS import, and canvas `putImageData`; rAF intervals are
 reported separately. In headless Chrome at a 1240x820 window, 180-frame windows after warm-up
 measured:
@@ -149,7 +150,8 @@ measured:
 The browser host now defaults to a WebGL2 renderer: `CuiSurface.CreateGpu` hands the surface's
 `cui_draw_data` to a JS port of CUI's own WebGL2 renderer (`web/site/js/gl.js`), with CUI's font
 atlas and image textures uploaded through `[UnmanagedCallersOnly]` thunks into
-`textures.create/update/destroy` in `main.js` — the same arrangement as CUI's `web_host.c`. Under
+`textures.create/update/destroy` in the shared `cui-page.mjs` — the same arrangement as CUI's
+`web_host.c`. Under
 headless Chrome's SwiftShader (`--disable-gpu`) at 1240x820, 180-frame windows measured:
 
 | Page | GPU mean | GPU p95 | software mean | software p95 |
@@ -169,6 +171,30 @@ The first window was slower while the interpreter and page warmed up (up to 3.9 
 and 5.5 ms p95 on More charts). The measured rAF intervals remained at 60 Hz. Add `?perf=1` to
 report timings; the normal page emits no per-frame logs.
 
+## A second host: NetWasm
+
+[NetWasm](https://github.com/zion-sati/netwasm) compiles C# to wasm with its own compiler, CoreLib
+and GC, and links Emscripten static archives through `<NativeLibrary NetWasmLibraryName=…>`. The
+gallery needs no source change for it, and both pages of it are verified (0.17.0, net10.0-netwasm):
+
+- **The library compiles as it is.** `src/CuiSharp` needs no `netwasm` target; a
+  `net10.0-netwasm` project referencing it links the net10.0 build's IL into the module.
+- **`cui.a` links unchanged**, including `src/CuiSharp/Browser/Native/browser_platform.c`'s caret
+  adapter, and the software and WebGL2 paths both draw. `samples/CuiSharp.Gallery` publishes this
+  target with `-p:CuiTarget=netwasm`; its README has the commands and the numbers.
+- **The boundary is views, not pointers.** NetWasm lends JavaScript a `Span<byte>` as a typed array
+  for the call, so the framebuffer and the GL frame's vertices, indices and commands cross as views
+  where the .NET WebAssembly host passes addresses into a heap JS indexes.
+- **Sizes.** One module (`2,269,925 B` raw, `757,543 B` brotli-11) instead of six `.wasm` files plus
+  three JS; publish tree 5.3 MB against 13.2 MB, both including the same 2.6 MB of fallback fonts.
+- **Frames.** On page 23 at 1254x800, `host.Frame` p50 0.60 ms / p95 2.8 ms on WebGL2 and
+  0.70 / 4.6 ms on software, against 1.4–1.7 / 4.4–5.0 ms and 1.2–1.4 / 6.1–10.7 ms for the Mono
+  build.
+- **Dev loop.** `dotnet watch --no-hot-reload run`: plain `dotnet watch` waits forever for a
+  hot-reload pipe the in-MSBuild dev server never connects to, and `dotnet run` plus a separate
+  `dotnet watch build` fails on Windows because the running server holds the `.wasm` open
+  (`NWSDK026`), which then surfaces in the page as `raw artifact integrity check failed`.
+
 ## Implementation state and remaining work
 
 ### Done and verified locally
@@ -179,16 +205,17 @@ report timings; the normal page emits no per-frame logs.
 - A clean .NET 10.0.403 / Emscripten 3.1.56 software-only archive build. Cross-linking an archive
   from the .NET 11 Emscripten 6 pack into the .NET 10 pack caused the `wasm-opt` feature-option
   error; using the matching workload pack resolves it. `-O0` is not required.
-- `samples/CuiSharp.Gallery.Browser`: real gallery sources, interpreter, `CuiSurface.Incremental`,
+- `samples/CuiSharp.Gallery` (`wasm` target): real gallery sources, interpreter, `CuiSurface.Incremental`,
   one pinned RGBA framebuffer, one no-copy `ImageData` view, dirty-rectangle `putImageData`, rAF,
   and pointer/wheel/keyboard/text/paste/focus/resize input.
-- The browser IME adapter in `browser_platform.c` keeps CUI's by-value `cui_rect` out of Mono
-  reverse P/Invoke (which trapped in both Debug and trimmed Release). It forwards just three scalar
-  coordinates. Emoji use browser fonts; CUI's layout and atlas still own ordinary text.
+- The browser IME adapter in `src/CuiSharp/Browser/Native/browser_platform.c` keeps CUI's by-value
+  `cui_rect` out of Mono reverse P/Invoke (which trapped in both Debug and trimmed Release). It
+  forwards just three scalar coordinates. Emoji use browser fonts; CUI's layout and atlas still own
+  ordinary text.
 - `tools/test-browser-smoke.py` runs on the dev server or the actual deploy tree. Both renderers
   passed in headless Chrome on .NET 11. This verifies proxy geometry and browser composition
   events, not the OS-native candidate panel itself.
-- End-to-end headless Chrome measurements include `BrowserHost.Frame` and the canvas update. The
+- End-to-end headless Chrome measurements include `CuiBrowserHost.Frame` and the canvas update. The
   Overview and More charts pages stayed under 5.7 ms p95 after warm-up, with rAF p95 around 16.8 ms.
 - `.github/workflows/pages.yml` builds on Windows with the matching .NET 11 workload, strips
   sidecars, smoke-tests the deploy tree, uploads the Pages artifact, and deploys on a tag ref. The

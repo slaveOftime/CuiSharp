@@ -8,6 +8,8 @@ copied to the published site.
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import json
 import os
 from pathlib import Path
@@ -16,6 +18,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -86,6 +89,26 @@ def evaluate(ws, expression: str, command_id: int, deadline: float, errors: list
     return None, command_id
 
 
+class SiteHandler(http.server.SimpleHTTPRequestHandler):
+    """Serve the published site with the types a module graph needs.
+
+    `python -m http.server` asks the OS registry, and on Windows `.mjs` comes back as
+    text/plain, which the browser refuses for a module script.
+    """
+
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        "": "application/octet-stream",
+        ".mjs": "text/javascript",
+        ".js": "text/javascript",
+        ".wasm": "application/wasm",
+        ".json": "application/json",
+    }
+
+    def log_message(self, *args):  # a passing run must not print a request log
+        pass
+
+
 def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: str | None = None) -> str:
     server = None
     if site is not None:
@@ -94,11 +117,9 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             raise FileNotFoundError(f"No index.html in published site: {site}")
         server_port = free_port()
         url = f"http://127.0.0.1:{server_port}/"
-        server = subprocess.Popen(
-            [sys.executable, "-m", "http.server", str(server_port), "--bind", "127.0.0.1", "--directory", str(site)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        server = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", server_port), functools.partial(SiteHandler, directory=str(site)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
     debug_port = free_port()
     browser = None
     ws = None
@@ -237,11 +258,8 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                 except subprocess.TimeoutExpired:
                     browser.kill()
         if server is not None:
-            server.terminate()
-            try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
+            server.shutdown()
+            server.server_close()
         if profile is not None:
             shutil.rmtree(profile, ignore_errors=True)
 

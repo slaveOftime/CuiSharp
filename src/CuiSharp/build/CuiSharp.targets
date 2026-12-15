@@ -26,6 +26,7 @@
     imported from CuiSharp.Size.targets rather than left to the app.
   -->
 
+  <Import Project="$(MSBuildThisFileDirectory)CuiSharp.Browser.targets" />
   <Import Project="$(MSBuildThisFileDirectory)CuiSharp.Size.targets" />
 
   <PropertyGroup>

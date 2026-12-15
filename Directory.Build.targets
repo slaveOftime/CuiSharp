@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    In-repo plumbing for the template, and nothing else.
+    In-repo plumbing for the template and the gallery.
 
     The template ships files that reference the published package, because that is
     what a generated app needs. Inside this repository those same files build against
@@ -10,12 +10,8 @@
     csproj files stay short and readable — they are also part of the documentation.
   -->
 
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'CuiSharp.App' or '$(MSBuildProjectName)' == 'CuiSharp.App.Tests'">
-    <UseLocalCuiSharp>true</UseLocalCuiSharp>
-    <!-- Same version as the repository, so a package reference here would still resolve. -->
-    <CuiSharpVersion>$(Version)</CuiSharpVersion>
-    <_CuiSharpNativeRoot>$(MSBuildThisFileDirectory)native\</_CuiSharpNativeRoot>
-  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Browser.targets"
+          Condition="'$(MSBuildProjectName)' == 'CuiSharp.App.Local' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
 
   <!--
     The size profile is part of what the package does, so the projects that behave like a
@@ -25,7 +21,7 @@
     want the exception messages and the headless channel a Debug run has.
   -->
   <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Size.targets"
-          Condition="'$(MSBuildProjectName)' == 'CuiSharp.App' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
+          Condition="'$(MSBuildProjectName)' == 'CuiSharp.App.Local' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
 
   <!--
     The measuring instruments under tools/ publish the way an app publishes, so they import the
@@ -42,11 +38,21 @@
     code fails the build here exactly as it would in an app that installed the package.
   -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'CuiSharp.Gallery' or
-                        '$(MSBuildProjectName)' == 'CuiSharp.App' or
+                        '$(MSBuildProjectName)' == 'CuiSharp.App.Local' or
                         '$(MSBuildProjectName)' == 'CuiSharp.App.Tests' or
                         '$(MSBuildProjectName)' == 'CuiSharp.Tests'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/CuiSharp.Analyzers/CuiSharp.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    The generated template project names the CuiSharp SDK; in this repository the test project
+    builds the sibling source project next to the template instead, so the template's csproj can
+    stay exactly what a user receives.
+  -->
+  <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true' And '$(MSBuildProjectName)' == 'CuiSharp.App.Tests'">
+    <ProjectReference Remove="..\CuiSharp.App\CuiSharp.App.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App.Local\CuiSharp.App.Local.csproj" />
   </ItemGroup>
 
   <!--
@@ -63,12 +69,17 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj"
+                      Condition="'$(CuiTarget)' != 'netwasm' And '$(CuiTarget)' != 'wasm'" />
+    <!-- A wasm module links cui.a instead of the desktop shared library the reference would copy. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj"
+                      AdditionalProperties="CuiNativeDir=$(MSBuildProjectDirectory)/obj/no-native/"
+                      Condition="'$(CuiTarget)' == 'netwasm' Or '$(CuiTarget)' == 'wasm'" />
     <!-- Only when a backend was named: an always-present AdditionalProperties would evaluate the
          referenced project with a different global-property set on every ordinary build. -->
     <ProjectReference Update="$(MSBuildThisFileDirectory)src\CuiSharp\CuiSharp.csproj"
                       AdditionalProperties="CuiSharpBackend=$(_CuiLocalBackendName)"
-                      Condition="'$(CuiSharpBackend)' != ''" />
+                      Condition="'$(CuiSharpBackend)' != '' And '$(CuiTarget)' != 'netwasm' And '$(CuiTarget)' != 'wasm'" />
 
     <!--
       cui.dll and libcui.dylib stay copied here, not in CuiSharp.csproj: the win-arm64 and osx
@@ -76,8 +87,10 @@
       because both items name the same file). The Linux shared library is not listed, because
       CuiSharp.csproj does copy it — and it is also where the backend that picks the pair lives.
     -->
-    <None Include="$(_CuiSharpNativeRoot)cui.dll" Link="cui.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)cui.dll') And '$(PublishAot)' != 'true'" />
-    <None Include="$(_CuiSharpNativeRoot)libcui.dylib" Link="libcui.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(_CuiSharpNativeRoot)libcui.dylib') And '$(PublishAot)' != 'true'" />
+    <None Include="$(_CuiSharpNativeRoot)cui.dll" Link="cui.dll" CopyToOutputDirectory="PreserveNewest" Visible="false"
+          Condition="Exists('$(_CuiSharpNativeRoot)cui.dll') And '$(PublishAot)' != 'true' And '$(CuiTarget)' != 'netwasm' And '$(CuiTarget)' != 'wasm'" />
+    <None Include="$(_CuiSharpNativeRoot)libcui.dylib" Link="libcui.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false"
+          Condition="Exists('$(_CuiSharpNativeRoot)libcui.dylib') And '$(PublishAot)' != 'true' And '$(CuiTarget)' != 'netwasm' And '$(CuiTarget)' != 'wasm'" />
   </ItemGroup>
 
   <!-- CuiSharp.targets supplies these for a package; a project reference has to spell them out. -->

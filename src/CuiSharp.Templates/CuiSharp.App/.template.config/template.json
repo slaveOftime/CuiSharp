@@ -51,5 +51,5 @@
       "description": "Generate only the Todo starter, without the Markets example or its tests."
     }
   },
-  "description": "A native desktop app in plain C# with CUI. Follow a Todo interaction from source to UI tree and headless test; explore the separate Markets tab for live data and zero-allocation draws."
+  "description": "An app in plain C# with CUI that publishes to desktop NativeAOT, NetWasm or WebAssembly. Follow a Todo interaction from source to UI tree and headless test; explore the separate Markets tab for live data and zero-allocation draws."
 }

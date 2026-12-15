@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Builds CUI as a WebAssembly static archive (cui.a) for the browser sample.
+    Builds CUI as a WebAssembly static archive (cui.a) for browser targets.
 
 .DESCRIPTION
-    The browser sample links CUI the same way a NativeAOT desktop build does: a static
+    Browser targets link CUI the same way a NativeAOT desktop build does: a static
     archive handed to the linker, here through <NativeFileReference>. The archive must
     be named cui.a: the WASM SDK derives the P/Invoke module name from the basename,
     while CuiSharp imports "cui". Naming it libcui.a registers "libcui" and causes
@@ -32,7 +32,7 @@
 
 .PARAMETER TargetFramework
     The framework band whose workload supplies Emscripten. Defaults to net11.0, the band
-    samples/CuiSharp.Gallery.Browser targets; pass net10.0 for a net10.0 app.
+    the gallery's WebAssembly (`wasm`) target links against; pass net10.0 for a net10.0 app.
 
 .PARAMETER EmscriptenSdkPath
     An explicit Emscripten SDK pack directory (the one containing tools/). Defaults to
@@ -164,7 +164,7 @@ $sources = @(
         Where-Object { $_.Name -ne 'cui_app.c' } |
         ForEach-Object { $_.FullName }
     (Join-Path $cui 'src/render/cui_render_sw.c')
-    (Join-Path $repoRoot 'samples/CuiSharp.Gallery.Browser/browser_platform.c')
+    (Join-Path $repoRoot 'src/CuiSharp/Browser/Native/browser_platform.c')
 )
 
 Remove-Item -Recurse -Force $objectDir -ErrorAction SilentlyContinue

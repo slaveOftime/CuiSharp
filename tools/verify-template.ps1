@@ -11,7 +11,8 @@
     Steps:
       1. pack CuiSharp and CuiSharp.Templates into a temporary folder
       2. install the template, generate both cui-app variants, and point them at that folder
-      3. build, test and drive both Todo sessions, and (unless -NoPublish) publish the default variant with NativeAOT
+      3. build, test and drive both Todo sessions, and (unless -NoPublish) publish the default variant with NativeAOT;
+         -Browser also publishes it for NetWasm and .NET WebAssembly
       4. generate cui-mini, run its named .cs file and check its button through the headless protocol,
          then drive the same .cs file through the built tool, and install the packed tool into an
          isolated --tool-path folder to check the command name it ships
@@ -22,10 +23,12 @@
 .EXAMPLE
     pwsh tools/verify-template.ps1
     pwsh tools/verify-template.ps1 -NoPublish -Keep
+    pwsh tools/verify-template.ps1 -Browser
 #>
 [CmdletBinding()]
 param(
     [switch] $NoPublish,
+    [switch] $Browser,
     [switch] $Keep,
     [string] $Configuration = 'Release'
 )
@@ -43,6 +46,52 @@ $templateHive = @('--debug:custom-hive', (Join-Path $work 'template-hive'))
 $elapsed = [System.Diagnostics.Stopwatch]::StartNew()
 
 function Step([string] $text) { Write-Host "==> $text" -ForegroundColor Cyan }
+
+# Runs the same headless-Chrome smoke check CI uses on a browser publish tree. Chrome and Python
+# are optional on a developer machine, so skip with a clear reason when they are absent; when they
+# are present a failing render fails the gate instead of only checking that index.html exists.
+function Test-BrowserSite([string] $site) {
+    if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+        Write-Host "    browser smoke skipped for $site (python not found)" -ForegroundColor Yellow
+        return
+    }
+    $websocket = Invoke-Tool 'python' @('-c', 'import websocket') 15
+    if ($websocket.Code -ne 0) {
+        Write-Host "    browser smoke skipped for $site (python websocket-client not installed)" -ForegroundColor Yellow
+        return
+    }
+    $chromeCandidates = @()
+    if ($env:CHROME_PATH) { $chromeCandidates += $env:CHROME_PATH }
+    foreach ($name in 'chrome', 'chrome.exe') {
+        $command = Get-Command $name -ErrorAction SilentlyContinue
+        if ($command) { $chromeCandidates += $command.Source }
+    }
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if ($base) { $chromeCandidates += (Join-Path $base 'Google/Chrome/Application/chrome.exe') }
+    }
+    if (-not ($chromeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1)) {
+        Write-Host "    browser smoke skipped for $site (Chrome not found)" -ForegroundColor Yellow
+        return
+    }
+    foreach ($renderer in 'webgl2', '2d') {
+        # A headless Chrome run can fail to start with an uncaught promise rejection that the next
+        # run does not; one retry separates that from a page that never draws. CI does the same.
+        $passed = $false
+        for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
+            $run = Invoke-Tool 'python' @((Join-Path $root 'tools/test-browser-smoke.py'), $site, '--renderer', $renderer) 120
+            $passed = $run.Code -eq 0
+            if (-not $passed -and $attempt -lt 2) {
+                Write-Warning "$site renderer $renderer failed; retrying once"
+            }
+            if ($passed) {
+                Write-Host "    browser smoke passed: $site ($renderer): $($run.Out.Trim())"
+            }
+            elseif ($attempt -eq 2) {
+                throw "$site renderer $renderer failed twice: $($run.Err.Trim()) $($run.Out.Trim())"
+            }
+        }
+    }
+}
 
 # Runs a tool and returns its output, strict UTF-8 on both streams: a check about bytes must not
 # first be decoded through this console's code page. Every command the docs hand a reader goes
@@ -233,6 +282,34 @@ try {
                 throw "the published TodoApp embeds no application icon (RT_GROUP_ICON $($icon.Group) B, RT_ICON $($icon.Images) B)"
             }
             Write-Host ("    application icon embedded: RT_ICON {0:N0} B" -f $icon.Images) -ForegroundColor Green
+        }
+
+        if ($Browser) {
+            if (-not (Test-Path (Join-Path $root 'artifacts/wasm/cui.a'))) {
+                throw 'browser verification needs artifacts/wasm/cui.a; run pwsh tools/build-cui-wasm.ps1 first'
+            }
+
+            $project = Join-Path $app 'TodoApp/TodoApp.csproj'
+            $netWasm = Join-Path $work 'netwasm'
+            $wasm = Join-Path $work 'wasm'
+
+            Step 'publishing the generated app for NetWasm and .NET WebAssembly'
+            & dotnet publish $project -c $Configuration -p:CuiTarget=netwasm -o $netWasm $versionArg
+            if ($LASTEXITCODE -ne 0) { throw 'the generated app does not publish for netwasm' }
+            if (-not (Test-Path (Join-Path $netWasm 'index.html')) -or
+                -not (Get-ChildItem (Join-Path $netWasm 'browser') -Filter '*.wasm' -ErrorAction SilentlyContinue)) {
+                throw 'the NetWasm publish did not produce index.html and browser/*.wasm'
+            }
+
+            & dotnet publish $project -c $Configuration -p:CuiTarget=wasm -o $wasm $versionArg
+            if ($LASTEXITCODE -ne 0) { throw 'the generated app does not publish for wasm' }
+            if (-not (Test-Path (Join-Path $wasm 'wwwroot/index.html'))) {
+                throw 'the WebAssembly publish did not produce wwwroot/index.html'
+            }
+
+            Write-Host '    NetWasm and WebAssembly publish trees are present' -ForegroundColor Green
+            Test-BrowserSite $netWasm
+            Test-BrowserSite (Join-Path $wasm 'wwwroot')
         }
     }
 
@@ -434,8 +511,8 @@ internal static class AnalyzerProbe
     if ($LASTEXITCODE -ne 0) { throw 'generating the default mini app failed' }
     $defaultFiles = @(Get-ChildItem $defaultMini -Recurse -File | Sort-Object Name)
     if ($defaultFiles.Count -ne 2 -or ($defaultFiles.Name -join ',') -cne 'demo1.cs,demo1.ico' -or
-        (Get-Content (Join-Path $defaultMini 'demo1.cs') -First 1) -ne '#:package CuiSharp@*') {
-        throw 'dotnet new cui-mini -o demo1 must generate only demo1.cs and demo1.ico, the cs referencing CuiSharp@*'
+        (Get-Content (Join-Path $defaultMini 'demo1.cs') -First 1) -ne '#:sdk CuiSharp@*') {
+        throw 'dotnet new cui-mini -o demo1 must generate only demo1.cs and demo1.ico, the cs naming the CuiSharp SDK'
     }
     # An explicit -n also names the file and gives the native window a unique title.
     $miniName = 'CuiMini' + [guid]::NewGuid().ToString('N')
@@ -451,7 +528,7 @@ internal static class AnalyzerProbe
     # exact characters; this check never silently skips because a sample page happened to be ASCII.
     $miniPath = Join-Path $miniApp $miniFile
     $miniSource = [System.IO.File]::ReadAllText($miniPath)
-    if (($miniSource -split '\r?\n', 2)[0] -cne "#:package CuiSharp@$version") {
+    if (($miniSource -split '\r?\n', 2)[0] -cne "#:sdk CuiSharp@$version") {
         throw "cui-mini did not pin the package under test ($version): $miniPath"
     }
     $asciiHeading = "ui.Heading(`"$miniName`", 1);"
@@ -659,6 +736,31 @@ public static class CuiMiniWindowProbe
         }
     }
     else { Write-Host '    native window smoke skipped (no portable desktop assumed); headless interaction passed' }
+
+    if ($Browser -and -not $NoPublish) {
+        if (-not (Test-Path (Join-Path $root 'artifacts/wasm/cui.a'))) {
+            throw 'browser verification needs artifacts/wasm/cui.a; run pwsh tools/build-cui-wasm.ps1 first'
+        }
+
+        $miniNetWasm = Join-Path $work 'mini-netwasm'
+        $miniWasm = Join-Path $work 'mini-wasm'
+        Step 'publishing the file-based app for NetWasm and .NET WebAssembly'
+        & dotnet publish $miniPath -c $Configuration -p:CuiTarget=netwasm -o $miniNetWasm --nologo
+        if ($LASTEXITCODE -ne 0) { throw 'the file-based app does not publish for netwasm' }
+        if (-not (Test-Path (Join-Path $miniNetWasm 'index.html')) -or
+            -not (Get-ChildItem (Join-Path $miniNetWasm 'browser') -Filter '*.wasm' -ErrorAction SilentlyContinue)) {
+            throw 'the NetWasm publish of the file-based app did not produce index.html and browser/*.wasm'
+        }
+
+        & dotnet publish $miniPath -c $Configuration -p:CuiTarget=wasm -o $miniWasm --nologo
+        if ($LASTEXITCODE -ne 0) { throw 'the file-based app does not publish for wasm' }
+        if (-not (Test-Path (Join-Path $miniWasm 'wwwroot/index.html'))) {
+            throw 'the WebAssembly publish of the file-based app did not produce wwwroot/index.html'
+        }
+        Write-Host '    NetWasm and WebAssembly publish trees are present for the file-based app' -ForegroundColor Green
+        Test-BrowserSite $miniNetWasm
+        Test-BrowserSite (Join-Path $miniWasm 'wwwroot')
+    }
 
     Write-Host ('templates verified in {0:N1} seconds' -f $elapsed.Elapsed.TotalSeconds) -ForegroundColor Green
 }

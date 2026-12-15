@@ -7,7 +7,6 @@ on:
     # is gated to tag refs, and only a release call reaches it, because Pages is published
     # when a release goes out and not before the packages are on nuget.org.
     paths:
-      - 'samples/CuiSharp.Gallery.Browser/**'
       - 'samples/CuiSharp.Gallery/**'
       - 'src/CuiSharp/**'
       - 'native/**'
@@ -28,6 +27,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The site GitHub Pages serves is the NetWasm build of the gallery: one wasm module that
+  # carries the C# sources, the runtime and the linked CUI archive. The .NET WebAssembly (`wasm`)
+  # build of the same gallery still runs on pull requests, so a change to its page code cannot rot
+  # unnoticed; it is not what gets deployed.
   build:
     runs-on: windows-latest
     permissions:
@@ -45,10 +48,10 @@ jobs:
             11.0.x
 
       - name: Install browser workloads
-        working-directory: samples/CuiSharp.Gallery.Browser
         # Both SDKs are installed and the muxer picks the newest, so the workload lands in the
-        # 11.0 band — the one the net11.0 app links against. A wasm workload belongs to the SDK
-        # feature band that installed it, and that band's Emscripten must match build-cui-wasm.
+        # 11.0 band — the one the net11.0 WebAssembly (`wasm`) target links against. A wasm workload
+        # belongs to the SDK feature band that installed it, and that band's Emscripten must match
+        # build-cui-wasm.
         run: dotnet workload install wasm-tools
 
       - uses: actions/setup-python@v6
@@ -62,39 +65,58 @@ jobs:
         shell: pwsh
         run: pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
 
-      - name: Publish browser gallery
-        working-directory: samples/CuiSharp.Gallery.Browser
+      - name: Publish the gallery with NetWasm
+        working-directory: samples/CuiSharp.Gallery
         shell: pwsh
+        # One project, one target property. The NetWasm SDK, its compiler and its linker are NuGet
+        # packages, so the first publish restores them. The output is the site as published.
         run: |
           Remove-Item -Recurse -Force '../../artifacts/pages' -ErrorAction SilentlyContinue
-          dotnet publish CuiSharp.Gallery.Browser.csproj `
-            --configuration Release --output ../../artifacts/pages
-          $site = Join-Path (Resolve-Path '../../artifacts/pages') 'wwwroot'
+          dotnet publish CuiSharp.Gallery.csproj `
+            --configuration Release -p:CuiTarget=netwasm --output ../../artifacts/pages
+          $site = Resolve-Path '../../artifacts/pages'
           if (-not (Test-Path (Join-Path $site 'index.html'))) {
-            throw "WebAssembly publish did not produce $site/index.html"
+            throw "NetWasm publish did not produce $site/index.html"
           }
-          # Pages compresses .wasm at the edge; publishing SDK sidecars duplicates these assets.
-          Get-ChildItem $site -Recurse -File -Include '*.gz', '*.br' | Remove-Item -Force
+          if (-not (Test-Path (Join-Path $site 'browser/CuiGallery.wasm'))) {
+            throw "NetWasm publish did not produce $site/browser/CuiGallery.wasm"
+          }
           New-Item -ItemType File -Force (Join-Path $site '.nojekyll') | Out-Null
           $bytes = (Get-ChildItem $site -Recurse -File | Measure-Object Length -Sum).Sum
-          Write-Host "Pages payload after removing redundant sidecars: $bytes bytes"
+          Write-Host "Pages payload: $bytes bytes"
 
-      - name: Smoke-test the exact Pages tree in headless Chrome (both renderers)
+      - name: Publish the WebAssembly flavour for its own smoke test
+        if: github.event_name == 'pull_request'
+        working-directory: samples/CuiSharp.Gallery
+        shell: pwsh
+        # The .NET WebAssembly runtime is not deployed any more, so PR runs publish and smoke it as
+        # the only guard against rot; tag runs deploy only the NetWasm site to keep the release job
+        # focused. Same project, same gallery sources, different target property.
+        run: |
+          Remove-Item -Recurse -Force '../../artifacts/wasm-verify' -ErrorAction SilentlyContinue
+          dotnet publish CuiSharp.Gallery.csproj `
+            --configuration Release -p:CuiTarget=wasm --output ../../artifacts/wasm-verify
+
+      - name: Smoke-test the published trees in headless Chrome (both renderers)
         shell: pwsh
         # A headless Chrome run can fail to start with an uncaught promise rejection that the
         # next run does not. One retry separates that from a page that never draws: a real
         # regression fails both attempts.
         run: |
-          foreach ($renderer in 'webgl2', '2d') {
-            $passed = $false
-            for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
-              python tools/test-browser-smoke.py artifacts/pages/wwwroot --renderer $renderer
-              $passed = $LASTEXITCODE -eq 0
-              if (-not $passed -and $attempt -lt 2) {
-                Write-Warning "renderer $renderer failed; retrying once"
+          $sites = @('artifacts/pages')
+          if (Test-Path 'artifacts/wasm-verify/wwwroot') { $sites += 'artifacts/wasm-verify/wwwroot' }
+          foreach ($site in $sites) {
+            foreach ($renderer in 'webgl2', '2d') {
+              $passed = $false
+              for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
+                python tools/test-browser-smoke.py $site --renderer $renderer
+                $passed = $LASTEXITCODE -eq 0
+                if (-not $passed -and $attempt -lt 2) {
+                  Write-Warning "$site renderer $renderer failed; retrying once"
+                }
               }
+              if (-not $passed) { throw "$site renderer $renderer failed twice" }
             }
-            if (-not $passed) { throw "renderer $renderer failed twice" }
           }
 
       - uses: actions/configure-pages@v5
@@ -103,7 +125,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: github.ref_type == 'tag'
         with:
-          path: artifacts/pages/wwwroot
+          path: artifacts/pages
 
   deploy:
     if: github.ref_type == 'tag'

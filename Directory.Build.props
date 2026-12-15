@@ -36,4 +36,12 @@
     <IsTestProject Condition="'$(IsTestProject)' == ''">false</IsTestProject>
   </PropertyGroup>
 
+  <!-- The template and the gallery build against the source project and the local native build. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'CuiSharp.App.Local' or '$(MSBuildProjectName)' == 'CuiSharp.App.Tests' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'">
+    <UseLocalCuiSharp>true</UseLocalCuiSharp>
+    <!-- Same version as the repository, so a package reference here would still resolve. -->
+    <CuiSharpVersion>$(Version)</CuiSharpVersion>
+    <_CuiSharpNativeRoot>$(MSBuildThisFileDirectory)native\</_CuiSharpNativeRoot>
+  </PropertyGroup>
+
 </Project>

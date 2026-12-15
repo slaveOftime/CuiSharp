@@ -1,12 +1,23 @@
 # CuiSharp.App
 
-Native desktop app in plain C# built on [CuiSharp](https://www.nuget.org/packages/CuiSharp).
+App in plain C# built on [CuiSharp](https://www.nuget.org/packages/CuiSharp). One project
+publishes to desktop (including NativeAOT), NetWasm or .NET WebAssembly; `CuiTarget` picks the
+flavor before the build starts.
 
 ```sh
-dotnet run --project CuiSharp.App             # opens on Todos
+dotnet run --project CuiSharp.App             # desktop JIT, opens on Todos
 dotnet watch --project CuiSharp.App           # edit with hot reload
 dotnet test                                  # service and headless UI tests
 ```
+
+The app project names CuiSharp as its MSBuild SDK (`<Project Sdk="CuiSharp/<version>">`), so
+MSBuild resolves the target selection and restores the package automatically; there are no extra
+targeting files to carry. Pass `CuiTarget` on the command line. With no `CuiTarget`, desktop stays
+the default and normal `dotnet` behavior keeps working: `dotnet publish -c Release` publishes the
+default desktop output, and `dotnet publish -c Release -r win-x64` publishes a single-file
+NativeAOT build for that RID. `-r` is a desktop RID; browser targets use `-p:CuiTarget=netwasm` or
+`-p:CuiTarget=wasm`. Use `CuiTarget` in MSBuild conditions
+(`Condition="'$(CuiTarget)' == 'wasm'"`) for target-specific properties or assets.
 
 ## Follow one interaction: add a todo
 
@@ -61,8 +72,8 @@ dotnet cui session -p CuiSharp.App --script todo.steps.txt
 Each headless invocation starts a fresh app. Use a `session` for steps that share state.
 `dotnet cui tree --details -p CuiSharp.App` inspects a fresh frame. Add `--no-build` only if you
 already have a Release build. For a window you opened with `dotnet run`, `dotnet cui tree -a`
-uses the listener enabled in [`Program.cs`](CuiSharp.App/Program.cs). See [AGENTS.md](AGENTS.md)
-for frame scheduling and `dotnet cui docs` for the full guide.
+uses the listener enabled in [`Program.Desktop.cs`](CuiSharp.App/Program.Desktop.cs). See
+[AGENTS.md](AGENTS.md) for frame scheduling and `dotnet cui docs` for the full guide.
 
 <!--#if (!NoMarkets) -->
 ## Beyond Todo: Markets
@@ -92,9 +103,22 @@ For a Todo-only starting point, generate a fresh app with `dotnet new cui-app -n
 
 ```sh
 dotnet run --project CuiSharp.App -- --check
-dotnet publish CuiSharp.App -c Release -r win-x64
+dotnet publish CuiSharp.App -c Release                          # desktop publish (normal .NET defaults)
+dotnet publish CuiSharp.App -c Release -r win-x64               # single NativeAOT executable for this RID
+dotnet publish CuiSharp.App -c Release -r osx-arm64
+dotnet publish CuiSharp.App -c Release -r linux-x64
+
+dotnet run --project CuiSharp.App -p:CuiTarget=netwasm         # NetWasm dev server, http://localhost:5080/
+dotnet publish CuiSharp.App -c Release -p:CuiTarget=netwasm -o artifacts/netwasm
+
+dotnet run --project CuiSharp.App -p:CuiTarget=wasm            # .NET WebAssembly dev server, http://localhost:5000/
+dotnet publish CuiSharp.App -c Release -p:CuiTarget=wasm -o artifacts/web
 ```
 
 The NativeAOT publish omits the driving channels unless you keep them with
 `-p:CuiSharpHeadless=true` (for `--app`) or `-p:CuiSharpLive=true` (for `-a`). Replace
-`CuiSharp.App/CuiSharp.App.ico` to rebrand the executable and window.
+`CuiSharp.App/CuiSharp.App.ico` to rebrand the executable and window. Browser startup constructs
+the pages directly through `PageGraph.Create()` in `Program.Browser.cs` rather than dependency
+injection, because the browser runtimes do not carry reflection metadata; `PageGraph` is the one
+page list both hosts use. `Program.Desktop.cs` is left out of browser builds and
+`Program.Browser.cs` is left out of desktop builds.

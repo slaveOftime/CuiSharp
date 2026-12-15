@@ -76,6 +76,15 @@ public class TemplateVersionTests
         }
     }
 
+    [Fact]
+    public void TheAppProjectGetsCuiSharpFromItsSdk()
+    {
+        string text = File.ReadAllText(Path.Combine(Root, "app.csproj"));
+
+        Assert.Contains("Sdk=\"CuiSharp/__CUISHARP_VERSION__\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<PackageReference Include=\"CuiSharp\"", text, StringComparison.Ordinal);
+    }
+
     private static string ThisPackageVersion() =>
         // AssemblyVersion drops prerelease labels; InformationalVersion keeps the package label
         // and may append source revision metadata, which the template need not pin.

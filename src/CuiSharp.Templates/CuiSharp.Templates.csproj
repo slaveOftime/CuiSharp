@@ -8,8 +8,8 @@
     <IsPackable>true</IsPackable>
     <PackageId>CuiSharp.Templates</PackageId>
     <Title>CuiSharp project templates</Title>
-    <Description>dotnet new templates for CuiSharp: a native desktop app in plain C# with no XAML and no managed UI framework, either one runnable C# file or a solution with a demo app and a test project.</Description>
-    <PackageTags>cui;cui sharp;templates;dotnet-new;desktop;nativeaot</PackageTags>
+    <Description>dotnet new templates for CuiSharp: an app in plain C# with no XAML and no managed UI framework, either one runnable C# file or a solution with a demo app, a test project and desktop/NetWasm/WebAssembly publish targets.</Description>
+    <PackageTags>cui;cui sharp;templates;dotnet-new;desktop;nativeaot;webassembly;netwasm</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageType>Template</PackageType>
     <!-- A template package carries no assemblies, so it declares no target framework and no

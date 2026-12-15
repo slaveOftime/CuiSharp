@@ -1,26 +1,32 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-using CuiSharp;
 using CuiSharp.Interop;
 
 [assembly: SupportedOSPlatform("browser")]
 
-namespace CuiSharp.Gallery.Browser;
+namespace CuiSharp.Browser;
 
-/// <summary>Runs the real gallery on a windowless CUI surface and presents its pixels to the browser.</summary>
-public static unsafe partial class BrowserHost
+/// <summary>
+/// Runs an application's frame callback on a windowless <see cref="CuiSurface"/> and presents it
+/// to the page through the flavor's JavaScript bridge. Application code gives the callback once
+/// with <see cref="Configure"/>; the browser bootstrap calls the exported members.
+/// </summary>
+public static unsafe partial class CuiBrowserHost
 {
     private static CuiSurface? _surface;
-    private static GalleryApp? _gallery;
+    private static DrawFn? _draw;
+    private static Action? _dispose;
+    private static CuiBrowserOptions _options = new();
     private static byte[]? _pixels;
-    private static GCHandle _pixelPin;
-    private static int _pixelAddress;
+    private static readonly Dictionary<int, int> TextureFormats = [];
     private static double _lastTimestamp;
     private static bool _forcePresent = true;
     private static bool _stopped;
-    private static string? _failure;
     private static bool _gpu;
+    private static string? _failure;
 
     // The caret CUI reported this frame, in points. Written by the platform hook during
     // EndFrame's paint and handed to the page once the frame is done, so the hidden textarea
@@ -28,19 +34,22 @@ public static unsafe partial class BrowserHost
     private static (float X, float Y, float Height)? _caret;
     private static (float X, float Y, float Height)? _publishedCaret;
 
-    /// <summary>Creates the surface for the renderer the page chose. Safe to call again to switch.</summary>
+    /// <summary>Registers the frame callback and options for the browser host.</summary>
+    public static void Configure(DrawFn draw, Action? dispose = null, CuiBrowserOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(draw);
+        _draw = draw;
+        _dispose = dispose;
+        _options = options ?? new CuiBrowserOptions();
+    }
+
+    /// <summary>Creates the surface for the renderer the page chose, and the application. Safe to call again.</summary>
     [JSExport]
     public static void Initialize(bool useGpu, bool recordWidgets)
     {
-        _gallery?.Dispose();
         _surface?.Dispose();
-        if (_pixelPin.IsAllocated)
-        {
-            _pixelPin.Free();
-        }
-
+        TextureFormats.Clear();
         _pixels = null;
-        _pixelAddress = 0;
         _failure = null;
         _stopped = false;
         _lastTimestamp = 0;
@@ -48,30 +57,34 @@ public static unsafe partial class BrowserHost
 
         _gpu = useGpu;
         _surface = useGpu
-            ? CuiSurface.CreateGpu(1, 1, GpuTextures(), theme: Theme.Light, accent: Accent.Violet)
-            : CuiSurface.Create(1, 1, theme: Theme.Light, accent: Accent.Violet);
+            ? CuiSurface.CreateGpu(1, 1, GpuTextures(), theme: _options.Theme, accent: _options.Accent)
+            : CuiSurface.Create(1, 1, theme: _options.Theme, accent: _options.Accent);
         _surface.SetPlatform(new NativePlatformIface
         {
             User = (nint)(delegate* unmanaged[Cdecl]<float, float, float, void>)&TextInputRectThunk,
             SetTextInputRect = GetCaretHook(),
-            DrawEmoji = (nint)(delegate* unmanaged[Cdecl]<void*, byte*, int, int, byte*, byte>)&DrawEmojiThunk,
+            DrawEmoji = GetDrawEmojiThunkPointer(),
         });
         _surface.RecordWidgets = recordWidgets;
-        _caret = _publishedCaret = null;
         if (!useGpu)
         {
-            _surface.Incremental = true;
+            // Incremental rasterization is a software-renderer feature: the GL path redraws the
+            // whole frame from draw data instead.
+            _surface.Incremental = _options.Incremental;
         }
 
-        _gallery = new GalleryApp();
+        _caret = _publishedCaret = null;
+        if (_draw is null)
+        {
+            throw new InvalidOperationException("CuiBrowserHost.Configure was not called before page startup.");
+        }
     }
 
     /// <summary>
-    /// The texture interface CUI calls for its font atlas and any image a page draws; the
-    /// implementations live in main.js and own the GL texture objects — the same arrangement
-    /// CUI's own web host (web_host.c) uses for its WebGL2 renderer.
+    /// The texture interface CUI calls for its font atlas and any image a page draws. The page owns
+    /// the GL texture objects; this only carries the pixels across as a view.
     /// </summary>
-    private static unsafe NativeRendererIface GpuTextures() => new()
+    private static NativeRendererIface GpuTextures() => new()
     {
         User = 0,
         TextureCreate = (nint)(delegate* unmanaged[Cdecl]<void*, int, int, int, void*, nuint>)&TextureCreateThunk,
@@ -79,64 +92,58 @@ public static unsafe partial class BrowserHost
         TextureDestroy = (nint)(delegate* unmanaged[Cdecl]<void*, nuint, void>)&TextureDestroyThunk,
     };
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static nuint TextureCreateThunk(void* user, int w, int h, int fmt, void* pixels)
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static nuint TextureCreateThunk(void* user, int width, int height, int format, void* pixels)
     {
         _ = user;
-        return (nuint)TextureCreate(w, h, fmt, (nint)pixels);
+        // CUI's texture format enum values are the byte width: 1 for the single-channel glyph
+        // atlas, 4 for RGBA8 images. A null pointer is a texture CUI fills in later, which is why
+        // it crosses as an empty span.
+        int bytesPerPixel = format == 1 ? 1 : 4;
+        int length = pixels is null ? 0 : checked(width * height * bytesPerPixel);
+        int texture = TextureCreateBridge(width, height, format, (nint)pixels, length);
+        if (texture != 0)
+        {
+            TextureFormats[texture] = bytesPerPixel;
+        }
+
+        return (nuint)texture;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static void TextureUpdateThunk(void* user, nuint texture, int x, int y, int w, int h, void* pixels, int stride)
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void TextureUpdateThunk(void* user, nuint texture, int x, int y, int width, int height, void* pixels, int stride)
     {
         _ = user;
-        TextureUpdate((int)texture, x, y, w, h, (nint)pixels, stride);
+        // The callback carries no format, so remember what each texture was created with: an R8
+        // atlas update is one byte per pixel wide, and using four would hand the page a view past
+        // the dirty rectangle.
+        int bytesPerPixel = TextureFormats.TryGetValue((int)texture, out int format) ? format : 4;
+        int length = checked((height - 1) * stride + width * bytesPerPixel);
+        TextureUpdateBridge((int)texture, x, y, width, height, (nint)pixels, stride, length);
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TextureDestroyThunk(void* user, nuint texture)
     {
         _ = user;
-        TextureDestroy((int)texture);
+        TextureFormats.Remove((int)texture);
+        TextureDestroyBridge((int)texture);
     }
 
-    // browser_platform.c receives CUI's by-value rect; only scalars cross into Mono.
+    // browser_platform.c receives CUI's by-value cui_rect; only scalars cross into managed code.
     [LibraryImport("cui", EntryPoint = "cui_browser_caret_hook")]
     private static partial nint GetCaretHook();
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TextInputRectThunk(float x, float y, float height) => _caret = (x, y, height);
 
-    /// <summary>Renders one emoji with the browser's font; <paramref name="rgba"/> is px by px, straight alpha.</summary>
-    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static byte DrawEmojiThunk(void* user, byte* utf8, int length, int size, byte* rgba)
-    {
-        _ = user;
-        return (byte)(EmojiDraw((nint)utf8, length, size, (nint)rgba) ? 1 : 0);
-    }
-
-    [JSImport("emoji.draw", "main.js")]
-    private static partial bool EmojiDraw(nint utf8, int length, int size, nint rgba);
-
-    [JSImport("ime.place", "main.js")]
-    private static partial void TextInputRect(float x, float y, float height, bool focused);
-
-    [JSImport("textures.create", "main.js")]
-    private static partial int TextureCreate(int width, int height, int format, nint pixels);
-
-    [JSImport("textures.update", "main.js")]
-    private static partial void TextureUpdate(int texture, int x, int y, int width, int height, nint pixels, int stride);
-
-    [JSImport("textures.destroy", "main.js")]
-    private static partial void TextureDestroy(int texture);
-
-    /// <summary>Builds, rasterizes, and presents one frame; called by the browser's animation loop.</summary>
+    /// <summary>Builds, rasterizes, and presents one frame; called by the page's animation loop.</summary>
     [JSExport]
     public static void Frame(double timestampMilliseconds)
     {
-        var surface = _surface;
-        var gallery = _gallery;
-        if (_stopped || _failure is not null || surface is null || gallery is null)
+        CuiSurface? surface = _surface;
+        DrawFn? draw = _draw;
+        if (_stopped || _failure is not null || surface is null || draw is null || (!_gpu && _pixels is null))
         {
             return;
         }
@@ -150,16 +157,13 @@ public static unsafe partial class BrowserHost
 
             _caret = null;
             surface.BeginFrame(delta);
-            gallery.Frame(surface.Ui);
+            draw(surface.Ui);
             surface.EndFrame();
             PublishCaret();
 
             if (_gpu)
             {
-                // GPU mode: present the draw data pointer to JS, which draws it with WebGL2.
-                // No CPU rasterization, no pixel buffer copy. The viewport is inside the draw
-                // data, so JS needs nothing but the pointer.
-                PresentGpu(surface.GetDrawData());
+                PresentFrame(surface);
             }
             else
             {
@@ -182,7 +186,8 @@ public static unsafe partial class BrowserHost
 
                 if (dirtyWidth > 0 && dirtyHeight > 0)
                 {
-                    Present(_pixelAddress, surface.PixelWidth, surface.PixelHeight, x, y, dirtyWidth, dirtyHeight);
+                    PresentSoftwareBridge(
+                        _pixels!, surface.PixelWidth, surface.PixelHeight, x, y, dirtyWidth, dirtyHeight);
                     _forcePresent = false;
                 }
             }
@@ -195,8 +200,28 @@ public static unsafe partial class BrowserHost
         catch (Exception error)
         {
             _failure = error.ToString();
-            Console.Error.WriteLine(_failure);
+            FailBridge(_failure);
         }
+    }
+
+    private static unsafe void PresentFrame(CuiSurface surface)
+    {
+        NativeDrawData* data = (NativeDrawData*)surface.GetDrawData();
+        if (data is null)
+        {
+            return;
+        }
+
+        NativeColor clear = data->ClearColor;
+        PresentGpuBridge(
+            (nint)data->Vertices, checked(data->VertexCount * sizeof(NativeVertex)),
+            (nint)data->Indices, checked(data->IndexCount * sizeof(uint)),
+            (nint)data->Commands, checked(data->CommandCount * sizeof(NativeDrawCmd)),
+            data->WidthPx,
+            data->HeightPx,
+            data->CommandCount,
+            clear.R | (clear.G << 8) | (clear.B << 16),
+            (int)data->FontAtlas);
     }
 
     /// <summary>Hands the page this frame's caret, once, and only when it moved or a field lost focus.</summary>
@@ -210,22 +235,20 @@ public static unsafe partial class BrowserHost
         _publishedCaret = _caret;
         if (_caret is { } caret)
         {
-            TextInputRect(caret.X, caret.Y, caret.Height, true);
+            SetTextInputRectBridge(caret.X, caret.Y, caret.Height, true);
         }
         else
         {
-            TextInputRect(0, 0, 0, false);
+            SetTextInputRectBridge(0, 0, 0, false);
         }
     }
 
-    /// <summary>
-    /// Installs the browser gallery's asset as a fallback for the bundled Latin faces.
-    /// </summary>
+    /// <summary>Installs the page's CJK or emoji asset as a fallback for the bundled Latin faces.</summary>
     /// <returns>The face handle, or 0 when the bytes are not a font CUI can read.</returns>
     [JSExport]
     public static int AddFont(byte[] data)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (surface is null || data.Length == 0)
         {
             return 0;
@@ -237,7 +260,7 @@ public static unsafe partial class BrowserHost
             return 0;
         }
 
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         ui.AddFontFallback(Font.Body, face);
         ui.AddFontFallback(Font.Medium, face);
         ui.AddFontFallback(Font.Display, face);
@@ -245,11 +268,11 @@ public static unsafe partial class BrowserHost
         return (int)face;
     }
 
-    /// <summary>Updates the logical viewport and device-pixel scale when the canvas changes size.</summary>
+    /// <summary>Updates the logical viewport, the device-pixel scale and the framebuffer.</summary>
     [JSExport]
     public static void Resize(int width, int height, float scale)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (_stopped || surface is null)
         {
             return;
@@ -265,40 +288,34 @@ public static unsafe partial class BrowserHost
             int length = checked(surface.PixelWidth * surface.PixelHeight * 4);
             if (_pixels is null || _pixels.Length != length)
             {
-                if (_pixelPin.IsAllocated)
-                {
-                    _pixelPin.Free();
-                }
-
                 _pixels = new byte[length];
-                _pixelPin = GCHandle.Alloc(_pixels, GCHandleType.Pinned);
-                _pixelAddress = checked((int)_pixelPin.AddrOfPinnedObject());
             }
         }
 
         _forcePresent = true;
     }
 
+    /// <summary>Forwards the page's requested page index to <see cref="CuiBrowserOptions.PageSelected"/>.</summary>
     [JSExport]
     public static void SetPage(int page)
     {
-        if (_gallery is not null && page is >= 0 and < GalleryApp.PageCount)
+        if (_draw is not null)
         {
-            _gallery.Page = page;
+            _options.PageSelected?.Invoke(page);
         }
     }
 
-    // Enabled only by ?smoke, so test geometry and values come from the real gallery.
+    // Enabled only by ?smoke, so test geometry and values come from the real app.
     [JSExport]
     public static double[] SmokeBounds(string id)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (surface is not { RecordWidgets: true })
         {
             return [];
         }
 
-        var rect = surface.Ui.RectOf(id);
+        RectF rect = surface.Ui.RectOf(id);
         return [rect.X, rect.Y, rect.W, rect.H];
     }
 
@@ -309,17 +326,36 @@ public static unsafe partial class BrowserHost
     {
         if (_surface is { RecordWidgets: true } surface)
         {
-            foreach (var widget in surface.Widgets)
+            foreach (SemanticWidget widget in surface.Widgets)
             {
-                if (widget.Kind == "Input" && widget.Text == "name")
+                if (widget.Kind == "Input"
+                    && (string.IsNullOrEmpty(_options.SmokeInputId) || widget.Text == _options.SmokeInputId))
                 {
                     return widget;
                 }
             }
         }
 
-        throw new InvalidOperationException("Smoke test could not find the Inputs page's name field.");
+        throw new InvalidOperationException("Smoke test could not find the configured Input widget.");
     }
+
+    /// <summary>The browser bridge's string settings: title, font URLs and smoke-test hooks.</summary>
+    [JSExport]
+    public static string? Setting(string name) => name switch
+    {
+        "title" => _options.Title,
+        "cjkFont" => _options.CjkFontUrl,
+        "emojiFont" => _options.EmojiFontUrl,
+        "smoke.inputId" => _options.SmokeInputId,
+        "smoke.inputPage" => _options.SmokeInputPage >= 0
+            ? _options.SmokeInputPage.ToString(CultureInfo.InvariantCulture)
+            : null,
+        "smoke.emojiId" => _options.SmokeEmojiId,
+        "smoke.emojiPage" => _options.SmokeEmojiPage >= 0
+            ? _options.SmokeEmojiPage.ToString(CultureInfo.InvariantCulture)
+            : null,
+        _ => null,
+    };
 
     [JSExport]
     public static void PointerMove(float x, float y) => _surface?.MouseMove(x, y);
@@ -358,7 +394,7 @@ public static unsafe partial class BrowserHost
         }
     }
 
-    /// <summary>Releases the page texture owners and the long-lived pinned framebuffer on navigation away.</summary>
+    /// <summary>Releases the application and the framebuffer when the page goes away.</summary>
     [JSExport]
     public static void Shutdown()
     {
@@ -368,24 +404,14 @@ public static unsafe partial class BrowserHost
         }
 
         _stopped = true;
-        _gallery?.Dispose();
-        _gallery = null;
+        _dispose?.Invoke();
+        _dispose = null;
+        _draw = null;
         _surface?.Dispose();
         _surface = null;
-        if (_pixelPin.IsAllocated)
-        {
-            _pixelPin.Free();
-        }
-
+        TextureFormats.Clear();
         _pixels = null;
-        _pixelAddress = 0;
     }
-
-    [JSImport("canvas.present", "main.js")]
-    private static partial void Present(int pixelAddress, int width, int height, int x, int y, int dirtyWidth, int dirtyHeight);
-
-    [JSImport("canvas.presentGpu", "main.js")]
-    private static partial void PresentGpu(nint drawData);
 
     private static Key MapKey(string code)
     {
@@ -431,4 +457,34 @@ public static unsafe partial class BrowserHost
             _ => Key.None,
         };
     }
+
+    private static partial void PresentSoftwareBridge(
+        byte[] pixels, int width, int height, int x, int y, int dirtyWidth, int dirtyHeight);
+
+    private static partial void PresentGpuBridge(
+        nint vertices,
+        int vertexBytes,
+        nint indices,
+        int indexBytes,
+        nint commands,
+        int commandBytes,
+        int width,
+        int height,
+        int commandCount,
+        int clearColor,
+        int atlas);
+
+    private static partial int TextureCreateBridge(
+        int width, int height, int format, nint pixels, int byteLength);
+
+    private static partial void TextureUpdateBridge(
+        int texture, int x, int y, int width, int height, nint pixels, int stride, int byteLength);
+
+    private static partial void TextureDestroyBridge(int texture);
+
+    private static partial nint GetDrawEmojiThunkPointer();
+
+    private static partial void SetTextInputRectBridge(float x, float y, float height, bool focused);
+
+    private static partial void FailBridge(string message);
 }

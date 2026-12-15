@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CuiSharp\CuiSharp.csproj" />
+    <ProjectReference Include="..\CuiSharp.Browser.Api\CuiSharp.Browser.Api.csproj" />
     <ProjectReference Include="..\CuiSharp.Testing\CuiSharp.Testing.csproj" />
     <ProjectReference Include="..\CuiSharp.Tools\CuiSharp.Tools.csproj" />
     <ProjectReference Include="..\CuiSharp.CodeFixes\CuiSharp.CodeFixes.csproj" />

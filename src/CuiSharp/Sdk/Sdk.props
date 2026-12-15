@@ -1,0 +1,90 @@
+<Project>
+
+  <!--
+    Target selection for a CuiSharp app. The package is an MSBuild SDK, so an app asks for it
+    where MSBuild resolves SDKs and NuGet restore sees the same project:
+
+      <Project Sdk="CuiSharp/x.y.z">
+      #:sdk CuiSharp@x.y.z
+
+    `CuiTarget` is the flavor and comes from the command line before evaluation:
+
+      dotnet run                               desktop JIT
+      dotnet publish -c Release                desktop publish with the normal .NET defaults
+      dotnet publish -c Release -r win-x64      desktop NativeAOT for that RID
+      dotnet run -p:CuiTarget=netwasm          NetWasm dev server on localhost:5080
+      dotnet publish -c Release -p:CuiTarget=netwasm
+      dotnet run -p:CuiTarget=wasm             .NET WebAssembly dev server on localhost:5000
+      dotnet publish -c Release -p:CuiTarget=wasm
+
+    Desktop runtime identifiers belong to -r, which every .NET user already knows. With no target,
+    desktop stays the default and ordinary dotnet properties such as TargetFramework, OutputType and
+    RuntimeIdentifier still apply. The in-repo gallery imports this file directly so it builds against
+    the source project; package consumers get it automatically through their SDK attribute.
+  -->
+  <PropertyGroup>
+    <CuiTarget Condition="'$(CuiTarget)' == ''">desktop</CuiTarget>
+    <_CuiTargetDesktop Condition="'$(CuiTarget)' == 'desktop'">true</_CuiTargetDesktop>
+    <_CuiTargetNetWasm Condition="'$(CuiTarget)' == 'netwasm'">true</_CuiTargetNetWasm>
+    <_CuiTargetWasm Condition="'$(CuiTarget)' == 'wasm'">true</_CuiTargetWasm>
+    <_CuiTargetKnown Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">true</_CuiTargetKnown>
+    <CuiNetWasmSdkVersion Condition="'$(CuiNetWasmSdkVersion)' == ''">0.17.0</CuiNetWasmSdkVersion>
+    <CuiGatewayVersion Condition="'$(CuiGatewayVersion)' == ''">11.0.0</CuiGatewayVersion>
+    <!-- Capture project/command-line symbol settings before the SDK fills its own defaults. -->
+    <_CuiProjectDebugType Condition="'$(DebugType)' != ''">$(DebugType)</_CuiProjectDebugType>
+    <_CuiProjectDebugSymbols Condition="'$(DebugSymbols)' != ''">$(DebugSymbols)</_CuiProjectDebugSymbols>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetKnown)' != 'true'">
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true'">
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0-netwasm</TargetFramework>
+    <!-- A .NET 11 file-based app defaults TargetFramework to net11.0 before this SDK sees it;
+         NetWasm still needs a netwasm target framework. Keep a netwasm TFM the user chose. -->
+    <TargetFramework Condition="'$(FileBasedProgram)' == 'true' And '$(TargetFramework)' != '' And !$(TargetFramework.ToLowerInvariant().EndsWith('-netwasm'))">net10.0-netwasm</TargetFramework>
+    <OutputType Condition="'$(OutputType)' == 'WinExe'">JsModule</OutputType>
+    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net11.0</TargetFramework>
+    <OutputType Condition="'$(OutputType)' == 'WinExe'">Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
+    <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
+    <InvariantTimezone Condition="'$(InvariantTimezone)' == ''">true</InvariantTimezone>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
+    <TrimMode Condition="'$(TrimMode)' == ''">full</TrimMode>
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-Oz</EmccCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-Oz</EmccLinkOptimizationFlag>
+    <EmccExtraLDFlags Condition="'$(EmccExtraLDFlags)' == ''">-Wl,--gc-sections</EmccExtraLDFlags>
+    <!-- The untrimmed Debug link keeps the P/Invoke stubs for the excluded cui_app_* layer
+         (the browser host owns the app loop, so the archive has no cui_app.c). Nothing calls
+         them; let them link undefined. The Release publish keeps the strict check. -->
+    <WasmAllowUndefinedSymbols Condition="'$(WasmAllowUndefinedSymbols)' == '' And '$(Configuration)' != 'Release'">true</WasmAllowUndefinedSymbols>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_CuiTargetWasm)' == 'true'">
+    <!-- Serves fingerprinted static assets over HTTP (no dev certificate needed) and proxies the
+         watch browser-tools route; development only and never part of the published site. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway"
+                      Version="$(CuiGatewayVersion)"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Unknown targets import the desktop SDK too, so the error names the property instead of "no Build target". -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetNetWasm)' != 'true' And '$(_CuiTargetWasm)' != 'true'" />
+  <Import Project="Sdk.props" Sdk="NetWasm.Sdk" Version="$(CuiNetWasmSdkVersion)" Condition="'$(_CuiTargetNetWasm)' == 'true'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_CuiTargetWasm)' == 'true'" />
+
+</Project>

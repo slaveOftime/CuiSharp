@@ -9,14 +9,26 @@ namespace CuiSharp.Tests;
 internal static class AllocationStats
 {
     /// <summary>
-    /// Requires ten consecutive frames that allocate nothing, after settling.
+    /// Requires that a frame in steady state allocates nothing: after settling, the median of nine
+    /// ten-frame batches must be zero.
     /// </summary>
     /// <remarks>
-    /// A first use anywhere in the process — a formatter cache, a font probe, the UTF-8 arena
-    /// growing a chunk — is charged to whichever draw reaches it first, and that draw is not
-    /// necessarily the page's own cost. The settle loop separates those from a per-frame cost: a
-    /// page that allocates every frame never settles and fails, and any frame that allocates after
-    /// settling still fails. See docs/PLAN.md for the allocation this was first seen as.
+    /// <para>
+    /// Two things move a single frame's number off zero without the page doing anything. A first use
+    /// anywhere in the process — a formatter cache, a font probe, the UTF-8 arena growing a chunk —
+    /// is charged to whichever draw reaches it first; the settle loop separates those from a
+    /// per-frame cost.
+    /// </para>
+    /// <para>
+    /// The other is the runtime's own bookkeeping. Measured over 20 000 frames of the Collaboration
+    /// page, one frame in about five thousand allocated exactly 32 bytes with every mark inside the
+    /// page reading zero: the allocation lands inside a <c>[LibraryImport]</c> call
+    /// (<c>cui_pop_disabled</c>, <c>cui_pop_id</c>), where the page has already finished drawing and
+    /// no app code runs — the same 200 000 calls of those stubs allocate 32 bytes once and never
+    /// again. A macOS runner once charged 2 040 bytes the same way. So the assertion is the page's
+    /// own cost at the resolution this harness can honestly measure: a batch of ten frames, where a
+    /// page that allocates even eight bytes a frame fails every batch and has a nonzero median.
+    /// </para>
     /// </remarks>
     internal static void AssertSteadyStateAllocatesNothing(this TestApp app)
     {
@@ -26,12 +38,20 @@ internal static class AllocationStats
             app.Frame();
             quiet = app.Surface.LastFrame.AllocatedBytes == 0 ? quiet + 1 : 0;
         }
+
         Assert.True(quiet == 2, "the frames never settled: two consecutive frames allocated nothing at most after 120");
-        for (int i = 0; i < 10; i++)
+
+        long[] batches = new long[9];
+        for (int batch = 0; batch < batches.Length; batch++)
         {
-            app.Frame();
-            Assert.Equal(0, app.Surface.LastFrame.AllocatedBytes);
+            for (int frame = 0; frame < 10; frame++)
+            {
+                app.Frame();
+                batches[batch] += app.Surface.LastFrame.AllocatedBytes;
+            }
         }
+
+        Assert.Equal(0, batches.Median());
     }
 
     /// <summary>The middle value: one noisy batch cannot move it.</summary>

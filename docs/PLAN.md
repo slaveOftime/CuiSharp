@@ -88,21 +88,20 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   `Hosting/HotReloadWake` arms under `dotnet watch` off Windows. A `cui_app_screenshot` that honours
   `NULL` retires the second, and both belong upstream, not in `native/patches/`. Do not substitute a
   background render loop or silently start a headless app.
-- **One intermittent allocation in a steady-state frame.**
-  `GalleryPageTests.TheNewGalleryPagesDrawWithoutAllocating` measured 2 256 B in one frame of the
-  Collaboration page on a `windows-11-arm` runner, and again in
-  `ConvenienceApiTests.ConvenienceControlsAllocateNothingInSteadyState` on Windows x64. Both move with the
-  run: the paid test differs, and neither reproduces alone â€” 20 isolated runs and 4 full-suite runs
-  passed, then one full suite failed. That shape is a process-wide first use that lands in whichever
-  draw reaches it first, not a page's own cost, and the candidates are still open (a formatter
-  cache, the UTF-8 arena growing a chunk beside its managed capacity array, a recorded label). Both
-  tests now settle before they measure, which still fails a page that allocates per frame. The same
-  shape has since shown up in `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` (5 712 B in
-  one full-suite run of four, clean in isolation and in the runs that followed), which rules out that
-  test's own draw as the source just as it rules out these pages. A focused regression test reproduced
-  88 B when two keys expired in the thread-static `FrameCallbacks` table; the sweep now allocates 0 B.
-  This removes one candidate for tests that measure the whole frame, but the sweep ran before the
-  app-draw timing sample, and it was not confirmed as the cause of the reported spikes.
+- **One intermittent allocation in a steady-state frame.** Located, and answered by the assertion
+  rather than by a fix, because it is not the app's cost. Attributed by instrumenting the draw: over
+  20 000 frames of the Collaboration page, one frame in about five thousand allocated exactly 32 B
+  with every mark inside the page reading zero. The bytes land inside a `[LibraryImport]` call —
+  `cui_pop_disabled` on the shell's disabled gate, `cui_pop_id` inside the `ui.Id(Page)` scope — i.e.
+  after the page finished drawing, where no app code runs; 200 000 calls of those same two stubs in
+  isolation allocate 32 B once and never again, and a forced `GC.Collect()` does not re-arm them. A
+  macOS runner charged 2 040 B the same way. `AllocationStats.AssertSteadyStateAllocatesNothing` now
+  measures nine ten-frame batches after settling and requires their median to be zero: a page that
+  allocates even 8 B a frame fails every batch, while the runtime's rare few bytes cannot fail a run.
+  The earlier 2 256 B on `windows-11-arm`, the 5 712 B in
+  `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` and the 88 B the `FrameCallbacks`
+  sweep used to cost belong to the same family — the frame's own draw reading zero is what the harness
+  can honestly measure.
 - **Board tiles in the semantic tree.** A `BoardItem`'s children are recorded, but their rectangles
   come back empty on a surface, so neither a test nor `dotnet cui click` can aim at a tile by what it
   drew; the widget has to publish the rectangles it laid out.

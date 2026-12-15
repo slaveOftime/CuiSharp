@@ -165,6 +165,12 @@ jobs:
         shell: pwsh
         run: Copy-Item artifacts/native/win-x64/* native/
 
+      - name: Install browser workload and build the wasm32 CUI archive
+        shell: pwsh
+        run: |
+          dotnet workload install wasm-tools
+          pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
+
       # The two test projects and what they reference — not the whole solution:
       # the gallery and the benchmark suite were being built only to be ignored,
       # and their restores were the slowest third of this step. The pack step
@@ -246,6 +252,15 @@ jobs:
           # no release, so this fails instead of publishing.
           $required = @{
             'CuiSharp'          = @('lib/net10.0/CuiSharp.dll', 'build/CuiSharp.targets',
+                                    'build/CuiSharp.Browser.targets',
+                                    'Sdk/Sdk.props', 'Sdk/Sdk.targets',
+                                    'build/wasm/cui.a',
+                                    'browser/Shared/CuiBrowserHost.cs',
+                                    'browser/WebAssembly/CuiBrowserHost.WebAssembly.cs',
+                                    'browser/NetWasm/CuiBrowserHost.NetWasm.cs',
+                                    'browser/Assets/index.html', 'browser/Assets/cui-page.mjs',
+                                    'browser/Assets/cui-app.webassembly.mjs',
+                                    'browser/Assets/cui-app.netwasm.mjs',
                                     'runtimes/native-provenance.txt',
                                     'analyzers/dotnet/cs/CuiSharp.Analyzers.dll',
                                     'analyzers/dotnet/cs/CuiSharp.CodeFixes.dll',
@@ -259,6 +274,7 @@ jobs:
             'CuiSharp.Testing'  = @('lib/net10.0/CuiSharp.Testing.dll')
             'CuiSharp.Tools'    = @('tools/net10.0/any/DotnetToolSettings.xml')
             'CuiSharp.Templates' = @('content/CuiSharp.App/.template.config/template.json',
+                                     'content/CuiSharp.App/CuiSharp.App/Program.Browser.cs',
                                      'content/CuiSharp.Mini/.template.config/template.json',
                                      'content/CuiSharp.Mini/MiniApp.cs')
           }

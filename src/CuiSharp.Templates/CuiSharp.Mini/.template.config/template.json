@@ -5,7 +5,7 @@
   "identity": "CuiSharp.Mini",
   "name": "CuiSharp file-based app",
   "shortName": "cui-mini",
-  "description": "A file-based C# app: dotnet run <name>.cs opens a native window with no project or solution, and dotnet publish makes it one small native binary.",
+  "description": "A file-based C# app: dotnet run <name>.cs opens a native window with no project or solution, dotnet publish makes it one small native binary, and -p:CuiTarget=netwasm|wasm publishes the same file for the browser.",
   "tags": {
     "language": "C#",
     "type": "item"

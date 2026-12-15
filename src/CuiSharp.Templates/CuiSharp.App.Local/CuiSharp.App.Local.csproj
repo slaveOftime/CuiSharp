@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Builds the template app against the source CuiSharp project in this repository. The packaged
+    template's app project names the CuiSharp SDK directly and only becomes buildable after a
+    package is packed and scaffolded; this sibling project exists so the solution and tests still
+    compile the app sources as part of the repository build.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>CuiSharp.App</AssemblyName>
+    <RootNamespace>CuiSharp.App</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>..\CuiSharp.App\CuiSharp.App\CuiSharp.App.ico</ApplicationIcon>
+    <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">..\CuiSharp.App\CuiSharp.App\app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\CuiSharp.App\CuiSharp.App\**\*.cs"
+             Exclude="..\CuiSharp.App\CuiSharp.App\bin\**;..\CuiSharp.App\CuiSharp.App\obj\**;..\CuiSharp.App\CuiSharp.App\Program.Browser.cs"
+             Link="CuiSharp.App\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

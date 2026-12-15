@@ -2,10 +2,7 @@ using CuiSharp;
 
 namespace CuiSharp.Gallery;
 
-/// <summary>
-/// The whole host. CUI creates the window, owns the message loop and the GL
-/// context; this file only supplies a draw callback.
-/// </summary>
+/// <summary>Desktop host: CUI creates the window and owns the message loop.</summary>
 internal static class Program
 {
     private static readonly GalleryApp Gallery = new();
