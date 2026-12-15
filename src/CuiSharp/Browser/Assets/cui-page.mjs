@@ -69,6 +69,10 @@ class GLRenderer {
     this.gl = gl;
     this.textures = new Map();
     this.nextTex = 1;
+    this.commandBuffer = null;
+    this.commandOffset = 0;
+    this.commandByteLength = 0;
+    this.commandView = null;
     const sh = (type, src) => {
       const s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s);
@@ -138,7 +142,7 @@ class GLRenderer {
     if (e) { this.gl.deleteTexture(e.t); this.textures.delete(id); }
   }
 
-  // Draws one frame: the vertices and indices as views, the command list parsed with a DataView.
+  // Draws one frame: the vertices and indices as views, the command list parsed with a cached DataView.
   draw(vertices, indices, commands, W, H, count, clearColor, atlas, canvas) {
     const gl = this.gl;
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
@@ -161,7 +165,15 @@ class GLRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STREAM_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ebo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STREAM_DRAW);
-    const c = new DataView(commands.buffer, commands.byteOffset, commands.byteLength);
+    if (this.commandBuffer !== commands.buffer ||
+        this.commandOffset !== commands.byteOffset ||
+        this.commandByteLength !== commands.byteLength) {
+      this.commandBuffer = commands.buffer;
+      this.commandOffset = commands.byteOffset;
+      this.commandByteLength = commands.byteLength;
+      this.commandView = new DataView(commands.buffer, commands.byteOffset, commands.byteLength);
+    }
+    const c = this.commandView;
     let bound = -1;
     for (let i = 0; i < count; i++) {
       const base = i * CMD_SIZE;

@@ -34,7 +34,6 @@
 // `CUISHARP_HEADLESS=1 dotnet run MiniApp.cs`, or `-- --headless`.
 //
 // Replace MiniApp.ico to change the executable and the window icon.
-#:property PublishAot=true
 #:property OutputType=WinExe
 #:property ApplicationIcon=MiniApp.ico
 #:property OptimizationPreference=Size

@@ -33,10 +33,9 @@ Start with [the Todo walkthrough](README.md#follow-one-interaction-add-a-todo): 
   `TestHarness.AssertZeroAllocations` measures draw, not input setup or tree snapshots. Use
   `prepare` to reach a visible state (e.g. a filled draft) and `verify` to check it after measurement.
 
-To add a screen, create a `Component` in `Pages/`, register it as a singleton in
-`Program.Desktop.cs`, add a lazy `(title, factory)` entry to the `App` registration there, and add
-the same lazy entry to `Program.Browser.cs` (browser builds skip `*.Desktop.cs`; desktop builds skip
-`*.Browser.cs`). Keep the title separate so the shell can draw every tab without constructing
-inactive pages. The first visit creates the page; later visits reuse it. Run
-`dotnet build -warnaserror` and `dotnet test`. Use the model and `app.Tree` to assert behavior; use
-pixels to verify appearance.
+To add a screen, create a `Component` in `Pages/`, register its services and add one lazy
+`(title, factory)` entry in `PageGraph.cs`. Both hosts call `PageGraph.Create`, so desktop and browser
+cannot drift apart (browser builds skip `*.Desktop.cs`; desktop builds skip `*.Browser.cs`). Keep
+the title separate so the shell can draw every tab without constructing inactive pages. The first
+visit creates the page; later visits reuse it. Run `dotnet build -warnaserror` and `dotnet test`.
+Use the model and `app.Tree` to assert behavior; use pixels to verify appearance.

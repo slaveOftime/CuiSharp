@@ -312,6 +312,26 @@ struct CuiSharp.Box
   field Size Height
   field Size Width
   field String Id
+class CuiSharp.Browser.CuiBrowserHost
+  static Double[] SmokeBounds(String)
+  static Int32 AddFont(Byte[])
+  static String Setting(String)
+  static String SmokeInputValue()
+  static Void Configure(DrawFn, Action, CuiBrowserOptions)
+  static Void Focus(Boolean)
+  static Void Frame(Double)
+  static Void Initialize(Boolean, Boolean)
+  static Void KeyDown(String, Int32)
+  static Void KeyUp(String, Int32)
+  static Void PointerDown(Int32)
+  static Void PointerLeave()
+  static Void PointerMove(Single, Single)
+  static Void PointerUp(Int32)
+  static Void Resize(Int32, Int32, Single)
+  static Void Scroll(Single, Single)
+  static Void SetPage(Int32)
+  static Void Shutdown()
+  static Void TypeText(String)
 class CuiSharp.Browser.CuiBrowserOptions
   ctor()
   property Accent Accent { get; set; }

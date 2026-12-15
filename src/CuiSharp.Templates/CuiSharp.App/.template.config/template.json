@@ -37,21 +37,6 @@
     }
   ],
   "symbols": {
-    "CuiSharpSdk": {
-      "type": "generated",
-      "generator": "constant",
-      "parameters": {
-        "value": "Sdk"
-      },
-      "replaces": "__CUISHARP_SDK__"
-    },
-    "CuiLocal": {
-      "type": "generated",
-      "generator": "constant",
-      "parameters": {
-        "value": "false"
-      }
-    },
     "CuiSharpVersion": {
       "type": "parameter",
       "datatype": "text",

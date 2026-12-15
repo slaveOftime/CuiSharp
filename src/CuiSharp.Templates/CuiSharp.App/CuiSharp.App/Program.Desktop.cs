@@ -1,6 +1,4 @@
 using CuiSharp;
-using CuiSharp.App.Pages;
-using CuiSharp.App.Services;
 using CuiSharp.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,7 +6,7 @@ namespace CuiSharp.App;
 
 internal static partial class Program
 {
-    private static partial int Run(string[] args)
+    public static int Main(string[] args)
     {
         // `--check` reports the active renderer, backend, display, and native ABI floor without opening a window.
         if (args.Contains("--check"))
@@ -18,21 +16,7 @@ internal static partial class Program
         }
 
         CuiApplicationBuilder builder = CuiApplication.CreateBuilder(args);
-
-        builder.Services.AddSingleton<TodoService>();
-        builder.Services.AddSingleton<TodoPage>();
-#if (!NoMarkets)
-        builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<PriceFeed>();
-        builder.Services.AddSingleton<MarketFeed>();
-        builder.Services.AddSingleton<MarketsPage>();
-#endif
-        builder.Services.AddSingleton<App>(services => new App([
-            (TodoPage.PageTitle, () => services.GetRequiredService<TodoPage>()),
-#if (!NoMarkets)
-            (MarketsPage.PageTitle, () => services.GetRequiredService<MarketsPage>()),
-#endif
-        ]));
+        PageGraph.AddServices(builder.Services);
 
         builder.Window = CreateWindowOptions();
         builder.Window.WindowCreated = window => Console.WriteLine(CuiDiagnostics.Report(window));

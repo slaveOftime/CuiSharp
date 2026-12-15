@@ -2,7 +2,7 @@
 
 App in plain C# built on [CuiSharp](https://www.nuget.org/packages/CuiSharp). One project
 publishes to desktop (including NativeAOT), NetWasm or .NET WebAssembly; `CuiTarget` picks the
-target before the build starts.
+flavor before the build starts.
 
 ```sh
 dotnet run --project CuiSharp.App             # desktop JIT, opens on Todos
@@ -72,8 +72,8 @@ dotnet cui session -p CuiSharp.App --script todo.steps.txt
 Each headless invocation starts a fresh app. Use a `session` for steps that share state.
 `dotnet cui tree --details -p CuiSharp.App` inspects a fresh frame. Add `--no-build` only if you
 already have a Release build. For a window you opened with `dotnet run`, `dotnet cui tree -a`
-uses the listener enabled in [`Program.cs`](CuiSharp.App/Program.cs). See [AGENTS.md](AGENTS.md)
-for frame scheduling and `dotnet cui docs` for the full guide.
+uses the listener enabled in [`Program.Desktop.cs`](CuiSharp.App/Program.Desktop.cs). See
+[AGENTS.md](AGENTS.md) for frame scheduling and `dotnet cui docs` for the full guide.
 
 <!--#if (!NoMarkets) -->
 ## Beyond Todo: Markets
@@ -105,8 +105,8 @@ For a Todo-only starting point, generate a fresh app with `dotnet new cui-app -n
 dotnet run --project CuiSharp.App -- --check
 dotnet publish CuiSharp.App -c Release                          # desktop publish (normal .NET defaults)
 dotnet publish CuiSharp.App -c Release -r win-x64               # single NativeAOT executable for this RID
-dotnet publish CuiSharp.App -c Release -p:CuiTarget=osx-arm64
-dotnet publish CuiSharp.App -c Release -p:CuiTarget=linux-x64
+dotnet publish CuiSharp.App -c Release -r osx-arm64
+dotnet publish CuiSharp.App -c Release -r linux-x64
 
 dotnet run --project CuiSharp.App -p:CuiTarget=netwasm         # NetWasm dev server, http://localhost:5080/
 dotnet publish CuiSharp.App -c Release -p:CuiTarget=netwasm -o artifacts/netwasm
@@ -118,6 +118,7 @@ dotnet publish CuiSharp.App -c Release -p:CuiTarget=wasm -o artifacts/web
 The NativeAOT publish omits the driving channels unless you keep them with
 `-p:CuiSharpHeadless=true` (for `--app`) or `-p:CuiSharpLive=true` (for `-a`). Replace
 `CuiSharp.App/CuiSharp.App.ico` to rebrand the executable and window. Browser startup constructs
-the pages directly in `Program.Browser.cs` rather than through dependency injection, because the
-browser runtimes do not carry reflection metadata; `Program.Desktop.cs` is left out of browser
-builds and `Program.Browser.cs` is left out of desktop builds.
+the pages directly through `PageGraph.Create()` in `Program.Browser.cs` rather than dependency
+injection, because the browser runtimes do not carry reflection metadata; `PageGraph` is the one
+page list both hosts use. `Program.Desktop.cs` is left out of browser builds and
+`Program.Browser.cs` is left out of desktop builds.

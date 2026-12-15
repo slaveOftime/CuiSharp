@@ -11,8 +11,8 @@ caption without duplicating the window buttons in the header.
 
 ![Overview](../../docs/images/gallery/01-overview.png)
 
-One project, several publish targets. `CuiTarget` chooses the SDK and target framework before
-evaluation; the application sources stay the same. Package apps get this selection from
+One project, several publish targets. `CuiTarget` chooses the flavor before evaluation; the
+application sources stay the same. Package apps get this selection from
 `<Project Sdk="CuiSharp/...">`, which imports the package's `Sdk/Sdk.props` and `Sdk/Sdk.targets`;
 this in-repo gallery imports those same source files directly so it builds against the project.
 From the repository root:
@@ -23,8 +23,8 @@ dotnet watch run --project samples/CuiSharp.Gallery              # the same, wit
 dotnet run --project samples/CuiSharp.Gallery -- --page=8        # open one page directly
 dotnet publish samples/CuiSharp.Gallery -c Release               # desktop publish with normal .NET defaults
 dotnet publish samples/CuiSharp.Gallery -c Release -r win-x64    # one self-contained executable
-dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=osx-arm64
-dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=linux-x64
+dotnet publish samples/CuiSharp.Gallery -c Release -r osx-arm64
+dotnet publish samples/CuiSharp.Gallery -c Release -r linux-x64
 
 dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=netwasm       # NetWasm dev server, http://localhost:5080/
 dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages
@@ -33,9 +33,8 @@ dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=wasm          # .NET 
 dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=wasm -o artifacts/web
 ```
 
-`-r` is a desktop runtime identifier; for NetWasm or .NET WebAssembly use `-p:CuiTarget=netwasm`
-or `-p:CuiTarget=wasm`. With no `CuiTarget` the default is desktop, so ordinary .NET publish and
-`-r` behavior still works.
+`CuiTarget` names the flavor (`desktop`, `netwasm`, or `wasm`); desktop runtime identifiers stay on
+`-r`, so ordinary .NET publish behavior still works.
 
 The desktop target is `net10.0` (JIT locally, NativeAOT when a RID is given); NetWasm is
 `net10.0-netwasm`; .NET WebAssembly (`wasm`) is `net11.0`. The local `wasm` dev server uses the
@@ -56,10 +55,17 @@ Customise a target with conditional properties or items, for example:
 </PropertyGroup>
 ```
 
-The defaults can be overridden with `CuiBrowserIndexFile`, `CuiBrowserStyleFile`,
-`CuiBrowserPageScript`, `CuiBrowserHostScript`, `CuiBrowserAppScript`, `CuiSharpWasmArchive`, or
-`CuiSharpBrowserAssets=false`; extra platform assets can be added as `Content` (NetWasm) or
-`StaticWebAsset` (WebAssembly) items under the same condition.
+Put app files in `wwwroot/` and both browser flavors publish them at the site root (the fonts under
+`wwwroot/fonts/` are the example). The common browser switches are:
+
+| Property | Effect |
+|---|---|
+| `CuiBrowserAssets=false` | Do not publish the default page assets. |
+| `CuiBrowserIndexFile` | Override the default `index.html`. |
+| `CuiBrowserStyleFile` | Override the default `site.css`. |
+
+Advanced overrides for a fork of the bridge are `CuiBrowserPageScript`, `CuiBrowserHostScript`,
+`CuiBrowserAppScript`, and `CuiBrowserWasmArchive`.
 
 The browser defaults use WebGL2, falling back to the software rasterizer where WebGL2 is missing or
 fails; `?renderer=software` forces the fallback. `?page=23` opens More charts, `?perf=1` reports
@@ -72,7 +78,7 @@ python tools/test-browser-smoke.py artifacts/pages --renderer 2d
 ```
 
 The gallery's fallback fonts are ordinary static assets under `wwwroot/fonts/`; clear `CjkFontUrl`
-and `EmojiFontUrl` in `Program.cs` to omit them.
+and `EmojiFontUrl` in `Program.Browser.cs` to omit them.
 
 Environment and arguments:
 
@@ -105,7 +111,7 @@ costs while it shows each one — the page-by-page table in `docs/PERFORMANCE.md
 
 | File | Contents |
 |---|---|
-| `Program.cs` | desktop `CuiApp.Run` and the browser `CuiBrowserHost.Configure` registration |
+| `Program.Desktop.cs`, `Program.Browser.cs` | desktop `CuiApp.Run` host, and browser `CuiBrowserHost.Configure` registration |
 | `GalleryApp.cs` | state, page list, static data |
 | `GalleryApp.Shell.cs` | frame loop, title bar, sidebar, navigation, command palette, dialogs |
 | `Pages/*.cs` | one page each |

@@ -1,4 +1,5 @@
-<Project __CUISHARP_SDK__="CuiSharp/__CUISHARP_VERSION__">
+<!-- The SDK attribute carries the version token: dotnet new stamps it, so the generated project names CuiSharp as its MSBuild SDK. -->
+<Project Sdk="CuiSharp/__CUISHARP_VERSION__">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,11 +11,5 @@
     <!-- IsOSPlatform avoids dotnet new evaluating $(OS) at scaffold time. -->
     <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">app.manifest</ApplicationManifest>
   </PropertyGroup>
-
-  <PropertyGroup Condition="'$(CuiLocal)' == ''">
-    <CuiLocal>true</CuiLocal>
-  </PropertyGroup>
-  <Import Project="..\..\..\CuiSharp\Sdk\Sdk.props" Condition="'$(CuiLocal)' == 'true'" />
-  <Import Project="..\..\..\CuiSharp\Sdk\Sdk.targets" Condition="'$(CuiLocal)' == 'true'" />
 
 </Project>

@@ -89,8 +89,9 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: samples/CuiSharp.Gallery
         shell: pwsh
-        # The .NET WebAssembly runtime is not deployed any more, so this is the only thing standing
-        # between it and rot. Same project, same gallery sources, different target property.
+        # The .NET WebAssembly runtime is not deployed any more, so PR runs publish and smoke it as
+        # the only guard against rot; tag runs deploy only the NetWasm site to keep the release job
+        # focused. Same project, same gallery sources, different target property.
         run: |
           Remove-Item -Recurse -Force '../../artifacts/wasm-verify' -ErrorAction SilentlyContinue
           dotnet publish CuiSharp.Gallery.csproj `

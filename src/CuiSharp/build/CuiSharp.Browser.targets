@@ -9,14 +9,15 @@
     publish never sees these sources, assets or archives.
 
     Customisation points:
-      CuiSharpBrowserAssets=false      do not publish the default page assets
-      CuiBrowserIndexFile=<path>       override index.html
-      CuiBrowserStyleFile=<path>       override site.css
-      CuiBrowserPageScript=<path>      override cui-page.mjs
-      CuiBrowserHostScript=<path>      override cui-browser.mjs (the flavor JS bridge)
-      CuiBrowserAppScript=<path>       override cui-app.mjs (the bootstrapper)
-      CuiSharpWasmArchive=<path>       override the linked wasm32 CUI archive (cui.a)
-      CuiSharpBrowserHostSource=false  do not compile the shared host sources into the app
+      CuiBrowserAssets=false      do not publish the default page assets
+      CuiBrowserIndexFile=<path>   override index.html
+      CuiBrowserStyleFile=<path>   override site.css
+    App files under wwwroot/ are published at the site root for both browser flavors.
+    Advanced overrides:
+      CuiBrowserPageScript=<path>  override cui-page.mjs
+      CuiBrowserHostScript=<path>  override cui-browser.mjs (the flavor JS bridge)
+      CuiBrowserAppScript=<path>   override cui-app.mjs (the bootstrapper)
+      CuiBrowserWasmArchive=<path> override the linked wasm32 CUI archive (cui.a)
   -->
 
   <PropertyGroup>
@@ -28,9 +29,9 @@
     <_CuiIsNetWasm Condition="'$(NetWasmGuestFramework)' == 'true' Or ('$(TargetFramework)' != '' And $(TargetFramework.ToLowerInvariant().EndsWith('-netwasm')))">true</_CuiIsNetWasm>
     <_CuiIsBrowser Condition="'$(_CuiIsWebAssembly)' == 'true' Or '$(_CuiIsNetWasm)' == 'true'">true</_CuiIsBrowser>
 
-    <_CuiSharpWasmArchive Condition="'$(CuiSharpWasmArchive)' != ''">$(CuiSharpWasmArchive)</_CuiSharpWasmArchive>
-    <_CuiSharpWasmArchive Condition="'$(_CuiSharpWasmArchive)' == '' And Exists('$(MSBuildThisFileDirectory)wasm/cui.a')">$(MSBuildThisFileDirectory)wasm/cui.a</_CuiSharpWasmArchive>
-    <_CuiSharpWasmArchive Condition="'$(_CuiSharpWasmArchive)' == ''">$(MSBuildThisFileDirectory)../../../artifacts/wasm/cui.a</_CuiSharpWasmArchive>
+    <_CuiBrowserWasmArchive Condition="'$(CuiBrowserWasmArchive)' != ''">$(CuiBrowserWasmArchive)</_CuiBrowserWasmArchive>
+    <_CuiBrowserWasmArchive Condition="'$(_CuiBrowserWasmArchive)' == '' And Exists('$(MSBuildThisFileDirectory)wasm/cui.a')">$(MSBuildThisFileDirectory)wasm/cui.a</_CuiBrowserWasmArchive>
+    <_CuiBrowserWasmArchive Condition="'$(_CuiBrowserWasmArchive)' == ''">$(MSBuildThisFileDirectory)../../../artifacts/wasm/cui.a</_CuiBrowserWasmArchive>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_CuiIsBrowser)' == 'true'">
@@ -73,7 +74,7 @@
   </PropertyGroup>
 
   <!-- The shared host engine and the chosen flavor's bridge compile into the browser app assembly. -->
-  <ItemGroup Condition="'$(_CuiIsBrowser)' == 'true' And '$(CuiSharpBrowserHostSource)' != 'false'">
+  <ItemGroup Condition="'$(_CuiIsBrowser)' == 'true' And '$(_CuiSharpBrowserHostSource)' != 'false'">
     <Compile Include="$(_CuiSharpBrowserRoot)Shared/*.cs" Link="CuiSharp.Browser/Shared/%(Filename)%(Extension)" />
     <Compile Include="$(_CuiSharpBrowserRoot)$(_CuiBrowserBridgeDir)/*.cs"
              Link="CuiSharp.Browser/Bridge/%(Filename)%(Extension)" />
@@ -84,23 +85,31 @@
        bootstrapper passes the shared module instance to open(). -->
   <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true'">
     <NetWasmJavaScriptModule Include="cui.browser" HostSupplied="true" />
-    <NativeLibrary Include="$(_CuiSharpWasmArchive)" NetWasmLibraryName="cui" WasmTarget="wasm32"
-                   Condition="Exists('$(_CuiSharpWasmArchive)')" />
+    <NativeLibrary Include="$(_CuiBrowserWasmArchive)" NetWasmLibraryName="cui" WasmTarget="wasm32"
+                   Condition="Exists('$(_CuiBrowserWasmArchive)')" />
   </ItemGroup>
-  <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true' And '$(CuiSharpBrowserAssets)' != 'false'">
+  <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true' And '$(CuiBrowserAssets)' != 'false'">
     <Content Include="$(_CuiBrowserIndexFile)" Link="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(_CuiBrowserStyleFile)" Link="site.css" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(_CuiBrowserPageScript)" Link="cui-page.mjs" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(_CuiBrowserAdapterScript)" Link="cui-browser.mjs" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(_CuiBrowserAppScript)" Link="cui-app.mjs" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- An app's own static files, the same folder both browser flavors serve. The WebAssembly SDK
+       already globs wwwroot as static web assets; NetWasm needs them listed as Content. -->
+  <ItemGroup Condition="'$(_CuiIsNetWasm)' == 'true' And Exists('$(MSBuildProjectDirectory)/wwwroot')">
+    <Content Include="wwwroot/**"
+             Exclude="$(DefaultItemExcludes)"
+             Link="%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <!-- WebAssembly links the same archive through NativeFileReference and publishes its page as
        static web assets, which is what the WebAssembly dev server serves at the site root. -->
   <ItemGroup Condition="'$(_CuiIsWebAssembly)' == 'true'">
-    <NativeFileReference Include="$(_CuiSharpWasmArchive)" Condition="Exists('$(_CuiSharpWasmArchive)')" />
+    <NativeFileReference Include="$(_CuiBrowserWasmArchive)" Condition="Exists('$(_CuiBrowserWasmArchive)')" />
   </ItemGroup>
-  <ItemGroup Condition="'$(_CuiIsWebAssembly)' == 'true' And '$(CuiSharpBrowserAssets)' != 'false'">
+  <ItemGroup Condition="'$(_CuiIsWebAssembly)' == 'true' And '$(CuiBrowserAssets)' != 'false'">
     <StaticWebAsset Include="$([System.IO.Path]::GetFullPath('$(_CuiBrowserIndexFile)'))">
       <SourceType>Package</SourceType>
       <SourceId>CuiSharp</SourceId>
@@ -184,8 +193,8 @@
   </ItemGroup>
 
   <Target Name="CuiSharpCheckBrowserInputs" BeforeTargets="PrepareForBuild" Condition="'$(_CuiIsBrowser)' == 'true'">
-    <Error Condition="'$(_CuiSharpWasmArchive)' == '' Or !Exists('$(_CuiSharpWasmArchive)')"
-           Text="CuiSharp browser publish needs the wasm32 archive cui.a at &quot;$(_CuiSharpWasmArchive)&quot;. Build it with tools/build-cui-wasm.ps1, or set CuiSharpWasmArchive to one." />
+    <Error Condition="'$(_CuiBrowserWasmArchive)' == '' Or !Exists('$(_CuiBrowserWasmArchive)')"
+           Text="CuiSharp browser publish needs a wasm32 archive (cui.a) at &quot;$(_CuiBrowserWasmArchive)&quot;. Install a CuiSharp version that carries one, or set CuiBrowserWasmArchive to an archive built for wasm32." />
   </Target>
 
 </Project>

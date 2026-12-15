@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A reference-only assembly for docs/API-SURFACE.txt and its approval test. CuiBrowserHost is
+    compiled into the consumer's browser app from Browser/Shared, so it is absent from CuiSharp.dll
+    even though it is public API; compiling the shared source against stubs lets reflection list
+    the same public surface here without shipping another package.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\CuiSharp\Browser\Shared\CuiBrowserHost.cs" Link="CuiBrowserHost.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CuiSharp\CuiSharp.csproj" />
+  </ItemGroup>
+
+</Project>

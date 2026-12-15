@@ -59,7 +59,12 @@ public class PublicSurfaceTests
     private static string Surface()
     {
         StringBuilder sb = new();
-        foreach (Type type in typeof(CuiApplication).Assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
+        Type[] types =
+        [
+            .. typeof(CuiApplication).Assembly.GetExportedTypes(),
+            .. typeof(CuiSharp.Browser.CuiBrowserHost).Assembly.GetExportedTypes(),
+        ];
+        foreach (Type type in types.OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             sb.AppendLine(TypeLine(type));
             foreach (string member in Members(type).OrderBy(m => m, StringComparer.Ordinal))

@@ -146,17 +146,25 @@ internal static class Host
 ```
 
 `CuiBrowserOptions` sets the starting theme/accent, title, optional CJK and emoji fallback font URLs,
-the `?page=` callback, smoke-test hooks, and software incremental rendering. `CuiTarget` chooses
-desktop, a desktop RID, NetWasm or .NET WebAssembly (`wasm`) before evaluation; when it is absent
-desktop is the default and ordinary .NET publish/`-r` behavior still works. `CuiSharp` is an
-MSBuild SDK package: a project names `<Project Sdk="CuiSharp/<version>">` and a file-based
-app writes `#:sdk CuiSharp@<version>`, so MSBuild resolves target selection and NuGet
-restoration together with no targeting files in the project. The SDK files live in
-`src/CuiSharp/Sdk/Sdk.props` and `Sdk/Sdk.targets`; the in-repo gallery imports them directly so it
-builds against the source project. Desktop RID/NativeAOT defaults are in those files. Browser builds
-compile `*.Browser.cs` and skip `*.Desktop.cs`, and the reverse on desktop, so startup code does not
-need `CUISHARP_BROWSER` preprocessor blocks. Override the published files with
-`CuiBrowserIndexFile`, `CuiBrowserStyleFile`, `CuiBrowserPageScript`, `CuiBrowserHostScript`, or
-`CuiBrowserAppScript`; point `CuiSharpWasmArchive` at another archive; or set
-`CuiSharpBrowserAssets=false` to publish your own. Use MSBuild conditions such as
+the `?page=` callback, smoke-test hooks, and software incremental rendering. `CuiTarget` picks the
+flavor — `desktop` (the default), `netwasm`, or `wasm` — before evaluation; desktop runtime
+identifiers stay on `-r`, so ordinary .NET publish behavior still works. `CuiSharp` is an MSBuild
+SDK package: a project names `<Project Sdk="CuiSharp/<version>">` and a file-based app writes
+`#:sdk CuiSharp@<version>`, so MSBuild resolves target selection and NuGet restoration together
+with no targeting files in the project. The SDK files live in `src/CuiSharp/Sdk/Sdk.props` and
+`Sdk/Sdk.targets`; the in-repo gallery imports them directly so it builds against the source
+project. Browser builds compile `*.Browser.cs` and skip `*.Desktop.cs`, and the reverse on desktop,
+so startup code does not need `CUISHARP_BROWSER` preprocessor blocks.
+
+Put app-owned static files in `wwwroot/`; both browser flavors publish that folder at the site
+root. The common MSBuild knobs are:
+
+| Property | Effect |
+|---|---|
+| `CuiBrowserAssets=false` | Do not publish the default page assets. |
+| `CuiBrowserIndexFile` | Override the default `index.html`. |
+| `CuiBrowserStyleFile` | Override the default `site.css`. |
+
+Advanced overrides for a fork of the bridge are `CuiBrowserPageScript`, `CuiBrowserHostScript`,
+`CuiBrowserAppScript`, and `CuiBrowserWasmArchive`. Use MSBuild conditions such as
 `Condition="'$(CuiTarget)' == 'wasm'"` to customise one target.

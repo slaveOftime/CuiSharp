@@ -47,6 +47,52 @@ $elapsed = [System.Diagnostics.Stopwatch]::StartNew()
 
 function Step([string] $text) { Write-Host "==> $text" -ForegroundColor Cyan }
 
+# Runs the same headless-Chrome smoke check CI uses on a browser publish tree. Chrome and Python
+# are optional on a developer machine, so skip with a clear reason when they are absent; when they
+# are present a failing render fails the gate instead of only checking that index.html exists.
+function Test-BrowserSite([string] $site) {
+    if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+        Write-Host "    browser smoke skipped for $site (python not found)" -ForegroundColor Yellow
+        return
+    }
+    $websocket = Invoke-Tool 'python' @('-c', 'import websocket') 15
+    if ($websocket.Code -ne 0) {
+        Write-Host "    browser smoke skipped for $site (python websocket-client not installed)" -ForegroundColor Yellow
+        return
+    }
+    $chromeCandidates = @()
+    if ($env:CHROME_PATH) { $chromeCandidates += $env:CHROME_PATH }
+    foreach ($name in 'chrome', 'chrome.exe') {
+        $command = Get-Command $name -ErrorAction SilentlyContinue
+        if ($command) { $chromeCandidates += $command.Source }
+    }
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if ($base) { $chromeCandidates += (Join-Path $base 'Google/Chrome/Application/chrome.exe') }
+    }
+    if (-not ($chromeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1)) {
+        Write-Host "    browser smoke skipped for $site (Chrome not found)" -ForegroundColor Yellow
+        return
+    }
+    foreach ($renderer in 'webgl2', '2d') {
+        # A headless Chrome run can fail to start with an uncaught promise rejection that the next
+        # run does not; one retry separates that from a page that never draws. CI does the same.
+        $passed = $false
+        for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
+            $run = Invoke-Tool 'python' @((Join-Path $root 'tools/test-browser-smoke.py'), $site, '--renderer', $renderer) 120
+            $passed = $run.Code -eq 0
+            if (-not $passed -and $attempt -lt 2) {
+                Write-Warning "$site renderer $renderer failed; retrying once"
+            }
+            if ($passed) {
+                Write-Host "    browser smoke passed: $site ($renderer): $($run.Out.Trim())"
+            }
+            elseif ($attempt -eq 2) {
+                throw "$site renderer $renderer failed twice: $($run.Err.Trim()) $($run.Out.Trim())"
+            }
+        }
+    }
+}
+
 # Runs a tool and returns its output, strict UTF-8 on both streams: a check about bytes must not
 # first be decoded through this console's code page. Every command the docs hand a reader goes
 # through here, so a documented workflow that stops working fails this gate.
@@ -262,6 +308,8 @@ try {
             }
 
             Write-Host '    NetWasm and WebAssembly publish trees are present' -ForegroundColor Green
+            Test-BrowserSite $netWasm
+            Test-BrowserSite (Join-Path $wasm 'wwwroot')
         }
     }
 
@@ -710,6 +758,8 @@ public static class CuiMiniWindowProbe
             throw 'the WebAssembly publish of the file-based app did not produce wwwroot/index.html'
         }
         Write-Host '    NetWasm and WebAssembly publish trees are present for the file-based app' -ForegroundColor Green
+        Test-BrowserSite $miniNetWasm
+        Test-BrowserSite (Join-Path $miniWasm 'wwwroot')
     }
 
     Write-Host ('templates verified in {0:N1} seconds' -f $elapsed.Elapsed.TotalSeconds) -ForegroundColor Green

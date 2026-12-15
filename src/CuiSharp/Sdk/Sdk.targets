@@ -1,9 +1,10 @@
 <Project>
 
   <!--
-    Closes the imports opened by Sdk.props. The target-specific framework, output kind and SDK
-    settings are applied again after the project body so an app only has to describe its own
-    properties, not conditions on CuiTarget.
+    Closes the imports opened by Sdk.props. Target defaults live once in Sdk.props so the project
+    body can read and override them; this file only normalizes the generic OutputType from a
+    desktop app into the browser flavor's required output kind, applies publish defaults after the
+    body, and validates contradictions instead of silently overwriting them.
   -->
 
   <!--
@@ -18,19 +19,46 @@
     <Compile Remove="**/*.Desktop.cs" />
   </ItemGroup>
 
-  <Target Name="CuiValidateTarget" BeforeTargets="PrepareForBuild" Condition="'$(_CuiTargetKnown)' != 'true'">
-    <Error Text="Unknown CuiTarget=&quot;$(CuiTarget)&quot;. Use desktop, win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64, netwasm or wasm." />
+  <Target Name="CuiValidateTarget" BeforeTargets="PrepareForBuild;ProcessFrameworkReferences" Condition="'$(_CuiTargetKnown)' != 'true'">
+    <Error Text="Unknown CuiTarget=&quot;$(CuiTarget)&quot;. Use desktop, netwasm or wasm; pass a desktop runtime identifier with -r, e.g. -r win-x64." />
   </Target>
 
-  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true'">
-    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
-    <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-x64'">win-x64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-arm64'">win-arm64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-x64'">linux-x64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-arm64'">linux-arm64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'osx-arm64'">osx-arm64</RuntimeIdentifier>
+  <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <OutputType>JsModule</OutputType>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <!--
+    Remember the output kind the project asked for before the browser SDK imports: NetWasm's
+    targets turn JsModule into Library for their own compiler step, which is not a contradiction
+    from the project. Validation below checks what the project asked to build, not that internal detail.
+  -->
+  <PropertyGroup>
+    <_CuiTargetOutputType Condition="'$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">$(OutputType)</_CuiTargetOutputType>
+  </PropertyGroup>
+
+  <!--
+    .NET 11 file-based apps default PublishAot=true for their desktop one-file publish. That is an
+    implicit host default, not a request for an AOT WebAssembly build, so browser targets normalize it
+    away; an explicit command-line -p:PublishAot=true cannot be overridden and fails validation below.
+  -->
+  <PropertyGroup Condition="('$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true') And '$(PublishAot)' == 'true' And '$(FileBasedProgram)' == 'true'">
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+
+  <!-- Also before ProcessFrameworkReferences so a contradictory PublishAot is named before the SDK's generic NETSDK1203. -->
+  <Target Name="CuiValidateTargetOptions" BeforeTargets="PrepareForBuild;ProcessFrameworkReferences">
+    <Error Condition="'$(_CuiTargetWasm)' == 'true' And '$(PublishAot)' == 'true'"
+           Text="CuiTarget=wasm runs .NET WebAssembly with the interpreter and does not support PublishAot=true. Use -p:CuiTarget=netwasm for an ahead-of-time WebAssembly build, or remove PublishAot." />
+    <Error Condition="'$(_CuiTargetNetWasm)' == 'true' And '$(PublishAot)' == 'true'"
+           Text="CuiTarget=netwasm is compiled ahead of time by the NetWasm SDK; remove PublishAot=true." />
+    <Error Condition="'$(_CuiTargetNetWasm)' == 'true' And '$(_CuiTargetOutputType)' != 'JsModule'"
+           Text="CuiTarget=netwasm builds a browser host module and needs OutputType=JsModule; OutputType is &quot;$(_CuiTargetOutputType)&quot;." />
+    <Error Condition="'$(_CuiTargetWasm)' == 'true' And '$(_CuiTargetOutputType)' != 'Exe'"
+           Text="CuiTarget=wasm builds a .NET WebAssembly application and needs OutputType=Exe; OutputType is &quot;$(_CuiTargetOutputType)&quot;." />
+  </Target>
 
   <!--
     Desktop publish defaults: naming a RID is what turns the app into a single-file NativeAOT
@@ -50,34 +78,6 @@
     <AllowedReferenceRelatedFileExtensions Condition="'$(AllowedReferenceRelatedFileExtensions)' == ''">.none</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true'">
-    <TargetFramework>net10.0-netwasm</TargetFramework>
-    <OutputType>JsModule</OutputType>
-    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <PublishAot>false</PublishAot>
-    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
-    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">
-    <TargetFramework>net11.0</TargetFramework>
-    <OutputType>Exe</OutputType>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <PublishAot>false</PublishAot>
-    <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
-    <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
-    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
-    <InvariantTimezone Condition="'$(InvariantTimezone)' == ''">true</InvariantTimezone>
-    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
-    <TrimMode Condition="'$(TrimMode)' == ''">full</TrimMode>
-    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
-    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-Oz</EmccCompileOptimizationFlag>
-    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-Oz</EmccLinkOptimizationFlag>
-    <EmccExtraLDFlags Condition="'$(EmccExtraLDFlags)' == ''">-Wl,--gc-sections</EmccExtraLDFlags>
-    <WasmAllowUndefinedSymbols Condition="'$(WasmAllowUndefinedSymbols)' == '' And '$(Configuration)' != 'Release'">true</WasmAllowUndefinedSymbols>
-  </PropertyGroup>
-
   <!--
     A package app names the CuiSharp SDK instead of a PackageReference. Reference the package
     from the SDK itself so NuGet delivers its assemblies, analyzers, build targets and native
@@ -91,7 +91,7 @@
     <PackageReference Include="CuiSharp" Version="$(_CuiSharpPackageVersion)" />
   </ItemGroup>
 
-  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetDesktop)' == 'true'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetNetWasm)' != 'true' And '$(_CuiTargetWasm)' != 'true'" />
   <Import Project="Sdk.targets" Sdk="NetWasm.Sdk" Version="$(CuiNetWasmSdkVersion)" Condition="'$(_CuiTargetNetWasm)' == 'true'" />
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_CuiTargetWasm)' == 'true'" />
 

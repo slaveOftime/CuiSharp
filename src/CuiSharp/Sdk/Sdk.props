@@ -7,26 +7,24 @@
       <Project Sdk="CuiSharp/x.y.z">
       #:sdk CuiSharp@x.y.z
 
-    `CuiTarget` selects the target from the command line before evaluation:
+    `CuiTarget` is the flavor and comes from the command line before evaluation:
 
       dotnet run                               desktop JIT
       dotnet publish -c Release                desktop publish with the normal .NET defaults
       dotnet publish -c Release -r win-x64      desktop NativeAOT for that RID
-      dotnet publish -c Release -p:CuiTarget=osx-arm64
-      dotnet publish -c Release -p:CuiTarget=linux-x64
       dotnet run -p:CuiTarget=netwasm          NetWasm dev server on localhost:5080
       dotnet publish -c Release -p:CuiTarget=netwasm
       dotnet run -p:CuiTarget=wasm             .NET WebAssembly dev server on localhost:5000
       dotnet publish -c Release -p:CuiTarget=wasm
 
-    With no target, desktop stays the default and ordinary dotnet properties such as
-    TargetFramework, OutputType and RuntimeIdentifier still apply. The in-repo gallery and the
-    template import this file directly so they build against the source project; package consumers
-    get it automatically through their SDK attribute.
+    Desktop runtime identifiers belong to -r, which every .NET user already knows. With no target,
+    desktop stays the default and ordinary dotnet properties such as TargetFramework, OutputType and
+    RuntimeIdentifier still apply. The in-repo gallery imports this file directly so it builds against
+    the source project; package consumers get it automatically through their SDK attribute.
   -->
   <PropertyGroup>
     <CuiTarget Condition="'$(CuiTarget)' == ''">desktop</CuiTarget>
-    <_CuiTargetDesktop Condition="'$(CuiTarget)' == 'desktop' Or '$(CuiTarget)' == 'win-x64' Or '$(CuiTarget)' == 'win-arm64' Or '$(CuiTarget)' == 'linux-x64' Or '$(CuiTarget)' == 'linux-arm64' Or '$(CuiTarget)' == 'osx-arm64'">true</_CuiTargetDesktop>
+    <_CuiTargetDesktop Condition="'$(CuiTarget)' == 'desktop'">true</_CuiTargetDesktop>
     <_CuiTargetNetWasm Condition="'$(CuiTarget)' == 'netwasm'">true</_CuiTargetNetWasm>
     <_CuiTargetWasm Condition="'$(CuiTarget)' == 'wasm'">true</_CuiTargetWasm>
     <_CuiTargetKnown Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">true</_CuiTargetKnown>
@@ -42,31 +40,27 @@
     <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true'">
+  <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetKnown)' != 'true'">
     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-x64'">win-x64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'win-arm64'">win-arm64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-x64'">linux-x64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'linux-arm64'">linux-arm64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(CuiTarget)' == 'osx-arm64'">osx-arm64</RuntimeIdentifier>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_CuiTargetNetWasm)' == 'true'">
-    <TargetFramework>net10.0-netwasm</TargetFramework>
-    <OutputType>JsModule</OutputType>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0-netwasm</TargetFramework>
+    <!-- A .NET 11 file-based app defaults TargetFramework to net11.0 before this SDK sees it;
+         NetWasm still needs a netwasm target framework. Keep a netwasm TFM the user chose. -->
+    <TargetFramework Condition="'$(FileBasedProgram)' == 'true' And '$(TargetFramework)' != '' And !$(TargetFramework.ToLowerInvariant().EndsWith('-netwasm'))">net10.0-netwasm</TargetFramework>
+    <OutputType Condition="'$(OutputType)' == 'WinExe'">JsModule</OutputType>
     <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
     <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">
-    <TargetFramework>net11.0</TargetFramework>
-    <OutputType>Exe</OutputType>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net11.0</TargetFramework>
+    <OutputType Condition="'$(OutputType)' == 'WinExe'">Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
     <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
-    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
     <InvariantTimezone Condition="'$(InvariantTimezone)' == ''">true</InvariantTimezone>
     <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
     <TrimMode Condition="'$(TrimMode)' == ''">full</TrimMode>
@@ -88,7 +82,8 @@
                       PrivateAssets="all" />
   </ItemGroup>
 
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetDesktop)' == 'true'" />
+  <!-- Unknown targets import the desktop SDK too, so the error names the property instead of "no Build target". -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(_CuiTargetNetWasm)' != 'true' And '$(_CuiTargetWasm)' != 'true'" />
   <Import Project="Sdk.props" Sdk="NetWasm.Sdk" Version="$(CuiNetWasmSdkVersion)" Condition="'$(_CuiTargetNetWasm)' == 'true'" />
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_CuiTargetWasm)' == 'true'" />
 

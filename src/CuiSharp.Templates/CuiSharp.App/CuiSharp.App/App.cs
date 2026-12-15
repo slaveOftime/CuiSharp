@@ -39,6 +39,22 @@ public sealed class App : Component
         }
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            foreach (Lazy<Component> page in _pages)
+            {
+                if (page.IsValueCreated)
+                {
+                    page.Value.Dispose();
+                }
+            }
+        }
+
+        base.Dispose(disposing);
+    }
+
     protected override void Draw(Ui ui)
     {
         if (_pages.Length > 1 && !ui.WantsKeyboard && ui.Shortcut(Mods.Ctrl, Key.Tab))

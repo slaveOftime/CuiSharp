@@ -141,8 +141,8 @@ public static unsafe partial class CuiBrowserHost
     [JSExport]
     public static void Frame(double timestampMilliseconds)
     {
-        var surface = _surface;
-        var draw = _draw;
+        CuiSurface? surface = _surface;
+        DrawFn? draw = _draw;
         if (_stopped || _failure is not null || surface is null || draw is null || (!_gpu && _pixels is null))
         {
             return;
@@ -248,7 +248,7 @@ public static unsafe partial class CuiBrowserHost
     [JSExport]
     public static int AddFont(byte[] data)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (surface is null || data.Length == 0)
         {
             return 0;
@@ -260,7 +260,7 @@ public static unsafe partial class CuiBrowserHost
             return 0;
         }
 
-        var ui = surface.Ui;
+        Ui ui = surface.Ui;
         ui.AddFontFallback(Font.Body, face);
         ui.AddFontFallback(Font.Medium, face);
         ui.AddFontFallback(Font.Display, face);
@@ -272,7 +272,7 @@ public static unsafe partial class CuiBrowserHost
     [JSExport]
     public static void Resize(int width, int height, float scale)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (_stopped || surface is null)
         {
             return;
@@ -309,13 +309,13 @@ public static unsafe partial class CuiBrowserHost
     [JSExport]
     public static double[] SmokeBounds(string id)
     {
-        var surface = _surface;
+        CuiSurface? surface = _surface;
         if (surface is not { RecordWidgets: true })
         {
             return [];
         }
 
-        var rect = surface.Ui.RectOf(id);
+        RectF rect = surface.Ui.RectOf(id);
         return [rect.X, rect.Y, rect.W, rect.H];
     }
 
@@ -326,7 +326,7 @@ public static unsafe partial class CuiBrowserHost
     {
         if (_surface is { RecordWidgets: true } surface)
         {
-            foreach (var widget in surface.Widgets)
+            foreach (SemanticWidget widget in surface.Widgets)
             {
                 if (widget.Kind == "Input"
                     && (string.IsNullOrEmpty(_options.SmokeInputId) || widget.Text == _options.SmokeInputId))
