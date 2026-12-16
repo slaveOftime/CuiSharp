@@ -9,6 +9,7 @@ dotnet run -c Release --project src/CuiSharp.Benchmarks -- --scale    # 1k..1M p
 dotnet run -c Release --project src/CuiSharp.Benchmarks -- --fps 900  # live-chart frame times
 dotnet run tools/page-costs.cs                              # every gallery page, 3 s each
 dotnet run tools/startup-report.cs                           # first frame, per version
+python tools/browser-perf.py artifacts/pages --page 8         # the browser build, in headless Chrome
 ```
 
 Benchmark runs are manual — Actions → CI → Run workflow → **benchmarks** (all suites) or
@@ -160,6 +161,48 @@ of the page's own frame.
 dotnet run tools/page-costs.cs                      # the whole walk, 3 s per page
 dotnet run tools/page-costs.cs -- -Each 5 -Csv .tmp/page-costs.csv
 ```
+
+## In a browser
+
+`dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages` then
+`python tools/browser-perf.py artifacts/pages --page N` measures the same gallery running as
+WebAssembly in headless Chrome. The page reports a `BROWSER-FRAME-PERF` line every 180 frames —
+the time its animation frame spent building and presenting, and the interval between animation
+frames — and the tool prints the median of the reports it keeps. `--page` opens a gallery page by
+index (the site opens on 0, Overview).
+
+The first 180 frames are warm-up: the module has just started and the raster path is cold, and on
+this machine that first report reads up to twice the settled cost (0.55 ms against 0.45 ms for
+Overview). The tool therefore discards one report by default and keeps three. With that, repeats agree
+within about 0.05 ms on the mean and 0.2 ms on p95 — a repeated Charts/2d run read 0.59 and
+0.60 ms mean, a repeated Data grid/2d run 0.60 and 0.55 — where including the warm-up report made
+two runs of one page differ by 0.3 ms and said more about when that report landed than about the
+page.
+
+| Page | Renderer | Mean | p50 | p95 | rAF p50 |
+|---|---|---|---|---|---|
+| Overview | webgl2 (SwiftShader) | 0.44 ms | 0.40 ms | 0.60 ms | 16.7 ms |
+| | 2d canvas | 0.45 ms | 0.40 ms | 0.80 ms | 16.7 ms |
+| Charts | webgl2 | 0.49 ms | 0.50 ms | 0.60 ms | 16.7 ms |
+| | 2d canvas | 0.59 ms | 0.50 ms | 1.00–1.10 ms | 16.7 ms |
+| Data grid | webgl2 | 0.56 ms | 0.50 ms | 0.60 ms | 16.7 ms |
+| | 2d canvas | 0.60 ms | 0.50 ms | 1.00 ms | 16.7 ms |
+| Boards | webgl2 | 0.51 ms | 0.50 ms | 0.60 ms | 16.7 ms |
+| | 2d canvas | 0.59 ms | 0.60 ms | 1.10 ms | 16.7 ms |
+
+What these numbers are and are not. Headless Chrome runs with `--disable-gpu`, so the WebGL
+renderer is SwiftShader — a software GL implementation inside a software browser — and neither row
+is a hardware-GPU measurement; a real GPU would rasterize the same frame and the cost would be
+the build side alone. The 2d canvas row is consistently the slower of the two, which is what
+drawing every pixel into a canvas costs against handing triangles to a rasterizer. The
+animation-frame interval sits at 16.7 ms — the display's own 60 Hz cadence — on every page, so
+nothing here is frame-bound: the browser is waiting on vsync with roughly 1 ms of a 16.7 ms budget
+in use. The page draws into a canvas sized for the 1280x900 window.
+
+This is not the same measurement as the desktop gallery: the `--fps 900` harness in the table above
+measures a different page through CuiSharp's own window path and includes a present the browser
+leaves to the compositor, so the two settle at different costs (0.68–0.95 ms there, 0.44–0.60 ms
+here) for reasons that are the harness's, not a verdict on either platform.
 
 ## Scale: a million of something
 

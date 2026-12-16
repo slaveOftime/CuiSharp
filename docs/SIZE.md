@@ -151,9 +151,37 @@ For live-window attach, publish with `-p:CuiSharpLive=true`, then enable the lis
 with `--live`, `CUISHARP_LIVE=1`, or `CuiAppOptions.LiveAttach`. Both IPC channels are excluded
 from an ordinary AOT publish; merely not opening a listener does not let the trimmer remove them.
 
+## The browser site
+
+`dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages`
+writes a directory that *is* the site, and `dotnet run tools/site-size.cs -- artifacts/pages` splits
+it by what the bytes are for. This is the tree the release publishes:
+
+| Group | Files | Bytes | gzip -9 | What it is |
+|---|---|---|---|---|
+| module | 1 | 2 275 844 | 925 020 | the gallery, the .NET runtime and CUI, as one `.wasm` |
+| fonts | 2 | 2 597 212 | 2 123 107 | the GB2312 Han face and a static emoji face |
+| runtime | 15 | 300 295 | 80 791 | the JS the module is driven by |
+| data | 5 | 102 407 | 8 173 | interop and deployment metadata |
+| markup | 2 | 1 451 | 786 | the page shell |
+| other | 2 | 8 685 | 3 882 | OFL licences |
+| **total** | **27** | **5 285 894** | **3 141 759** | |
+
+Two things are worth knowing before optimising. The fonts are **49 % of the tree and 68 % of the
+compressed transfer**, which looks like waste and is not: `tools/subset-browser-font.py` already
+reduced Noto Sans CJK SC to the GB2312 set and instantiated the emoji face at one weight, so the
+bytes left are the characters themselves. Halving them means dropping Chinese text or loading the
+face on demand — a product decision, not a build setting. CFF outlines also compress badly, which
+is why the fonts' gzip barely moves. The module compresses to 41 % of its size, so a host that
+serves it gzipped delivers about 0.9 MB of it.
+
+For comparison, the same gallery as a desktop executable is **one file of 3 487 744 B** — the
+browser build trades a single static binary for a 27-file tree that is bigger on disk and smaller
+on the wire than the executable, and needs no runtime on the machine.
+
 ## Reproducing
 
-`tools/size-report.ps1` publishes `tools/size-matrix.cs` and prints the tables above; the
+`tools/size-report.ps1` publishes `tools/size-matrix.cs` and prints the desktop tables above; the
 file-based app imports `build/CuiSharp.Size.targets` through the repository's
 `Directory.Build.targets` rather than restating the switches, and needs `native/cui.lib` already
 built (`pwsh native/build-native.ps1`) — it does not rebuild it. The archive breakdowns come from a
@@ -162,3 +190,9 @@ link map: publish with `-p:IlcGenerateMapFile=true` and read
 the intermediate `obj` is under `%TEMP%/dotnet/runfile/`), or add
 `<LinkerArg Include="/MAP:$(MSBuildProjectDirectory)\aot.map" />` and read the `cui:*` objects
 for the native side.
+
+The browser tables come from two tools of their own: `dotnet run tools/site-size.cs --
+artifacts/pages` splits that tree by group with a gzip column, and `python tools/browser-perf.py
+artifacts/pages --page N` measures its frames in headless Chrome ([PERFORMANCE.md](PERFORMANCE.md)
+explains what those numbers do and do not mean). Both take the directory a `-p:CuiTarget=netwasm`
+publish wrote.
