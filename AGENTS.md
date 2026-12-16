@@ -26,9 +26,9 @@ registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
   `skills/cui-dotnet/api/{catalog.json,<Section>.md,Ui.md}` — export-api's, rendered from the built
   assembly and its XML documentation. Change `tools/bindgen.cs` or `bindings/overrides.json`, then
   `pwsh tools/regen.ps1`.
-- **A version bump has three hand-edited copies.** `Directory.Build.props` is the source; edit the
-  template's `defaultValue` and the gallery's `ReleaseVersion` beside it. `pwsh tools/regen.ps1`
-  moves the generated `catalog.json`.
+- **A version bump has four hand-edited copies.** `Directory.Build.props` is the source; edit both
+  templates' `CuiSharpVersion.defaultValue` and the gallery's `ReleaseVersion` beside it.
+  `pwsh tools/regen.ps1` moves the generated `catalog.json`.
 - **Never edit `native/CUI/`** — it is a pinned upstream submodule, and `native/patches/` is empty on
   purpose. Native behaviour belongs upstream; if you think you need a patch, stop and ask.
 - **`Ui` and every scope are `ref struct`.** No fields, no capture, no boxing, no `await`. A frame

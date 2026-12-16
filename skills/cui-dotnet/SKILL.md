@@ -45,10 +45,10 @@ the .ico and rebuilding changes the exe and window icon. Add `-o <folder>` only 
 output directory. `dotnet publish demo1.cs -c Release -p:DebugType=none -o .` writes one native
 binary beside the source, needing no .NET on the target machine. Set `DebugType=none` only when
 publishing without symbols: `dotnet watch run demo1.cs` needs development symbols for hot reload.
-The generated file uses `#:sdk CuiSharp@*`, the package's MSBuild SDK; pass
-`--CuiSharpVersion <version>` to the template to pin it. The same file can also run or publish for
-the browser with `-p:CuiTarget=netwasm` or `-p:CuiTarget=wasm`. Use `cui-app` instead for a solution
-with components, services and tests.
+The generated file uses `#:sdk CuiSharp@<version>`, the package's MSBuild SDK pinned to the
+template's version; pass `--CuiSharpVersion <version>` to the template to choose another. The same
+file can also run or publish for the browser with `-p:CuiTarget=netwasm` or `-p:CuiTarget=wasm`.
+Use `cui-app` instead for a solution with components, services and tests.
 
 ```csharp
 using CuiSharp;

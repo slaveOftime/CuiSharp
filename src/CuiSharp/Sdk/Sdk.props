@@ -40,6 +40,17 @@
     <OutputType Condition="'$(OutputType)' == ''">WinExe</OutputType>
   </PropertyGroup>
 
+  <!--
+    A file-based app is one source file. The host disables the SDK's default item globs for its
+    implicit project so sibling files and subdirectories are not compiled into it; mirror that here
+    because CuiSharp imports Microsoft.NET.Sdk on the app's behalf.
+  -->
+  <PropertyGroup Condition="'$(FileBasedProgram)' == 'true'">
+    <EnableDefaultCompileItems Condition="'$(EnableDefaultCompileItems)' == ''">false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems Condition="'$(EnableDefaultEmbeddedResourceItems)' == ''">false</EnableDefaultEmbeddedResourceItems>
+    <EnableDefaultNoneItems Condition="'$(EnableDefaultNoneItems)' == ''">false</EnableDefaultNoneItems>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetKnown)' != 'true'">
     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
   </PropertyGroup>

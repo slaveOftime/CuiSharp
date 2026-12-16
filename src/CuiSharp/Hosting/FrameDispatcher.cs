@@ -84,8 +84,9 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
             run.Running = false;
 
             // Off Windows the last active frame already armed the next wake. On Windows
-            // interrupt that wait without touching a CUI context from the worker.
-            if (open && wakeWindow != 0)
+            // interrupt that wait without touching a CUI context from the worker. The platform
+            // guard also keeps this Win32 interop unreachable in browser builds.
+            if (open && wakeWindow != 0 && OperatingSystem.IsWindows())
             {
                 Win32.PostMessage(wakeWindow, Win32.WmNull, 0, 0);
             }

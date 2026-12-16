@@ -9,6 +9,10 @@ public sealed class TodoPage(TodoService todos) : Component
 {
     public const string PageTitle = "Todos";
 
+    private const int FilterAll = 0;
+    private const int FilterOpen = 1;
+    private const int FilterDone = 2;
+
     private static readonly string[] Filters = ["All", "Open", "Done"];
 
     private readonly TodoComposer _composer = new();
@@ -22,14 +26,14 @@ public sealed class TodoPage(TodoService todos) : Component
         using (ui.Row(new() { Width = Size.Fill, Height = Size.Fill, Justify = Justify.Center }))
         using (ui.Column(new() { Width = Size.Fill, MaxWidth = 640, Height = Size.Fill, Gap = 14 }))
         {
-            Header(ui);
+            DrawHeader(ui);
             if (_composer.Draw(ui) is { } request)
             {
                 bool accepted = todos.Add(request.Title) is not null;
                 _composer.ResolveSubmission(accepted);
                 if (accepted)
                 {
-                    _filter = 0;
+                    _filter = FilterAll;
                 }
 
                 // The header and input were already drawn; ask the host to show the result next frame.
@@ -37,13 +41,13 @@ public sealed class TodoPage(TodoService todos) : Component
             }
 
             ui.Separator();
-            Items(ui);
+            DrawItems(ui);
             ui.Separator();
-            ClearCompleted(ui);
+            DrawClearCompleted(ui);
         }
     }
 
-    private void Header(Ui ui)
+    private void DrawHeader(Ui ui)
     {
         using (ui.Row(new() { Gap = 10, Align = Align.Center }))
         {
@@ -63,7 +67,7 @@ public sealed class TodoPage(TodoService todos) : Component
         }
     }
 
-    private void Items(Ui ui)
+    private void DrawItems(Ui ui)
     {
         int shown = 0;
 
@@ -100,13 +104,18 @@ public sealed class TodoPage(TodoService todos) : Component
             if (shown is 0)
             {
                 ui.EmptyState(
-                    _filter switch { 1 => "Nothing open", 2 => "Nothing done yet", _ => "Nothing to do" },
+                    _filter switch
+                    {
+                        FilterOpen => "Nothing open",
+                        FilterDone => "Nothing done yet",
+                        _ => "Nothing to do",
+                    },
                     new()
                     {
                         Description = _filter switch
                         {
-                            1 => "Every item is done. Add another, or switch the filter to Done.",
-                            2 => "Tick an item and it will appear here.",
+                            FilterOpen => "Every item is done. Add another, or switch the filter to Done.",
+                            FilterDone => "Tick an item and it will appear here.",
                             _ => "Add your first item above.",
                         },
                         Icon = Icons.CircleCheck,
@@ -115,20 +124,22 @@ public sealed class TodoPage(TodoService todos) : Component
         }
     }
 
-    private void ClearCompleted(Ui ui)
+    private void DrawClearCompleted(Ui ui)
     {
-        using LayoutScope row = ui.Row(new() { Justify = Justify.End });
-        if (ui.Button("Clear completed", new() { Variant = ButtonVariant.Ghost, Disabled = todos.DoneCount is 0 }))
+        using (ui.Row(new() { Justify = Justify.End }))
         {
-            todos.ClearCompleted();
+            if (ui.Button("Clear completed", new() { Variant = ButtonVariant.Ghost, Disabled = todos.DoneCount is 0 }))
+            {
+                todos.ClearCompleted();
+            }
         }
     }
 
     /// <summary>Whether the current filter hides <paramref name="item"/>.</summary>
     private bool IsHidden(TodoItem item) => _filter switch
     {
-        1 => item.Done,
-        2 => !item.Done,
+        FilterOpen => item.Done,
+        FilterDone => !item.Done,
         _ => false,
     };
 }

@@ -12,30 +12,32 @@ internal sealed class TodoComposer
 
     public AddRequested? Draw(Ui ui)
     {
-        using LayoutScope composer = ui.Column(new() { Id = "todo-composer", Gap = 4 });
         InputResult input;
         bool clicked;
-        using (ui.Row(new() { Gap = 8, Align = Align.End }))
+        using (ui.Column(new() { Id = "todo-composer", Gap = 4 }))
         {
-            using (ui.Automation("draft"))
+            using (ui.Row(new() { Gap = 8, Align = Align.End }))
             {
-                input = ui.Input("todo-title", ref _draft, new() { Label = "Task", Placeholder = "What needs doing?" });
+                using (ui.Automation("draft"))
+                {
+                    input = ui.Input("todo-title", ref _draft, new() { Label = "Task", Placeholder = "What needs doing?" });
+                }
+
+                using (ui.Automation("add-todo"))
+                {
+                    clicked = ui.Button("Add", new() { Variant = ButtonVariant.Primary, Icon = Icons.Plus });
+                }
             }
 
-            using (ui.Automation("add-todo"))
+            if (input.Changed)
             {
-                clicked = ui.Button("Add", new() { Variant = ButtonVariant.Primary, Icon = Icons.Plus });
+                _rejected = false;
             }
-        }
 
-        if (input.Changed)
-        {
-            _rejected = false;
-        }
-
-        if (_rejected)
-        {
-            ui.Muted("Enter a task before adding it.");
+            if (_rejected)
+            {
+                ui.Muted("Enter a task before adding it.");
+            }
         }
 
         return input.Submitted || clicked ? new AddRequested(_draft) : null;

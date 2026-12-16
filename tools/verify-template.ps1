@@ -185,7 +185,8 @@ try {
 
     # A version unique to this run: nuget.org already has the repository's version,
     # and the app must resolve the package built here or the check proves nothing.
-    $version = "$(& { $v = (Select-String -Path Directory.Build.props -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value; $v })-verify$((Get-Random -Maximum 99999))"
+    $packageVersion = (Select-String -Path Directory.Build.props -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+    $version = "$packageVersion-verify$((Get-Random -Maximum 99999))"
 
     Step "packing CuiSharp $version and the templates"
     & dotnet pack src/CuiSharp/CuiSharp.csproj -c $Configuration -o $packages -p:Version=$version | Out-Null
@@ -511,8 +512,8 @@ internal static class AnalyzerProbe
     if ($LASTEXITCODE -ne 0) { throw 'generating the default mini app failed' }
     $defaultFiles = @(Get-ChildItem $defaultMini -Recurse -File | Sort-Object Name)
     if ($defaultFiles.Count -ne 2 -or ($defaultFiles.Name -join ',') -cne 'demo1.cs,demo1.ico' -or
-        (Get-Content (Join-Path $defaultMini 'demo1.cs') -First 1) -ne '#:sdk CuiSharp@*') {
-        throw 'dotnet new cui-mini -o demo1 must generate only demo1.cs and demo1.ico, the cs naming the CuiSharp SDK'
+        (Get-Content (Join-Path $defaultMini 'demo1.cs') -First 1) -cne "#:sdk CuiSharp@$packageVersion") {
+        throw "dotnet new cui-mini -o demo1 must generate only demo1.cs and demo1.ico, with #:sdk CuiSharp@$packageVersion"
     }
     # An explicit -n also names the file and gives the native window a unique title.
     $miniName = 'CuiMini' + [guid]::NewGuid().ToString('N')
@@ -524,6 +525,11 @@ internal static class AnalyzerProbe
         -not ($generated.Name -ccontains "$miniName.ico")) {
         throw "cui-mini must generate exactly $miniFile and $miniName.ico; found: $($generated.Name -join ', ')"
     }
+    # A file-based app is one source file even when it sits in a folder full of other projects:
+    # unrelated nested resources must not be pulled into the build by default item globs.
+    $unrelated = Join-Path $miniApp 'unrelated'
+    New-Item -ItemType Directory -Path $unrelated -Force | Out-Null
+    Set-Content -Path (Join-Path $unrelated 'View.resx') -Value '<root />' -Encoding utf8
     # Deterministic non-ASCII label: the tool's strict UTF-8 decoder below must observe these
     # exact characters; this check never silently skips because a sample page happened to be ASCII.
     $miniPath = Join-Path $miniApp $miniFile
@@ -531,7 +537,7 @@ internal static class AnalyzerProbe
     if (($miniSource -split '\r?\n', 2)[0] -cne "#:sdk CuiSharp@$version") {
         throw "cui-mini did not pin the package under test ($version): $miniPath"
     }
-    $asciiHeading = "ui.Heading(`"$miniName`", 1);"
+    $asciiHeading = "ui.Heading(Title, 1);"
     if (-not $miniSource.Contains($asciiHeading, [StringComparison]::Ordinal)) {
         throw "the generated mini no longer contains the expected heading: $miniPath"
     }

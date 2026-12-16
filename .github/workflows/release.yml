@@ -307,14 +307,17 @@ jobs:
           $version = $templates.Name -replace '^CuiSharp\.Templates\.(.*)\.nupkg$', '$1'
           $zip = [System.IO.Compression.ZipFile]::OpenRead($templates.FullName)
           try {
-            $entry = $zip.GetEntry('content/CuiSharp.App/.template.config/template.json')
-            $json = (New-Object System.IO.StreamReader($entry.Open())).ReadToEnd() | ConvertFrom-Json
-            $pinned = $json.symbols.CuiSharpVersion.defaultValue
-            if ($pinned -ne $version) {
-              throw "the template pins CuiSharp $pinned but this release is $version; update template.json"
+            foreach ($entryName in @('content/CuiSharp.App/.template.config/template.json',
+                                     'content/CuiSharp.Mini/.template.config/template.json')) {
+              $entry = $zip.GetEntry($entryName)
+              $json = (New-Object System.IO.StreamReader($entry.Open())).ReadToEnd() | ConvertFrom-Json
+              $pinned = $json.symbols.CuiSharpVersion.defaultValue
+              if ($pinned -ne $version) {
+                throw "$entryName pins CuiSharp $pinned but this release is $version; update template.json"
+              }
             }
           } finally { $zip.Dispose() }
-          Write-Host "template pins CuiSharp $version"
+          Write-Host "templates pin CuiSharp $version"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
