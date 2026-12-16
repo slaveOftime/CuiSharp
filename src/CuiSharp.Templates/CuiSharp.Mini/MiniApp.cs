@@ -40,42 +40,32 @@
 #:property InvariantGlobalization=true
 #:property StripSymbols=true
 
-# if CUISHARP_BROWSER
+//-:cnd:noEmit
+#if CUISHARP_BROWSER
 using System.Runtime.CompilerServices;
 using CuiSharp.Browser;
-# endif
+#endif
+//+:cnd:noEmit
 using CuiSharp;
 using CuiSharp.Hosting;
 
-# if !CUISHARP_BROWSER
-CuiAppOptions options = new()
-{
-    Title = "MiniApp",
-    Width = 480,
-    Height = 320,
-    FollowSystemTheme = true,
-    CustomTitleBar = true,
-    Backdrop = Backdrop.Blur,
-    // Lets `dotnet cui -a` drive this window while you look at it. File-based apps run in
-    // Release too; published apps still omit the listener unless CuiSharpLive=true.
-    LiveAttach = true,
-    Renderer = Renderer.Auto,
-};
-
-using Mutation increment = MiniApp.Increment;
-return CuiApp.Run(options, MiniApp.Draw);
-# endif
-
 internal static class MiniApp
 {
+    private const string Title = "MiniApp";
+
     private static int clicks;
 
     // Wait without blocking Draw, then update the local counter on the UI thread.
     internal static readonly Mutation Increment = new(
         static token => Task.Delay(TimeSpan.FromSeconds(2), token),
-        onSuccess: () => clicks++);
+        onSuccess: static () => clicks++);
 
-# if CUISHARP_BROWSER
+//-:cnd:noEmit
+#if CUISHARP_BROWSER
+    // .NET WebAssembly needs a Main entry point; NetWasm loads this file as a page module and
+    // starts from the module initializer below.
+    public static int Main(string[] args) => 0;
+
 #pragma warning disable CA2255 // Module initializers are how a JsModule registers its app factory.
     [ModuleInitializer]
     internal static void ConfigureBrowser()
@@ -83,12 +73,31 @@ internal static class MiniApp
         CuiBrowserHost.Configure(
             Draw,
             Increment.Dispose,
-            new CuiBrowserOptions { Title = "MiniApp" });
+            new() { Title = Title });
     }
 #pragma warning restore CA2255
+#else
+    public static int Main(string[] args)
+    {
+        CuiAppOptions options = new()
+        {
+            Title = Title,
+            Width = 480,
+            Height = 320,
+            FollowSystemTheme = true,
+            CustomTitleBar = true,
+            Backdrop = Backdrop.Blur,
+            // Lets `dotnet cui -a` drive this window while you look at it. File-based apps run in
+            // Release too; published apps still omit the listener unless CuiSharpLive=true.
+            LiveAttach = true,
+            Renderer = Renderer.Auto,
+        };
 
-    public static int Main(string[] args) => 0;
-# endif
+        using Mutation increment = Increment;
+        return CuiApp.Run(options, Draw);
+    }
+#endif
+//+:cnd:noEmit
 
     internal static void Draw(Ui ui)
     {
@@ -98,7 +107,7 @@ internal static class MiniApp
             {
                 using (ui.TitleBarDragRegion(new() { Width = Size.Fill, Pad = 24 }))
                 {
-                    ui.Heading("MiniApp", 1);
+                    ui.Heading(Title, 1);
                 }
                 ui.TitleBarButton(WindowButton.Close);
             }

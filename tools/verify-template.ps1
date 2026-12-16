@@ -537,11 +537,11 @@ internal static class AnalyzerProbe
     if (($miniSource -split '\r?\n', 2)[0] -cne "#:sdk CuiSharp@$version") {
         throw "cui-mini did not pin the package under test ($version): $miniPath"
     }
-    $asciiHeading = "ui.Heading(`"$miniName`", 1);"
-    if (-not $miniSource.Contains($asciiHeading, [StringComparison]::Ordinal)) {
-        throw "the generated mini no longer contains the expected heading: $miniPath"
+    $asciiTitle = "private const string Title = `"$miniName`";"
+    if (-not $miniSource.Contains($asciiTitle, [StringComparison]::Ordinal)) {
+        throw "the generated mini no longer contains the expected title: $miniPath"
     }
-    $miniSource = $miniSource.Replace($asciiHeading, 'ui.Heading("保存", 1);')
+    $miniSource = $miniSource.Replace($asciiTitle, 'private const string Title = "保存";')
     [System.IO.File]::WriteAllText($miniPath, $miniSource, [System.Text.UTF8Encoding]::new($false))
 
     Copy-Item (Join-Path $app 'NuGet.config') (Join-Path $miniApp 'NuGet.config')
