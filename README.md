@@ -5,7 +5,7 @@
 **Native desktop UI in plain C#.** No XAML, no WPF, no Avalonia, no web view.
 
 ![.NET](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4?style=flat-square&labelColor=24292f)
-![NativeAOT](https://img.shields.io/badge/one%20file-3.2%20MB-success?style=flat-square&labelColor=24292f)
+![NativeAOT](https://img.shields.io/badge/one%20file-3.3%20MB-success?style=flat-square&labelColor=24292f)
 ![Allocations](https://img.shields.io/badge/steady--state-0%20B%2Fframe-success?style=flat-square&labelColor=24292f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-57606a?style=flat-square&labelColor=24292f)](LICENSE)
 
@@ -32,7 +32,7 @@
 CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI library written in C99 that draws every component itself. You describe the screen with plain C# calls each frame; CUI lays it out, handles input, and renders it with OpenGL or its own software rasterizer on Windows, macOS, Linux, or in the browser via WebAssembly.
 
 - **Over 200 components**, from buttons and inputs to a virtualized data grid, charts, a code editor, docking panels, and AI conversation views.
-- **One native executable.** NativeAOT links CUI statically — no runtime, no `cui.dll`, no VC++ redistributable. A small app is ~1.2 MB; the 33-page gallery is 3.2 MB.
+- **One native executable.** NativeAOT links CUI statically — no runtime, no `cui.dll`, no VC++ redistributable. A single-file app is ~1.4 MB; the 33-page gallery is 3.3 MB.
 - **0 B per frame** in steady state. Labels, options, and interpolated strings format directly into a per-frame arena.
 - **Built for tests and AI agents.** Drive components in-memory without a window (`CuiSharp.Testing`), or inspect and click a live app from the shell (`dotnet cui`).
 
@@ -52,7 +52,7 @@ dotnet run --project MyApp -p:CuiTarget=netwasm   # or wasm on localhost:5000
 ```sh
 dotnet new cui-mini -n demo1
 dotnet watch run demo1.cs                                        # JIT build in a second or two
-dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # ~1.2 MB native binary
+dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # ~1.4 MB native binary
 dotnet run demo1.cs -p:CuiTarget=netwasm                  # or wasm, published from the same file
 ```
 
@@ -62,7 +62,7 @@ The package is also the app's MSBuild SDK, so one project can publish to desktop
 WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/<version>">
+<Project Sdk="CuiSharp/0.6.0-preview.9">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:
@@ -99,7 +99,7 @@ return CuiApp.Run(new() { Title = "Hello", Width = 420, Height = 300 }, ui =>
 
 | | |
 |---|---|
-| **One executable** | NativeAOT links `cui.lib` / `libcui.a` statically. Small apps publish at ~1.2 MB; the full 33-page gallery with embedded fonts is 3.2 MB. |
+| **One executable** | NativeAOT links `cui.lib` / `libcui.a` statically. A single-file app publishes at ~1.4 MB; the full 33-page gallery with embedded fonts is 3.3 MB. |
 | **Sub-millisecond frames** | 0.85 ms mean for the live gallery on the software rasterizer at 1240×820 (`--fps 900`). |
 | **0 B per frame** | Arena-backed text and stack option structs keep GC pressure at zero, even on live charts with a million samples. |
 | **0% CPU when idle** | The window sleeps until an input event, a background mutation, or an animation requests a frame. |

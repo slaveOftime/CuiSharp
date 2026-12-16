@@ -89,6 +89,20 @@ public class TemplateVersionTests
         Assert.DoesNotContain("<PackageReference Include=\"CuiSharp\"", text, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The README shows the SDK form a project uses, and a version in it that the package no
+    /// longer carries is an instruction that fails at restore: `Sdk="CuiSharp/0.5.0"` is a
+    /// 404, and nothing in the repository's own build would notice because every project here
+    /// references the source.
+    /// </summary>
+    [Fact]
+    public void TheReadmeNamesTheCurrentPackageVersionAsItsSdk()
+    {
+        string readme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "readme.md"));
+
+        Assert.Contains($"Sdk=\"CuiSharp/{ThisPackageVersion()}\"", readme, StringComparison.Ordinal);
+    }
+
     private static string ThisPackageVersion() =>
         // AssemblyVersion drops prerelease labels; InformationalVersion keeps the package label
         // and may append source revision metadata, which the template need not pin.
