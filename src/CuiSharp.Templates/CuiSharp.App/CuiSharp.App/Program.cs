@@ -4,14 +4,7 @@ namespace CuiSharp.App;
 
 internal static partial class Program
 {
-    private static CuiAppOptions CreateWindowOptions() => new()
-    {
-        Title = "CuiSharp.App",
-        Width = 980,
-        Height = 780,
-        MinWidth = 560,
-        MinHeight = 480,
-        Accent = Accent.Violet,
-        Theme = Theme.Light,
-    };
+    private const string Title = "CuiSharp.App";
+    private const Theme DefaultTheme = Theme.Light;
+    private const Accent DefaultAccent = Accent.Violet;
 }

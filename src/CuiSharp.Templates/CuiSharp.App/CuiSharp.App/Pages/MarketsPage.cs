@@ -15,6 +15,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
     private const int WindowSamples = 1_200;
     private const int SparkSamples = 120;
     private const float ChartHeight = 240;
+    private const float ChangeThreshold = 0.0005f;
 
     private readonly Mutation<MarketSnapshot> _load = new(feed.LoadAsync, feed.Apply);
 
@@ -58,25 +59,25 @@ public sealed class MarketsPage(MarketFeed feed) : Component
 
         using (ui.Column(new() { Gap = 14 }))
         {
-            Header(ui);
-            Meters(ui);
+            DrawHeader(ui);
+            DrawMeters(ui);
 
             using (ui.Row(new() { Gap = 14, Width = Size.Fill, Align = Align.Start }))
             {
                 using (ui.Box(new() { Width = Size.Percent(44) }))
                 {
-                    SymbolTable(ui);
+                    DrawSymbolTable(ui);
                 }
 
                 using (ui.Box(new() { Width = Size.Fill }))
                 {
-                    Chart(ui);
+                    DrawChart(ui);
                 }
             }
         }
     }
 
-    private void Header(Ui ui)
+    private void DrawHeader(Ui ui)
     {
         using (ui.Row(new() { Gap = 10, Align = Align.Center }))
         {
@@ -100,7 +101,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
         }
     }
 
-    private void Meters(Ui ui)
+    private void DrawMeters(Ui ui)
     {
         using (ui.Box(new() { Dir = Dir.Grid, Columns = 4, MinColumnWidth = 160, Gap = 12 }))
         {
@@ -111,7 +112,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
         }
     }
 
-    private void SymbolTable(Ui ui)
+    private void DrawSymbolTable(Ui ui)
     {
         using (OpenScope table = ui.Table("symbols", _columns, new() { Selectable = true, Compact = true, Height = 430 }))
         {
@@ -129,7 +130,12 @@ public sealed class MarketsPage(MarketFeed feed) : Component
                 }
 
                 float change = feed.History.Change(row);
-                Tone tone = change > 0.0005f ? Tone.Success : change < -0.0005f ? Tone.Danger : Tone.Neutral;
+                Tone tone = change switch
+                {
+                    > ChangeThreshold => Tone.Success,
+                    < -ChangeThreshold => Tone.Danger,
+                    _ => Tone.Neutral,
+                };
 
                 ui.TableCellText(symbol.Ticker);
                 ui.TableCellText($"{feed.History.Last(row):0.00}");
@@ -145,9 +151,9 @@ public sealed class MarketsPage(MarketFeed feed) : Component
         }
     }
 
-    private void Chart(Ui ui)
+    private void DrawChart(Ui ui)
     {
-        // SymbolTable can change the selection in this frame. Read the name and samples together.
+        // The symbol table can change the selection in this frame. Read the name and samples together.
         Symbol symbol = PriceFeed.Symbols[_selected];
         int windowLength = feed.History.CopyTail(_selected, _window);
 
@@ -164,7 +170,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
             // Reserve ChartHeight while loading so the card does not jump when history arrives.
             if (windowLength is 0)
             {
-                Placeholder(ui);
+                DrawPlaceholder(ui);
                 return;
             }
 
@@ -175,7 +181,7 @@ public sealed class MarketsPage(MarketFeed feed) : Component
     }
 
     /// <summary>The loading, failed and never-loaded states, all holding the chart's height.</summary>
-    private void Placeholder(Ui ui)
+    private void DrawPlaceholder(Ui ui)
     {
         using (ui.Box(new()
         {

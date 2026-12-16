@@ -8,15 +8,14 @@ public sealed record TodoItem(int Id, string Title, bool Done);
 /// </summary>
 public sealed class TodoService
 {
-    private readonly List<TodoItem> _items = [];
-    private int _nextId = 1;
+    private readonly List<TodoItem> _items =
+    [
+        new(1, "Sketch the onboarding flow", Done: false),
+        new(2, "Review the theme tokens", Done: false),
+        new(3, "Ship release 0.1", Done: false),
+    ];
 
-    public TodoService()
-    {
-        Add("Sketch the onboarding flow");
-        Add("Review the theme tokens");
-        Add("Ship release 0.1");
-    }
+    private int _nextId = 4;
 
     /// <summary>Every item, oldest first.</summary>
     public IReadOnlyList<TodoItem> Items => _items;

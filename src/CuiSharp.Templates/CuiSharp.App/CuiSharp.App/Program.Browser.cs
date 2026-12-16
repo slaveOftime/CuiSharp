@@ -26,17 +26,24 @@ internal static partial class Program
 
         // The browser runtimes do not carry the reflection metadata a validated DI container
         // needs, so the page graph is constructed directly here through the same PageGraph factory.
-        App root = PageGraph.Create();
-        _browserApp = root;
-        CuiAppOptions window = CreateWindowOptions();
+        _browserApp = PageGraph.Create();
+
         CuiBrowserHost.Configure(
-            ui => root.Render(ui),
-            () => root.Dispose(),
-            new CuiBrowserOptions
+            DrawBrowser,
+            DisposeBrowser,
+            new()
             {
-                Title = window.Title,
-                Theme = window.Theme,
-                Accent = window.Accent,
+                Title = Title,
+                Theme = DefaultTheme,
+                Accent = DefaultAccent,
             });
+    }
+
+    private static void DrawBrowser(Ui ui) => _browserApp?.Render(ui);
+
+    private static void DisposeBrowser()
+    {
+        _browserApp?.Dispose();
+        _browserApp = null;
     }
 }

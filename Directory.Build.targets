@@ -11,7 +11,7 @@
   -->
 
   <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Browser.targets"
-          Condition="'$(MSBuildProjectName)' == 'CuiSharp.App.Local' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
+          Condition="'$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
 
   <!--
     The size profile is part of what the package does, so the projects that behave like a
@@ -21,7 +21,7 @@
     want the exception messages and the headless channel a Debug run has.
   -->
   <Import Project="$(MSBuildThisFileDirectory)src/CuiSharp/build/CuiSharp.Size.targets"
-          Condition="'$(MSBuildProjectName)' == 'CuiSharp.App.Local' or '$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
+          Condition="'$(MSBuildProjectName)' == 'CuiSharp.Gallery'" />
 
   <!--
     The measuring instruments under tools/ publish the way an app publishes, so they import the
@@ -38,7 +38,6 @@
     code fails the build here exactly as it would in an app that installed the package.
   -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'CuiSharp.Gallery' or
-                        '$(MSBuildProjectName)' == 'CuiSharp.App.Local' or
                         '$(MSBuildProjectName)' == 'CuiSharp.App.Tests' or
                         '$(MSBuildProjectName)' == 'CuiSharp.Tests'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/CuiSharp.Analyzers/CuiSharp.Analyzers.csproj"
@@ -46,13 +45,15 @@
   </ItemGroup>
 
   <!--
-    The generated template project names the CuiSharp SDK; in this repository the test project
-    builds the sibling source project next to the template instead, so the template's csproj can
-    stay exactly what a user receives.
+    The generated template project names the CuiSharp SDK, so it only builds after a package is
+    packed; in this repository the test project compiles the template's app sources directly
+    against the source project instead, keeping the template's csproj exactly what a user gets.
   -->
   <ItemGroup Condition="'$(UseLocalCuiSharp)' == 'true' And '$(MSBuildProjectName)' == 'CuiSharp.App.Tests'">
     <ProjectReference Remove="..\CuiSharp.App\CuiSharp.App.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App.Local\CuiSharp.App.Local.csproj" />
+    <Compile Include="$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App\CuiSharp.App\**\*.cs"
+             Exclude="$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App\CuiSharp.App\bin\**;$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App\CuiSharp.App\obj\**;$(MSBuildThisFileDirectory)src\CuiSharp.Templates\CuiSharp.App\CuiSharp.App\Program*.cs"
+             Link="CuiSharp.App\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!--

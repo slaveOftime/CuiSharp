@@ -7,7 +7,6 @@
   </Folder>
   <Folder Name="/templates/CuiSharp.App/">
     <Project Path="src/CuiSharp.Templates/CuiSharp.App/CuiSharp.App.Tests/CuiSharp.App.Tests.csproj" />
-    <Project Path="src/CuiSharp.Templates/CuiSharp.App.Local/CuiSharp.App.Local.csproj" />
   </Folder>
   <Project Path="src/CuiSharp.Analyzers/CuiSharp.Analyzers.csproj" />
   <Project Path="src/CuiSharp.Benchmarks/CuiSharp.Benchmarks.csproj" />
