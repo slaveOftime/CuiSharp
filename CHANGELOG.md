@@ -4,6 +4,48 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.10] — 2026-12-16
+
+### Added
+
+- **The browser build is measured, in the same two pages as the desktop one.** `tools/site-size.cs`
+  splits a published NetWasm site by what the bytes are for — the module, its runtime, the fonts,
+  metadata — on disk and gzipped; the tree the release ships is 27 files, 5 285 894 B raw and
+  3 141 759 B gzipped, of which the wasm module is 43 % and the two fonts 49 %. `tools/browser-perf.py`
+  reads the page's own `BROWSER-FRAME-PERF` line through headless Chrome and discards a warm-up
+  report: settled frames cost 0.44–0.60 ms across four gallery pages and both renderers, against
+  the display's 16.7 ms cadence. [PERFORMANCE.md](docs/PERFORMANCE.md) says what those numbers are
+  and are not (headless WebGL is SwiftShader, not a GPU) and [SIZE.md](docs/SIZE.md) records the
+  tree, including that the fonts are already the GB2312 subset rather than waste.
+
+### Changed
+
+- **The App template is refactored and its local shim project is gone.** The template's own sources
+  are compiled by its test project when `UseLocalCuiSharp` is set, instead of a duplicate project
+  carried in the solution; the generated app shares one title/theme/accent constant, passes method
+  groups to the browser host, and uses switch expressions and a collection-expression list.
+- **The Mini template keeps its host entry point in the app class**, shares one `Title` constant
+  between the desktop and browser hosts, and generates standard `#if` directives instead of the
+  template engine's old `# if` workaround.
+- **The README names the published package version in its SDK line**, and a test keeps it current:
+  a `Sdk="CuiSharp/<stale>"` is a restore that 404s, and nothing in this repository would notice
+  because every project here references the source. Its size claims are re-measured with it — the
+  gallery at 3 493 888 B and a scaffolded single-file app at 1 434 112 B.
+
+### Fixed
+
+- **Touch taps and scrolling work in the browser.** Touch pointers have no hover, so the
+  `pointerleave` that follows `pointerup` cleared CUI's hover before the release frame and a tap
+  never clicked; the pointer now survives that frame. Vertical touch drags scroll, horizontal ones
+  stay with the control, and mobile overscroll is suppressed.
+- **A browser build no longer reaches Windows-only interop.** The Win32 wake `PostMessage` calls are
+  behind `OperatingSystem.IsWindows()`, which NetWasm folds away, so browser publishes stop emitting
+  NW1017 for `user32.dll`.
+- **`dotnet new cui-mini` produces an app that builds.** The template's `CuiSharpVersion` default is
+  the package version rather than a floating `*` that NuGet's SDK resolver cannot resolve, and the
+  Sdk mirrors the file-based host's disabled default globs, so a Mini app in a folder with
+  unrelated nested C# files no longer compiles them.
+
 ## [0.6.0-preview.9] — 2026-12-15
 
 The browser host moves into the library, and the library becomes the MSBuild SDK that targets it.
