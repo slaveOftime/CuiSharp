@@ -106,6 +106,13 @@ internal static class HotReloadWake
         // that sets QS_POSTMESSAGE, dispatched to DefWindowProc and dropped without effect.
         lock (Gate)
         {
+            // Attach is Windows-only; the guard also keeps this Win32 interop unreachable in
+            // browser builds, where the metadata handler still roots the type.
+            if (!OperatingSystem.IsWindows())
+            {
+                return false;
+            }
+
             bool posted = false;
             foreach (nint window in s_windows)
             {
