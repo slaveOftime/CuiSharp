@@ -490,6 +490,17 @@ module Store =
 // WeatherService
 // ---------------------------------------------------------------------------
 
+/// The next local whole or half hour after an attempt, so automatic refreshes
+/// land on 08:00, 08:30, 09:00 instead of drifting from the last fetch.
+let private nextHalfHour (time: DateTimeOffset) =
+    let local = time.ToLocalTime()
+
+    if local.Minute < 30 then
+        DateTimeOffset(local.Year, local.Month, local.Day, local.Hour, 30, 0, local.Offset)
+    else
+        let following = local.AddHours 1.0
+        DateTimeOffset(following.Year, following.Month, following.Day, following.Hour, 0, 0, following.Offset)
+
 type WeatherService(initialPlace: Place, initialView: ViewState) =
     let gate = obj ()
     let client = new HttpClient(Timeout = TimeSpan.FromSeconds 20.0)
@@ -512,12 +523,14 @@ type WeatherService(initialPlace: Place, initialView: ViewState) =
                 | None -> ()
 
                 view <- Ready forecast
-                busy <- false)
+                busy <- false
+                lastAttempt <- DateTimeOffset.UtcNow)
 
     let fail currentGeneration replaceReady message =
         lock gate (fun () ->
             if currentGeneration = generation then
                 busy <- false
+                lastAttempt <- DateTimeOffset.UtcNow
 
                 if replaceReady || not (isReady view) then
                     view <- Failed message)
@@ -568,6 +581,12 @@ type WeatherService(initialPlace: Place, initialView: ViewState) =
             | None -> fail currentGeneration true ("No city found for \"" + city + "\".")
         }
 
+    let dueAtLocked () =
+        match view with
+        | Ready _ when lastAttempt > DateTimeOffset.MinValue -> nextHalfHour lastAttempt
+        | Ready _ -> DateTimeOffset.MinValue
+        | _ -> lastAttempt + TimeSpan.FromSeconds 30.0
+
     member _.Place = lock gate (fun () -> place)
     member _.View = lock gate (fun () -> view)
     member _.IsBusy = lock gate (fun () -> busy)
@@ -581,18 +600,20 @@ type WeatherService(initialPlace: Place, initialView: ViewState) =
 
     member this.EnsureFresh() =
         let due =
-            lock gate (fun () ->
-                let age = DateTimeOffset.UtcNow - lastAttempt
-
-                let wait =
-                    match view with
-                    | Ready _ -> TimeSpan.FromMinutes 10.0
-                    | _ -> TimeSpan.FromSeconds 30.0
-
-                not busy && age > wait)
+            lock gate (fun () -> not busy && DateTimeOffset.UtcNow >= dueAtLocked ())
 
         if due then
             this.Refresh()
+
+    /// Seconds until the next refresh; while a fetch is in flight this stays
+    /// short so the frame loop notices its completion.
+    member _.SecondsUntilRefresh() =
+        lock gate (fun () ->
+            if busy then
+                1.0f
+            else
+                let remaining = (dueAtLocked () - DateTimeOffset.UtcNow).TotalSeconds
+                float32 (max 0.5 remaining))
 
 // ---------------------------------------------------------------------------
 // Theme
@@ -882,7 +903,7 @@ let drawTrend (ui: Ui) (rect: RectF) (values: float[]) (count: int) =
         let xOf (column: int) =
             rect.X + float32 column * (columnWidth + gap) + columnWidth * 0.5f
 
-        let color = ui.TokenColor(Token.Accent).WithAlpha(0.42f)
+        let color = ui.TokenColor(Token.Accent).WithAlpha(0.18f)
         let mutable prevX = xOf 0
         let mutable prevY = yOf values.[0]
 
@@ -1125,8 +1146,7 @@ type Dashboard(service: WeatherService) =
 
         drawWidget ui service state
 
-        if not service.IsBusy then
-            ui.RequestWakeup 60.0f
+        ui.RequestWakeup(service.SecondsUntilRefresh())
 
 // ---------------------------------------------------------------------------
 // Entry

@@ -235,6 +235,7 @@ internal sealed class FileApp : IDisposable
     private const float MaxCommitMessageHeight = 180f;
 
     private static readonly string[] InspectTabs = ["Overview", "Hex", "Strings"];
+    private static readonly GridColumn[] CommitFileTreeColumns = [new("File", Width: 0, TextAlign.Left)];
 
     private readonly string[] _paths;            // the files passed on the command line
     private readonly bool _stdin;
@@ -249,6 +250,7 @@ internal sealed class FileApp : IDisposable
     private int _index;              // the argument that page came from, if any
     private bool _started;
     private bool _isStdin;
+    private bool _focusHistoryFilter;
     private FileKind _kind;
     private ViewMode _mode;
     private string _dir = Directory.GetCurrentDirectory();
@@ -294,8 +296,14 @@ internal sealed class FileApp : IDisposable
     private CommitFile[] _filteredFiles = [];
     private CommitDetail? _filteredFilesSource;
     private string? _commitFileFilterApplied;
-    private int _lastCommitFileClickIndex = -1;
-    private double _lastCommitFileClickTime;
+    private TreeNode[] _commitTreeNodes = [];
+    private CommitTreeItem[] _commitTreeItems = [];
+    private int[] _commitTreeByFile = [];
+    private int _commitTreeRoot = -1;
+    private int _commitFileCursor = -1;
+    private TableSort _commitTreeSort = new(-1, false);
+    private TreeTableRow? _commitTreeRow;
+    private string _commitTreeId = "commit-files";
     private CommitFileDiff? _commitDiff;
     private int _commitDiffCursor;
     private string? _repoRoot;
@@ -418,6 +426,7 @@ internal sealed class FileApp : IDisposable
             else
             {
                 LoadFor(0);
+                _focusHistoryFilter = _mode is ViewMode.History && _isGitFolder;
             }
         }
 
@@ -726,8 +735,7 @@ internal sealed class FileApp : IDisposable
         _filteredFiles = [];
         _filteredFilesSource = null;
         _commitFileFilterApplied = null;
-        _lastCommitFileClickIndex = -1;
-        _lastCommitFileClickTime = 0;
+        ClearCommitFileTree();
         _commitDiff = null;
         _commitDiffCursor = 0;
         _repoRoot = null;
@@ -1204,10 +1212,9 @@ internal sealed class FileApp : IDisposable
             _commitMessageHeight = 0;
             _filteredFilesSource = null;
             _commitFileFilterApplied = null;
+            _commitTreeId = "commit-files:" + detail.Hash;
             EnsureFilteredFiles();
-            _commitFileSelected = _filteredFiles.Length > 0 ? 0 : -1;
-            _lastCommitFileClickIndex = -1;
-            _lastCommitFileClickTime = 0;
+            SelectCommitFile(_filteredFiles.Length > 0 ? 0 : -1);
             _commitDetailLoad = null;
             load.Dispose();
         }
@@ -1298,8 +1305,7 @@ internal sealed class FileApp : IDisposable
         _filteredFiles = [];
         _filteredFilesSource = null;
         _commitFileFilterApplied = null;
-        _lastCommitFileClickIndex = -1;
-        _lastCommitFileClickTime = 0;
+        ClearCommitFileTree();
         _commitDetailLoad?.Dispose();
         _commitDetailLoad = null;
     }
@@ -1311,6 +1317,7 @@ internal sealed class FileApp : IDisposable
             _filteredFiles = [];
             _filteredFilesSource = null;
             _commitFileFilterApplied = null;
+            ClearCommitFileTree();
             return;
         }
 
@@ -1340,6 +1347,179 @@ internal sealed class FileApp : IDisposable
 
         _filteredFilesSource = detail;
         _commitFileFilterApplied = _commitFileFilter;
+        BuildCommitFileTree();
+    }
+
+    private void ClearCommitFileTree()
+    {
+        _commitTreeNodes = [];
+        _commitTreeItems = [];
+        _commitTreeByFile = [];
+        _commitTreeRoot = -1;
+        _commitFileCursor = -1;
+        _commitTreeSort = new(-1, false);
+    }
+
+    private void BuildCommitFileTree()
+    {
+        List<TreeNode> nodes = new(_filteredFiles.Length + 8);
+        List<CommitTreeItem> items = new(_filteredFiles.Length + 8);
+        List<int> lastChild = new(_filteredFiles.Length + 8);
+        Dictionary<string, int> folders = new(StringComparer.Ordinal);
+        int[] byFile = new int[_filteredFiles.Length];
+        int root = -1;
+        int lastTop = -1;
+
+        for (int fileIndex = 0; fileIndex < _filteredFiles.Length; fileIndex++)
+        {
+            CommitFile file = _filteredFiles[fileIndex];
+            int parent = -1;
+            int start = 0;
+            while (true)
+            {
+                int slash = file.Path.IndexOf('/', start);
+                if (slash < 0)
+                {
+                    break;
+                }
+
+                string key = file.Path[..slash];
+                if (!folders.TryGetValue(key, out int dirNode))
+                {
+                    dirNode = AddCommitTreeNode(
+                        nodes, items, lastChild, file.Path[start..slash], string.Empty, -1, parent,
+                        isFolder: true, ref root, ref lastTop);
+                    folders.Add(key, dirNode);
+                }
+
+                parent = dirNode;
+                start = slash + 1;
+            }
+
+            string name = start < file.Path.Length ? file.Path[start..] : file.Path;
+            int fileNode = AddCommitTreeNode(
+                nodes, items, lastChild, name, file.Status, fileIndex, parent,
+                isFolder: false, ref root, ref lastTop);
+            byFile[fileIndex] = fileNode;
+        }
+
+        _commitTreeNodes = [.. nodes];
+        _commitTreeItems = [.. items];
+        _commitTreeByFile = byFile;
+        _commitTreeRoot = root;
+        _commitFileCursor = -1;
+    }
+
+    private static int AddCommitTreeNode(
+        List<TreeNode> nodes, List<CommitTreeItem> items, List<int> lastChild,
+        string name, string status, int fileIndex, int parent, bool isFolder,
+        ref int root, ref int lastTop)
+    {
+        int index = nodes.Count;
+        TreeNode node = TreeNode.Detached;
+        node.Parent = parent;
+        if (isFolder)
+        {
+            node.Flags = TreeNodeFlags.HasChildren | TreeNodeFlags.Open;
+        }
+
+        nodes.Add(node);
+        items.Add(new CommitTreeItem(name, status, fileIndex));
+        lastChild.Add(-1);
+
+        if (parent < 0)
+        {
+            if (lastTop >= 0)
+            {
+                TreeNode previous = nodes[lastTop];
+                previous.NextSibling = index;
+                nodes[lastTop] = previous;
+            }
+            else
+            {
+                root = index;
+            }
+
+            lastTop = index;
+            return index;
+        }
+
+        TreeNode parentNode = nodes[parent];
+        int last = lastChild[parent];
+        if (last < 0)
+        {
+            parentNode.FirstChild = index;
+        }
+        else
+        {
+            TreeNode previous = nodes[last];
+            previous.NextSibling = index;
+            nodes[last] = previous;
+        }
+
+        nodes[parent] = parentNode;
+        lastChild[parent] = index;
+        return index;
+    }
+
+    private void SelectCommitFile(int fileIndex)
+    {
+        _commitFileSelected = fileIndex;
+        int nodeIndex = fileIndex >= 0 && fileIndex < _commitTreeByFile.Length
+            ? _commitTreeByFile[fileIndex]
+            : -1;
+        for (int i = 0; i < _commitTreeNodes.Length; i++)
+        {
+            TreeNode node = _commitTreeNodes[i];
+            if (i == nodeIndex)
+            {
+                node.Flags |= TreeNodeFlags.Selected;
+            }
+            else
+            {
+                node.Flags &= ~TreeNodeFlags.Selected;
+            }
+
+            _commitTreeNodes[i] = node;
+        }
+
+        _commitFileCursor = nodeIndex >= 0 ? nodeIndex : _commitTreeRoot;
+    }
+
+    private int SelectedCommitFile()
+    {
+        for (int i = 0; i < _commitTreeNodes.Length; i++)
+        {
+            if ((_commitTreeNodes[i].Flags & TreeNodeFlags.Selected) == 0)
+            {
+                continue;
+            }
+
+            int fileIndex = _commitTreeItems[i].FileIndex;
+            if (fileIndex >= 0)
+            {
+                return fileIndex;
+            }
+        }
+
+        return -1;
+    }
+
+    private void DrawCommitTreeRow(Ui ui, int node, int depth)
+    {
+        if ((uint)node >= (uint)_commitTreeItems.Length)
+        {
+            return;
+        }
+
+        CommitTreeItem item = _commitTreeItems[node];
+        bool isFile = item.FileIndex >= 0;
+        ui.TreeTableName(item.Name, isFile ? Icons.File : Icons.Folder);
+        if (isFile)
+        {
+            ui.Spacer();
+            ui.Badge(item.Status, new BadgeOpts { Size = ControlSize.Sm, Tone = CommitFileTone(item.Status) });
+        }
     }
 
     private void EnsureFilteredHistory()
@@ -2120,10 +2300,10 @@ internal sealed class FileApp : IDisposable
 
     private static void SummaryMetric(Ui ui, string label, string value)
     {
-        using (ui.Column(new Box { Gap = 1 }))
+        using (ui.Column())
         {
-            ui.Muted(label);
-            ui.Text(value, new TextOpts { Size = 12, NoWrap = true });
+            ui.Text(label, new TextOpts { Size = 10, NoWrap = true, Color = Color.TextMuted });
+            ui.Text(value, new TextOpts { NoWrap = true });
         }
     }
 
@@ -2205,15 +2385,7 @@ internal sealed class FileApp : IDisposable
                     ui.Badge(inspection.Content, new BadgeOpts { Tone = Tone.Info, Size = ControlSize.Lg });
                 }
 
-                using (ui.Column(new Box { Gap = 2, Width = Size.Grow(1) }))
-                {
-                    ui.Text(FileLabels.NameOf(_path ?? "File"), new TextOpts
-                    {
-                        Size = 15,
-                        NoWrap = true,
-                    });
-                    ui.Secondary($"{facts.NodeKind} · {facts.Format}");
-                }
+                SummaryMetric(ui, $"{facts.NodeKind} · {facts.Format}", FileLabels.NameOf(_path ?? "File"));
 
                 if (_inspection is { } inspection1)
                 {
@@ -2517,18 +2689,21 @@ internal sealed class FileApp : IDisposable
             {
                 for (int i = first; i < last; i++)
                 {
-                    if (i >= _strings.Count)
+                    using (ui.Box(new() { Height = Size.Px(20) }))
                     {
-                        using (ui.Id("string-more"))
+                        if (i >= _strings.Count)
                         {
-                            ui.Secondary(loading ? "Loading more strings..." : "Scroll for more...");
+                            using (ui.Id("string-more"))
+                            {
+                                ui.Secondary(loading ? "Loading more strings..." : "Scroll for more...");
+                            }
+                            continue;
                         }
-                        continue;
-                    }
 
-                    using (ui.Id($"string:{i}"))
-                    {
-                        ui.Text($"0x{_strings[i].Offset:X8}  {_strings[i].Text}", new TextOpts { Size = 12, NoWrap = true });
+                        using (ui.Id($"string:{i}"))
+                        {
+                            ui.Text($"0x{_strings[i].Offset:X8}  {_strings[i].Text}", new TextOpts { Size = 12, NoWrap = true });
+                        }
                     }
                 }
             }
@@ -2860,12 +3035,16 @@ internal sealed class FileApp : IDisposable
                         }
 
                     }
-                    if (ui.Search("history-filter", ref _historyFilter, new InputOpts
+                    bool focusFilter = _focusHistoryFilter;
+                    InputResult filterResult = ui.Search("history-filter", ref _historyFilter, new InputOpts
                     {
                         Placeholder = "Filter commits (message, author, hash)",
                         Width = Size.Fill,
                         Clearable = true,
-                    }).Changed)
+                        AutoFocus = focusFilter,
+                    });
+                    _focusHistoryFilter = false;
+                    if (filterResult.Changed)
                     {
                         ApplyHistoryFilterChange();
                     }
@@ -3051,9 +3230,7 @@ internal sealed class FileApp : IDisposable
                 }).Changed)
                 {
                     EnsureFilteredFiles();
-                    _commitFileSelected = _filteredFiles.Length > 0 ? 0 : -1;
-                    _lastCommitFileClickIndex = -1;
-                    _lastCommitFileClickTime = 0;
+                    SelectCommitFile(_filteredFiles.Length > 0 ? 0 : -1);
                 }
             }
 
@@ -3075,51 +3252,44 @@ internal sealed class FileApp : IDisposable
                 _footer = null;
             }
 
-            CommitFile? openDiff = null;
-            using (ui.VirtualList("commit-files", _filteredFiles.Length, 28, Size.Fill, out int firstFile, out int lastFile))
-            {
-                for (int i = firstFile; i < lastFile; i++)
+            _commitTreeRow ??= DrawCommitTreeRow;
+            int openDiff = -1;
+            TreeTableEvents treeEvents = ui.TreeTable(
+                _commitTreeId, CommitFileTreeColumns, _commitTreeNodes, _commitTreeRow,
+                ref _commitTreeSort, ref _commitFileCursor,
+                new TreeTableOpts
                 {
-                    CommitFile file = _filteredFiles[i];
-                    bool clicked;
-                    using (ui.Card(new Card
-                    {
-                        Id = $"commit-file:{i}",
-                        Width = Size.Fill,
-                        Height = Size.Px(26),
-                        PadX = 8,
-                        PadY = 2,
-                        Gap = 8,
-                        Dir = Dir.Row,
-                        Align = Align.Center,
-                        Hoverable = true,
-                        Muted = true,
-                        Selected = i == _commitFileSelected,
-                    }, out clicked))
-                    {
-                        ui.Text(file.Path, new TextOpts { Size = 12, Width = Size.Fill, NoWrap = true });
-                        ui.Badge(file.Status, new BadgeOpts { Size = ControlSize.Sm, Tone = CommitFileTone(file.Status) });
-                    }
+                    Width = Size.Fill,
+                    Height = Size.Fill,
+                    RowHeight = 28,
+                    Root = _commitTreeRoot,
+                    Guides = true,
+                });
 
-                    if (clicked)
-                    {
-                        bool doubleClick = _lastCommitFileClickIndex == i
-                            && ui.Time - _lastCommitFileClickTime <= 0.45;
-                        _commitFileSelected = i;
-                        _lastCommitFileClickIndex = i;
-                        _lastCommitFileClickTime = ui.Time;
-                        if (doubleClick)
-                        {
-                            _lastCommitFileClickIndex = -1;
-                            openDiff = file;
-                        }
-                    }
+            if (treeEvents.SelectionChanged)
+            {
+                _commitFileSelected = SelectedCommitFile();
+            }
+
+            if (treeEvents.Activated >= 0 && treeEvents.Activated < _commitTreeItems.Length)
+            {
+                CommitTreeItem activated = _commitTreeItems[treeEvents.Activated];
+                if (activated.FileIndex >= 0)
+                {
+                    _commitFileSelected = activated.FileIndex;
+                    openDiff = activated.FileIndex;
+                }
+                else
+                {
+                    TreeNode node = _commitTreeNodes[treeEvents.Activated];
+                    node.Flags ^= TreeNodeFlags.Open;
+                    _commitTreeNodes[treeEvents.Activated] = node;
                 }
             }
 
-            if (openDiff is { } diffFile)
+            if (openDiff >= 0 && openDiff < _filteredFiles.Length)
             {
-                OpenCommitFileDiff(diffFile);
+                OpenCommitFileDiff(_filteredFiles[openDiff]);
             }
         }
     }
@@ -8847,6 +9017,8 @@ internal sealed record HistoryResult(string Root, HistoryEntry[] Entries, Branch
 internal sealed record FolderRepository(string Root, HistoryEntry[] Entries, BranchList Branches, int BranchIndex);
 
 internal sealed record CommitFile(string Status, string Path, string OldPath);
+
+internal sealed record CommitTreeItem(string Name, string Status, int FileIndex);
 
 internal sealed record CommitDetail(string Hash, string Message, string Body, string Author, string Date, string Refs, CommitFile[] Files);
 
