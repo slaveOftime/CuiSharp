@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check rendering, text input, IME, touch tap and touch scroll in headless Chrome, on a
+"""Check rendering, text input, clipboard, IME, touch tap and touch scroll in headless Chrome, on a
 Pages artifact or dev server.
 
 Requires websocket-client (`python -m pip install websocket-client`). This test helper is not

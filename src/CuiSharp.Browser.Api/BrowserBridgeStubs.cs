@@ -32,6 +32,10 @@ public static unsafe partial class CuiBrowserHost
     {
     }
 
+    private static partial void SetClipboardBridge(string text)
+    {
+    }
+
     private static partial void FailBridge(string message)
     {
     }

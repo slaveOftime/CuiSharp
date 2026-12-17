@@ -314,9 +314,35 @@ async function loadFallbackFont(setting) {
   }
 }
 
+// CUI calls the clipboard synchronously during a frame. Keep the copied/pasted text as a
+// page-side fallback while the async browser clipboard API writes it for other applications.
+let clipboardText = '';
+function copyWithSelection(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+  const active = document.activeElement;
+  document.body.append(area);
+  area.select();
+  try { document.execCommand('copy'); } catch { /* the CUI cache still has the text */ }
+  area.remove();
+  if (active instanceof HTMLElement && active !== document.body) active.focus({ preventScroll: true });
+}
+function writeClipboard(text) {
+  clipboardText = text;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).catch(() => copyWithSelection(text));
+  } else {
+    copyWithSelection(text);
+  }
+}
+
 function modifiers(event) {
-  return (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0)
-    | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
+  // Browser CUI is built without __APPLE__, so its primary modifier is Ctrl; Cmd maps to the
+  // same primary bit as Ctrl so Mods.Primary shortcuts and text copy/paste work on macOS too.
+  return (event.shiftKey ? 1 : 0) | ((event.ctrlKey || event.metaKey) ? 2 : 0)
+    | (event.altKey ? 4 : 0);
 }
 
 function buttonCode(button) {
@@ -422,6 +448,13 @@ async function runSmoke() {
     key('keyup', 'KeyA', { ctrlKey: true });
     key('keyup', 'ControlLeft');
   };
+  const paste = text => {
+    const data = new DataTransfer();
+    if (text !== null) data.setData('text/plain', text);
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data });
+    if (event.clipboardData !== data) Object.defineProperty(event, 'clipboardData', { value: data });
+    keyboardSink.dispatchEvent(event);
+  };
   try {
     await frame();
     const inputId = settings['smoke.inputId'];
@@ -448,6 +481,31 @@ async function runSmoke() {
     input('insertText', 'Browser Input');
     await frame();
     check(host.SmokeInputValue() === 'Browser Input', 'ordinary input did not replace the field value');
+
+    // Copy/paste goes through CUI's clipboard hooks and the browser paste event.
+    await selectAll();
+    key('keydown', 'ControlLeft', { ctrlKey: true });
+    key('keydown', 'KeyC', { ctrlKey: true });
+    await frame();
+    key('keyup', 'KeyC', { ctrlKey: true });
+    key('keyup', 'ControlLeft');
+    await selectAll();
+    input('insertText', 'replaced');
+    await frame();
+    check(host.SmokeInputValue() === 'replaced', 'the field did not accept replacement text');
+    await selectAll();
+    paste(null);
+    await frame();
+    check(host.SmokeInputValue() === 'Browser Input', 'copy/paste did not round-trip the field value');
+    await selectAll();
+    paste('Pasted from the clipboard');
+    await frame();
+    check(host.SmokeInputValue() === 'Pasted from the clipboard', 'a system paste did not replace the field value');
+
+    await selectAll();
+    input('insertText', 'Browser Input');
+    await frame();
+    check(host.SmokeInputValue() === 'Browser Input', 'the field did not return to its IME test value');
 
     await selectAll();
     keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
@@ -497,7 +555,7 @@ async function runSmoke() {
       }
     }
     check(colorPixels >= 20, 'the Tools page picker did not display color emoji');
-    status.textContent = 'BROWSER-SMOKE-OK: text input, IME anchor and commit, font fallback, and emoji';
+    status.textContent = 'BROWSER-SMOKE-OK: text input, clipboard, IME anchor and commit, font fallback, and emoji';
   } catch (error) {
     status.style.display = 'grid';
     status.textContent = `BROWSER-SMOKE-FAIL: ${error.message}`;
@@ -745,6 +803,14 @@ export async function start(exports) {
 
     const ownsKeyboard = element => element === canvas || element === keyboardSink;
     const held = new Set();
+    let pasteMods = 0;
+    function pasteText(text) {
+      const mods = pasteMods || 2;
+      pasteMods = 0;
+      host.PasteClipboard(text ?? '');
+      host.KeyDown('KeyV', mods);
+      host.KeyUp('KeyV', mods);
+    }
     function loseFocus() {
       held.clear();
       host.Focus(false);
@@ -760,8 +826,17 @@ export async function start(exports) {
       element.addEventListener('keydown', event => {
         // Some IMEs send their first key before compositionstart with keyCode 229.
         if (composing || event.isComposing || event.keyCode === 229) return;
+        if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
+          pasteMods = modifiers(event);
+          return;   // the browser's paste event follows with the clipboard text
+        }
         held.add(event.code);
         host.KeyDown(event.code, modifiers(event));
+        // CUI copies through its platform hook; stop the browser's empty DOM selection from
+        // clearing the clipboard first.
+        if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyC' || event.code === 'KeyX')) {
+          event.preventDefault();
+        }
         // Type-to-search controls can consume characters without owning a text caret.
         // Only the textarea gets beforeinput, so send printable canvas keys directly.
         if (element === canvas && [...event.key].length === 1
@@ -777,7 +852,8 @@ export async function start(exports) {
       element.addEventListener('paste', event => {
         if (composing) return;
         event.preventDefault();
-        typeText(event.clipboardData?.getData('text/plain'));
+        const text = event.clipboardData?.getData('text/plain') ?? '';
+        pasteText(text || clipboardText);
       });
     }
     window.addEventListener('blur', loseFocus);
@@ -811,6 +887,10 @@ export async function start(exports) {
       if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
         typeText(event.data);
         event.preventDefault();
+      } else if (event.inputType === 'insertFromPaste') {
+        event.preventDefault();
+        const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
+        pasteText(text || clipboardText);
       } else if (event.inputType.startsWith('delete') || event.inputType === 'insertLineBreak') {
         event.preventDefault();
       }
@@ -828,6 +908,7 @@ export async function start(exports) {
 
 export const ime = { place: setCaret };
 export const emoji = { draw: drawEmoji };
+export const clipboard = { set: writeClipboard };
 
 /** Puts a startup or frame failure on the page, and in the console for the harness. */
 export function report(text) {

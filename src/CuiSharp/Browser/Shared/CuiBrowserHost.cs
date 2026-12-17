@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
+using System.Text;
 using CuiSharp.Interop;
 
 [assembly: SupportedOSPlatform("browser")]
@@ -34,6 +35,11 @@ public static unsafe partial class CuiBrowserHost
     private static (float X, float Y, float Height)? _caret;
     private static (float X, float Y, float Height)? _publishedCaret;
 
+    // Both clipboard hooks are synchronous in CUI; the browser API is not. The page stores the
+    // text in this cache on copy (through the JS hook) and on paste (through PasteClipboard), so
+    // get_clipboard can hand CUI a stable UTF-8 pointer during a frame.
+    private static GCHandle _clipboardHandle;
+
     /// <summary>Registers the frame callback and options for the browser host.</summary>
     public static void Configure(DrawFn draw, Action? dispose = null, CuiBrowserOptions? options = null)
     {
@@ -54,6 +60,7 @@ public static unsafe partial class CuiBrowserHost
         _stopped = false;
         _lastTimestamp = 0;
         _forcePresent = true;
+        ClearClipboardCache();
 
         _gpu = useGpu;
         _surface = useGpu
@@ -62,6 +69,8 @@ public static unsafe partial class CuiBrowserHost
         _surface.SetPlatform(new NativePlatformIface
         {
             User = (nint)(delegate* unmanaged[Cdecl]<float, float, float, void>)&TextInputRectThunk,
+            SetClipboard = (nint)(delegate* unmanaged[Cdecl]<void*, byte*, void>)&SetClipboardThunk,
+            GetClipboard = (nint)(delegate* unmanaged[Cdecl]<void*, nint>)&GetClipboardThunk,
             SetTextInputRect = GetCaretHook(),
             DrawEmoji = GetDrawEmojiThunkPointer(),
         });
@@ -136,6 +145,44 @@ public static unsafe partial class CuiBrowserHost
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TextInputRectThunk(float x, float y, float height) => _caret = (x, y, height);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void SetClipboardThunk(void* user, byte* utf8)
+    {
+        _ = user;
+        string text = utf8 is null ? string.Empty : Marshal.PtrToStringUTF8((nint)utf8) ?? string.Empty;
+        SetClipboardCache(text);
+        SetClipboardBridge(text);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static nint GetClipboardThunk(void* user)
+    {
+        _ = user;
+        return _clipboardHandle.IsAllocated ? _clipboardHandle.AddrOfPinnedObject() : 0;
+    }
+
+    private static void SetClipboardCache(string text)
+    {
+        byte[] bytes = new byte[Encoding.UTF8.GetByteCount(text) + 1];
+        Encoding.UTF8.GetBytes(text, bytes);
+        if (_clipboardHandle.IsAllocated)
+        {
+            _clipboardHandle.Free();
+        }
+
+        _clipboardHandle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+    }
+
+    private static void ClearClipboardCache()
+    {
+        if (_clipboardHandle.IsAllocated)
+        {
+            _clipboardHandle.Free();
+        }
+
+        _clipboardHandle = default;
+    }
 
     /// <summary>Builds, rasterizes, and presents one frame; called by the page's animation loop.</summary>
     [JSExport]
@@ -394,6 +441,10 @@ public static unsafe partial class CuiBrowserHost
         }
     }
 
+    /// <summary>Hands the browser's pasted text to CUI's synchronous clipboard getter.</summary>
+    [JSExport]
+    public static void PasteClipboard(string text) => SetClipboardCache(text ?? string.Empty);
+
     /// <summary>Releases the application and the framebuffer when the page goes away.</summary>
     [JSExport]
     public static void Shutdown()
@@ -411,6 +462,7 @@ public static unsafe partial class CuiBrowserHost
         _surface = null;
         TextureFormats.Clear();
         _pixels = null;
+        ClearClipboardCache();
     }
 
     private static Key MapKey(string code)
@@ -485,6 +537,8 @@ public static unsafe partial class CuiBrowserHost
     private static partial nint GetDrawEmojiThunkPointer();
 
     private static partial void SetTextInputRectBridge(float x, float y, float height, bool focused);
+
+    private static partial void SetClipboardBridge(string text);
 
     private static partial void FailBridge(string message);
 }
