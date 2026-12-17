@@ -16,7 +16,7 @@
     "CuiSharpVersion": {
       "type": "parameter",
       "datatype": "text",
-      "defaultValue": "0.6.0-preview.10",
+      "defaultValue": "0.6.0-preview.11",
       "replaces": "__CUISHARP_VERSION__",
       "description": "The CuiSharp package version. Defaults to the version this template shipped with."
     }

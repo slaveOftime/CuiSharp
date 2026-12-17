@@ -194,7 +194,7 @@ Seconds since the previous frame, clamped by the host.
 public void DestroyImage(ulong texture)
 ```
 
-Frees a texture obtained from CreateImage, LoadImage or a widget that loaded one for you (the avatar upload). Passing 0 does nothing, so a field can be cleared and released in one step.
+Frees a texture obtained from CreateImage, a LoadImage overload or a widget that loaded one for you (the avatar upload). Passing 0 does nothing, so a field can be cleared and released in one step.
 
 ## `DiffRows`
 
@@ -573,6 +573,12 @@ public Font LoadFont(UiText path)
 Loads a font file (TTF/OTF) and returns a handle for SetFont.
 
 ## `LoadImage`
+
+```csharp
+public bool LoadImage(ReadOnlySpan<byte> data, out ulong texture, out int width, out int height)
+```
+
+Decodes a PNG or JPEG from memory into a texture — the same decode as the path overload, for bytes that arrived over the network or sit in an embedded resource — and reports its pixel size. Returns false when the bytes are not a PNG or JPEG; the texture is then 0. CUI keeps nothing of data after it returns. Release it with DestroyImage.
 
 ```csharp
 public bool LoadImage(UiText path, out ulong texture, out int width, out int height)

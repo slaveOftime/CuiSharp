@@ -13,7 +13,7 @@ public static unsafe class DialogsSheetsToastsAlertsUiExtensions
 {
     extension(Ui ui)
     {
-        /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog.</summary>
+        /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.</summary>
         public OpenScope Dialog(UiText title, ref bool open, DialogOpts o = default)
         {
             byte __open = (byte)(open ? 1 : 0);

@@ -62,7 +62,7 @@ The package is also the app's MSBuild SDK, so one project can publish to desktop
 WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/0.6.0-preview.10">
+<Project Sdk="CuiSharp/0.6.0-preview.11">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:

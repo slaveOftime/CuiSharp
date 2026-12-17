@@ -118,6 +118,16 @@ public static unsafe class DataDisplayUiExtensions
             Native.TableRevealRow(ui.Handle, row);
         }
 
+        /// <summary>A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.</summary>
+        public bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)
+        {
+            byte __open = (byte)(open ? 1 : 0);
+            var __opts = o.ToNative();
+            var __result = Native.TableGroupRow(ui.Handle, (nint)(&__open), in __opts);
+            open = __open != 0;
+            return __result != 0;
+        }
+
         /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
         public void TableCell()
         {

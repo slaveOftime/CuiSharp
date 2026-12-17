@@ -90,6 +90,89 @@ public class FontCoverageTests
         }
     }
 
+    private static bool MachineHasACjkFace =>
+        SystemFonts.Probes.Any(path => File.Exists(path) && FontProbe.Paints(path, "中文"));
+
+    [Fact]
+    public void LoadSystemCjkMakesChineseTextPaintWhenTheSurfaceIsCreated()
+    {
+        if (!MachineHasACjkFace)
+        {
+            return;
+        }
+
+        // The opt-in loads the face at creation, so the first frame already draws the glyphs —
+        // no probe, no later frame to wait for.
+        using CuiSurface surface = CuiSurface.Create(240, 60, loadSystemCjk: true);
+        Assert.True(
+            HasInk(Render(surface, "中文"), Render(surface, " ")),
+            "loadSystemCjk should make Chinese text paint from the first frame");
+    }
+
+    [Fact]
+    public void LoadSystemCjkMakesChineseTextPaintInAStartedHeadlessApp()
+    {
+        if (!MachineHasACjkFace)
+        {
+            return;
+        }
+
+        // The windowless harness takes the same creation opt-in: a test (or a tool driving one)
+        // must not paint a different frame from the window the app would open.
+        using HeadlessApp app = HeadlessApp.Start(static ui => ui.Label("中文"), 240, 60, loadSystemCjk: true);
+        byte[] painted = app.RawPixels.ToArray();
+
+        Assert.True(
+            HasInk(painted, Render(app.Surface, " ")),
+            "loadSystemCjk on HeadlessApp.Start should make Chinese text paint from the first frame");
+    }
+
+    [Fact]
+    public void LoadSystemCjkOnAppOptionsMakesChineseTextPaintInAHeadlessRun()
+    {
+        if (!MachineHasACjkFace)
+        {
+            return;
+        }
+
+        // The route `dotnet cui` takes: CuiAppOptions into HeadlessLoop.Run. The screenshot it
+        // answers with is decoded back through a plain surface, so what is asserted is the
+        // pixels the loop's own frame produced, not a call that merely ran.
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png");
+        try
+        {
+            CuiAppOptions options = new() { Width = 240, Height = 60, LoadSystemCjk = true };
+            using StringReader input = new($"png {path}\nquit\n");
+            using StringWriter output = new();
+
+            Assert.Equal(0, HeadlessLoop.Run(static ui => ui.Label("中文"), options, input, output));
+            Assert.True(File.Exists(path), "the loop should have written the screenshot it was asked for");
+
+            using CuiSurface surface = CuiSurface.Create(240, 60);
+            byte[] blank = Render(surface, " ");
+            byte[] png = File.ReadAllBytes(path);
+            byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+            surface.BeginFrame();
+            bool decoded = surface.Ui.LoadImage(png, out ulong texture, out _, out _);
+            surface.Ui.Image(texture, new ImageOpts { Width = Size.Px(240), Height = Size.Px(60), Radius = 0 });
+            surface.EndFrame();
+            surface.Render(pixels);
+
+            Assert.True(decoded, "the screenshot the loop wrote should decode as an image");
+
+            Assert.True(
+                HasInk(pixels, blank),
+                "LoadSystemCjk on CuiAppOptions should make Chinese text paint in a headless run");
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     [Fact]
     public void AFaceThatDoesNotLoadPaintsNothingRatherThanTheThemeFace()
     {

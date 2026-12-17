@@ -68,13 +68,14 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeCtxDesc_MatchesC()
     {
-        Assert.Equal(80, Unsafe.SizeOf<NativeCtxDesc>());
+        Assert.Equal(88, Unsafe.SizeOf<NativeCtxDesc>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Renderer)));
         Assert.Equal(32, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Allocator)));
         Assert.Equal(64, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Theme)));
         Assert.Equal(68, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Accent)));
         Assert.Equal(72, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.NoDefaultFonts)));
         Assert.Equal(76, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Direction)));
+        Assert.Equal(80, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.LoadSystemCjk)));
     }
 
     [Fact]
@@ -666,6 +667,14 @@ public class GeneratedAbiTests
         Assert.Equal(25, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Compact)));
         Assert.Equal(26, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Selectable)));
         Assert.Equal(27, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Plain)));
+    }
+
+    [Fact]
+    public void NativeTableGroupRowOpts_MatchesC()
+    {
+        Assert.Equal(8, Unsafe.SizeOf<NativeTableGroupRowOpts>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Sentinel)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Disabled)));
     }
 
     [Fact]
@@ -2812,7 +2821,7 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeFlameOpts_MatchesC()
     {
-        Assert.Equal(48, Unsafe.SizeOf<NativeFlameOpts>());
+        Assert.Equal(64, Unsafe.SizeOf<NativeFlameOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Height)));
@@ -2820,6 +2829,8 @@ public class GeneratedAbiTests
         Assert.Equal(24, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.MinRange)));
         Assert.Equal(32, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Colors)));
         Assert.Equal(40, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ColorCount)));
+        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ClockEpoch)));
+        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Utc)));
     }
 
     [Fact]
@@ -3426,7 +3437,7 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeTraceOpts_MatchesC()
     {
-        Assert.Equal(72, Unsafe.SizeOf<NativeTraceOpts>());
+        Assert.Equal(88, Unsafe.SizeOf<NativeTraceOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Width)));
         Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Height)));
@@ -3437,6 +3448,8 @@ public class GeneratedAbiTests
         Assert.Equal(48, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.LinkCount)));
         Assert.Equal(56, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Colors)));
         Assert.Equal(64, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ColorCount)));
+        Assert.Equal(72, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ClockEpoch)));
+        Assert.Equal(80, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Utc)));
     }
 
     [Fact]
@@ -4099,6 +4112,7 @@ public class GeneratedAbiTests
         Assert.Equal(48, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.AppId)));
         Assert.Equal(56, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Placement)));
         Assert.Equal(64, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.CustomTitleBar)));
+        Assert.Equal(65, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.LoadSystemCjk)));
     }
 
     [Fact]

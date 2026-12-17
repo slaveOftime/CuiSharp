@@ -734,6 +734,8 @@ C `cui_flame_opts`.
 - `RowHeight`: float (default `RowHeight`)
 - `MinRange`: double (default `MinRange`)
 - `Colors`: Color[]? (default `UiMarshal.Colors(Colors)`)
+- `ClockEpoch`: double (default `ClockEpoch`)
+- `Utc`: bool (default `(byte)(Utc ? 1 : 0)`)
 
 ## `FormatBarOpts`
 
@@ -1687,6 +1689,12 @@ C `cui_tab_bar_opts`.
 - `Width`: Size (default `UiMarshal.ToNative(Width)`)
 - `LabelsOnSelectedOnly`: bool (default `(byte)(LabelsOnSelectedOnly ? 1 : 0)`)
 
+## `TableGroupRowOpts`
+
+C `cui_table_group_row_opts`.
+
+- `Disabled`: bool (default `(byte)(Disabled ? 1 : 0)`)
+
 ## `TableOpts`
 
 C `cui_table_opts`.
@@ -1902,6 +1910,8 @@ C `cui_trace_opts`.
 - `Markers`: TraceMarker[]? (default `TraceMarker.ToFrameArray(Markers)`)
 - `Links`: TraceLink[]? (default `TraceLink.ToFrameArray(Links)`)
 - `Colors`: Color[]? (default `UiMarshal.Colors(Colors)`)
+- `ClockEpoch`: double (default `ClockEpoch`)
+- `Utc`: bool (default `(byte)(Utc ? 1 : 0)`)
 
 ## `TreeOpts`
 

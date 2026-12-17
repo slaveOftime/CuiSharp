@@ -120,6 +120,14 @@ public void TableCellText(UiText text)
 
 Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.
 
+## `TableGroupRow`
+
+```csharp
+public bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)
+```
+
+A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.
+
 ## `TableRevealRow`
 
 ```csharp

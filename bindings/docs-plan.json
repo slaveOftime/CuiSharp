@@ -500,6 +500,10 @@
           "signature": "void TableCellText(UiText text)"
         },
         {
+          "name": "TableGroupRow",
+          "signature": "bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)"
+        },
+        {
           "name": "TableRevealRow",
           "signature": "void TableRevealRow(int row)"
         },

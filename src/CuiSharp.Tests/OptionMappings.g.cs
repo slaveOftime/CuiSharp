@@ -928,6 +928,18 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal((byte)0, zero.Plain);
         }
 
+        // cui_table_group_row_opts
+        {
+        var value = new TableGroupRowOpts
+        {
+            Disabled = true,
+        };
+        var native = value.ToNative();
+        Assert.Equal((byte)1, native.Disabled);
+        var zero = default(TableGroupRowOpts).ToNative();
+        Assert.Equal((byte)0, zero.Disabled);
+        }
+
         // cui_chart_opts
         {
         var value = new ChartOpts
@@ -3745,6 +3757,8 @@ public unsafe class GeneratedOptionMappingTests
             RowHeight = 2.5f,
             MinRange = 2.5,
             Colors = [new Color()],
+            ClockEpoch = 2.5,
+            Utc = true,
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -3753,8 +3767,11 @@ public unsafe class GeneratedOptionMappingTests
         Assert.Equal(value.RowHeight, native.RowHeight);
         Assert.Equal(value.MinRange, native.MinRange);
         Assert.NotEqual((nint)0, native.Colors);
+        Assert.Equal(value.ClockEpoch, native.ClockEpoch);
+        Assert.Equal((byte)1, native.Utc);
         var zero = default(FlameOpts).ToNative();
         Assert.Equal((nint)0, zero.Colors);
+        Assert.Equal((byte)0, zero.Utc);
         }
 
         // cui_curve_opts
@@ -4245,6 +4262,8 @@ public unsafe class GeneratedOptionMappingTests
             Markers = [new TraceMarker()],
             Links = [new TraceLink()],
             Colors = [new Color()],
+            ClockEpoch = 2.5,
+            Utc = true,
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -4254,10 +4273,13 @@ public unsafe class GeneratedOptionMappingTests
         Assert.NotEqual((nint)0, native.Markers);
         Assert.NotEqual((nint)0, native.Links);
         Assert.NotEqual((nint)0, native.Colors);
+        Assert.Equal(value.ClockEpoch, native.ClockEpoch);
+        Assert.Equal((byte)1, native.Utc);
         var zero = default(TraceOpts).ToNative();
         Assert.Equal((nint)0, zero.Markers);
         Assert.Equal((nint)0, zero.Links);
         Assert.Equal((nint)0, zero.Colors);
+        Assert.Equal((byte)0, zero.Utc);
         }
 
         // cui_regex_tester_opts

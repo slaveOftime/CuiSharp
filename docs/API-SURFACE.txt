@@ -838,6 +838,7 @@ class CuiSharp.CuiAppOptions
   property Boolean FollowSystemTheme { get; set; }
   property Boolean Hidden { get; set; }
   property Boolean LiveAttach { get; set; }
+  property Boolean LoadSystemCjk { get; set; }
   property Boolean NoVsync { get; set; }
   property Boolean RuntimeBackdropSwitching { get; set; }
   property Byte BackdropOpacity { get; set; }
@@ -937,7 +938,7 @@ class CuiSharp.CuiSurface
   property RendererKind Kind { get; }
   property Single Scale { get; }
   property Ui Ui { get; }
-  static CuiSurface Create(Int32, Int32, Single, Int32, Theme, Accent)
+  static CuiSurface Create(Int32, Int32, Single, Int32, Theme, Accent, Boolean)
   static CuiSurface CreateGpu(Int32, Int32, in NativeRendererIface, Single, Theme, Accent)
 enum CuiSharp.CuiTaskStatus
   Done
@@ -1032,6 +1033,7 @@ class CuiSharp.DataDisplayUiExtensions
   static Boolean Cropper(Ui, UiText, UInt64, Int32, Int32, ref RectF, CropperOpts)
   static Boolean ImageViewer(Ui, UiText, UInt64, Int32, Int32, ref ImageView, ImageViewerOpts)
   static Boolean ListItem(Ui, UiText, ListItemOpts)
+  static Boolean TableGroupRow(Ui, ref Boolean, TableGroupRowOpts)
   static Boolean TableRow(Ui, Boolean)
   static Boolean TreeClicked(Ui)
   static Int32 PatternMeter(Ui, UiText, ReadOnlySpan<MeterPart>, PatternMeterOpts)
@@ -1053,6 +1055,7 @@ class CuiSharp.DataDisplayUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   Boolean Cropper(UiText, UInt64, Int32, Int32, ref RectF, CropperOpts)
   Boolean ImageViewer(UiText, UInt64, Int32, Int32, ref ImageView, ImageViewerOpts)
   Boolean ListItem(UiText, ListItemOpts)
+  Boolean TableGroupRow(ref Boolean, TableGroupRowOpts)
   Boolean TableRow(Boolean)
   Boolean TreeClicked()
   Int32 PatternMeter(UiText, ReadOnlySpan<MeterPart>, PatternMeterOpts)
@@ -1544,7 +1547,9 @@ class CuiSharp.FlameGraphUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4
   RectF FlameSpanRect(UInt32, in FlameSpan)
 class CuiSharp.FlameGraphUiExtensions+<G>$2E78AC6C4589E2D26F56ACB2C0F932B4+<M>$D152016828D0F2CB0A8B78500F4F70D3
 struct CuiSharp.FlameOpts
+  field Boolean Utc
   field Color[] Colors
+  field Double ClockEpoch
   field Double MinRange
   field Single Height
   field Single RowHeight
@@ -1895,8 +1900,8 @@ class CuiSharp.Hosting.HeadlessApp
   property Int32 Width { get; }
   property ReadOnlySpan<Byte> RawPixels { get; }
   property SemanticNode Tree { get; }
-  static HeadlessApp Start(Component, Int32, Int32, Single, Theme, Accent)
-  static HeadlessApp Start(DrawFn, Int32, Int32, Single, Theme, Accent)
+  static HeadlessApp Start(Component, Int32, Int32, Single, Theme, Accent, Boolean)
+  static HeadlessApp Start(DrawFn, Int32, Int32, Single, Theme, Accent, Boolean)
 struct CuiSharp.Hosting.HeadlessApp+WaitOutcome
   String ToString()
   property Boolean Satisfied { get; }
@@ -2274,6 +2279,7 @@ class CuiSharp.Interop.Native
   static Byte AccordionBegin(IntPtr, IntPtr, IntPtr)
   static Byte Alert(IntPtr, IntPtr, in NativeAlertOpts)
   static Byte AppBackdropOpacity(IntPtr)
+  static Byte AppCloseRequested(IntPtr)
   static Byte AppCustomTitleBar(IntPtr)
   static Byte AppFileDialog(IntPtr, in NativeFileDialogOpts, IntPtr, UIntPtr)
   static Byte AppFrame(IntPtr)
@@ -2423,6 +2429,7 @@ class CuiSharp.Interop.Native
   static Byte Switch(IntPtr, IntPtr, IntPtr, in NativeCheckOpts)
   static Byte TabBar(IntPtr, IntPtr, IntPtr, Int32, ref Int32, in NativeTabBarOpts)
   static Byte TableBegin(IntPtr, IntPtr, IntPtr, Int32, in NativeTableOpts)
+  static Byte TableGroupRow(IntPtr, IntPtr, in NativeTableGroupRowOpts)
   static Byte TableRow(IntPtr, Byte)
   static Byte Tabs(IntPtr, IntPtr, IntPtr, Int32, ref Int32, in NativeTabsOpts)
   static Byte TagInput(IntPtr, IntPtr, IntPtr, UIntPtr, in NativeTagOpts)
@@ -2458,6 +2465,7 @@ class CuiSharp.Interop.Native
   static Byte WritePng(IntPtr, IntPtr, Int32, Int32, Int32)
   static Cursor GetCursor(IntPtr)
   static Double Time(IntPtr)
+  static Font FontAddSystemFallback(IntPtr)
   static Font FontLoadFile(IntPtr, IntPtr)
   static Font FontLoadMemory(IntPtr, IntPtr, UIntPtr, Byte)
   static Int32 ActivityRings(IntPtr, IntPtr, IntPtr, Int32, in NativeRingsOpts)
@@ -2630,6 +2638,7 @@ class CuiSharp.Interop.Native
   static UIntPtr DockSave(IntPtr, IntPtr, IntPtr, UIntPtr)
   static UIntPtr ImageCreate(IntPtr, Int32, Int32, IntPtr)
   static UIntPtr ImageLoad(IntPtr, IntPtr, ref Int32, ref Int32)
+  static UIntPtr ImageLoadMemory(IntPtr, IntPtr, UIntPtr, ref Int32, ref Int32)
   static UIntPtr QueryText(IntPtr, Int32, IntPtr, Int32, IntPtr, UIntPtr)
   static Void AccordionEnd(IntPtr)
   static Void AgentStatus(IntPtr, IntPtr, in NativeAgentStatusOpts)
@@ -2640,9 +2649,12 @@ class CuiSharp.Interop.Native
   static Void AppQuit(IntPtr)
   static Void AppRestore(IntPtr)
   static Void AppSetBackdropOpacity(IntPtr, Byte)
+  static Void AppSetInterceptClose(IntPtr, Byte)
+  static Void AppSetLiveFrame(IntPtr, IntPtr, IntPtr)
   static Void AppSetPosition(IntPtr, Int32, Int32)
   static Void AppSetSize(IntPtr, Int32, Int32)
   static Void AppSetTitle(IntPtr, IntPtr)
+  static Void AppWake(IntPtr)
   static Void Avatar(IntPtr, IntPtr, in NativeAvatarOpts)
   static Void AvatarGroup(IntPtr, IntPtr, Int32, Int32, Single)
   static Void Badge(IntPtr, IntPtr, in NativeBadgeOpts)
@@ -2924,6 +2936,7 @@ struct CuiSharp.Interop.NativeAppDesc
   field Byte FixedSize
   field Byte FollowSystemTheme
   field Byte Hidden
+  field Byte LoadSystemCjk
   field Byte NoVsync
   field Int32 Height
   field Int32 MinHeight
@@ -3385,6 +3398,7 @@ struct CuiSharp.Interop.NativeCropperOpts
   field Single MinSize
 struct CuiSharp.Interop.NativeCtxDesc
   field Accent Accent
+  field Byte LoadSystemCjk
   field Byte NoDefaultFonts
   field Direction Direction
   field NativeAllocator Allocator
@@ -3732,6 +3746,8 @@ struct CuiSharp.Interop.NativeFilterField
   field IntPtr Name
   field IntPtr Options
 struct CuiSharp.Interop.NativeFlameOpts
+  field Byte Utc
+  field Double ClockEpoch
   field Double MinRange
   field Int32 ColorCount
   field Int32 Sentinel
@@ -4768,6 +4784,9 @@ struct CuiSharp.Interop.NativeTableColumn
   field IntPtr Title
   field NativeSize Width
   field TextAlign Align
+struct CuiSharp.Interop.NativeTableGroupRowOpts
+  field Byte Disabled
+  field Int32 Sentinel
 struct CuiSharp.Interop.NativeTableOpts
   field Byte Compact
   field Byte Plain
@@ -5084,6 +5103,8 @@ struct CuiSharp.Interop.NativeTraceMarker
   field IntPtr Name
   field Tone Tone
 struct CuiSharp.Interop.NativeTraceOpts
+  field Byte Utc
+  field Double ClockEpoch
   field Int32 ColorCount
   field Int32 LinkCount
   field Int32 MarkerCount
@@ -6837,6 +6858,8 @@ struct CuiSharp.TableColumn
   field Size Width
   field String Title
   field TextAlign Align
+struct CuiSharp.TableGroupRowOpts
+  field Boolean Disabled
 struct CuiSharp.TableOpts
   field Boolean Compact
   field Boolean Plain
@@ -7236,7 +7259,9 @@ struct CuiSharp.TraceMarker
   field String Name
   field Tone Tone
 struct CuiSharp.TraceOpts
+  field Boolean Utc
   field Color[] Colors
+  field Double ClockEpoch
   field Single Height
   field Single RowHeight
   field Size Width
@@ -7367,6 +7392,7 @@ struct CuiSharp.Ui
   Boolean IsFocusVisible(UInt32)
   Boolean KeyDown(Key)
   Boolean KeyPressed(Key)
+  Boolean LoadImage(ReadOnlySpan<Byte>, out UInt64, out Int32, out Int32)
   Boolean LoadImage(UiText, out UInt64, out Int32, out Int32)
   Boolean MouseClicked(MouseButton)
   Boolean MouseDown(MouseButton)

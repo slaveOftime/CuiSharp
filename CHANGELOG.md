@@ -4,6 +4,59 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [0.6.0-preview.11] — unreleased
+
+This preview pins CUI to `bb7793b`, the current `master` of
+[the fork](https://github.com/yappologistic/CUI), 66 commits past the `0.6.0-preview.10` pin. The
+submodule is unmodified. Four new app-level functions (`cui_app_wake`, `cui_app_set_live_frame`,
+`cui_app_set_intercept_close`, `cui_app_close_requested`) and `cui_font_add_system_fallback` are
+`EXCLUDED`: `CuiApp` owns the window lifecycle, and the system CJK face is reached through the
+creation opt-ins below and the managed fallback search. No wrapper was removed; `CuiSurface.Create`
+gains an optional `loadSystemCjk` parameter (see Changed).
+
+### Added
+
+- **`ui.TableGroupRow(ref open, TableGroupRowOpts)` folds a group of table rows.** The group header
+  draws its chevron before the cells that follow it (the group's name and totals); Tab to it, then
+  Left/Right, Enter or Space — or click it — toggles `open`, and the group's rows are drawn only
+  while it is open. It takes focus whether or not the table's rows are selectable, takes no row
+  number (`TableRevealRow` counts data rows only, and the stripes start again after it), and
+  `TableGroupRowOpts.Disabled` dims the chevron and takes it out of the keyboard order. The gallery's
+  Data page shows two groups.
+- **`ui.LoadImage` also decodes from memory.** `LoadImage(ReadOnlySpan<byte>, out texture, out width,
+  out height)` reads the same PNG/JPEG formats as the path overload, for bytes that arrived in
+  memory — a download, an embedded resource — without writing them to a file first. CUI keeps
+  nothing of the span after it returns; the texture is released with `DestroyImage` as before.
+- **The trace viewer and flame graph can read the clock.** `TraceOpts.ClockEpoch` and
+  `FlameOpts.ClockEpoch` name the Unix time span time 0 happened at, and the ruler then reads local
+  clock time on whole clock steps ("14:00", "14:05:30", "Sat, Nov 15") instead of durations from
+  the first span; `Utc` reads UTC instead of local time. The gallery's trace demo sets both.
+- **An app can load the system's CJK font at creation.** `CuiAppOptions.LoadSystemCjk` (and the
+  matching `loadSystemCjk` parameter on `CuiSurface.Create`, `HeadlessApp.Start` and `TestApp.Start`)
+  makes CUI load the CJK face the system has — Microsoft YaHei, PingFang or Noto Sans CJK, in that
+  probe order — as a fallback of the text roles, so Chinese, Japanese and Korean text draws from the
+  first frame, in a window and in a headless run alike. It is off by default: the face takes 17 to
+  20 MB and up to about 10 ms of startup. `ui.UseSystemFontFallbacks()` remains the per-script
+  search for everything else.
+
+### Changed
+
+- **The CUI pin follows upstream's overlay focus return, software-renderer work, regex fixes and
+  crash fixes.** Closing a dialog or sheet returns keyboard focus to the control that had it when
+  it opened; the software renderer keeps its worker threads between frames and, on Windows,
+  presents only the damaged rectangle from a persistent DIB section; the regex engine handles
+  repeated classes byte-wise, caps pattern depth and repeat counts, and its step budget grows with
+  the text; the pattern meter and donut chart no longer read past a list that got shorter under
+  them; overflowing click-on-press, disabled and id scopes no longer unbalance their stacks; and
+  on X11 the keypad follows Num Lock. Upstream also gained an SDL3 window backend and worker-thread
+  and close-confirmation APIs; CuiSharp's native build does not build SDL3 (the shipped backends
+  are unchanged), and the wake and close APIs are tracked in [docs/PLAN.md](docs/PLAN.md) as
+  candidates to retire the managed fallbacks they replace. [PERFORMANCE.md](docs/PERFORMANCE.md)
+  and [SIZE.md](docs/SIZE.md) carry the new measurements.
+- **`CuiSurface.Create` (and `HeadlessApp.Start`/`TestApp.Start`) takes an optional `loadSystemCjk`
+  parameter**, after `accent`, defaulting to off — the windowless counterpart of
+  `CuiAppOptions.LoadSystemCjk` above, which a headless run now honours instead of dropping.
+
 ## [0.6.0-preview.10] — 2026-12-16
 
 ### Added

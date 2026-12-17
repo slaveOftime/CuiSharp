@@ -297,7 +297,7 @@
     {
       "CName": "cui_ctx_desc",
       "CsName": "NativeCtxDesc",
-      "Size": 80,
+      "Size": 88,
       "Helpers": [],
       "Fields": [
         {
@@ -370,6 +370,18 @@
             "Kind": "Enum"
           },
           "Doc": ""
+        },
+        {
+          "CName": "load_system_cjk",
+          "CsName": "LoadSystemCjk",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 80,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "load the system's CJK font as a fallback; see cui_font_add_system_fallback"
         }
       ],
       "Doc": ""
@@ -5071,6 +5083,38 @@
         }
       ],
       "Doc": ""
+    },
+    {
+      "CName": "cui_table_group_row_opts",
+      "CsName": "NativeTableGroupRowOpts",
+      "Size": 8,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "_",
+          "CsName": "Sentinel",
+          "CsType": "int",
+          "CType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "disabled",
+          "CsName": "Disabled",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "cannot be toggled or focused; the chevron is dimmed"
+        }
+      ],
+      "Doc": "Inside a cui_table block: a group header row whose cells follow, as after cui_table_row. It draws a chevron at the start of its first cell, before the cells you add (the group's name, its totals). A click, Enter or Space toggles *open; Right opens and Left closes (the other way round right to left). It always takes keyboard focus, whatever `selectable` says, and is never drawn selected. It takes no row number, so cui_table_reveal_row counts only cui_table_row calls, and the stripes start again after it. Add the group's rows only while *open is true, sorted as you like. Returns true on the frame *open changes. The keys it acts on are taken: cui_key_pressed reports Left, Right, Enter and Space as not pressed after it, also when *open was already as asked. Ctrl, Alt and Super chords neither fold it nor are taken."
     },
     {
       "CName": "cui_series",
@@ -20631,7 +20675,7 @@
     {
       "CName": "cui_flame_opts",
       "CsName": "NativeFlameOpts",
-      "Size": 48,
+      "Size": 64,
       "Helpers": [],
       "Fields": [
         {
@@ -20721,6 +20765,30 @@
             "Kind": "Int"
           },
           "Doc": "number of `colors`; 0 or less: the six series colors"
+        },
+        {
+          "CName": "clock_epoch",
+          "CsName": "ClockEpoch",
+          "CsType": "double",
+          "CType": "double",
+          "Offset": 48,
+          "Type": {
+            "Spelling": "double",
+            "Kind": "Double"
+          },
+          "Doc": "nonzero: span time 0 is this Unix time and the ruler reads the local clock, as the trace viewer's"
+        },
+        {
+          "CName": "utc",
+          "CsName": "Utc",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 56,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "with `clock_epoch`: the ruler reads UTC instead of local time"
         }
       ],
       "Doc": ""
@@ -25050,7 +25118,7 @@
     {
       "CName": "cui_trace_opts",
       "CsName": "NativeTraceOpts",
-      "Size": 72,
+      "Size": 88,
       "Helpers": [],
       "Fields": [
         {
@@ -25186,6 +25254,30 @@
             "Kind": "Int"
           },
           "Doc": "number of `colors`; 0 or less: the six series colors"
+        },
+        {
+          "CName": "clock_epoch",
+          "CsName": "ClockEpoch",
+          "CsType": "double",
+          "CType": "double",
+          "Offset": 72,
+          "Type": {
+            "Spelling": "double",
+            "Kind": "Double"
+          },
+          "Doc": "nonzero: span time 0 is this Unix time (seconds) and the ruler reads the local clock - \"14:00\", \"Sat, Nov 15\" - on whole clock steps, where it counts durations otherwise"
+        },
+        {
+          "CName": "utc",
+          "CsName": "Utc",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 80,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "with `clock_epoch`: the ruler reads UTC instead of local time"
         }
       ],
       "Doc": ""
@@ -29879,6 +29971,18 @@
             "Kind": "Bool"
           },
           "Doc": "The app draws the title bar with cui_title_bar: the system's title bar goes, and the window keeps its border, shadow and resizing. On Windows; elsewhere the system's title bar stays and cui_title_bar is a bar without window buttons. Default: the system's title bar."
+        },
+        {
+          "CName": "load_system_cjk",
+          "CsName": "LoadSystemCjk",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 65,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "Load the CJK font the system has and make it a fallback of the text roles, as cui_ctx_desc.load_system_cjk does for cui_create. Off by default: the face takes 17 to 20 MB of memory and up to about 10 ms of startup. Default: off."
         }
       ],
       "Doc": ""
@@ -35558,7 +35662,33 @@
         "Kind": "Void"
       },
       "Module": "Fonts",
-      "Doc": "Glyphs missing from `font` are looked up in `fallback` (e.g. CJK, emoji)."
+      "Doc": "Glyphs missing from `font` are looked up in `fallback` (e.g. CJK, emoji). Fallbacks are searched in the order they were added, so one added earlier wins. A font keeps up to four fallbacks; one added past the fourth is ignored."
+    },
+    {
+      "CName": "cui_font_add_system_fallback",
+      "CsName": "FontAddSystemFallback",
+      "CsReturn": "Font",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "cui_font",
+        "Kind": "Int"
+      },
+      "Module": "Fonts",
+      "Doc": "Load the CJK font the system has and make it a fallback of the body, medium, display and mono roles, so Chinese, Japanese and Korean text draws without the app loading a face of its own. Faces are probed in a fixed order (Microsoft YaHei, SimHei, SimSun under %WINDIR%\\Fonts on Windows; PingFang, STHeiti, Arial Unicode on macOS; Noto Sans CJK, WenQuanYi and AR PL UMing on Linux), and the first one found wins. Returns the font, or -1 when the system has none, in which case nothing is loaded. Off by default, because the face takes as much memory as its file (17 to 20 MB) and reading it adds up to about 10 ms to startup, which an app without CJK text should not pay; cui_ctx_desc.load_system_cjk calls this when the context is made. Each call loads the face again: call it once. It falls back from the roles as they are when it runs, so a context made with no_default_fonts (or a CUI_NO_DEFAULT_FONTS build) loads nothing: set your own role with cui_font_set_role first and call this afterwards."
     },
     {
       "CName": "cui_measure_text",
@@ -36287,7 +36417,7 @@
         "Kind": "Void"
       },
       "Module": "Identity",
-      "Doc": ""
+      "Doc": "Make the ids that follow, until the matching cui_pop_id, from this scope (or use cui_id_scope). Up to 64 scopes nest; ids under a push past that are made as in the 64th, and its pop still matches it."
     },
     {
       "CName": "cui_push_id_int",
@@ -36322,7 +36452,7 @@
         "Kind": "Void"
       },
       "Module": "Identity",
-      "Doc": ""
+      "Doc": "Part of cui_push_id — Make the ids that follow, until the matching cui_pop_id, from this scope (or use cui_id_scope). Up to 64 scopes nest; ids under a push past that are made as in the 64th, and its pop still matches it."
     },
     {
       "CName": "cui_pop_id",
@@ -36522,7 +36652,7 @@
         "Kind": "Void"
       },
       "Module": "Identity",
-      "Doc": ""
+      "Doc": "Disable the following widgets until the matching cui_pop_disabled (or use cui_disabled_scope); inside a disabled scope everything is disabled. Up to 32 scopes nest; a push past that keeps the state around it and still needs its pop."
     },
     {
       "CName": "cui_pop_disabled",
@@ -36644,7 +36774,7 @@
         "Kind": "Void"
       },
       "Module": "Identity",
-      "Doc": "Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true)."
+      "Doc": "Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true). Up to 32 overrides fit; further pushes keep the current mode and still require matching pops."
     },
     {
       "CName": "cui_pop_click_on_press",
@@ -39597,7 +39727,7 @@
         "Kind": "Bool"
       },
       "Module": "Dialogs, sheets, toasts, alerts",
-      "Doc": "Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog."
+      "Doc": "Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control."
     },
     {
       "CName": "cui_dialog_end",
@@ -41084,6 +41214,59 @@
       "Doc": "Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone."
     },
     {
+      "CName": "cui_table_group_row_ex",
+      "CsName": "TableGroupRow",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "open",
+          "CsName": "open",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "_Bool *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "_Bool",
+              "Kind": "Bool"
+            }
+          }
+        },
+        {
+          "CName": "opts",
+          "CsName": "opts",
+          "CsType": "in NativeTableGroupRowOpts",
+          "Type": {
+            "Spelling": "const cui_table_group_row_opts *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_table_group_row_opts",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "Data display",
+      "Doc": "A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first."
+    },
+    {
       "CName": "cui_table_cell",
       "CsName": "TableCell",
       "CsReturn": "void",
@@ -41853,6 +42036,81 @@
       },
       "Module": "Data display",
       "Doc": "UTF-8 path, PNG/JPEG via stb_image"
+    },
+    {
+      "CName": "cui_image_load_memory",
+      "CsName": "ImageLoadMemory",
+      "CsReturn": "nuint",
+      "Params": [
+        {
+          "CName": "ui",
+          "CsName": "ui",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_ctx *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_ctx",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "data",
+          "CsName": "data",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "const void *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const void",
+              "Kind": "Void",
+              "IsConst": true
+            }
+          }
+        },
+        {
+          "CName": "size",
+          "CsName": "size",
+          "CsType": "nuint",
+          "Type": {
+            "Spelling": "size_t",
+            "Kind": "ULongLong"
+          }
+        },
+        {
+          "CName": "w",
+          "CsName": "w",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        },
+        {
+          "CName": "h",
+          "CsName": "h",
+          "CsType": "ref int",
+          "Type": {
+            "Spelling": "int *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "int",
+              "Kind": "Int"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "cui_texture",
+        "Kind": "ULongLong"
+      },
+      "Module": "Data display",
+      "Doc": "The same from the bytes of an image file in memory, such as one that came over the network. Reads the formats cui_image_load does and keeps nothing of data after it returns."
     },
     {
       "CName": "cui_image_destroy",
@@ -63652,6 +63910,32 @@
       "Doc": ""
     },
     {
+      "CName": "cui_app_wake",
+      "CsName": "AppWake",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "The one app function another thread may call: ends the window thread's wait in cui_app_frame, so a result a worker published is drawn without waiting for input. Wakes that come before the next frame begins share that frame. The app must outlive the call: join the worker before cui_app_destroy. NULL is ignored."
+    },
+    {
       "CName": "cui_app_run",
       "CsName": "AppRun",
       "CsReturn": "int",
@@ -63776,6 +64060,58 @@
       "Doc": "As cui_app_run, with the startup options of cui_app_create_with_backdrop."
     },
     {
+      "CName": "cui_app_set_live_frame",
+      "CsName": "AppSetLiveFrame",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "frame",
+          "CsName": "frame",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "void (*)(cui_ctx *, void *)",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "void (cui_ctx *, void *)",
+              "Kind": "FunctionProto"
+            }
+          }
+        },
+        {
+          "CName": "user",
+          "CsName": "user",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "void *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "void",
+              "Kind": "Void"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "The loop form's frame function for the time the system holds the loop, as it does while the user drags the window's edge on Windows and macOS (and with the SDL3 backend). CUI begins a frame, calls frame(ui, user) and presents it, so the content follows the new size instead of stretching the last frame. Pass the function the loop builds its components with: live frames are ordinary frames, and components frame leaves out lose their state during a long drag. NULL, the default, shows the last frame again; cui_app_run sets its own frame function here. cui_app_frame called from frame returns whether the app runs and starts no frame; frame must not destroy the app. Call on the window thread."
+    },
+    {
       "CName": "cui_app_quit",
       "CsName": "AppQuit",
       "CsReturn": "void",
@@ -63800,6 +64136,67 @@
       },
       "Module": "cui_app",
       "Doc": "The functions below take NULL for \"the app that is running\", which is how a cui_app_run callback reaches its window: cui_app_quit(NULL). Ends the loop after the current frame: cui_app_frame returns false, cui_app_run returns."
+    },
+    {
+      "CName": "cui_app_set_intercept_close",
+      "CsName": "AppSetInterceptClose",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "intercept",
+          "CsName": "intercept",
+          "CsType": "byte",
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "Lets the app ask before the window closes, for unsaved work. With intercept on, a request to close (the close button, Alt+F4, Cmd-Q, cui_title_bar's close button) keeps the loop running; cui_app_close_requested then returns true once, and cui_app_quit closes. Turning it off drops a pending request. Call on the window thread."
+    },
+    {
+      "CName": "cui_app_close_requested",
+      "CsName": "AppCloseRequested",
+      "CsReturn": "byte",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "_Bool",
+        "Kind": "Bool"
+      },
+      "Module": "cui_app",
+      "Doc": "True once after a close request while interception is on; requests before the call count as one."
     },
     {
       "CName": "cui_app_set_title",
@@ -64739,7 +65136,7 @@
         "Kind": "Void"
       },
       "Module": "software renderer",
-      "Doc": "Number of worker threads (1 = single threaded, default: number of cores up to 8)."
+      "Doc": "Number of worker threads (1 = single threaded, default: number of cores up to 8). The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy."
     },
     {
       "CName": "cui_sw_set_incremental",

@@ -23,33 +23,50 @@ public sealed class TestApp : HeadlessApp
     private TestApp(CuiSurface surface, Component? root, DrawFn? draw = null) : base(surface, root, draw) { }
 
     /// <summary>Starts a harness that draws <paramref name="draw"/> for every frame.</summary>
+    /// <param name="draw">Drawn once per frame.</param>
+    /// <param name="width">Logical width in points.</param>
+    /// <param name="height">Logical height in points.</param>
+    /// <param name="scale">Device pixels per point.</param>
+    /// <param name="theme">The theme the surface starts with.</param>
+    /// <param name="accent">The accent the surface starts with.</param>
+    /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
     public static new TestApp Start(
         DrawFn draw,
         int width = 1024,
         int height = 768,
         float scale = 1f,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        bool loadSystemCjk = false)
     {
         ArgumentNullException.ThrowIfNull(draw);
         TestApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root: null, draw);
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk),
+            root: null, draw);
         app.Frame();
         return app;
     }
 
     /// <summary>Starts a harness around one component, initializing it the way the host does.</summary>
+    /// <param name="root">The component to draw.</param>
+    /// <param name="width">Logical width in points.</param>
+    /// <param name="height">Logical height in points.</param>
+    /// <param name="scale">Device pixels per point.</param>
+    /// <param name="theme">The theme the surface starts with.</param>
+    /// <param name="accent">The accent the surface starts with.</param>
+    /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
     public static new TestApp Start(
         Component root,
         int width = 1024,
         int height = 768,
         float scale = 1f,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        bool loadSystemCjk = false)
     {
         ArgumentNullException.ThrowIfNull(root);
         TestApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root);
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk), root);
         app.Frame();
         return app;
     }

@@ -410,6 +410,9 @@
     "cui_image_load": {
       "why": "ui.LoadImage (Ui/Ui.Images.cs): decodes a PNG or JPEG, reports the pixel size and returns the handle as the result."
     },
+    "cui_image_load_memory": {
+      "why": "ui.LoadImage(ReadOnlySpan<byte>, …) (Ui/Ui.Images.cs): the same decode as cui_image_load, from bytes already in memory, with the same result shape."
+    },
     "cui_image_destroy": {
       "why": "ui.DestroyImage (Ui/Ui.Images.cs): releases a texture handle; 0 is ignored so a field clears in one step."
     },

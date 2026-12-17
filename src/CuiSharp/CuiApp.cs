@@ -48,6 +48,17 @@ public sealed record CuiAppOptions
     public bool FollowSystemTheme { get; set; }
 
     /// <summary>
+    /// Load the CJK font the system has (Microsoft YaHei on Windows, PingFang on macOS,
+    /// Noto Sans CJK on Linux) and make it a fallback of the text roles, so Chinese, Japanese
+    /// and Korean text draws without <c>ui.UseSystemFontFallbacks()</c> probing per script.
+    /// Off by default: the face takes 17 to 20 MB and reading it adds up to about 10 ms to
+    /// startup, which an app without CJK text should not pay. When the system has none, nothing
+    /// is loaded. A headless run (<see cref="Hosting.HeadlessLoop"/>) honours it the same way, so
+    /// a screenshot a tool takes shows the glyphs the window would.
+    /// </summary>
+    public bool LoadSystemCjk { get; set; }
+
+    /// <summary>
     /// Where to open, for an app that reopens where it was closed: the normal size and position from
     /// <see cref="CuiWindow.TryGetPlacement"/>, and whether the window was maximized. Positive saved
     /// dimensions replace <see cref="Width"/> and <see cref="Height"/>, subject to the minimum size.
@@ -842,6 +853,7 @@ public sealed unsafe class CuiApp : IDisposable
             Theme = options.Theme,
             Accent = options.Accent,
             FollowSystemTheme = (byte)(options.FollowSystemTheme ? 1 : 0),
+            LoadSystemCjk = (byte)(options.LoadSystemCjk ? 1 : 0),
         };
     }
 

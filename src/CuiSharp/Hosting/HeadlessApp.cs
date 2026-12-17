@@ -331,16 +331,20 @@ public class HeadlessApp : IDisposable
     /// <param name="scale">Device pixels per point.</param>
     /// <param name="theme">The theme the window would have used.</param>
     /// <param name="accent">The accent the window would have used.</param>
+    /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
     public static HeadlessApp Start(
         DrawFn draw,
         int width = 1024,
         int height = 768,
         float scale = 1f,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        bool loadSystemCjk = false)
     {
         ArgumentNullException.ThrowIfNull(draw);
-        HeadlessApp app = new(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root: null, draw);
+        HeadlessApp app = new(
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk),
+            root: null, draw);
         app.Frame();
         return app;
     }
@@ -352,16 +356,19 @@ public class HeadlessApp : IDisposable
     /// <param name="scale">Device pixels per point.</param>
     /// <param name="theme">The theme the window would have used.</param>
     /// <param name="accent">The accent the window would have used.</param>
+    /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
     public static HeadlessApp Start(
         Component root,
         int width = 1024,
         int height = 768,
         float scale = 1f,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        bool loadSystemCjk = false)
     {
         ArgumentNullException.ThrowIfNull(root);
-        HeadlessApp app = new(CuiSurface.Create(width, height, scale, theme: theme, accent: accent), root);
+        HeadlessApp app = new(
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk), root);
         // The component initializes on its first draw, exactly as ui.Component() would do.
         app.Frame();
         return app;
