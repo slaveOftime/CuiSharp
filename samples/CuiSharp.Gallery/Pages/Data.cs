@@ -8,6 +8,8 @@ internal sealed partial class GalleryApp
 {
     // Leaf tree nodes have no disclosure state of their own; CUI ignores the flag.
     private bool _leafOpen;
+    private bool _groupOpen = true;
+    private bool _vegOpen = true;
 
     private void PageData(Ui ui)
     {
@@ -61,6 +63,39 @@ internal sealed partial class GalleryApp
             2 => p.Role,
             _ => p.Status,
         };
+
+        Section(ui, "Grouped rows", "A group header folds the rows under it: Tab to it, then Left or Right, Enter or Space — or click it.");
+
+        using (OpenScope grouped = ui.Table("grouped",
+                   [new TableColumn("Item", Size.Fill), new TableColumn("Count", Size.Px(120))],
+                   new TableOpts { Height = 168 }))
+        {
+            if (grouped.Open)
+            {
+                ui.TableGroupRow(ref _groupOpen);
+                ui.TableCellText("Fruit");
+                ui.TableCellText("2");
+                if (_groupOpen)
+                {
+                    ui.TableRow(false);
+                    ui.TableCellText("Apple");
+                    ui.TableCellText("1");
+                    ui.TableRow(false);
+                    ui.TableCellText("Pear");
+                    ui.TableCellText("1");
+                }
+
+                ui.TableGroupRow(ref _vegOpen);
+                ui.TableCellText("Vegetables");
+                ui.TableCellText("1");
+                if (_vegOpen)
+                {
+                    ui.TableRow(false);
+                    ui.TableCellText("Carrot");
+                    ui.TableCellText("1");
+                }
+            }
+        }
 
         using (ui.Box(new Box { Dir = Dir.Grid, Columns = 2, MinColumnWidth = 260, Gap = 16 }))
         {

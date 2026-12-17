@@ -75,7 +75,7 @@ public unsafe struct NativeAllocator
     public nint User;
 }
 
-/// <summary>cui_ctx_desc (80 bytes)</summary>
+/// <summary>cui_ctx_desc (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeCtxDesc
 {
@@ -91,6 +91,8 @@ public unsafe struct NativeCtxDesc
     public byte NoDefaultFonts;
     /// <summary>cui_direction (offset 76)</summary>
     public Direction Direction;
+    /// <summary>load the system&apos;s CJK font as a fallback; see cui_font_add_system_fallback (offset 80)</summary>
+    public byte LoadSystemCjk;
 }
 
 /// <summary>The state of a window that draws its own title bar with cui_title_bar, as a platform layer reports it through cui_platform_iface.window_frame. (2 bytes)</summary>
@@ -1068,6 +1070,16 @@ public unsafe struct NativeTableOpts
     public byte Selectable;
     /// <summary>no surface, border or rounded corners: the table sits on what you draw behind it (offset 27)</summary>
     public byte Plain;
+}
+
+/// <summary>Inside a cui_table block: a group header row whose cells follow, as after cui_table_row. It draws a chevron at the start of its first cell, before the cells you add (the group&apos;s name, its totals). A click, Enter or Space toggles *open; Right opens and Left closes (the other way round right to left). It always takes keyboard focus, whatever `selectable` says, and is never drawn selected. It takes no row number, so cui_table_reveal_row counts only cui_table_row calls, and the stripes start again after it. Add the group&apos;s rows only while *open is true, sorted as you like. Returns true on the frame *open changes. The keys it acts on are taken: cui_key_pressed reports Left, Right, Enter and Space as not pressed after it, also when *open was already as asked. Ctrl, Alt and Super chords neither fold it nor are taken. (8 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeTableGroupRowOpts
+{
+    /// <summary>int (offset 0)</summary>
+    public int Sentinel;
+    /// <summary>cannot be toggled or focused; the chevron is dimmed (offset 4)</summary>
+    public byte Disabled;
 }
 
 /// <summary>Charts (24 bytes)</summary>
@@ -4270,7 +4282,7 @@ public unsafe struct NativeFlameView
     public float Scroll;
 }
 
-/// <summary>cui_flame_opts (48 bytes)</summary>
+/// <summary>cui_flame_opts (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeFlameOpts
 {
@@ -4288,6 +4300,10 @@ public unsafe struct NativeFlameOpts
     public nint Colors;
     /// <summary>number of `colors`; 0 or less: the six series colors (offset 40)</summary>
     public int ColorCount;
+    /// <summary>nonzero: span time 0 is this Unix time and the ruler reads the local clock, as the trace viewer&apos;s (offset 48)</summary>
+    public double ClockEpoch;
+    /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time (offset 56)</summary>
+    public byte Utc;
 }
 
 /// <summary>cui_flame_result (12 bytes)</summary>
@@ -5190,7 +5206,7 @@ public unsafe struct NativeTraceView
     public double MarkEnd;
 }
 
-/// <summary>cui_trace_opts (72 bytes)</summary>
+/// <summary>cui_trace_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeTraceOpts
 {
@@ -5214,6 +5230,10 @@ public unsafe struct NativeTraceOpts
     public nint Colors;
     /// <summary>number of `colors`; 0 or less: the six series colors (offset 64)</summary>
     public int ColorCount;
+    /// <summary>nonzero: span time 0 is this Unix time (seconds) and the ruler reads the local clock - &quot;14:00&quot;, &quot;Sat, Nov 15&quot; - on whole clock steps, where it counts durations otherwise (offset 72)</summary>
+    public double ClockEpoch;
+    /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time (offset 80)</summary>
+    public byte Utc;
 }
 
 /// <summary>cui_trace_result (12 bytes)</summary>
@@ -6212,6 +6232,8 @@ public unsafe struct NativeAppDesc
     public nint Placement;
     /// <summary>The app draws the title bar with cui_title_bar: the system&apos;s title bar goes, and the window keeps its border, shadow and resizing. On Windows; elsewhere the system&apos;s title bar stays and cui_title_bar is a bar without window buttons. Default: the system&apos;s title bar. (offset 64)</summary>
     public byte CustomTitleBar;
+    /// <summary>Load the CJK font the system has and make it a fallback of the text roles, as cui_ctx_desc.load_system_cjk does for cui_create. Off by default: the face takes 17 to 20 MB of memory and up to about 10 ms of startup. Default: off. (offset 65)</summary>
+    public byte LoadSystemCjk;
 }
 
 /// <summary>cui_file_dialog_opts (40 bytes)</summary>

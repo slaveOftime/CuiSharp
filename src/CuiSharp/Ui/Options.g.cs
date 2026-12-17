@@ -1013,6 +1013,19 @@ public partial struct TableOpts
     };
 }
 
+/// <summary>Inside a cui_table block: a group header row whose cells follow, as after cui_table_row. It draws a chevron at the start of its first cell, before the cells you add (the group&apos;s name, its totals). A click, Enter or Space toggles *open; Right opens and Left closes (the other way round right to left). It always takes keyboard focus, whatever `selectable` says, and is never drawn selected. It takes no row number, so cui_table_reveal_row counts only cui_table_row calls, and the stripes start again after it. Add the group&apos;s rows only while *open is true, sorted as you like. Returns true on the frame *open changes. The keys it acts on are taken: cui_key_pressed reports Left, Right, Enter and Space as not pressed after it, also when *open was already as asked. Ctrl, Alt and Super chords neither fold it nor are taken. All fields are optional; zero selects the native default.</summary>
+public partial struct TableGroupRowOpts
+{
+    /// <summary>cannot be toggled or focused; the chevron is dimmed</summary>
+    public bool Disabled;
+
+    internal readonly NativeTableGroupRowOpts ToNative() => new()
+    {
+        Sentinel = 0,
+        Disabled = (byte)(Disabled ? 1 : 0),
+    };
+}
+
 /// <summary>cui_chart_opts. All fields are optional; zero selects the native default.</summary>
 public partial struct ChartOpts
 {
@@ -4099,6 +4112,10 @@ public partial struct FlameOpts
     public double MinRange;
     /// <summary>span colors, theme tokens or RGBA, read during the call; `NULL`: the six series colors</summary>
     public Color[]? Colors;
+    /// <summary>nonzero: span time 0 is this Unix time and the ruler reads the local clock, as the trace viewer&apos;s</summary>
+    public double ClockEpoch;
+    /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time</summary>
+    public bool Utc;
 
     internal readonly NativeFlameOpts ToNative() => new()
     {
@@ -4109,6 +4126,8 @@ public partial struct FlameOpts
         MinRange = MinRange,
         Colors = UiMarshal.Colors(Colors),
         ColorCount = Colors?.Length ?? 0,
+        ClockEpoch = ClockEpoch,
+        Utc = (byte)(Utc ? 1 : 0),
     };
 }
 
@@ -4656,6 +4675,10 @@ public partial struct TraceOpts
     public TraceLink[]? Links;
     /// <summary>span colors, as in cui_flame_opts; `NULL`: the six series colors</summary>
     public Color[]? Colors;
+    /// <summary>nonzero: span time 0 is this Unix time (seconds) and the ruler reads the local clock - &quot;14:00&quot;, &quot;Sat, Nov 15&quot; - on whole clock steps, where it counts durations otherwise</summary>
+    public double ClockEpoch;
+    /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time</summary>
+    public bool Utc;
 
     internal readonly NativeTraceOpts ToNative() => new()
     {
@@ -4669,6 +4692,8 @@ public partial struct TraceOpts
         LinkCount = Links?.Length ?? 0,
         Colors = UiMarshal.Colors(Colors),
         ColorCount = Colors?.Length ?? 0,
+        ClockEpoch = ClockEpoch,
+        Utc = (byte)(Utc ? 1 : 0),
     };
 }
 

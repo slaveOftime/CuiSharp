@@ -157,6 +157,9 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// <remarks>
     /// <paramref name="theme"/> and <paramref name="accent"/> are the same two a window takes, so
     /// a frame drawn here looks like the frame the app draws in a window.
+    /// <paramref name="loadSystemCjk"/> is the same opt-in as
+    /// <see cref="CuiAppOptions.LoadSystemCjk"/>: it loads the system's CJK face (17 to 20 MB)
+    /// as a text fallback when the context is made.
     /// </remarks>
     public static CuiSurface Create(
         int width,
@@ -164,7 +167,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
         float scale = 1f,
         int threads = 1,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        bool loadSystemCjk = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
@@ -182,6 +186,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
             Renderer = Native.SwIface(sw),
             Theme = theme,
             Accent = accent,
+            LoadSystemCjk = (byte)(loadSystemCjk ? 1 : 0),
         };
 
         nint ctx = Native.Create(in desc);

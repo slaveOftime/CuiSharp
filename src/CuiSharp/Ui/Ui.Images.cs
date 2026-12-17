@@ -42,7 +42,7 @@ public unsafe ref partial struct Ui
     /// live video, a camera preview or a dynamic bitmap never reallocates the texture.
     /// </summary>
     /// <remarks>The caller must keep the destination rectangle inside the live texture.</remarks>
-    /// <param name="texture">The texture to update, from <see cref="CreateImage"/> or <see cref="LoadImage"/>.</param>
+    /// <param name="texture">The texture to update, from <see cref="CreateImage"/> or a <c>LoadImage</c> overload.</param>
     /// <param name="x">Left edge of the updated rectangle, in pixels.</param>
     /// <param name="y">Top edge of the updated rectangle, in pixels.</param>
     /// <param name="width">Width of the updated rectangle, in pixels.</param>
@@ -114,7 +114,30 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>
-    /// Frees a texture obtained from <see cref="CreateImage"/>, <see cref="LoadImage"/>
+    /// Decodes a PNG or JPEG from memory into a texture — the same decode as the
+    /// path overload, for bytes that arrived over the network or sit in an embedded
+    /// resource — and reports its pixel size. Returns false when the bytes are
+    /// not a PNG or JPEG; the texture is then 0. CUI keeps nothing of
+    /// <paramref name="data"/> after it returns. Release it with
+    /// <see cref="DestroyImage"/>.
+    /// </summary>
+    public bool LoadImage(ReadOnlySpan<byte> data, out ulong texture, out int width, out int height)
+    {
+        int w = 0, h = 0;
+        nuint tex = 0;
+        fixed (byte* bytes = data)
+        {
+            tex = Native.ImageLoadMemory(Handle, (nint)bytes, (nuint)data.Length, ref w, ref h);
+        }
+
+        texture = tex;
+        width = w;
+        height = h;
+        return tex != 0;
+    }
+
+    /// <summary>
+    /// Frees a texture obtained from <see cref="CreateImage"/>, a <c>LoadImage</c> overload
     /// or a widget that loaded one for you (the avatar upload). Passing 0 does
     /// nothing, so a field can be cleared and released in one step.
     /// </summary>

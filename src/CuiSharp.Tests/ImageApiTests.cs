@@ -91,6 +91,56 @@ public class ImageApiTests
     }
 
     [Fact]
+    public void BytesDecodeToATextureWithItsPixelSize()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(120, 120);
+        byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+
+        // A 4x4 opaque red PNG, the bytes an app would download rather than read from disk.
+        byte[] png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4z8DwHxkzkC4AADxAH+HggXe0AAAAAElFTkSuQmCC");
+
+        ulong tex = 0;
+        int w = 0, h = 0;
+        bool ok = false;
+        surface.Draw(ui =>
+        {
+            ok = ui.LoadImage((ReadOnlySpan<byte>)png, out tex, out w, out h);
+            ui.Image(tex, new ImageOpts { Width = Size.Px(64), Height = Size.Px(64), Radius = 0 });
+        }, pixels);
+        Assert.Empty(surface.Faults);
+        Assert.True(ok);
+        Assert.NotEqual(0ul, tex);
+        Assert.Equal(4, w);
+        Assert.Equal(4, h);
+
+        bool red = false;
+        for (int i = 0; i + 2 < pixels.Length; i += 4)
+        {
+            int a = pixels[i], b = pixels[i + 1], c = pixels[i + 2];
+            red |= (a > 180 && b < 90 && c < 90) || (c > 180 && a < 90 && b < 90);
+        }
+        Assert.True(red, "the decoded texture never reached the framebuffer");
+
+        surface.Draw(ui =>
+        {
+            bool bad = ui.LoadImage((ReadOnlySpan<byte>)[1, 2, 3], out ulong badTex, out int badW, out int badH);
+            Assert.False(bad);
+            Assert.Equal(0ul, badTex);
+            Assert.Equal(0, badW);
+            Assert.Equal(0, badH);
+            Assert.False(ui.LoadImage(ReadOnlySpan<byte>.Empty, out _, out _, out _));
+            ui.DestroyImage(tex);
+        }, pixels);
+        Assert.Empty(surface.Faults);
+    }
+
+    [Fact]
     public void AnUpdatedRectangleReplacesThosePixelsOnTheSameTexture()
     {
         if (!OperatingSystem.IsWindows())

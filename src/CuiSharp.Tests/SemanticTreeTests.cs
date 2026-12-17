@@ -241,6 +241,61 @@ public class SemanticTreeTests
         Assert.Equal("Table", app.Tree.Find("Table \"rows\"").Kind);
     }
 
+    /// <summary>Group header rows fold the rows drawn while they are open.</summary>
+    private sealed class GroupedTable : Component
+    {
+        private static readonly TableColumn[] Columns = [new("Name", Size.Px(120)), new("Count", Size.Px(120))];
+
+        public bool Open = true;
+
+        protected override void Draw(Ui ui)
+        {
+            using (ui.Table("grouped", Columns, new TableOpts { Height = 120 }))
+            {
+                ui.TableGroupRow(ref Open);
+                ui.TableCellText("Fruit");
+                ui.TableCellText("2");
+                if (Open)
+                {
+                    ui.TableRow(false);
+                    ui.TableCellText("Apple");
+                    ui.TableCellText("1");
+                    ui.TableRow(false);
+                    ui.TableCellText("Pear");
+                    ui.TableCellText("1");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void AGroupRowFoldsItsRowsFromTheKeyboard()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        GroupedTable page = new();
+        using TestApp app = TestApp.Start(page, 400, 260);
+
+        Assert.True(page.Open);
+        Assert.Contains(app.Tree.Descendants(), n => n.Text == "Apple");
+
+        // Tab reaches the group row (the data rows are not selectable), and the disclosure
+        // keys fold it: Left closes, Right opens. The rows drawn while it is open leave and
+        // return with it.
+        app.Key(Key.Tab);
+        app.Key(Key.Left);
+        Assert.False(page.Open);
+        Assert.DoesNotContain(app.Tree.Descendants(), n => n.Text == "Apple");
+        Assert.Contains(app.Tree.Descendants(), n => n.Text == "Fruit");
+
+        app.Key(Key.Right);
+        Assert.True(page.Open);
+        Assert.Contains(app.Tree.Descendants(), n => n.Text == "Apple");
+    }
+
     /// <summary>A tab strip and a segmented control are containers of clickable items.</summary>
     private sealed class TabsAndSegments : Component
     {

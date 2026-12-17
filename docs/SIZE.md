@@ -9,7 +9,7 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.8, CUI `094e16c`)
+## Current snapshot (0.6.0-preview.11, CUI `bb7793b`)
 
 Each shape is the same frame (a column, a heading, a button, a line of text) plus one widget
 family, so the difference between two rows is what that family costs. Budgets are round numbers a
@@ -20,24 +20,29 @@ semantic layer (`ui.HitRegion`, the role vocabulary, the operations registry) co
 +1 024 B on CHART: two different increments, so it is not one uniform core cost — the core carries
 the recording path, and the shape that draws more of the widgets it records pays a little more. On
 the gallery, which draws every control the layer names, it is +30 720 B. The TABLE row carries the
-largest single correction this table has needed: the same shape measures 1 246 208 B here, against
-1 218 048 B on the machine that wrote the original entry, and the other rows agree within a few
-kilobytes once the pin is held fixed — whatever the table family links differently on this SDK
-install, its ceiling is 1 250 000 B. The `094e16c` pin adds 512 B to the AOT floor, 2 048–4 096 B to
-the widget shapes, and takes 4 608 B off the gallery. `tools/budget-check.ps1 -SizeCsv` reads these
+largest single correction this table has needed: at the previous pin it measured 1 246 208 B here,
+against 1 218 048 B on the machine that wrote the original entry, and the other rows agree within a
+few kilobytes once the pin is held fixed — whatever the table family links differently on this SDK
+install, its ceiling is 1 260 000 B, and at `bb7793b` it measures 1 255 424 B. The `bb7793b` pin adds
+nothing to the AOT floor and 8 192–9 216 B to every widget shape, and 20 480 B to the gallery. The
+increment is uniform across shapes that draw none of the new widgets (group rows, the memory image
+decode, the clock rulers), which points at shared core code the pin changed — the renderer thread
+pool, the wake and close APIs, the regex work — rather than at the new widgets themselves; which
+commits account for it is a hypothesis until they are isolated, as the history row below says. Every
+ceiling therefore moves up with the measurement. `tools/budget-check.ps1 -SizeCsv` reads these
 ceilings, so the gate and the table cannot disagree.
 
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 871 424 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 220 000 B | 1 213 952 B | the shared frame itself |
-| `TABLE` | budget 1 250 000 B | 1 246 208 B | a table with eight rows |
-| `CHART` | budget 1 280 000 B | 1 270 784 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 260 000 B | 1 251 328 B | an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 285 000 B | 1 277 952 B | Markdown and a code block |
-| gallery | 3 487 744 B | budget 3.40 MiB | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
-| `dotnet new cui-app`, published | 2 343 424 B | — | the scaffolded template |
-| `dotnet new cui-mini`, published | 1 417 728 B | — | the file-based template |
+| `MIN` | budget 1 230 000 B | 1 222 656 B | the shared frame itself |
+| `TABLE` | budget 1 260 000 B | 1 255 424 B | a table with eight rows |
+| `CHART` | budget 1 285 000 B | 1 279 488 B | a line chart of 200 points (tightest row) |
+| `FORM` | budget 1 265 000 B | 1 259 520 B | an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 290 000 B | 1 286 144 B | Markdown and a code block |
+| gallery | budget 3.40 MiB | 3 508 224 B | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| `dotnet new cui-app`, published | 2 420 224 B | — | the scaffolded template |
+| `dotnet new cui-mini`, published | 1 444 352 B | — | the file-based template |
 
 Every pull request measures the floor and the gallery (`hello`, `MIN`, and the gallery's row);
 every shape, with `-RequireAll` so a shape that stopped being measured fails instead of passing
@@ -52,6 +57,7 @@ pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
 
 | Pin / release | MIN | CHART | Gallery | Ceilings moved | Cause |
 |---|---|---|---|---|---|
+| `bb7793b` | 1 222 656 | 1 279 488 | 3 508 224 | MIN 1 220 000→1 230 000, TABLE 1 250 000→1 260 000, CHART 1 280 000→1 285 000, FORM 1 260 000→1 265 000, RICH 1 285 000→1 290 000 | a uniform +8 192–9 216 B on shapes that use none of the new widgets: shared core code across the pin's 66 commits (renderer pool, wake/close APIs, regex, group rows, memory decode, clock rulers); the exact linkage is a hypothesis until the commits are isolated |
 | `094e16c` | 1 213 952 | 1 270 784 | 3 487 744 | TABLE 1 245 000→1 250 000, MIN 1 215 000→1 220 000, CHART/FORM/RICH +5 000 | CUI table and click-on-press work; the exact linkage is a hypothesis until the commits are isolated |
 | `0b8113f` | 1 210 368 | 1 267 712 | 3 491 840 | — | semantic recording, hit regions and the operations registry: a fixed cost in the core (+512 B MIN, +1 024 B CHART, +30 720 B gallery) |
 | `cac9b7d` | 1 205 248 | 1 262 592 | 3 461 120 | +10 000 B every shape, CHART +15 000, gallery 3.30→3.40 MiB | CUI core, every app links it |
@@ -105,13 +111,13 @@ Difference from `MIN` on the shipped width:
 
 | Added | Cost |
 |---|---|
-| a table with eight rows | +7 168 B (0.6%) |
-| a line chart, 200 points | +56 832 B (4.8%) |
-| an inline edit, a checkbox, a slider | +36 352 B (3.1%) |
-| Markdown and a code block | +65 536 B (5.5%) |
+| a table with eight rows | +32 768 B (2.7%) |
+| a line chart, 200 points | +56 832 B (4.6%) |
+| an inline edit, a checkbox, a slider | +36 864 B (3.0%) |
+| Markdown and a code block | +63 488 B (5.2%) |
 
 A feature costs tens of kilobytes, not hundreds: an app that uses a table and a chart pays about
-3% over one that does not.
+7% over one that does not.
 
 ## The native library
 
@@ -155,7 +161,10 @@ from an ordinary AOT publish; merely not opening a listener does not let the tri
 
 `dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages`
 writes a directory that *is* the site, and `dotnet run tools/site-size.cs -- artifacts/pages` splits
-it by what the bytes are for. This is the tree the release publishes:
+it by what the bytes are for. The table below is the 0.6.0-preview.10 measurement (CUI `094e16c`),
+carried forward unchanged: no wasm32 `cui.a` built at `bb7793b` was available when preview.11 was
+measured, so the browser tree has not been re-measured at this pin yet. This is the tree that
+release published:
 
 | Group | Files | Bytes | gzip -9 | What it is |
 |---|---|---|---|---|
@@ -175,9 +184,11 @@ face on demand — a product decision, not a build setting. CFF outlines also co
 is why the fonts' gzip barely moves. The module compresses to 41 % of its size, so a host that
 serves it gzipped delivers about 0.9 MB of it.
 
-For comparison, the same gallery as a desktop executable is **one file of 3 487 744 B** — the
-browser build trades a single static binary for a 27-file tree that is bigger on disk and smaller
-on the wire than the executable, and needs no runtime on the machine.
+For comparison, the gallery as a desktop executable at this pin (`bb7793b`) is **one file of
+3 508 224 B** — the browser build trades a single static binary for a 27-file tree that is bigger on
+disk and smaller on the wire than the executable, and needs no runtime on the machine. (The tree
+above is the preview.10 browser measurement; the desktop number is the current pin's, so the two
+are not a same-pin comparison.)
 
 ## Reproducing
 

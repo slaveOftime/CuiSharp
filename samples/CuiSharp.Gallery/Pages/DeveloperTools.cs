@@ -147,10 +147,11 @@ internal sealed partial class GalleryApp
             _queryText = CuiQuery.Text(QueryFields, _queryNodes);
         }
 
-        Section(ui, "Trace viewer", "Wheel zooms, drag pans, Shift+drag measures, a lane's name folds it.");
+        Section(ui, "Trace viewer", "Wheel zooms, drag pans, Shift+drag measures, a lane's name folds it. ClockEpoch puts span time 0 at 2025-11-15 14:00 UTC, so the ruler reads the clock.");
         using (ui.Card(new Card()))
         {
-            ui.TraceView("trace", Tracks, Spans, ref _traceView, ref _traceSelected, new TraceOpts { Height = 220, Markers = Markers, Links = Links });
+            ui.TraceView("trace", Tracks, Spans, ref _traceView, ref _traceSelected,
+                new TraceOpts { Height = 220, Markers = Markers, Links = Links, ClockEpoch = 1763215200, Utc = true });
         }
 
         Section(ui, "Network waterfall", "Hover a bar for its timing; Up and Down move the selection.");

@@ -84,10 +84,16 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   way the other `cui_app_*` calls do, so `dotnet cui png -a` answers with that reason off Windows
   while the tree, the rectangles and every input step work. A backend that can be woken from another
   thread â€” an X11 client message, `glfwPostEmptyEvent`, `SDL_PushEvent`, a main-queue dispatch on
-  Cocoa â€” needs an upstream API for it; the same wake retires the 500 ms idle cap
+  Cocoa â€” has arrived (`cui_app_wake`, pinned but not yet wrapped — `CuiApp` owns the app handle): calling it from the dispatcher's wake off Windows replaces the half-second heartbeat, backend by backend, and retires the 500 ms idle cap
   `Hosting/HotReloadWake` arms under `dotnet watch` off Windows. A `cui_app_screenshot` that honours
   `NULL` retires the second, and both belong upstream, not in `native/patches/`. Do not substitute a
   background render loop or silently start a headless app.
+- **Cross-platform close confirmation.** `Closing` is Windows-only today, because the veto rides the
+  window-procedure hook (D16). Upstream now has `cui_app_set_intercept_close` and
+  `cui_app_close_requested` on every backend (pinned, but `EXCLUDED` — window ownership stays with
+  `CuiApp`). Driving the managed veto through them means asking on the next frame rather than inside
+  the close message, then quitting through `cui_app_quit` — a behaviour change that wants its own
+  design and per-backend checks, not a sync drive-by.
 - **One intermittent allocation in a steady-state frame.** Located, and answered by the assertion
   rather than by a fix, because it is not the app's cost. Attributed by instrumenting the draw: over
   20 000 frames of the Collaboration page, one frame in about five thousand allocated exactly 32 B

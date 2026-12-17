@@ -102,9 +102,9 @@ public static class HeadlessLoop
     /// </summary>
     /// <remarks>
     /// <paramref name="window"/> is the same description the window would have been built from,
-    /// so the size, the scale, the theme and the accent of the frames here are the app's own. An
-    /// app turns this on by running headless, so nothing in the app has to know the difference
-    /// between a window and a tool.
+    /// so the size, the scale, the theme, the accent and <see cref="CuiAppOptions.LoadSystemCjk"/>
+    /// of the frames here are the app's own. An app turns this on by running headless, so nothing
+    /// in the app has to know the difference between a window and a tool.
     /// </remarks>
     /// <param name="draw">Drawn once per frame — for a hosted app, the host's frame.</param>
     /// <param name="window">The window the app asked for.</param>
@@ -136,7 +136,8 @@ public static class HeadlessLoop
             width,
             height,
             theme: window.Theme,
-            accent: window.Accent);
+            accent: window.Accent,
+            loadSystemCjk: window.LoadSystemCjk);
         try
         {
             return Run(app, input, output);

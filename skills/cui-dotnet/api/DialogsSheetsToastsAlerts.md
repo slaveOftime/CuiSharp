@@ -28,7 +28,7 @@ Inline alert. Returns false once dismissed (when dismissible).
 public OpenScope Dialog(UiText title, ref bool open, DialogOpts o = default)
 ```
 
-Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog.
+Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.
 
 ```csharp
 public void Dialog(UiText title, ref bool open, DrawFn body, DialogOpts o = default)

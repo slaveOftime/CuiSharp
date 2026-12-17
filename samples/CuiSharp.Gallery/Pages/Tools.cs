@@ -17,6 +17,11 @@ internal sealed partial class GalleryApp
     private bool _pickerOpen;
     private ImageView _image = new() { Zoom = 0 };
     private RectF _crop = new(0, 0, 0.5f, 0.5f);
+    private ulong _memoryTex;
+
+    // A 4x4 opaque red PNG: the bytes an app downloads, decoded below without touching disk.
+    private static readonly byte[] MemoryPng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4z8DwHxkzkC4AADxAH+HggXe0AAAAAElFTkSuQmCC");
 
     private static readonly byte[] Checkerboard = CreateCheckerboard();
 
@@ -130,6 +135,17 @@ internal sealed partial class GalleryApp
                     Round = true,
                 });
             }
+        }
+
+        using (ui.Row(new Box { Gap = 12, Align = Align.Center }))
+        {
+            if (_memoryTex == 0)
+            {
+                ui.LoadImage(MemoryPng, out _memoryTex, out _, out _);
+            }
+
+            ui.Image(_memoryTex, new ImageOpts { Width = Size.Px(72), Height = Size.Px(72), Radius = 8 });
+            ui.Muted("Decoded by LoadImage(span) from bytes in memory — a 4×4 PNG, no file read.");
         }
 
         Section(ui, "Emoji", "Color emoji from the system font. The picker edits the app's recent list in place.");

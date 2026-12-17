@@ -24,18 +24,31 @@ public class HotReloadWakeTests
         }
 
         using IdleWindow window = new();
-        int idle = window.WaitUntilIdle(TimeSpan.FromSeconds(30));
 
         // Nothing animates, nothing is clicked and nothing is reloaded: the loop must sleep. A
         // window that kept drawing here would be polling, which is what the wake exists to avoid.
-        Thread.Sleep(TimeSpan.FromSeconds(2));
-        int idleDrift = window.Frames - idle;
+        // The check is one genuinely quiet two-second window, looked for up to five times: a
+        // busy desktop wakes even a hidden window in occasional bursts (activation and expose
+        // notices are broadcast to top-level windows, observed seconds after creation and
+        // whenever another app comes forward), but a polling loop is periodic and never gives
+        // a quiet window at all — it fails every attempt, at the heartbeat's four frames in
+        // two seconds or the display's hundred-plus.
+        int idleDrift = int.MaxValue;
+        int idle = window.Frames;
+        for (int attempt = 0; attempt < 5 && idleDrift > 1; attempt++)
+        {
+            idle = window.WaitUntilIdle(TimeSpan.FromSeconds(30));
+            Thread.Sleep(TimeSpan.FromSeconds(2));
+            idleDrift = window.Frames - idle;
+        }
+
         Assert.True(idleDrift <= 1, $"an idle window drew {idleDrift} frames in two seconds — it is polling, not sleeping");
 
         long reloads = HotReloadWake.Reloads;
+        int beforeReload = window.Frames;
         HotReloadWake.UpdateApplication(null);
 
-        Assert.True(window.WaitForFrames(idle + 1, TimeSpan.FromSeconds(10)),
+        Assert.True(window.WaitForFrames(beforeReload + 1, TimeSpan.FromSeconds(10)),
             "the reload notification did not produce a frame: a reloaded UI would stay invisible until the user moved the mouse");
         Assert.True(HotReloadWake.Reloads > reloads, "the notification was not counted as a reload");
     }
@@ -165,7 +178,14 @@ public class HotReloadWakeTests
 
         internal int Frames => Volatile.Read(ref _frames);
 
-        /// <summary>Waits for the loop to go quiet on its own, and answers the count it stopped at.</summary>
+        /// <summary>
+        /// Waits for the loop to go quiet on its own, and answers the count it stopped at.
+        /// Quiet means unchanged across 1.8 s, not one 600 ms sample: under the full suite's
+        /// parallel load the window thread can go unscheduled past a wake that is already queued
+        /// (the first focus/expose notices), and declaring idle on the first quiet sample then
+        /// blames that late wake on the drift check that follows. A loop that polls never gets
+        /// quiet at all, so the longer sample does not let it through.
+        /// </summary>
         internal int WaitUntilIdle(TimeSpan timeout)
         {
             DateTime deadline = DateTime.UtcNow + timeout;
@@ -177,7 +197,11 @@ public class HotReloadWakeTests
                     Thread.Sleep(TimeSpan.FromMilliseconds(600));
                     if (Frames == seen)
                     {
-                        return seen;
+                        Thread.Sleep(TimeSpan.FromMilliseconds(1200));
+                        if (Frames == seen)
+                        {
+                            return seen;
+                        }
                     }
                 }
                 else

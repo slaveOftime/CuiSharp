@@ -296,9 +296,13 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_font_set_role")]
     public static partial void FontSetRole(nint ui, Font role, Font font);
 
-    /// <summary>Glyphs missing from `font` are looked up in `fallback` (e.g. CJK, emoji).</summary>
+    /// <summary>Glyphs missing from `font` are looked up in `fallback` (e.g. CJK, emoji). Fallbacks are searched in the order they were added, so one added earlier wins. A font keeps up to four fallbacks; one added past the fourth is ignored.</summary>
     [LibraryImport("cui", EntryPoint = "cui_font_add_fallback")]
     public static partial void FontAddFallback(nint ui, Font font, Font fallback);
+
+    /// <summary>Load the CJK font the system has and make it a fallback of the body, medium, display and mono roles, so Chinese, Japanese and Korean text draws without the app loading a face of its own. Faces are probed in a fixed order (Microsoft YaHei, SimHei, SimSun under %WINDIR%\Fonts on Windows; PingFang, STHeiti, Arial Unicode on macOS; Noto Sans CJK, WenQuanYi and AR PL UMing on Linux), and the first one found wins. Returns the font, or -1 when the system has none, in which case nothing is loaded. Off by default, because the face takes as much memory as its file (17 to 20 MB) and reading it adds up to about 10 ms to startup, which an app without CJK text should not pay; cui_ctx_desc.load_system_cjk calls this when the context is made. Each call loads the face again: call it once. It falls back from the roles as they are when it runs, so a context made with no_default_fonts (or a CUI_NO_DEFAULT_FONTS build) loads nothing: set your own role with cui_font_set_role first and call this afterwards.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_font_add_system_fallback")]
+    public static partial Font FontAddSystemFallback(nint ui);
 
     /// <summary>CUI_TEXT_SHAPING optionally shapes static RTL lines; see docs/integration.md. Container direction sets the paragraph base. A single-line text field edits right-to-left and mixed text by reading order; text areas, IME composition and explicit bidi formatting are unsupported; the shaper implements an experimental OpenType subset.</summary>
     [LibraryImport("cui", EntryPoint = "cui_measure_text")]
@@ -372,11 +376,11 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_make_id")]
     public static partial uint MakeId(nint ui, nint str);
 
-    /// <summary>cui_push_id</summary>
+    /// <summary>Make the ids that follow, until the matching cui_pop_id, from this scope (or use cui_id_scope). Up to 64 scopes nest; ids under a push past that are made as in the 64th, and its pop still matches it.</summary>
     [LibraryImport("cui", EntryPoint = "cui_push_id")]
     public static partial void PushId(nint ui, nint str);
 
-    /// <summary>cui_push_id_int</summary>
+    /// <summary>Part of cui_push_id — Make the ids that follow, until the matching cui_pop_id, from this scope (or use cui_id_scope). Up to 64 scopes nest; ids under a push past that are made as in the 64th, and its pop still matches it.</summary>
     [LibraryImport("cui", EntryPoint = "cui_push_id_int")]
     public static partial void PushIdInt(nint ui, int value);
 
@@ -404,7 +408,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_is_disabled")]
     public static partial byte IsDisabled(nint ui);
 
-    /// <summary>cui_push_disabled</summary>
+    /// <summary>Disable the following widgets until the matching cui_pop_disabled (or use cui_disabled_scope); inside a disabled scope everything is disabled. Up to 32 scopes nest; a push past that keeps the state around it and still needs its pop.</summary>
     [LibraryImport("cui", EntryPoint = "cui_push_disabled")]
     public static partial void PushDisabled(nint ui, byte disabled);
 
@@ -420,7 +424,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_is_click_on_press")]
     public static partial byte IsClickOnPress(nint ui);
 
-    /// <summary>Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true).</summary>
+    /// <summary>Override click-on-press for the following widgets until the matching cui_pop_click_on_press (or use cui_click_on_press_scope). Overrides work in both directions (true inside false, or false inside true). Up to 32 overrides fit; further pushes keep the current mode and still require matching pops.</summary>
     [LibraryImport("cui", EntryPoint = "cui_push_click_on_press")]
     public static partial void PushClickOnPress(nint ui, byte enabled);
 
@@ -636,7 +640,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_tooltip")]
     public static partial void Tooltip(nint ui, nint text);
 
-    /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog.</summary>
+    /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.</summary>
     [LibraryImport("cui", EntryPoint = "cui_dialog_begin")]
     public static partial byte DialogBegin(nint ui, nint title, nint open, in NativeDialogOpts opts);
 
@@ -768,6 +772,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_table_reveal_row")]
     public static partial void TableRevealRow(nint ui, int row);
 
+    /// <summary>A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_table_group_row_ex")]
+    public static partial byte TableGroupRow(nint ui, nint open, in NativeTableGroupRowOpts opts);
+
     /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
     [LibraryImport("cui", EntryPoint = "cui_table_cell")]
     public static partial void TableCell(nint ui);
@@ -815,6 +823,10 @@ public static unsafe partial class Native
     /// <summary>UTF-8 path, PNG/JPEG via stb_image</summary>
     [LibraryImport("cui", EntryPoint = "cui_image_load")]
     public static partial nuint ImageLoad(nint ui, nint path, ref int w, ref int h);
+
+    /// <summary>The same from the bytes of an image file in memory, such as one that came over the network. Reads the formats cui_image_load does and keeps nothing of data after it returns.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_image_load_memory")]
+    public static partial nuint ImageLoadMemory(nint ui, nint data, nuint size, ref int w, ref int h);
 
     /// <summary>cui_image_destroy</summary>
     [LibraryImport("cui", EntryPoint = "cui_image_destroy")]
@@ -2264,6 +2276,10 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_ui")]
     public static partial nint AppUi(nint app);
 
+    /// <summary>The one app function another thread may call: ends the window thread&apos;s wait in cui_app_frame, so a result a worker published is drawn without waiting for input. Wakes that come before the next frame begins share that frame. The app must outlive the call: join the worker before cui_app_destroy. NULL is ignored.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_wake")]
+    public static partial void AppWake(nint app);
+
     /// <summary>Creates the app, calls frame() until the window closes, destroys it.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_run")]
     public static partial int AppRun(in NativeAppDesc desc, nint frame, nint user);
@@ -2272,9 +2288,21 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_run_with_backdrop")]
     public static partial int AppRunWithBackdrop(in NativeAppDesc desc, Backdrop backdrop, byte backdropOpacity, nint frame, nint user);
 
+    /// <summary>The loop form&apos;s frame function for the time the system holds the loop, as it does while the user drags the window&apos;s edge on Windows and macOS (and with the SDL3 backend). CUI begins a frame, calls frame(ui, user) and presents it, so the content follows the new size instead of stretching the last frame. Pass the function the loop builds its components with: live frames are ordinary frames, and components frame leaves out lose their state during a long drag. NULL, the default, shows the last frame again; cui_app_run sets its own frame function here. cui_app_frame called from frame returns whether the app runs and starts no frame; frame must not destroy the app. Call on the window thread.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_live_frame")]
+    public static partial void AppSetLiveFrame(nint app, nint frame, nint user);
+
     /// <summary>The functions below take NULL for &quot;the app that is running&quot;, which is how a cui_app_run callback reaches its window: cui_app_quit(NULL). Ends the loop after the current frame: cui_app_frame returns false, cui_app_run returns.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_quit")]
     public static partial void AppQuit(nint app);
+
+    /// <summary>Lets the app ask before the window closes, for unsaved work. With intercept on, a request to close (the close button, Alt+F4, Cmd-Q, cui_title_bar&apos;s close button) keeps the loop running; cui_app_close_requested then returns true once, and cui_app_quit closes. Turning it off drops a pending request. Call on the window thread.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_intercept_close")]
+    public static partial void AppSetInterceptClose(nint app, byte intercept);
+
+    /// <summary>True once after a close request while interception is on; requests before the call count as one.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_close_requested")]
+    public static partial byte AppCloseRequested(nint app);
 
     /// <summary>cui_app_set_title</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_title")]
@@ -2380,7 +2408,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_sw_render")]
     public static partial void SwRender(nint r, in NativeDrawData dd, nint pixels, int width, int height, int stride, SwFormat format);
 
-    /// <summary>Number of worker threads (1 = single threaded, default: number of cores up to 8).</summary>
+    /// <summary>Number of worker threads (1 = single threaded, default: number of cores up to 8). The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy.</summary>
     [LibraryImport("cui", EntryPoint = "cui_sw_set_threads")]
     public static partial void SwSetThreads(nint r, int threads);
 
