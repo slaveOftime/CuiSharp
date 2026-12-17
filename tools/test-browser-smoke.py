@@ -190,28 +190,39 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
 
         def verify_touch():
             # A phone viewport makes the gallery's overview taller than the screen and uses
-            # real touch pointers, which have no hover: the regression this guards is
-            # pointerup followed by pointerleave clearing CUI's hover before release is drawn,
-            # and the missing vertical touch scroll.
+            # real touch pointers, which have no hover: the regressions this guards are
+            # pointerup/pointerleave clearing CUI's hover before release, a small finger roll
+            # during a tap being treated as a scroll, and a vertical swipe starting on a
+            # control dragging or clicking it instead of scrolling the view.
             send("Emulation.setDeviceMetricsOverride", {
                 "width": 393, "height": 851, "deviceScaleFactor": 2.75, "mobile": True,
             })
             send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
-            state = json.loads(evaluate_json("""
-            (async () => {
-              const host = window.__cui?.host;
-              if (!host) throw new Error('debug host is not exposed');
-              const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-              host.SetPage(0);
-              const rect = document.querySelector('#surface').getBoundingClientRect();
-              host.PointerMove(rect.width / 2, rect.height / 2);
-              await wait(80);
-              host.Scroll(100, 0);
-              await wait(700);
-              return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-                bounds: Array.from(host.SmokeBounds('Browse components')) });
-            })()
-            """))
+
+            def touch(kind: str, points: list[dict]):
+                send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+            def point(x: float, y: float) -> list[dict]:
+                return [{"x": x, "y": y, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}]
+
+            def overview_bounds():
+                return json.loads(evaluate_json("""
+                (async () => {
+                  const host = window.__cui?.host;
+                  if (!host) throw new Error('debug host is not exposed');
+                  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+                  host.SetPage(0);
+                  const rect = document.querySelector('#surface').getBoundingClientRect();
+                  host.PointerMove(rect.width / 2, rect.height / 2);
+                  await wait(80);
+                  host.Scroll(100, 0);
+                  await wait(700);
+                  return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+                    bounds: Array.from(host.SmokeBounds('Browse components')) });
+                })()
+                """))
+
+            state = overview_bounds()
             rect, bounds = state["rect"], state["bounds"]
             if bounds[2] <= 0:
                 return False   # a site without the gallery's overview, such as a scaffolded app
@@ -219,12 +230,13 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                 raise RuntimeError(f"the overview button is not visible for the touch check: {bounds}")
             x = rect["left"] + bounds[0] + bounds[2] / 2
             y = rect["top"] + bounds[1] + bounds[3] / 2
-            send("Input.dispatchTouchEvent", {
-                "type": "touchStart",
-                "touchPoints": [{"x": x, "y": y, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
-            })
-            time.sleep(0.08)
-            send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            touch("touchStart", point(x, y))
+            time.sleep(0.05)
+            # A short vertical finger roll: well inside a tap, but enough to look like a
+            # scroll if the slop is tighter than the platform's own tap threshold.
+            touch("touchMove", point(x, y + 7))
+            time.sleep(0.04)
+            touch("touchEnd", [])
             opened = False
             end = time.monotonic() + 5
             while time.monotonic() < end:
@@ -233,45 +245,26 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                     break
                 time.sleep(0.1)
             if not opened:
-                raise RuntimeError("a touch tap on Browse components did not open the Buttons page")
+                raise RuntimeError("a touch tap on Browse components with a small finger roll did not open the Buttons page")
 
-            state = json.loads(evaluate_json("""
-            (async () => {
-              const host = window.__cui.host;
-              const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-              host.SetPage(0);
-              const rect = document.querySelector('#surface').getBoundingClientRect();
-              host.PointerMove(rect.width / 2, rect.height / 2);
-              await wait(80);
-              host.Scroll(100, 0);
-              await wait(700);
-              return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-                bounds: Array.from(host.SmokeBounds('Browse components')) });
-            })()
-            """))
+            state = overview_bounds()
             rect, before = state["rect"], state["bounds"]
-            x1 = rect["left"] + rect["width"] * 0.8
-            y1 = rect["top"] + rect["height"] * 0.8
-            y2 = rect["top"] + rect["height"] * 0.3
-            send("Input.dispatchTouchEvent", {
-                "type": "touchStart",
-                "touchPoints": [{"x": x1, "y": y1, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
-            })
+            x1 = rect["left"] + before[0] + before[2] / 2
+            y1 = rect["top"] + before[1] + before[3] / 2
+            touch("touchStart", point(x1, y1))
             time.sleep(0.06)
-            steps = 10
+            steps = 6
             for i in range(1, steps + 1):
-                send("Input.dispatchTouchEvent", {
-                    "type": "touchMove",
-                    "touchPoints": [{"x": x1, "y": y1 + (y2 - y1) * i / steps,
-                                     "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}],
-                })
+                touch("touchMove", point(x1, y1 - 30 * i))
                 time.sleep(0.025)
             time.sleep(0.06)
-            send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            touch("touchEnd", [])
             time.sleep(0.6)
             after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
             if after[1] > before[1] - 100:
-                raise RuntimeError(f"a touch swipe did not scroll the overview: before={before} after={after}")
+                raise RuntimeError(f"a touch swipe from the overview button did not scroll: before={before} after={after}")
+            if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
+                raise RuntimeError("a touch swipe starting on a button clicked it instead of scrolling")
             return True
 
         send("Runtime.enable")

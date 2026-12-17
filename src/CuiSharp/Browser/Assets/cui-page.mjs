@@ -555,6 +555,9 @@ export async function start(exports) {
       : Number(query.get('page'));
     if (Number.isInteger(requestedPage)) host.SetPage(requestedPage);
 
+    // Keep the browser's pan/zoom gestures off the canvas even if a custom page stylesheet
+    // omits the rule; the touch handlers below translate vertical drags to CUI scrolling.
+    canvas.style.touchAction = 'none';
     resize();
     new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize, { passive: true });
@@ -572,8 +575,12 @@ export async function start(exports) {
     // release frame, so a tap never reports a click.
     let touch = null;
     let hoverClear = 0;
-    const TOUCH_SLOP = 6;
+    // Slightly larger than the platform's ~8 px tap slop: a fingertip rolls a little as it
+    // lifts, and treating that as a scroll turns ordinary taps into cancelled presses.
+    const TOUCH_SLOP = 12;
     const SCROLL_POINTS_PER_LINE = 44;   // CUI scroll areas move 44 points per wheel line
+    let pendingScroll = 0;
+    let pendingScrollState = null;
     function cancelTouchPress() {
       host.PointerLeave();
       for (let button = 0; button < 3; button++) host.PointerUp(button);
@@ -584,29 +591,57 @@ export async function start(exports) {
       if (hoverClear) return;
       hoverClear = requestAnimationFrame(() => {
         hoverClear = 0;
-        if (!touch) host.PointerLeave();
+        if (!touch && !pendingScrollState) host.PointerLeave();
+      });
+    }
+    // Scrolling starts by lifting the press while the pointer is outside the canvas, so a
+    // control under the finger never sees a drag or a release click. Wait one animation
+    // frame for that release, then put the pointer back under the finger and apply the
+    // batched scroll distance. The frame loop queues itself before this callback, so the
+    // release is processed first.
+    function startScroll(x, y, dy) {
+      cancelTouchPress();
+      if (pendingScroll) cancelAnimationFrame(pendingScroll);
+      pendingScrollState = { x, y, dy, ended: false };
+      pendingScroll = requestAnimationFrame(() => {
+        pendingScroll = 0;
+        const state = pendingScrollState;
+        pendingScrollState = null;
+        if (!state) return;
+        host.PointerMove(state.x, state.y);
+        if (state.dy !== 0) host.Scroll(state.dy / SCROLL_POINTS_PER_LINE, 0);
+        if (state.ended) clearHoverAfterRelease();
       });
     }
     function moveTouch(event) {
       const [x, y] = pointerPoint(event);
       if (touch.mode === 'pending') {
         const dx = x - touch.x, dy = y - touch.y;
-        if (Math.abs(dx) < TOUCH_SLOP && Math.abs(dy) < TOUCH_SLOP) return;
+        if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
         // Vertical drags scroll the view under the finger; horizontal drags stay with CUI so
         // sliders, knobs and sideways drags still work.
         touch.mode = Math.abs(dy) >= Math.abs(dx) ? 'scroll' : 'drag';
-        host.PointerMove(x, y);
-        if (touch.mode === 'scroll') host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
         touch.x = x; touch.y = y;
+        if (touch.mode === 'scroll') {
+          startScroll(x, y, dy);
+        } else {
+          host.PointerMove(x, y);
+        }
         return;
       }
+      const dy = y - touch.y;
+      touch.x = x; touch.y = y;
       if (touch.mode === 'scroll') {
-        host.PointerMove(x, y);
-        if (y !== touch.y) host.Scroll((y - touch.y) / SCROLL_POINTS_PER_LINE, 0);
+        if (pendingScrollState) {
+          pendingScrollState.x = x; pendingScrollState.y = y;
+          pendingScrollState.dy += dy;
+        } else {
+          host.PointerMove(x, y);
+          if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+        }
       } else {
         host.PointerMove(x, y);
       }
-      touch.x = x; touch.y = y;
     }
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') {
@@ -616,7 +651,7 @@ export async function start(exports) {
       movePointer(event);
     });
     canvas.addEventListener('pointerdown', event => {
-      if (event.button > 2) return;
+      if (event.pointerType === 'mouse' && event.button > 2) return;
       if (event.pointerType === 'touch') {
         if (touch) {   // the first finger owns the press and any scroll gesture
           event.preventDefault();
@@ -625,6 +660,11 @@ export async function start(exports) {
         if (hoverClear) {
           cancelAnimationFrame(hoverClear);
           hoverClear = 0;
+        }
+        if (pendingScroll) {
+          cancelAnimationFrame(pendingScroll);
+          pendingScroll = 0;
+          pendingScrollState = null;
         }
         try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
         if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
@@ -645,10 +685,20 @@ export async function start(exports) {
       if (event.pointerType === 'touch') {
         if (touch?.id !== event.pointerId) return;
         const gesture = touch.mode;
+        const lastY = touch.y;
+        const [x, y] = pointerPoint(event);
         touch = null;
         if (gesture === 'scroll') {
-          // Release outside the widget so a scroll that began on a button does not click it.
-          cancelTouchPress();
+          const dy = y - lastY;
+          if (pendingScrollState) {
+            pendingScrollState.dy += dy;
+            pendingScrollState.x = x; pendingScrollState.y = y;
+            pendingScrollState.ended = true;
+          } else {
+            host.PointerMove(x, y);
+            if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+            clearHoverAfterRelease();
+          }
         } else {
           movePointer(event);
           host.PointerUp(0);
@@ -657,7 +707,7 @@ export async function start(exports) {
         event.preventDefault();
         return;
       }
-      if (event.button > 2) return;
+      if (event.pointerType === 'mouse' && event.button > 2) return;
       movePointer(event);
       host.PointerUp(buttonCode(event.button));
       if (event.pointerType !== 'mouse') clearHoverAfterRelease();
@@ -666,6 +716,11 @@ export async function start(exports) {
       if (event.pointerType === 'touch') {
         if (touch?.id !== event.pointerId) return;
         touch = null;
+        if (pendingScroll) {
+          cancelAnimationFrame(pendingScroll);
+          pendingScroll = 0;
+        }
+        pendingScrollState = null;
       }
       if (hoverClear) {
         cancelAnimationFrame(hoverClear);
