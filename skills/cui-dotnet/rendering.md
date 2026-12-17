@@ -158,7 +158,10 @@ so startup code does not need `CUISHARP_BROWSER` preprocessor blocks.
 
 Put app-owned static files in `wwwroot/`; both browser flavors publish that folder at the site
 root. On a touch screen, taps click and vertical drags scroll; horizontal drags stay with controls
-such as sliders and knobs. The common MSBuild knobs are:
+such as sliders and knobs. Copy and paste use the browser clipboard: copied text, paste events and
+CUI's clipboard hooks work in text fields, editors and copy buttons, and `navigator.clipboard`
+requires HTTPS or `localhost` for other applications to see the copied text. The common MSBuild
+knobs are:
 
 | Property | Effect |
 |---|---|

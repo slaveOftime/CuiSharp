@@ -314,9 +314,35 @@ async function loadFallbackFont(setting) {
   }
 }
 
+// CUI calls the clipboard synchronously during a frame. Keep the copied/pasted text as a
+// page-side fallback while the async browser clipboard API writes it for other applications.
+let clipboardText = '';
+function copyWithSelection(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+  const active = document.activeElement;
+  document.body.append(area);
+  area.select();
+  try { document.execCommand('copy'); } catch { /* the CUI cache still has the text */ }
+  area.remove();
+  if (active instanceof HTMLElement && active !== document.body) active.focus({ preventScroll: true });
+}
+function writeClipboard(text) {
+  clipboardText = text;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).catch(() => copyWithSelection(text));
+  } else {
+    copyWithSelection(text);
+  }
+}
+
 function modifiers(event) {
-  return (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0)
-    | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
+  // Browser CUI is built without __APPLE__, so its primary modifier is Ctrl; Cmd maps to the
+  // same primary bit as Ctrl so Mods.Primary shortcuts and text copy/paste work on macOS too.
+  return (event.shiftKey ? 1 : 0) | ((event.ctrlKey || event.metaKey) ? 2 : 0)
+    | (event.altKey ? 4 : 0);
 }
 
 function buttonCode(button) {
@@ -422,6 +448,13 @@ async function runSmoke() {
     key('keyup', 'KeyA', { ctrlKey: true });
     key('keyup', 'ControlLeft');
   };
+  const paste = text => {
+    const data = new DataTransfer();
+    if (text !== null) data.setData('text/plain', text);
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data });
+    if (event.clipboardData !== data) Object.defineProperty(event, 'clipboardData', { value: data });
+    keyboardSink.dispatchEvent(event);
+  };
   try {
     await frame();
     const inputId = settings['smoke.inputId'];
@@ -448,6 +481,31 @@ async function runSmoke() {
     input('insertText', 'Browser Input');
     await frame();
     check(host.SmokeInputValue() === 'Browser Input', 'ordinary input did not replace the field value');
+
+    // Copy/paste goes through CUI's clipboard hooks and the browser paste event.
+    await selectAll();
+    key('keydown', 'ControlLeft', { ctrlKey: true });
+    key('keydown', 'KeyC', { ctrlKey: true });
+    await frame();
+    key('keyup', 'KeyC', { ctrlKey: true });
+    key('keyup', 'ControlLeft');
+    await selectAll();
+    input('insertText', 'replaced');
+    await frame();
+    check(host.SmokeInputValue() === 'replaced', 'the field did not accept replacement text');
+    await selectAll();
+    paste(null);
+    await frame();
+    check(host.SmokeInputValue() === 'Browser Input', 'copy/paste did not round-trip the field value');
+    await selectAll();
+    paste('Pasted from the clipboard');
+    await frame();
+    check(host.SmokeInputValue() === 'Pasted from the clipboard', 'a system paste did not replace the field value');
+
+    await selectAll();
+    input('insertText', 'Browser Input');
+    await frame();
+    check(host.SmokeInputValue() === 'Browser Input', 'the field did not return to its IME test value');
 
     await selectAll();
     keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
@@ -497,7 +555,7 @@ async function runSmoke() {
       }
     }
     check(colorPixels >= 20, 'the Tools page picker did not display color emoji');
-    status.textContent = 'BROWSER-SMOKE-OK: text input, IME anchor and commit, font fallback, and emoji';
+    status.textContent = 'BROWSER-SMOKE-OK: text input, clipboard, IME anchor and commit, font fallback, and emoji';
   } catch (error) {
     status.style.display = 'grid';
     status.textContent = `BROWSER-SMOKE-FAIL: ${error.message}`;
@@ -555,6 +613,9 @@ export async function start(exports) {
       : Number(query.get('page'));
     if (Number.isInteger(requestedPage)) host.SetPage(requestedPage);
 
+    // Keep the browser's pan/zoom gestures off the canvas even if a custom page stylesheet
+    // omits the rule; the touch handlers below translate vertical drags to CUI scrolling.
+    canvas.style.touchAction = 'none';
     resize();
     new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize, { passive: true });
@@ -572,8 +633,12 @@ export async function start(exports) {
     // release frame, so a tap never reports a click.
     let touch = null;
     let hoverClear = 0;
-    const TOUCH_SLOP = 6;
+    // Slightly larger than the platform's ~8 px tap slop: a fingertip rolls a little as it
+    // lifts, and treating that as a scroll turns ordinary taps into cancelled presses.
+    const TOUCH_SLOP = 12;
     const SCROLL_POINTS_PER_LINE = 44;   // CUI scroll areas move 44 points per wheel line
+    let pendingScroll = 0;
+    let pendingScrollState = null;
     function cancelTouchPress() {
       host.PointerLeave();
       for (let button = 0; button < 3; button++) host.PointerUp(button);
@@ -584,29 +649,57 @@ export async function start(exports) {
       if (hoverClear) return;
       hoverClear = requestAnimationFrame(() => {
         hoverClear = 0;
-        if (!touch) host.PointerLeave();
+        if (!touch && !pendingScrollState) host.PointerLeave();
+      });
+    }
+    // Scrolling starts by lifting the press while the pointer is outside the canvas, so a
+    // control under the finger never sees a drag or a release click. Wait one animation
+    // frame for that release, then put the pointer back under the finger and apply the
+    // batched scroll distance. The frame loop queues itself before this callback, so the
+    // release is processed first.
+    function startScroll(x, y, dy) {
+      cancelTouchPress();
+      if (pendingScroll) cancelAnimationFrame(pendingScroll);
+      pendingScrollState = { x, y, dy, ended: false };
+      pendingScroll = requestAnimationFrame(() => {
+        pendingScroll = 0;
+        const state = pendingScrollState;
+        pendingScrollState = null;
+        if (!state) return;
+        host.PointerMove(state.x, state.y);
+        if (state.dy !== 0) host.Scroll(state.dy / SCROLL_POINTS_PER_LINE, 0);
+        if (state.ended) clearHoverAfterRelease();
       });
     }
     function moveTouch(event) {
       const [x, y] = pointerPoint(event);
       if (touch.mode === 'pending') {
         const dx = x - touch.x, dy = y - touch.y;
-        if (Math.abs(dx) < TOUCH_SLOP && Math.abs(dy) < TOUCH_SLOP) return;
+        if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
         // Vertical drags scroll the view under the finger; horizontal drags stay with CUI so
         // sliders, knobs and sideways drags still work.
         touch.mode = Math.abs(dy) >= Math.abs(dx) ? 'scroll' : 'drag';
-        host.PointerMove(x, y);
-        if (touch.mode === 'scroll') host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
         touch.x = x; touch.y = y;
+        if (touch.mode === 'scroll') {
+          startScroll(x, y, dy);
+        } else {
+          host.PointerMove(x, y);
+        }
         return;
       }
+      const dy = y - touch.y;
+      touch.x = x; touch.y = y;
       if (touch.mode === 'scroll') {
-        host.PointerMove(x, y);
-        if (y !== touch.y) host.Scroll((y - touch.y) / SCROLL_POINTS_PER_LINE, 0);
+        if (pendingScrollState) {
+          pendingScrollState.x = x; pendingScrollState.y = y;
+          pendingScrollState.dy += dy;
+        } else {
+          host.PointerMove(x, y);
+          if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+        }
       } else {
         host.PointerMove(x, y);
       }
-      touch.x = x; touch.y = y;
     }
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') {
@@ -616,7 +709,7 @@ export async function start(exports) {
       movePointer(event);
     });
     canvas.addEventListener('pointerdown', event => {
-      if (event.button > 2) return;
+      if (event.pointerType === 'mouse' && event.button > 2) return;
       if (event.pointerType === 'touch') {
         if (touch) {   // the first finger owns the press and any scroll gesture
           event.preventDefault();
@@ -625,6 +718,11 @@ export async function start(exports) {
         if (hoverClear) {
           cancelAnimationFrame(hoverClear);
           hoverClear = 0;
+        }
+        if (pendingScroll) {
+          cancelAnimationFrame(pendingScroll);
+          pendingScroll = 0;
+          pendingScrollState = null;
         }
         try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
         if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
@@ -645,10 +743,20 @@ export async function start(exports) {
       if (event.pointerType === 'touch') {
         if (touch?.id !== event.pointerId) return;
         const gesture = touch.mode;
+        const lastY = touch.y;
+        const [x, y] = pointerPoint(event);
         touch = null;
         if (gesture === 'scroll') {
-          // Release outside the widget so a scroll that began on a button does not click it.
-          cancelTouchPress();
+          const dy = y - lastY;
+          if (pendingScrollState) {
+            pendingScrollState.dy += dy;
+            pendingScrollState.x = x; pendingScrollState.y = y;
+            pendingScrollState.ended = true;
+          } else {
+            host.PointerMove(x, y);
+            if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+            clearHoverAfterRelease();
+          }
         } else {
           movePointer(event);
           host.PointerUp(0);
@@ -657,7 +765,7 @@ export async function start(exports) {
         event.preventDefault();
         return;
       }
-      if (event.button > 2) return;
+      if (event.pointerType === 'mouse' && event.button > 2) return;
       movePointer(event);
       host.PointerUp(buttonCode(event.button));
       if (event.pointerType !== 'mouse') clearHoverAfterRelease();
@@ -666,6 +774,11 @@ export async function start(exports) {
       if (event.pointerType === 'touch') {
         if (touch?.id !== event.pointerId) return;
         touch = null;
+        if (pendingScroll) {
+          cancelAnimationFrame(pendingScroll);
+          pendingScroll = 0;
+        }
+        pendingScrollState = null;
       }
       if (hoverClear) {
         cancelAnimationFrame(hoverClear);
@@ -690,6 +803,14 @@ export async function start(exports) {
 
     const ownsKeyboard = element => element === canvas || element === keyboardSink;
     const held = new Set();
+    let pasteMods = 0;
+    function pasteText(text) {
+      const mods = pasteMods || 2;
+      pasteMods = 0;
+      host.PasteClipboard(text ?? '');
+      host.KeyDown('KeyV', mods);
+      host.KeyUp('KeyV', mods);
+    }
     function loseFocus() {
       held.clear();
       host.Focus(false);
@@ -705,8 +826,17 @@ export async function start(exports) {
       element.addEventListener('keydown', event => {
         // Some IMEs send their first key before compositionstart with keyCode 229.
         if (composing || event.isComposing || event.keyCode === 229) return;
+        if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
+          pasteMods = modifiers(event);
+          return;   // the browser's paste event follows with the clipboard text
+        }
         held.add(event.code);
         host.KeyDown(event.code, modifiers(event));
+        // CUI copies through its platform hook; stop the browser's empty DOM selection from
+        // clearing the clipboard first.
+        if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyC' || event.code === 'KeyX')) {
+          event.preventDefault();
+        }
         // Type-to-search controls can consume characters without owning a text caret.
         // Only the textarea gets beforeinput, so send printable canvas keys directly.
         if (element === canvas && [...event.key].length === 1
@@ -722,7 +852,8 @@ export async function start(exports) {
       element.addEventListener('paste', event => {
         if (composing) return;
         event.preventDefault();
-        typeText(event.clipboardData?.getData('text/plain'));
+        const text = event.clipboardData?.getData('text/plain') ?? '';
+        pasteText(text || clipboardText);
       });
     }
     window.addEventListener('blur', loseFocus);
@@ -756,6 +887,10 @@ export async function start(exports) {
       if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
         typeText(event.data);
         event.preventDefault();
+      } else if (event.inputType === 'insertFromPaste') {
+        event.preventDefault();
+        const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
+        pasteText(text || clipboardText);
       } else if (event.inputType.startsWith('delete') || event.inputType === 'insertLineBreak') {
         event.preventDefault();
       }
@@ -773,6 +908,7 @@ export async function start(exports) {
 
 export const ime = { place: setCaret };
 export const emoji = { draw: drawEmoji };
+export const clipboard = { set: writeClipboard };
 
 /** Puts a startup or frame failure on the page, and in the console for the harness. */
 export function report(text) {

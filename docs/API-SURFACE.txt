@@ -323,6 +323,7 @@ class CuiSharp.Browser.CuiBrowserHost
   static Void Initialize(Boolean, Boolean)
   static Void KeyDown(String, Int32)
   static Void KeyUp(String, Int32)
+  static Void PasteClipboard(String)
   static Void PointerDown(Int32)
   static Void PointerLeave()
   static Void PointerMove(Single, Single)

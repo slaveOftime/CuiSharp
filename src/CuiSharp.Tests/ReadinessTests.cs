@@ -12,6 +12,16 @@ namespace CuiSharp.Tests;
 /// </summary>
 public class ReadinessTests
 {
+    /// <summary>
+    /// How long a wait that must <em>succeed</em> is given. It is a stall detector, not a latency
+    /// assertion: the waits here finish in milliseconds on an idle machine, and five seconds was
+    /// not enough once for <c>AReadyFrameWinsEvenWhileBackgroundWorkIsStillRunning</c> in a release
+    /// run that also built five native libraries — the pool task had completed and the idle wait
+    /// had not seen it. The waits that assert a window <em>expires</em> keep their own short
+    /// timeouts, which is what makes them meaningful.
+    /// </summary>
+    private static readonly TimeSpan Eventually = TimeSpan.FromSeconds(30);
+
     /// <summary>A page whose frames mark themselves ready exactly while <see cref="Loaded"/> holds.</summary>
     private sealed class Hand
     {
@@ -109,11 +119,11 @@ public class ReadinessTests
         using HeadlessApp app = HeadlessApp.Start(page, 400, 300);
 
         Assert.False(app.IsIdle);
-        Assert.True(app.WaitReady(TimeSpan.FromSeconds(5)).Satisfied);
-        Assert.True(app.WaitFor("ready", TimeSpan.FromSeconds(5)).Satisfied);
+        Assert.True(app.WaitReady(Eventually).Satisfied);
+        Assert.True(app.WaitFor("ready", Eventually).Satisfied);
 
         page.Finish();
-        Assert.True(app.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+        Assert.True(app.WaitForIdle(Eventually).Satisfied);
     }
 
     [Fact]
@@ -132,7 +142,7 @@ public class ReadinessTests
         Assert.True(calm.IsIdle);
 
         page.Finish();
-        Assert.True(busy.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
+        Assert.True(busy.WaitForIdle(Eventually).Satisfied);
     }
 
     [Fact]
