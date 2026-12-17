@@ -262,49 +262,33 @@ public class InstrumentTests
             Draw();
         }
 
-        int beforeCalls = calls;
-        long beforeBytes = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10; i++)
+        // Hosted Windows runners charge a thread-wide allocation here now and then that is not the
+        // frame's cost (a 0 B first batch followed by 3368 B in the next, as one run showed). Settle
+        // on the frame's own draw reading zero, then require the median of nine ten-frame batches to
+        // be zero — the same measurement AllocationStats.AssertSteadyStateAllocatesNothing uses: one
+        // noisy frame or batch cannot fail it, while a real per-frame allocation moves every batch.
+        int quiet = 0;
+        for (int i = 0; i < 120 && quiet < 2; i++)
         {
             Draw();
+            quiet = surface.LastFrame.AllocatedBytes == 0 ? quiet + 1 : 0;
         }
 
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
-        Assert.True(calls > beforeCalls);
+        Assert.True(quiet == 2, "the instrument frames never settled: two consecutive frames allocated nothing");
 
-        // Hosted Windows runners allocate here where this repository's machines and Linux do not:
-        // windows-11-arm measured 5664-5712 B and windows-latest 1160 B over these ten frames,
-        // across four runs, in the isolation collection and out — an environment difference, not an
-        // architecture one, and not reproducible locally. So the strict zero is asserted where it
-        // reproduces, and where the environment itself allocates the test pins what still matters:
-        // the path neither grows nor drifts run over run. A real regression — a new per-frame
-        // allocation — breaks the three-batch equality either way.
-        if (allocated == 0)
+        int beforeCalls = calls;
+        long[] perBatch = new long[9];
+        for (int batch = 0; batch < perBatch.Length; batch++)
         {
-            for (int i = 0; i < 10; i++)
+            for (int frame = 0; frame < 10; frame++)
             {
                 Draw();
+                perBatch[batch] += surface.LastFrame.AllocatedBytes;
             }
-
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - beforeBytes - allocated);
         }
-        else
-        {
-            long[] batch = new long[3];
-            for (int i = 0; i < batch.Length; i++)
-            {
-                long b = GC.GetAllocatedBytesForCurrentThread();
-                for (int j = 0; j < 10; j++)
-                {
-                    Draw();
-                }
 
-                batch[i] = GC.GetAllocatedBytesForCurrentThread() - b;
-            }
-            Assert.Equal(batch[0], batch[1]);
-            Assert.Equal(batch[1], batch[2]);
-            Assert.True(batch[0] < 10_000, $"this environment allocates {batch[0]} B per 10 frames");
-        }
+        Assert.True(calls > beforeCalls);
+        Assert.Equal(0, perBatch.Median());
         Assert.Empty(surface.Faults);
     }
 }

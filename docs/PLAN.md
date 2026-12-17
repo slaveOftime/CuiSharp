@@ -47,13 +47,15 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 ## 3. Tracked gaps, not planned
 
 - **A per-frame allocation on hosted Windows runners that this repository's machines and Linux do
-  not make.** `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` measures ~571 B per frame
+  not make.** `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` measured ~571 B per frame
   drawing a `DotChart` and an `EventTrack` with a cached label callback on windows-11-arm and ~116 B
-  on windows-latest — deterministically, across four runs, inside the isolation collection and out —
-  while x64 Windows locally and every Linux leg measure 0 B. Not an architecture difference: the
-  windows-11-arm host may even run x64-emulated. The test asserts strict zero where it reproduces
-  and bounded-and-stable where it does not; a dotnet-counters or dump run on a hosted runner would
-  say which type is allocated.
+  on windows-latest — across four runs, inside the isolation collection and out — while x64 Windows
+  locally and every Linux leg measure 0 B. A later windows-latest run read 0 B in the first
+  ten-frame batch and 3368 B in the next, so it is the same runtime-side intermittent allocation
+  `AllocationStats.AssertSteadyStateAllocatesNothing` describes, not the widget. The test now reads
+  the frame's own draw (`LastFrame.AllocatedBytes`) and requires the median of nine ten-frame
+  batches to be zero; a dotnet-counters or dump run on a hosted runner would still say which type
+  is allocated.
 - **One access violation in `cui_end_frame`, seen once.** A full-suite run crashed the test host with
   `0xC0000005` in `Native.EndFrame` while `NewComponentTests.TerminalKeepsItsScrollbackAndCostsNothingPerFrame`
   drew on a `CuiSurface`: the test passes alone, and two later full runs passed. It arrived with the
