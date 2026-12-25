@@ -147,8 +147,9 @@ jobs:
         with:
           python-version: '3.x'
       - name: Prepare browser template verification
+        timeout-minutes: 10
         run: |
-          dotnet workload install wasm-tools
+          dotnet workload install wasm-tools --skip-manifest-update --source https://api.nuget.org/v3/index.json
           python -m pip install --disable-pip-version-check websocket-client==1.8.0
 
       # The two test projects and what they reference — not the whole solution:

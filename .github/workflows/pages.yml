@@ -30,7 +30,10 @@ jobs:
           python-version: '3.x'
       - run: python -m pip install --disable-pip-version-check websocket-client==1.8.0
       - name: Install the matching WebAssembly workload
-        run: dotnet workload install wasm-tools
+        timeout-minutes: 10
+        # The SDK carries the matching manifests. Updating every advertising manifest here made
+        # fresh jobs spend over ten minutes downloading unrelated workload metadata.
+        run: dotnet workload install wasm-tools --skip-manifest-update --source https://api.nuget.org/v3/index.json
       - name: Build the browser archive from this checkout
         run: pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
       - uses: actions/upload-artifact@v7.0.2
