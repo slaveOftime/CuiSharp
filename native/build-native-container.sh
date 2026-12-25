@@ -23,6 +23,9 @@ repo="$(cd "$here/.." && pwd)"
 image="${1:-debian:11}"
 baseline="${CUI_GLIBC_BASELINE:-2.31}"
 owner="$(id -u):$(id -g)"
+# Git's submodule metadata may live outside the directory mounted into Docker (for example,
+# an Actions checkout). Read identity on the host and carry it into the baseline build.
+revision="$(git -C "$here/CUI" rev-parse HEAD)"
 
 if ! command -v docker >/dev/null; then
   echo "docker is needed to build on the $image baseline image" >&2
@@ -36,6 +39,7 @@ docker run --rm -i \
   -v "$repo:/work" \
   -w /work \
   -e CUI_GLIBC_BASELINE="$baseline" \
+  -e CUI_SOURCE_REVISION="$revision" \
   -e HOST_OWNER="$owner" \
   -e CUI_BACKENDS="${CUI_BACKENDS:-x11 wayland}" \
   "$image" \

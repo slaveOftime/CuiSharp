@@ -85,7 +85,9 @@ jobs:
           $dir = "artifacts/native/${{ matrix.rid }}"
           $stamp = Get-Content "$dir/native-provenance.txt"
           if ($stamp -notcontains 'rid=${{ matrix.rid }}') { throw 'native RID mismatch' }
-          if (-not ($stamp -match ('cui-rev=' + '${{ steps.identity.outputs.sha }}'.Substring(0, 7)))) { throw 'native pin mismatch' }
+          if (-not ($stamp -match ('cui-rev=' + '${{ steps.identity.outputs.sha }}'.Substring(0, 7)))) {
+            throw "native pin mismatch: expected ${{ steps.identity.outputs.sha }}, got $($stamp | Where-Object { $_.StartsWith('cui-rev=') })"
+          }
           foreach ($line in $stamp) {
             if ($line -match '^file=(\S+) sha256=([0-9a-fA-F]+)$') {
               $file = Join-Path $dir $Matches[1]

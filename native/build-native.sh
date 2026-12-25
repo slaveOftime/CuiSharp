@@ -77,7 +77,7 @@ fi
 repo="$(cd "$here/.." && pwd)"
 # The baseline container runs as root over a runner-owned checkout. Trust this specific source
 # directory, not every repository on the host, so Git can read the pinned submodule's identity.
-cui_rev="$(git -c safe.directory="$src" -C "$src" rev-parse HEAD 2>/dev/null || echo unknown)"
+cui_rev="${CUI_SOURCE_REVISION:-$(git -c safe.directory="$src" -C "$src" rev-parse HEAD 2>/dev/null || echo unknown)}"
 # Outside the repository on purpose: the container build runs as root, and a
 # root-owned artifacts/ later rejects the runner user's pack output with
 # "access denied". Scratch in TMPDIR keeps the tree free of root-owned dirs.
