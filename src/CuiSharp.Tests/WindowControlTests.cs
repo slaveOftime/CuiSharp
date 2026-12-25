@@ -569,6 +569,56 @@ public partial class WindowControlTests
     }
 
     [Fact]
+    public void FullscreenOpensRestoresAndIsReportedBackFromTheWindow()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Title = "WindowFullscreen",
+            Width = 480,
+            Height = 360,
+            Hidden = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+
+        GetWindowRect(app.NativeWindow, out Rect normal);
+        Assert.False(app.IsFullscreen);
+
+        app.Fullscreen();
+        Assert.True(app.IsFullscreen);
+        Assert.True(app.Window.IsFullscreen);
+        GetWindowRect(app.NativeWindow, out Rect full);
+        Assert.True(full.Right - full.Left > normal.Right - normal.Left);
+        Assert.Equal(0, app.NativeDisplay); // Windows has no X11/Wayland display handle.
+
+        app.SetSoftwareThreads(1);
+        app.Restore();
+        Assert.False(app.IsFullscreen);
+        GetWindowRect(app.NativeWindow, out Rect restored);
+        Assert.Equal(normal.Right - normal.Left, restored.Right - restored.Left);
+        Assert.Equal(normal.Bottom - normal.Top, restored.Bottom - restored.Top);
+
+        using CuiApp? opened = CuiApp.Create(new CuiAppOptions
+        {
+            Title = "WindowFullscreenAtOpen",
+            Width = 480,
+            Height = 360,
+            // Native applies desc.fullscreen in its show step, which Hidden skips.
+            Fullscreen = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(opened);
+        Assert.True(opened.IsFullscreen);
+        opened.Restore();
+        Assert.False(opened.IsFullscreen);
+    }
+
+    [Fact]
     public void MinimizingThenMaximizingEndsNormal()
     {
         if (!OperatingSystem.IsWindows())

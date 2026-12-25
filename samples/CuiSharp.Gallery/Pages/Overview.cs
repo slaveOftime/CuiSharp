@@ -34,6 +34,22 @@ internal sealed partial class GalleryApp
                 {
                     _paletteOpen = true;
                 }
+
+                if (ui.Window is { } window)
+                {
+                    if (ui.Button(window.IsFullscreen ? "Leave fullscreen" : "Fullscreen", new ButtonOpts
+                    {
+                        Variant = ButtonVariant.Outline,
+                    }))
+                    {
+                        if (window.IsFullscreen) window.Restore(); else window.Fullscreen();
+                    }
+
+                    if (ui.KeyPressed(Key.F11))
+                    {
+                        if (window.IsFullscreen) window.Restore(); else window.Fullscreen();
+                    }
+                }
             }
         }
 

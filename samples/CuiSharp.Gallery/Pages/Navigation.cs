@@ -8,7 +8,7 @@ internal sealed partial class GalleryApp
 {
     private void PageNavigation(Ui ui)
     {
-        Section(ui, "Tabs", "The indicator slides to the active tab.");
+        Section(ui, "Tabs", "Icons, count badges and a sliding indicator.");
         using (ui.Card(new Card { Gap = 16 }))
         {
             ui.Tabs("tabs", TabNames, ref _tab);
@@ -21,6 +21,8 @@ internal sealed partial class GalleryApp
             {
                 Variant = TabsVariant.Pill,
                 Icons = Tab2Icons,
+                Badges = ["3", "", "12"],
+                Size = ControlSize.Lg,
             });
         }
 

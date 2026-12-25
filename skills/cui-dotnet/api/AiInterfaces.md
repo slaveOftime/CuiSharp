@@ -60,7 +60,7 @@ Context meter: a small ring of how full the context is; hover for a breakdown. I
 public bool ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
 ```
 
-Model picker: the current model on a button; a list with details opens.
+Enter selects the highlighted model only while the menu is open and enabled.
 
 ## `PromptSuggestions`
 

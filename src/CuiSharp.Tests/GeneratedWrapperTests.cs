@@ -76,6 +76,50 @@ public class GeneratedWrapperTests
     }
 
     [Fact]
+    public void TabBadgesAreCheckedAgainstTheItemCountAndReachTheFrame()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(480, 120);
+        surface.BeginFrame();
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+        {
+            int selected = 0;
+            surface.Ui.Tabs("t", ["one", "two"], ref selected, new TabsOpts { Badges = ["1"] });
+        });
+        Assert.Equal("o", error.ParamName);
+        surface.EndFrame();
+
+        static byte[] RenderBadged(bool badges)
+        {
+            using CuiSurface surface = CuiSurface.Create(480, 120);
+            int selected = 0;
+            byte[] pixels = new byte[480 * 120 * 4];
+            void Draw()
+            {
+                surface.BeginFrame();
+                surface.Ui.Tabs("t", ["one", "two"], ref selected, badges
+                    ? new TabsOpts { Badges = ["3", "12"], Size = ControlSize.Sm }
+                    : default);
+                surface.EndFrame();
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                Draw();
+            }
+
+            surface.Render(pixels);
+            return pixels;
+        }
+
+        Assert.NotEqual(RenderBadged(false), RenderBadged(true));
+    }
+
+    [Fact]
     public void StringSpansAreCopiedBeforeDeferredPaint()
     {
         if (!OperatingSystem.IsWindows())

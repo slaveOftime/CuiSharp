@@ -70,7 +70,7 @@
 - `ui.ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)` → `ComposerEvents` — Draw the chat composer, its field as tall as the wrapped draft up to max_lines.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.Citation(int number, in Source source)` → `bool`  ([AI interfaces](api/AiInterfaces.md))
 - `ui.ContextMeter(UiText id, float used, float limit, ContextOpts o = default)` → `void` — Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.  ([AI interfaces](api/AiInterfaces.md))
-- `ui.ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)` → `bool` — Model picker: the current model on a button; a list with details opens.  ([AI interfaces](api/AiInterfaces.md))
+- `ui.ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)` → `bool` — Enter selects the highlighted model only while the menu is open and enabled.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.PromptSuggestions(UiText id, ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)` → `int` — Prompt suggestions: cards to start a conversation with.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.Reasoning(UiText id, ReasoningOpts o = default)` → `OpenScope` — Reasoning: a model's thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads "Thought for 12s" and the body folds away. Click the header to open or close it. Put text inside.  ([AI interfaces](api/AiInterfaces.md))
 - `ui.ResponseActions(UiText id, ref int vote, ResponseActionsOpts o = default)` → `ResponseEvents`  ([AI interfaces](api/AiInterfaces.md))

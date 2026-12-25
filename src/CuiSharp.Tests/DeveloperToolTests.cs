@@ -29,6 +29,47 @@ public class DeveloperToolTests
     ];
 
     [Fact]
+    public void StyledGraphEdgesAndLabelsReachTheFrameWithoutRelayout()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        static byte[] RenderEdge(GraphEdge edge)
+        {
+            using CuiSurface surface = CuiSurface.Create(640, 360);
+            GraphNode[] nodes = [new("app", "binary", Tone.Accent), new("core", "static lib", Tone.Info)];
+            GraphEdge[] edges = [edge];
+            int selected = -1;
+            byte[] pixels = new byte[640 * 360 * 4];
+            void Draw()
+            {
+                surface.BeginFrame();
+                surface.Ui.GraphView("graph", nodes, edges, ref selected,
+                    new GraphOpts { Height = 320 });
+                surface.EndFrame();
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Draw();
+            }
+
+            surface.Render(pixels);
+            Assert.Empty(surface.Faults);
+            return pixels;
+        }
+
+        byte[] plain = RenderEdge(new GraphEdge(0, 1));
+        byte[] styled = RenderEdge(new GraphEdge(0, 1, Weight: 3f, Label: "depends", Style: GraphEdgeStyle.Dashed, Tone: Tone.Accent));
+        byte[] labelled = RenderEdge(new GraphEdge(0, 1, Label: "depends"));
+
+        Assert.NotEqual(plain, styled);
+        Assert.NotEqual(plain, labelled);
+    }
+
+    [Fact]
     public void TheAnalysisToolsDrawAndReportNothingWhenNothingWasClicked()
     {
         if (!OperatingSystem.IsWindows())

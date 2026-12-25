@@ -197,7 +197,7 @@ public enum Cursor
     Count = 7,
 }
 
-/// <summary>Optional application-owned input capture, before legacy aggregation. Runs synchronously on the UI thread. Event and text storage are borrowed only during the callback. true consumes the event; false preserves the existing widget behavior. No UI construction or input injection is allowed inside the callback. Copy retained text. Unregister before freeing user. To replay captured input, unregister, call the existing cui_input_* entry points, then register again. Legacy replay retains existing text-size limits. The caller owns queue limits and error policy. Key events preserve each call, including repeated down and modifier-only CUI_KEY_NONE events. Touch events (cui_input_touch and cui_input_touch_move) also pass through this interface as CUI_INPUT_TOUCH and CUI_INPUT_TOUCH_MOVE. File drops are not intercepted by this interface.</summary>
+/// <summary>Optional application-owned input capture, before legacy aggregation. Runs synchronously on the UI thread. Event and text storage are borrowed only during the callback. true consumes the event; false preserves the existing widget behavior. No UI construction or input injection is allowed inside the callback. Copy retained text. Unregister before freeing user. To replay captured input, unregister, call the existing cui_input_* entry points, then register again. Legacy replay retains existing text-size limits. The caller owns queue limits and error policy. Key events preserve each call, including repeated down and modifier-only CUI_KEY_NONE events. Text events hold no ASCII control characters: Enter, Tab, Backspace, Escape and Delete arrive as keys only. Touch events (cui_input_touch and cui_input_touch_move) also pass through this interface as CUI_INPUT_TOUCH and CUI_INPUT_TOUCH_MOVE. File drops are not intercepted by this interface.</summary>
 public enum InputEventKind
 {
     MouseMove = 0,
@@ -616,6 +616,14 @@ public enum QueryType
     Bool = 3,
 }
 
+/// <summary>cui_graph_edge_style</summary>
+public enum GraphEdgeStyle
+{
+    Solid = 0,
+    Dashed = 1,
+    Dotted = 2,
+}
+
 /// <summary>The method, the URL and Send, as in an API client. Enter in the URL sends; while `loading` the button cancels. cui_response_status shows a response&apos;s status, time and size in one line. cui_url_params and cui_url_set_params move a URL&apos;s query to and from key-value pairs, decoding and encoding it, so a parameters table can stay in step with the URL.</summary>
 public enum HttpVerb
 {
@@ -672,6 +680,7 @@ public enum WindowState
     Normal = 0,
     Maximized = 1,
     Minimized = 2,
+    Fullscreen = 3,
 }
 
 /// <summary>The material behind the window. A backend maps these roles to its native material: a window, sidebar or popover material, a blur behind the window, or a translucent background. A backend that cannot provide one leaves the window opaque. The background is transparent where the material shows; the components stay opaque. On Win32, the software composition path keeps the native frame. On the layered fallback, translucency and always-on blur have no system title bar, border or shadow. Set custom_title_bar and draw cui_title_bar for a title bar there.</summary>

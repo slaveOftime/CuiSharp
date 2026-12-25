@@ -494,15 +494,21 @@ public unsafe class GeneratedOptionMappingTests
             Variant = (TabsVariant)1,
             Icons = ["one", "two"],
             FullWidth = true,
+            Badges = ["one", "two"],
+            Size = (ControlSize)1,
         };
         var native = value.ToNative();
         Assert.Equal(value.Variant, native.Variant);
         Assert.Equal("one", Marshal.PtrToStringUTF8(((nint*)native.Icons)[0]));
         Assert.Equal("two", Marshal.PtrToStringUTF8(((nint*)native.Icons)[1]));
         Assert.Equal((byte)1, native.FullWidth);
+        Assert.Equal("one", Marshal.PtrToStringUTF8(((nint*)native.Badges)[0]));
+        Assert.Equal("two", Marshal.PtrToStringUTF8(((nint*)native.Badges)[1]));
+        Assert.Equal(value.Size, native.Size);
         var zero = default(TabsOpts).ToNative();
         Assert.Equal((nint)0, zero.Icons);
         Assert.Equal((byte)0, zero.FullWidth);
+        Assert.Equal((nint)0, zero.Badges);
         }
 
         // cui_nav_opts
@@ -4264,6 +4270,7 @@ public unsafe class GeneratedOptionMappingTests
             Colors = [new Color()],
             ClockEpoch = 2.5,
             Utc = true,
+            GutterWidth = 2.5f,
         };
         var native = value.ToNative();
         Assert.Equal(SizeKind.Fixed, native.Width.Kind);
@@ -4275,6 +4282,7 @@ public unsafe class GeneratedOptionMappingTests
         Assert.NotEqual((nint)0, native.Colors);
         Assert.Equal(value.ClockEpoch, native.ClockEpoch);
         Assert.Equal((byte)1, native.Utc);
+        Assert.Equal(value.GutterWidth, native.GutterWidth);
         var zero = default(TraceOpts).ToNative();
         Assert.Equal((nint)0, zero.Markers);
         Assert.Equal((nint)0, zero.Links);

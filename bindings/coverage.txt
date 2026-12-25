@@ -51,7 +51,7 @@ GENERATED cui_trace_marker -> TraceMarker
 GENERATED cui_trace_span -> TraceSpan
 GENERATED cui_trace_track -> TraceTrack
 GENERATED cui_net_request -> NetRequest
-GENERATED cui_graph_edge -> GraphEdge (+ write-back)
+GENERATED cui_graph_edge -> GraphEdge
 GENERATED cui_graph_node -> GraphNode
 GENERATED cui_commit -> Commit
 GENERATED cui_query_node -> QueryNode (+ write-back)
@@ -122,7 +122,7 @@ GENERATED cui_hex_result -> HexResult (+ write-back)
 
 WIDGETS
 One status per non-variadic C function; RAW-SKIP lists unsupported declarations separately.
-Generated wrappers: 321; raw functions covered including scope ends: 368/614
+Generated wrappers: 321; raw functions covered including scope ends: 368/617
 MANUAL cui_create: `CuiSurface.Create` owns context creation (CuiSurface.cs).
 MANUAL cui_destroy: `CuiSurface.Dispose` (CuiSurface.cs).
 MANUAL cui_set_renderer: `CuiSurface.Create` installs the software renderer; CuiApp lets CUI pick (CuiSurface.cs).
@@ -707,13 +707,16 @@ MANUAL cui_app_set_size: `CuiWindow.SetSize` (CuiWindow.cs) and `CuiAppOptions.W
 MANUAL cui_app_size: `CuiApp` reports the size through `Ui.ViewportSize()`.
 MANUAL cui_app_maximize: `CuiWindow.ToggleMaximize` (CuiWindow.cs), which lets CUI refuse a fixed-size window.
 MANUAL cui_app_minimize: `CuiWindow.Minimize` (CuiWindow.cs).
-MANUAL cui_app_restore: `CuiWindow.ToggleMaximize` (CuiWindow.cs) restores a window that the system reports as maximized.
-MANUAL cui_app_window_state: `CuiWindow.IsMaximized` (CuiWindow.cs) reads the state back instead of remembering it.
+MANUAL cui_app_fullscreen: `CuiWindow.Fullscreen` and `CuiWindow.IsFullscreen`, `CuiApp.Fullscreen` (CuiWindow.cs, CuiApp.cs) and `CuiAppOptions.Fullscreen` (CuiApp.cs).
+MANUAL cui_app_restore: `CuiWindow.Restore` and `CuiWindow.ToggleMaximize` (CuiWindow.cs), and their `CuiApp` mirrors (CuiApp.cs).
+MANUAL cui_app_window_state: `CuiWindow.IsMaximized` and `CuiWindow.IsFullscreen` (CuiWindow.cs) read the state back instead of remembering it.
 MANUAL cui_app_set_position: `CuiWindow.SetPosition` (CuiWindow.cs).
 MANUAL cui_app_placement: `CuiWindow.TryGetPlacement` (CuiWindow.cs) and `CuiAppOptions.Placement` (CuiApp.cs).
 MANUAL cui_app_follow_system_theme: `CuiWindow.SetFollowSystemTheme` (CuiWindow.cs) and `CuiAppOptions.FollowSystemTheme` (CuiApp.cs).
 MANUAL cui_app_is_software: `CuiApp.IsSoftwareRenderer` (CuiApp.cs).
+MANUAL cui_app_set_sw_threads: `CuiWindow.SetSoftwareThreads` (CuiWindow.cs) and `CuiApp.SetSoftwareThreads` (CuiApp.cs).
 MANUAL cui_app_native_window: `CuiApp.NativeWindow` (CuiApp.cs).
+MANUAL cui_app_native_display: `CuiWindow.NativeDisplay` (CuiWindow.cs) and `CuiApp.NativeDisplay` (CuiApp.cs), the `nint` handle beside `NativeWindow`.
 MANUAL cui_app_backend: `CuiApp.Backend` (CuiApp.cs).
 MANUAL cui_app_file_dialog: `CuiWindow.PickFile` (CuiWindow.cs) returns a FilePickResult: picked, cancelled or failed, with the path.
 MANUAL cui_app_open_url: `CuiWindow.OpenUrl` (CuiWindow.cs).

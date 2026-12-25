@@ -258,7 +258,7 @@ public struct NativeStringsWeekdayMinArray
     private nint _element0;
 }
 
-/// <summary>Text the components show, for another language. CUI keeps the pointer (the table must outlive its use) and reads it every frame, so switching language is one call. An entry left NULL falls back to English, so a partial table is fine. Weeks start on Monday, as in every CUI calendar. NULL restores English. (368 bytes)</summary>
+/// <summary>Text the components show, for another language. CUI keeps the pointer (the table must outlive its use) and reads it every frame, so switching language is one call. An entry left NULL falls back to English, so a partial table is fine. Weeks start on Monday, as in every CUI calendar. NULL restores English. (376 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeStrings
 {
@@ -274,6 +274,8 @@ public unsafe struct NativeStrings
     public NativeStringsWeekdayMinArray WeekdayMin;
     /// <summary>&quot;Today&quot; (offset 360)</summary>
     public nint Today;
+    /// <summary>true: day before month (&quot;15 Nov&quot;, &quot;15 Nov 2025&quot;); false (default): month first (&quot;Nov 15&quot;, &quot;Nov 15, 2025&quot;) (offset 368)</summary>
+    public byte DayFirst;
 }
 
 /// <summary>cui_text_metrics (20 bytes)</summary>
@@ -682,7 +684,7 @@ public unsafe struct NativeDateOpts
     public NativeSize Width;
 }
 
-/// <summary>cui_tabs_opts (24 bytes)</summary>
+/// <summary>cui_tabs_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeTabsOpts
 {
@@ -694,6 +696,10 @@ public unsafe struct NativeTabsOpts
     public nint Icons;
     /// <summary>_Bool (offset 16)</summary>
     public byte FullWidth;
+    /// <summary>optional text badges after each label (`NULL` or empty entries are omitted) (offset 24)</summary>
+    public nint Badges;
+    /// <summary>CUI_SIZE_MD (default), CUI_SIZE_SM, or CUI_SIZE_LG (offset 32)</summary>
+    public ControlSize Size;
 }
 
 /// <summary>Sidebar navigation item with a gliding selection highlight shared by all items in the same group. (40 bytes)</summary>
@@ -3160,7 +3166,7 @@ public unsafe struct NativeGanttOpts
     public byte Plain;
 }
 
-/// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. (16 bytes)</summary>
+/// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. Holding the left mouse button defers opening until release. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeHoverCardOpts
 {
@@ -3312,7 +3318,7 @@ public unsafe struct NativeVeilOpts
     public NativeSize Width;
 }
 
-/// <summary>Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. (48 bytes)</summary>
+/// <summary>Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. With search focus, plain Space edits the query. Modified Space remains available to shortcuts. Enter toggles the highlighted match. Filtering picks the first match if the highlight is invalid. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeMultiSelectOpts
 {
@@ -4306,7 +4312,7 @@ public unsafe struct NativeFlameOpts
     public byte Utc;
 }
 
-/// <summary>cui_flame_result (12 bytes)</summary>
+/// <summary>cui_flame_result (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeFlameResult
 {
@@ -4318,6 +4324,10 @@ public unsafe struct NativeFlameResult
     public int Hovered;
     /// <summary>span zoomed to this frame (double-click, Enter), or -1 (offset 8)</summary>
     public int Zoomed;
+    /// <summary>the pointer is over the graph, ruler included, and not panning: (offset 12)</summary>
+    public byte HasHoverTime;
+    /// <summary>the time under it, in span time like `view.start`; 0 otherwise (offset 16)</summary>
+    public double HoverTime;
 }
 
 /// <summary>cui_curve_key (28 bytes)</summary>
@@ -5044,7 +5054,7 @@ public unsafe struct NativeGraphNode
     public Tone Tone;
 }
 
-/// <summary>cui_graph_edge (8 bytes)</summary>
+/// <summary>cui_graph_edge (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeGraphEdge
 {
@@ -5052,6 +5062,14 @@ public unsafe struct NativeGraphEdge
     public int From;
     /// <summary>index of the node the arrow points to (offset 4)</summary>
     public int To;
+    /// <summary>stroke width multiplier; 0: 1.0, positive clamped to 0.5..4.0 (offset 8)</summary>
+    public float Weight;
+    /// <summary>optional short label drawn in a pill at the edge&apos;s midpoint; `NULL` for none (offset 16)</summary>
+    public nint Label;
+    /// <summary>CUI_GRAPH_EDGE_SOLID (0), CUI_GRAPH_EDGE_DASHED, or CUI_GRAPH_EDGE_DOTTED (offset 24)</summary>
+    public GraphEdgeStyle Style;
+    /// <summary>optional edge color; CUI_TONE_NEUTRAL (0): theme border / emphasis color (offset 28)</summary>
+    public Tone Tone;
 }
 
 /// <summary>cui_graph_opts (40 bytes)</summary>
@@ -5234,9 +5252,11 @@ public unsafe struct NativeTraceOpts
     public double ClockEpoch;
     /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time (offset 80)</summary>
     public byte Utc;
+    /// <summary>lane-name column width in points; 0: 150 (96 below 560 wide), clamped to leave room for the plot (offset 84)</summary>
+    public float GutterWidth;
 }
 
-/// <summary>cui_trace_result (12 bytes)</summary>
+/// <summary>cui_trace_result (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeTraceResult
 {
@@ -5248,6 +5268,12 @@ public unsafe struct NativeTraceResult
     public int Hovered;
     /// <summary>link under the pointer (when no span is), or -1 (offset 8)</summary>
     public int HoveredLink;
+    /// <summary>lane under the pointer (gutter or plot), or -1 (offset 12)</summary>
+    public int HoveredTrack;
+    /// <summary>the pointer is over the rows, markers or ruler (not the lane names) and not panning: (offset 16)</summary>
+    public byte HasHoverTime;
+    /// <summary>the time under it, in span time like `view.start`; 0 otherwise (offset 24)</summary>
+    public double HoverTime;
 }
 
 /// <summary>[24] array of sbyte, for cui_regex_match.</summary>
@@ -6152,7 +6178,31 @@ public unsafe struct NativeDrawCmd
     public uint IndexCount;
 }
 
-/// <summary>cui_draw_data (64 bytes)</summary>
+/// <summary>Optional hint describing a vertical scroll area that moved by whole pixels since the previous frame. Valid until the next cui_begin_frame. Renderers may ignore hints and draw `commands` normally; an incremental renderer must validate the hint before shifting pixels. (36 bytes)</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeScrollBlit
+{
+    /// <summary>cui_id (offset 0)</summary>
+    public uint Id;
+    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 4)</summary>
+    public int X0;
+    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 8)</summary>
+    public int Y0;
+    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 12)</summary>
+    public int X1;
+    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 16)</summary>
+    public int Y1;
+    /// <summary>new_scroll_y - old_scroll_y in framebuffer pixels (positive shifts content up) (offset 20)</summary>
+    public int DyPx;
+    /// <summary>current vertical scroll offset in framebuffer pixels (offset 24)</summary>
+    public int ScrollYPx;
+    /// <summary>half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive) (offset 28)</summary>
+    public int CmdFirst;
+    /// <summary>half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive) (offset 32)</summary>
+    public int CmdLast;
+}
+
+/// <summary>cui_draw_data (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeDrawData
 {
@@ -6176,9 +6226,13 @@ public unsafe struct NativeDrawData
     public NativeColor ClearColor;
     /// <summary>cui_texture (offset 56)</summary>
     public nuint FontAtlas;
+    /// <summary>const cui_scroll_blit * (offset 64)</summary>
+    public nint ScrollBlits;
+    /// <summary>int (offset 72)</summary>
+    public int ScrollBlitCount;
 }
 
-/// <summary>Where the window is when it is neither maximized nor minimized, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window&apos;s content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was. (24 bytes)</summary>
+/// <summary>Where the window is when it is neither maximized, minimized nor fullscreen, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window&apos;s content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was, and for a fullscreen one the state it goes back to. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeWindowPlacement
 {
@@ -6234,6 +6288,8 @@ public unsafe struct NativeAppDesc
     public byte CustomTitleBar;
     /// <summary>Load the CJK font the system has and make it a fallback of the text roles, as cui_ctx_desc.load_system_cjk does for cui_create. Off by default: the face takes 17 to 20 MB of memory and up to about 10 ms of startup. Default: off. (offset 65)</summary>
     public byte LoadSystemCjk;
+    /// <summary>Open fullscreen, as cui_app_fullscreen does. width and height, or placement, are what cui_app_restore goes back to. Default: a window. (offset 66)</summary>
+    public byte Fullscreen;
 }
 
 /// <summary>cui_file_dialog_opts (40 bytes)</summary>

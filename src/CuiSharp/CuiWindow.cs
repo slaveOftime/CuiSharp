@@ -41,6 +41,13 @@ public sealed class CuiWindow
     /// </summary>
     public nint NativeWindow => _alive ? Native.AppNativeWindow(_app) : 0;
 
+    /// <summary>
+    /// The connection the window belongs to, for X11 or Wayland calls of your own: the X11
+    /// <c>Display *</c> or the Wayland <c>wl_display *</c>. It stays CUI's — never close it.
+    /// 0 everywhere else (Windows, macOS, SDL and GLFW backends, and once the window is gone).
+    /// </summary>
+    public nint NativeDisplay => _alive ? Native.AppNativeDisplay(_app) : 0;
+
     /// <summary>The backend that created the window: <c>win32</c>, <c>x11</c>, <c>cocoa</c>, …</summary>
     public string Backend
     {
@@ -84,6 +91,13 @@ public sealed class CuiWindow
     /// state can take a few frames to arrive.
     /// </remarks>
     public bool IsMaximized => _alive && Native.AppWindowState(_app) == WindowState.Maximized;
+
+    /// <summary>True when the window is fullscreen, as the system reports it now (F11 is two calls).</summary>
+    /// <remarks>
+    /// Read back rather than remembered: on Linux the window manager carries out a request, so
+    /// the new state can take a few frames to arrive.
+    /// </remarks>
+    public bool IsFullscreen => _alive && Native.AppWindowState(_app) == WindowState.Fullscreen;
 
     /// <summary>Retitles the window. Safe to call from a frame.</summary>
     public void SetTitle(string title)
@@ -242,6 +256,47 @@ public sealed class CuiWindow
         else
         {
             Native.AppMaximize(_app);
+        }
+    }
+
+    /// <summary>
+    /// Fills the window's display with its content, without title bar, border or taskbar. Calling
+    /// it again changes nothing, and a fixed-size window can still go fullscreen.
+    /// </summary>
+    /// <remarks>
+    /// Nothing happens in the browser, on phones, or on X11 without a window manager advertising
+    /// <c>_NET_WM_STATE_FULLSCREEN</c>. <see cref="Restore"/> goes back.
+    /// </remarks>
+    public void Fullscreen()
+    {
+        if (_alive)
+        {
+            Native.AppFullscreen(_app);
+        }
+    }
+
+    /// <summary>
+    /// Undoes a maximize, a minimize or a fullscreen: a fullscreen window gets back the size, place
+    /// and maximized state it had.
+    /// </summary>
+    public void Restore()
+    {
+        if (_alive)
+        {
+            Native.AppRestore(_app);
+        }
+    }
+
+    /// <summary>
+    /// Sets how many threads the software renderer draws this window with: 1 draws on the window
+    /// thread alone, and values outside 1 to 32 are clamped. Does nothing when OpenGL or a GPU API
+    /// draws. Call on the window thread.
+    /// </summary>
+    public void SetSoftwareThreads(int threads)
+    {
+        if (_alive)
+        {
+            Native.AppSetSwThreads(_app, threads);
         }
     }
 

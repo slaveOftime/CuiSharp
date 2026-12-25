@@ -297,7 +297,14 @@ switch (tab) { /* content */ }
 
 The underline slides to the active tab. Keyboard: Left and Right. Tabs never truncate their labels: when they are wider than their container the strip scrolls sideways, fades at the edge that has more, and brings a newly selected tab into view.
 
-Returns true on the frame the selected tab changes. `tab` is your `int`: the tabs write it on a click and keep it between 0 and `count` - 1. Tabs draw only the strip, so showing the content of the selected tab is your `switch` below it. Set the index from code and the strip scrolls that tab into view. At most 32 tabs are shown. Options: `variant` (`CUI_TABS_UNDERLINE`, the default, or `CUI_TABS_PILL`), `icons` and `full_width`. For a compact choice between views of the same content, use a segmented control.
+Returns true on the frame the selected tab changes. `tab` is your `int`: the tabs write it on a click and keep it between 0 and `count` - 1. Tabs draw only the strip, so showing the content of the selected tab is your `switch` below it. Set the index from code and the strip scrolls that tab into view. At most 32 tabs are shown. Options: `variant` (`CUI_TABS_UNDERLINE`, the default, or `CUI_TABS_PILL`), `icons`, `badges`, `size` (`CUI_SIZE_SM`, `CUI_SIZE_MD`, the default, or `CUI_SIZE_LG`, as for buttons) and `full_width`. For a compact choice between views of the same content, use a segmented control.
+
+`badges` puts a short text in a pill after a tab's label, such as a count. It has one entry per tab; `NULL` or an empty string shows none. A tab too narrow for its label truncates the label, never the badge.
+
+```c
+const char *badges[] = { "12", "3", NULL, "8" };
+cui_tabs(ui, "pr", tabs, 4, &tab, .badges = badges);
+```
 
 ## Sidebar navigation
 
@@ -410,7 +417,7 @@ Tab and Shift-Tab cycle through the dialog and its open popovers, including nest
 
 Modal: the scrim blocks everything behind it. Esc, the close button or a click on the scrim close it, unless `persistent`. Options: `description`, `width` (440), `no_close_button`, `persistent`, `draggable`, `resizable`. Opens with a fade and a scale from 0.96, closes faster than it opens.
 
-`draggable` lets the user move the dialog by its header, and `resizable` lets them resize it by its edges and corners. Both keep the dialog inside the window; a resized dialog stops at 240 by 120 points and clips its content when that no longer fits. A grab that ends outside the panel is not a click on the scrim, so the dialog stays open. The position and size belong to the dialog, not to your code: it opens centred at its own size every time. The corners use the horizontal resize cursor, since CUI has no diagonal one. Moving and resizing take the pointer; the keyboard does not move or resize a dialog.
+`draggable` lets the user move the dialog by its header, and `resizable` lets them resize it by its edges and corners. Both keep the dialog inside the window; a resized dialog stops at 240 by 120 points and clips its content when that no longer fits. A grab that ends outside the panel is not a click on the scrim, so the dialog stays open. The position and size belong to the dialog, not to your code: it opens centred at its own size every time. What is in the dialog is laid out where the dialog is, so `cui_get_rect` and a canvas's `rect` follow a move. The corners use the horizontal resize cursor, since CUI has no diagonal one. Moving and resizing take the pointer; the keyboard does not move or resize a dialog.
 
 ```c
 cui_dialog(ui, "Edit profile", &open, .draggable = true, .resizable = true) { /* ... */ }

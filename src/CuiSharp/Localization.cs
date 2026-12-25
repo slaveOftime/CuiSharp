@@ -50,6 +50,9 @@ public sealed unsafe class Localization : IDisposable
     private string?[]? _weekdaysMin;
     private string? _today;
 
+    // Not part of the pointer slots: `day_first` sits after `today` in cui_strings.
+    private bool _publishedDayFirst;
+
     // What the live block holds, slot for slot. A name changed in place between two publishes is a
     // different reference, which is what makes the rebuild compare references instead of text.
     private readonly string?[] _published = new string?[Slots];
@@ -104,6 +107,13 @@ public sealed unsafe class Localization : IDisposable
     }
 
     /// <summary>
+    /// True writes dates day first ("15 Nov", "15 Nov 2025") instead of month first ("Nov 15",
+    /// "Nov 15, 2025") in the date and calendar components, schedules, uptime bars and clock
+    /// rulers. Off by default. Setting it with no names translated still applies to English dates.
+    /// </summary>
+    public bool DayFirst { get; set; }
+
+    /// <summary>
     /// Publishes this table to <paramref name="host"/>, which owns it from here, and answers the
     /// pointer CUI reads. A second surface is a mistake: only the owner republishes when a name
     /// changes, so the other context would keep reading the replaced block.
@@ -133,8 +143,9 @@ public sealed unsafe class Localization : IDisposable
     }
 
     /// <summary>
-    /// The pointer CUI reads, rebuilt only when a name changed. Zero means every entry is null,
-    /// which is what English is: CUI then uses its own table.
+    /// The pointer CUI reads, rebuilt only when a name or <see cref="DayFirst"/> changed. Zero
+    /// means every entry is null and <see cref="DayFirst"/> is off, which is what English is: CUI
+    /// then uses its own table.
     /// </summary>
     internal nint Publish()
     {
@@ -154,6 +165,8 @@ public sealed unsafe class Localization : IDisposable
         {
             _published[slot] = At(slot);
         }
+
+        _publishedDayFirst = DayFirst;
 
         return (nint)_block;
     }
@@ -211,6 +224,11 @@ public sealed unsafe class Localization : IDisposable
 
     private bool Changed()
     {
+        if (_publishedDayFirst != DayFirst)
+        {
+            return true;
+        }
+
         for (int slot = 0; slot < Slots; slot++)
         {
             if (!ReferenceEquals(_published[slot], At(slot)))
@@ -252,15 +270,17 @@ public sealed unsafe class Localization : IDisposable
             }
         }
 
-        if (bytes == 0)
+        if (bytes == 0 && !DayFirst)
         {
-            return null;   // nothing translated: a NULL table is English
+            return null;   // nothing translated and day-first off: a NULL table is English
         }
 
         NativeStrings* block = (NativeStrings*)NativeMemory.AllocZeroed(checked((nuint)sizeof(NativeStrings) + (nuint)bytes));
 
-        // cui_strings is six pointer arrays in a row with nothing between them (the ABI test pins
-        // their offsets), so the slot index is the pointer index, and the names follow the table.
+        // cui_strings is six pointer arrays in a row with nothing between them, with `day_first`
+        // after `today` (the ABI test pins their offsets), so the slot index is the pointer index,
+        // and the names follow the table.
+        block->DayFirst = (byte)(DayFirst ? 1 : 0);
         nint* pointers = (nint*)block;
         byte* text = (byte*)block + sizeof(NativeStrings);
         for (int slot = 0; slot < Slots; slot++)

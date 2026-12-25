@@ -945,8 +945,14 @@ public unsafe partial struct TraceResult
     public int Hovered;
     /// <summary>link under the pointer (when no span is), or -1</summary>
     public int HoveredLink;
+    /// <summary>lane under the pointer (gutter or plot), or -1</summary>
+    public int HoveredTrack;
+    /// <summary>the pointer is over the rows, markers or ruler (not the lane names) and not panning:</summary>
+    public bool HasHoverTime;
+    /// <summary>the time under it, in span time like `view.start`; 0 otherwise</summary>
+    public double HoverTime;
 
-    public TraceResult(bool SelectionChanged, bool ViewChanged = default, int Hovered = default, int HoveredLink = default) { this.SelectionChanged = SelectionChanged; this.ViewChanged = ViewChanged; this.Hovered = Hovered; this.HoveredLink = HoveredLink; }
+    public TraceResult(bool SelectionChanged, bool ViewChanged = default, int Hovered = default, int HoveredLink = default, int HoveredTrack = default, bool HasHoverTime = default, double HoverTime = default) { this.SelectionChanged = SelectionChanged; this.ViewChanged = ViewChanged; this.Hovered = Hovered; this.HoveredLink = HoveredLink; this.HoveredTrack = HoveredTrack; this.HasHoverTime = HasHoverTime; this.HoverTime = HoverTime; }
 
     internal readonly NativeTraceResult ToNative() => new()
     {
@@ -954,6 +960,9 @@ public unsafe partial struct TraceResult
         ViewChanged = (byte)(ViewChanged ? 1 : 0),
         Hovered = Hovered,
         HoveredLink = HoveredLink,
+        HoveredTrack = HoveredTrack,
+        HasHoverTime = (byte)(HasHoverTime ? 1 : 0),
+        HoverTime = HoverTime,
     };
 
     /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
@@ -971,6 +980,9 @@ public unsafe partial struct TraceResult
         ViewChanged = n.ViewChanged != 0,
         Hovered = n.Hovered,
         HoveredLink = n.HoveredLink,
+        HoveredTrack = n.HoveredTrack,
+        HasHoverTime = n.HasHoverTime != 0,
+        HoverTime = n.HoverTime,
     };
 }
 
@@ -1872,13 +1884,25 @@ public unsafe partial struct GraphEdge
     public int From;
     /// <summary>index of the node the arrow points to</summary>
     public int To;
+    /// <summary>stroke width multiplier; 0: 1.0, positive clamped to 0.5..4.0</summary>
+    public float Weight;
+    /// <summary>optional short label drawn in a pill at the edge&apos;s midpoint; `NULL` for none</summary>
+    public string? Label;
+    /// <summary>CUI_GRAPH_EDGE_SOLID (0), CUI_GRAPH_EDGE_DASHED, or CUI_GRAPH_EDGE_DOTTED</summary>
+    public GraphEdgeStyle Style;
+    /// <summary>optional edge color; CUI_TONE_NEUTRAL (0): theme border / emphasis color</summary>
+    public Tone Tone;
 
-    public GraphEdge(int From, int To = default) { this.From = From; this.To = To; }
+    public GraphEdge(int From, int To = default, float Weight = default, string? Label = null, GraphEdgeStyle Style = default, Tone Tone = default) { this.From = From; this.To = To; this.Weight = Weight; this.Label = Label; this.Style = Style; this.Tone = Tone; }
 
     internal readonly NativeGraphEdge ToNative() => new()
     {
         From = From,
         To = To,
+        Weight = Weight,
+        Label = Utf8.Get(Label),
+        Style = Style,
+        Tone = Tone,
     };
 
     /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
@@ -1894,6 +1918,10 @@ public unsafe partial struct GraphEdge
     {
         From = n.From,
         To = n.To,
+        Weight = n.Weight,
+        Label = Marshal.PtrToStringUTF8(n.Label),
+        Style = n.Style,
+        Tone = n.Tone,
     };
 }
 
@@ -3498,8 +3526,12 @@ public unsafe partial struct FlameResult
     public int Hovered;
     /// <summary>span zoomed to this frame (double-click, Enter), or -1</summary>
     public int Zoomed;
+    /// <summary>the pointer is over the graph, ruler included, and not panning:</summary>
+    public bool HasHoverTime;
+    /// <summary>the time under it, in span time like `view.start`; 0 otherwise</summary>
+    public double HoverTime;
 
-    public FlameResult(bool SelectionChanged, bool ViewChanged = default, int Hovered = default, int Zoomed = default) { this.SelectionChanged = SelectionChanged; this.ViewChanged = ViewChanged; this.Hovered = Hovered; this.Zoomed = Zoomed; }
+    public FlameResult(bool SelectionChanged, bool ViewChanged = default, int Hovered = default, int Zoomed = default, bool HasHoverTime = default, double HoverTime = default) { this.SelectionChanged = SelectionChanged; this.ViewChanged = ViewChanged; this.Hovered = Hovered; this.Zoomed = Zoomed; this.HasHoverTime = HasHoverTime; this.HoverTime = HoverTime; }
 
     internal readonly NativeFlameResult ToNative() => new()
     {
@@ -3507,6 +3539,8 @@ public unsafe partial struct FlameResult
         ViewChanged = (byte)(ViewChanged ? 1 : 0),
         Hovered = Hovered,
         Zoomed = Zoomed,
+        HasHoverTime = (byte)(HasHoverTime ? 1 : 0),
+        HoverTime = HoverTime,
     };
 
     /// <summary>Copies an array of these into the frame arena; the wrapper hands the pointer to CUI.</summary>
@@ -3524,6 +3558,8 @@ public unsafe partial struct FlameResult
         ViewChanged = n.ViewChanged != 0,
         Hovered = n.Hovered,
         Zoomed = n.Zoomed,
+        HasHoverTime = n.HasHoverTime != 0,
+        HoverTime = n.HoverTime,
     };
 }
 
@@ -4551,7 +4587,7 @@ public unsafe partial struct Choice
     };
 }
 
-/// <summary>Where the window is when it is neither maximized nor minimized, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window&apos;s content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was. Elements are copied into the frame arena by the wrapper.</summary>
+/// <summary>Where the window is when it is neither maximized, minimized nor fullscreen, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window&apos;s content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was, and for a fullscreen one the state it goes back to. Elements are copied into the frame arena by the wrapper.</summary>
 public unsafe partial struct WindowPlacement
 {
     /// <summary>int x</summary>

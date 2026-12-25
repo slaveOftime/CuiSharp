@@ -797,22 +797,27 @@ class CuiSharp.CuiApp
   Boolean SetCustomTitleBar(Boolean)
   Boolean TryGetPlacement(out WindowPlacement)
   Void Dispose()
+  Void Fullscreen()
   Void Minimize()
   Void Quit()
   Void RequestClose()
+  Void Restore()
   Void SetAccent(Accent)
   Void SetBackdropOpacity(Byte)
   Void SetFollowSystemTheme(Boolean)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
+  Void SetSoftwareThreads(Int32)
   Void SetTheme(Theme)
   Void ToggleMaximize()
   property Backdrop Backdrop { get; }
   property Boolean CustomTitleBar { get; }
+  property Boolean IsFullscreen { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
   property Byte BackdropOpacity { get; set; }
   property CuiWindow Window { get; }
+  property IntPtr NativeDisplay { get; }
   property IntPtr NativeWindow { get; }
   property String Backend { get; }
   property Ui Ui { get; }
@@ -836,6 +841,7 @@ class CuiSharp.CuiAppOptions
   property Boolean CustomTitleBar { get; set; }
   property Boolean FixedSize { get; set; }
   property Boolean FollowSystemTheme { get; set; }
+  property Boolean Fullscreen { get; set; }
   property Boolean Hidden { get; set; }
   property Boolean LiveAttach { get; set; }
   property Boolean LoadSystemCjk { get; set; }
@@ -957,20 +963,25 @@ class CuiSharp.CuiWindow
   Boolean SetCustomTitleBar(Boolean)
   Boolean TryGetPlacement(out WindowPlacement)
   FilePickResult PickFile(FileDialogOpts)
+  Void Fullscreen()
   Void Minimize()
   Void RequestClose()
+  Void Restore()
   Void SetBackdropOpacity(Byte)
   Void SetFollowSystemTheme(Boolean)
   Void SetPosition(Int32, Int32)
   Void SetSize(Int32, Int32)
+  Void SetSoftwareThreads(Int32)
   Void SetTitle(String)
   Void ToggleMaximize()
   property Backdrop Backdrop { get; }
   property Boolean CustomTitleBar { get; }
+  property Boolean IsFullscreen { get; }
   property Boolean IsMaximized { get; }
   property Boolean IsSoftwareRenderer { get; }
   property Byte BackdropOpacity { get; set; }
   property IFileDialogProvider FileDialog { get; set; }
+  property IntPtr NativeDisplay { get; }
   property IntPtr NativeWindow { get; }
   property MonitorInfo Monitor { get; }
   property String Backend { get; }
@@ -1555,9 +1566,11 @@ struct CuiSharp.FlameOpts
   field Single RowHeight
   field Size Width
 struct CuiSharp.FlameResult
-  ctor(Boolean, Boolean, Int32, Int32)
+  ctor(Boolean, Boolean, Int32, Int32, Boolean, Double)
+  field Boolean HasHoverTime
   field Boolean SelectionChanged
   field Boolean ViewChanged
+  field Double HoverTime
   field Int32 Hovered
   field Int32 Zoomed
 struct CuiSharp.FlameSpan
@@ -1693,9 +1706,17 @@ enum CuiSharp.GradientTrack
   Opacity
   Temperature
 struct CuiSharp.GraphEdge
-  ctor(Int32, Int32)
+  ctor(Int32, Int32, Single, String, GraphEdgeStyle, Tone)
+  field GraphEdgeStyle Style
   field Int32 From
   field Int32 To
+  field Single Weight
+  field String Label
+  field Tone Tone
+enum CuiSharp.GraphEdgeStyle
+  Dashed
+  Dotted
+  Solid
 struct CuiSharp.GraphNode
   ctor(String, String, Tone)
   field String Detail
@@ -2539,6 +2560,7 @@ class CuiSharp.Interop.Native
   static IntPtr AppBackend(IntPtr)
   static IntPtr AppCreate(in NativeAppDesc)
   static IntPtr AppCreateWithBackdrop(in NativeAppDesc, Backdrop, Byte)
+  static IntPtr AppNativeDisplay(IntPtr)
   static IntPtr AppNativeWindow(IntPtr)
   static IntPtr AppUi(IntPtr)
   static IntPtr CommandPaletteQuery(IntPtr)
@@ -2644,6 +2666,7 @@ class CuiSharp.Interop.Native
   static Void AgentStatus(IntPtr, IntPtr, in NativeAgentStatusOpts)
   static Void AppDestroy(IntPtr)
   static Void AppFollowSystemTheme(IntPtr, Byte)
+  static Void AppFullscreen(IntPtr)
   static Void AppMaximize(IntPtr)
   static Void AppMinimize(IntPtr)
   static Void AppQuit(IntPtr)
@@ -2653,6 +2676,7 @@ class CuiSharp.Interop.Native
   static Void AppSetLiveFrame(IntPtr, IntPtr, IntPtr)
   static Void AppSetPosition(IntPtr, Int32, Int32)
   static Void AppSetSize(IntPtr, Int32, Int32)
+  static Void AppSetSwThreads(IntPtr, Int32)
   static Void AppSetTitle(IntPtr, IntPtr)
   static Void AppWake(IntPtr)
   static Void Avatar(IntPtr, IntPtr, in NativeAvatarOpts)
@@ -2935,6 +2959,7 @@ struct CuiSharp.Interop.NativeAppDesc
   field Byte CustomTitleBar
   field Byte FixedSize
   field Byte FollowSystemTheme
+  field Byte Fullscreen
   field Byte Hidden
   field Byte LoadSystemCjk
   field Byte NoVsync
@@ -3602,10 +3627,12 @@ struct CuiSharp.Interop.NativeDrawData
   field Int32 CommandCount
   field Int32 HeightPx
   field Int32 IndexCount
+  field Int32 ScrollBlitCount
   field Int32 VertexCount
   field Int32 WidthPx
   field IntPtr Commands
   field IntPtr Indices
+  field IntPtr ScrollBlits
   field IntPtr Vertices
   field NativeColor ClearColor
   field UIntPtr FontAtlas
@@ -3756,8 +3783,10 @@ struct CuiSharp.Interop.NativeFlameOpts
   field Single Height
   field Single RowHeight
 struct CuiSharp.Interop.NativeFlameResult
+  field Byte HasHoverTime
   field Byte SelectionChanged
   field Byte ViewChanged
+  field Double HoverTime
   field Int32 Hovered
   field Int32 Zoomed
 struct CuiSharp.Interop.NativeFlameSpan
@@ -3847,8 +3876,12 @@ struct CuiSharp.Interop.NativeGradientTextOpts
   field NativeSize Width
   field Single Size
 struct CuiSharp.Interop.NativeGraphEdge
+  field GraphEdgeStyle Style
   field Int32 From
   field Int32 To
+  field IntPtr Label
+  field Single Weight
+  field Tone Tone
 struct CuiSharp.Interop.NativeGraphNode
   field IntPtr Detail
   field IntPtr Label
@@ -4557,6 +4590,16 @@ struct CuiSharp.Interop.NativeScheduleResult
   field Byte Changed
   field Byte Valid
   field Int64 Next
+struct CuiSharp.Interop.NativeScrollBlit
+  field Int32 CmdFirst
+  field Int32 CmdLast
+  field Int32 DyPx
+  field Int32 ScrollYPx
+  field Int32 X0
+  field Int32 X1
+  field Int32 Y0
+  field Int32 Y1
+  field UInt32 Id
 struct CuiSharp.Interop.NativeScrollOpts
   field Byte FadeEdges
   field Byte Horizontal
@@ -4755,6 +4798,7 @@ struct CuiSharp.Interop.NativeStepSliderOpts
   field IntPtr ToolTooltip
   field IntPtr Value
 struct CuiSharp.Interop.NativeStrings
+  field Byte DayFirst
   field IntPtr Today
   field NativeStringsMonthArray Month
   field NativeStringsMonthShortArray MonthShort
@@ -4800,7 +4844,9 @@ struct CuiSharp.Interop.NativeTableSort
   field Int32 Column
 struct CuiSharp.Interop.NativeTabsOpts
   field Byte FullWidth
+  field ControlSize Size
   field Int32 Sentinel
+  field IntPtr Badges
   field IntPtr Icons
   field TabsVariant Variant
 struct CuiSharp.Interop.NativeTagOpts
@@ -5113,13 +5159,17 @@ struct CuiSharp.Interop.NativeTraceOpts
   field IntPtr Links
   field IntPtr Markers
   field NativeSize Width
+  field Single GutterWidth
   field Single Height
   field Single RowHeight
 struct CuiSharp.Interop.NativeTraceResult
+  field Byte HasHoverTime
   field Byte SelectionChanged
   field Byte ViewChanged
+  field Double HoverTime
   field Int32 Hovered
   field Int32 HoveredLink
+  field Int32 HoveredTrack
 struct CuiSharp.Interop.NativeTraceSpan
   field Double End
   field Double Start
@@ -5556,6 +5606,7 @@ enum CuiSharp.LoaderStyle
 class CuiSharp.Localization
   Void Dispose()
   ctor()
+  property Boolean DayFirst { get; set; }
   property String Today { get; set; }
   property String[] Months { get; set; }
   property String[] MonthsShort { get; set; }
@@ -6872,6 +6923,8 @@ struct CuiSharp.TableSort
   field Int32 Column
 struct CuiSharp.TabsOpts
   field Boolean FullWidth
+  field ControlSize Size
+  field String[] Badges
   field String[] Icons
   field TabsVariant Variant
 enum CuiSharp.TabsVariant
@@ -7262,6 +7315,7 @@ struct CuiSharp.TraceOpts
   field Boolean Utc
   field Color[] Colors
   field Double ClockEpoch
+  field Single GutterWidth
   field Single Height
   field Single RowHeight
   field Size Width
@@ -7269,11 +7323,14 @@ struct CuiSharp.TraceOpts
   field TraceMarker[] Markers
 struct CuiSharp.TraceResult
   ctor(Boolean, Boolean, Int32)
-  ctor(Boolean, Boolean, Int32, Int32)
+  ctor(Boolean, Boolean, Int32, Int32, Int32, Boolean, Double)
+  field Boolean HasHoverTime
   field Boolean SelectionChanged
   field Boolean ViewChanged
+  field Double HoverTime
   field Int32 Hovered
   field Int32 HoveredLink
+  field Int32 HoveredTrack
 struct CuiSharp.TraceSpan
   ctor(String, Double, Double, Int32, Int32, UInt32)
   field Double End
@@ -7689,6 +7746,7 @@ struct CuiSharp.WindowPlacement
   field Int32 Y
   field WindowState State
 enum CuiSharp.WindowState
+  Fullscreen
   Maximized
   Minimized
   Normal

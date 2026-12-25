@@ -142,13 +142,14 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeStrings_MatchesC()
     {
-        Assert.Equal(368, Unsafe.SizeOf<NativeStrings>());
+        Assert.Equal(376, Unsafe.SizeOf<NativeStrings>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Month)));
         Assert.Equal(96, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.MonthShort)));
         Assert.Equal(192, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Weekday)));
         Assert.Equal(248, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayShort)));
         Assert.Equal(304, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayMin)));
         Assert.Equal(360, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Today)));
+        Assert.Equal(368, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.DayFirst)));
     }
 
     [Fact]
@@ -408,11 +409,13 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeTabsOpts_MatchesC()
     {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTabsOpts>());
+        Assert.Equal(40, Unsafe.SizeOf<NativeTabsOpts>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Sentinel)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Variant)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Icons)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.FullWidth)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Badges)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Size)));
     }
 
     [Fact]
@@ -2836,11 +2839,13 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeFlameResult_MatchesC()
     {
-        Assert.Equal(12, Unsafe.SizeOf<NativeFlameResult>());
+        Assert.Equal(24, Unsafe.SizeOf<NativeFlameResult>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.SelectionChanged)));
         Assert.Equal(1, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.ViewChanged)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Hovered)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Zoomed)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HasHoverTime)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HoverTime)));
     }
 
     [Fact]
@@ -3324,9 +3329,13 @@ public class GeneratedAbiTests
     [Fact]
     public void NativeGraphEdge_MatchesC()
     {
-        Assert.Equal(8, Unsafe.SizeOf<NativeGraphEdge>());
+        Assert.Equal(32, Unsafe.SizeOf<NativeGraphEdge>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.From)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.To)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Weight)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Label)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Style)));
+        Assert.Equal(28, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Tone)));
     }
 
     [Fact]
@@ -3450,16 +3459,20 @@ public class GeneratedAbiTests
         Assert.Equal(64, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ColorCount)));
         Assert.Equal(72, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ClockEpoch)));
         Assert.Equal(80, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Utc)));
+        Assert.Equal(84, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.GutterWidth)));
     }
 
     [Fact]
     public void NativeTraceResult_MatchesC()
     {
-        Assert.Equal(12, Unsafe.SizeOf<NativeTraceResult>());
+        Assert.Equal(32, Unsafe.SizeOf<NativeTraceResult>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.SelectionChanged)));
         Assert.Equal(1, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.ViewChanged)));
         Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.Hovered)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredLink)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredTrack)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HasHoverTime)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoverTime)));
     }
 
     [Fact]
@@ -4065,9 +4078,24 @@ public class GeneratedAbiTests
     }
 
     [Fact]
+    public void NativeScrollBlit_MatchesC()
+    {
+        Assert.Equal(36, Unsafe.SizeOf<NativeScrollBlit>());
+        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Id)));
+        Assert.Equal(4, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X0)));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y0)));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X1)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y1)));
+        Assert.Equal(20, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.DyPx)));
+        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.ScrollYPx)));
+        Assert.Equal(28, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdFirst)));
+        Assert.Equal(32, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdLast)));
+    }
+
+    [Fact]
     public void NativeDrawData_MatchesC()
     {
-        Assert.Equal(64, Unsafe.SizeOf<NativeDrawData>());
+        Assert.Equal(80, Unsafe.SizeOf<NativeDrawData>());
         Assert.Equal(0, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Vertices)));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.VertexCount)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Indices)));
@@ -4078,6 +4106,8 @@ public class GeneratedAbiTests
         Assert.Equal(48, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.HeightPx)));
         Assert.Equal(52, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ClearColor)));
         Assert.Equal(56, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.FontAtlas)));
+        Assert.Equal(64, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlits)));
+        Assert.Equal(72, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlitCount)));
     }
 
     [Fact]
@@ -4113,6 +4143,7 @@ public class GeneratedAbiTests
         Assert.Equal(56, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Placement)));
         Assert.Equal(64, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.CustomTitleBar)));
         Assert.Equal(65, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.LoadSystemCjk)));
+        Assert.Equal(66, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Fullscreen)));
     }
 
     [Fact]

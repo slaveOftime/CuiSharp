@@ -541,6 +541,10 @@ public partial struct TabsOpts
     public string[]? Icons;
     /// <summary>_Bool full_width</summary>
     public bool FullWidth;
+    /// <summary>optional text badges after each label (`NULL` or empty entries are omitted)</summary>
+    public string[]? Badges;
+    /// <summary>CUI_SIZE_MD (default), CUI_SIZE_SM, or CUI_SIZE_LG</summary>
+    public ControlSize Size;
 
     internal readonly NativeTabsOpts ToNative() => new()
     {
@@ -548,6 +552,8 @@ public partial struct TabsOpts
         Variant = Variant,
         Icons = UiMarshal.Strings(Icons),
         FullWidth = (byte)(FullWidth ? 1 : 0),
+        Badges = UiMarshal.Strings(Badges),
+        Size = Size,
     };
 }
 
@@ -2664,7 +2670,7 @@ public partial struct PromptSuggestionsOpts
     };
 }
 
-/// <summary>Model picker: the current model on a button; a list with details opens. All fields are optional; zero selects the native default.</summary>
+/// <summary>cui_model_picker_opts. All fields are optional; zero selects the native default.</summary>
 public partial struct ModelPickerOpts
 {
     /// <summary>no border or fill on the button until hovered, for use inside another control</summary>
@@ -2931,7 +2937,7 @@ public partial struct GanttOpts
     };
 }
 
-/// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. All fields are optional; zero selects the native default.</summary>
+/// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. Holding the left mouse button defers opening until release. All fields are optional; zero selects the native default.</summary>
 public partial struct HoverCardOpts
 {
     /// <summary>cui_placement placement</summary>
@@ -3104,7 +3110,7 @@ public partial struct VeilOpts
     };
 }
 
-/// <summary>Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. All fields are optional; zero selects the native default.</summary>
+/// <summary>Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. With search focus, plain Space edits the query. Modified Space remains available to shortcuts. Enter toggles the highlighted match. Filtering picks the first match if the highlight is invalid. All fields are optional; zero selects the native default.</summary>
 public partial struct MultiSelectOpts
 {
     /// <summary>const char * label</summary>
@@ -4679,6 +4685,8 @@ public partial struct TraceOpts
     public double ClockEpoch;
     /// <summary>with `clock_epoch`: the ruler reads UTC instead of local time</summary>
     public bool Utc;
+    /// <summary>lane-name column width in points; 0: 150 (96 below 560 wide), clamped to leave room for the plot</summary>
+    public float GutterWidth;
 
     internal readonly NativeTraceOpts ToNative() => new()
     {
@@ -4694,6 +4702,7 @@ public partial struct TraceOpts
         ColorCount = Colors?.Length ?? 0,
         ClockEpoch = ClockEpoch,
         Utc = (byte)(Utc ? 1 : 0),
+        GutterWidth = GutterWidth,
     };
 }
 

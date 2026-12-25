@@ -108,7 +108,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_input_key")]
     public static partial void InputKey(nint ui, Key key, byte down, int mods);
 
-    /// <summary>cui_input_text</summary>
+    /// <summary>ASCII control characters are left out; send their keys</summary>
     [LibraryImport("cui", EntryPoint = "cui_input_text")]
     public static partial void InputText(nint ui, nint utf8);
 
@@ -1336,7 +1336,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_prompt_suggestions_ex")]
     public static partial int PromptSuggestions(nint ui, nint id, nint items, int count, in NativePromptSuggestionsOpts opts);
 
-    /// <summary>cui_model_picker_ex</summary>
+    /// <summary>Enter selects the highlighted model only while the menu is open and enabled.</summary>
     [LibraryImport("cui", EntryPoint = "cui_model_picker_ex")]
     public static partial byte ModelPicker(nint ui, nint id, nint models, int count, ref int selected, in NativeModelPickerOpts opts);
 
@@ -1452,7 +1452,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_veil_end")]
     public static partial void VeilEnd(nint ui);
 
-    /// <summary>cui_multi_select_ex</summary>
+    /// <summary>A disabled or closing list ignores Enter and Space.</summary>
     [LibraryImport("cui", EntryPoint = "cui_multi_select_ex")]
     public static partial byte MultiSelect(nint ui, nint id, nint items, int count, nint selected, in NativeMultiSelectOpts opts);
 
@@ -2332,7 +2332,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_backdrop_opacity")]
     public static partial byte AppBackdropOpacity(nint app);
 
-    /// <summary>The window&apos;s size in logical points (the same units as cui_app_desc.width).</summary>
+    /// <summary>The window&apos;s size in logical points (the same units as cui_app_desc.width). Setting it does nothing while the window is fullscreen.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_size")]
     public static partial void AppSetSize(nint app, int width, int height);
 
@@ -2340,7 +2340,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_size")]
     public static partial NativeVec2 AppSize(nint app);
 
-    /// <summary>Maximizes the window on its display, as the title bar&apos;s maximize button does. NULL means the running app, so a cui_app_run callback can call it on its first frame; with the loop form it is fine right after cui_app_create. Nothing happens for a fixed-size window or where the window manager does not support it (an X11 window manager without EWMH).</summary>
+    /// <summary>Maximizes the window on its display, as the title bar&apos;s maximize button does. NULL means the running app, so a cui_app_run callback can call it on its first frame; with the loop form it is fine right after cui_app_create. Nothing happens for a fixed-size or a fullscreen window, or where the window manager does not support it (an X11 window manager without EWMH).</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_maximize")]
     public static partial void AppMaximize(nint app);
 
@@ -2348,19 +2348,23 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_minimize")]
     public static partial void AppMinimize(nint app);
 
-    /// <summary>Undoes a maximize or a minimize: a maximized window gets its normal size and place back, a minimized one comes back as it was before, maximized or not.</summary>
+    /// <summary>Fills the window&apos;s display with its content, without title bar, border or taskbar. The display keeps its resolution. cui_app_restore goes back. Also for a fixed-size window, and right after cui_app_create; cui_app_desc.fullscreen opens the window that way. Calling it again changes nothing. Nothing happens in the browser, on phones, and under an X11 window manager without _NET_WM_STATE_FULLSCREEN or without a window manager.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_fullscreen")]
+    public static partial void AppFullscreen(nint app);
+
+    /// <summary>Undoes a maximize, a minimize or a fullscreen: a maximized window gets its normal size and place back, a minimized one comes back as it was before, and a fullscreen one goes back to the size, the place and the maximized state it had.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_restore")]
     public static partial void AppRestore(nint app);
 
-    /// <summary>Normal, maximized or minimized, as the system reports it now. On X11 the window manager carries out what cui_app_maximize, cui_app_minimize and cui_app_restore ask for, so the new state can take a few frames to show here.</summary>
+    /// <summary>Normal, maximized, minimized or fullscreen, as the system reports it now, also after the user or the window manager changed it. On Linux the window manager carries out what cui_app_maximize, cui_app_minimize, cui_app_fullscreen and cui_app_restore ask for, so the new state can take a few frames to show here.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_window_state")]
     public static partial WindowState AppWindowState(nint app);
 
-    /// <summary>Moves the window so the top-left corner of its content is at x, y, in the desktop coordinates of cui_window_placement. Meant for a normal window: on Windows a maximized or minimized one takes the new place when it is restored; elsewhere the window manager decides. Nothing happens where windows cannot place themselves (Wayland).</summary>
+    /// <summary>Moves the window so the top-left corner of its content is at x, y, in the desktop coordinates of cui_window_placement. Meant for a normal window: on Windows a maximized or minimized one takes the new place when it is restored; elsewhere the window manager decides. Nothing happens while the window is fullscreen, or where windows cannot place themselves (Wayland).</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_set_position")]
     public static partial void AppSetPosition(nint app, int x, int y);
 
-    /// <summary>Writes the window&apos;s normal size and place, and whether it is or comes back maximized, to out, also while it is maximized or minimized, so an app can save them when it closes. Returns false when there is no app.</summary>
+    /// <summary>Writes the window&apos;s normal size and place, and whether it is or comes back maximized, to out, also while it is maximized, minimized or fullscreen, so an app can save them when it closes. Returns false when there is no app.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_placement")]
     public static partial byte AppPlacement(nint app, ref NativeWindowPlacement @out);
 
@@ -2372,9 +2376,17 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_app_is_software")]
     public static partial byte AppIsSoftware(nint app);
 
-    /// <summary>HWND, NSWindow*, X11 Window (cast to uintptr_t), SDL_Window* or GLFWwindow*.</summary>
+    /// <summary>How many threads the software renderer draws with, as cui_sw_set_threads: 1 draws on the window thread alone, and values outside 1 to 32 are clamped. Default: the number of cores, up to 8. Does nothing when OpenGL or a GPU API draws. Call on the window thread.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_set_sw_threads")]
+    public static partial void AppSetSwThreads(nint app, int threads);
+
+    /// <summary>HWND, NSWindow*, X11 Window (cast to uintptr_t), Wayland wl_surface*, SDL_Window* or GLFWwindow*.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_native_window")]
     public static partial nint AppNativeWindow(nint app);
+
+    /// <summary>The connection that window belongs to, for X11 and Wayland calls of your own: the Display * of the X11 backend or the wl_display * of the Wayland one. It stays the app&apos;s: do not close it. NULL everywhere else; SDL and GLFW give theirs through their own calls.</summary>
+    [LibraryImport("cui", EntryPoint = "cui_app_native_display")]
+    public static partial nint AppNativeDisplay(nint app);
 
     /// <summary>Name of the active backend: &quot;win32&quot;, &quot;cocoa&quot;, &quot;x11&quot;, &quot;sdl2&quot;, &quot;glfw&quot;.</summary>
     [LibraryImport("cui", EntryPoint = "cui_app_backend")]
@@ -2408,7 +2420,7 @@ public static unsafe partial class Native
     [LibraryImport("cui", EntryPoint = "cui_sw_render")]
     public static partial void SwRender(nint r, in NativeDrawData dd, nint pixels, int width, int height, int stride, SwFormat format);
 
-    /// <summary>Number of worker threads (1 = single threaded, default: number of cores up to 8). The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy.</summary>
+    /// <summary>Number of threads that draw, the calling one included (1 = single threaded, default: number of cores up to 8). Values outside 1 to 32 are clamped. The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy.</summary>
     [LibraryImport("cui", EntryPoint = "cui_sw_set_threads")]
     public static partial void SwSetThreads(nint r, int threads);
 
