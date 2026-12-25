@@ -126,4 +126,4 @@ Tooltip for the previous component. The first hover waits for the delay, measure
 public TourAction Tour(UiText id, ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
 ```
 
-What happened this frame: one of CUI_TOUR_*.
+Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and "what's new". The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. What happened this frame: one of CUI_TOUR_*.

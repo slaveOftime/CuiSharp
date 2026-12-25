@@ -956,7 +956,7 @@
     {
       "CName": "cui_strings",
       "CsName": "NativeStrings",
-      "Size": 368,
+      "Size": 376,
       "Helpers": [
         {
           "CsName": "NativeStringsMonthArray",
@@ -1110,6 +1110,18 @@
             }
           },
           "Doc": "\"Today\""
+        },
+        {
+          "CName": "day_first",
+          "CsName": "DayFirst",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 368,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "true: day before month (\"15 Nov\", \"15 Nov 2025\"); false (default): month first (\"Nov 15\", \"Nov 15, 2025\")"
         }
       ],
       "Doc": "Text the components show, for another language. CUI keeps the pointer (the table must outlive its use) and reads it every frame, so switching language is one call. An entry left NULL falls back to English, so a partial table is fine. Weeks start on Monday, as in every CUI calendar. NULL restores English."
@@ -3212,7 +3224,7 @@
     {
       "CName": "cui_tabs_opts",
       "CsName": "NativeTabsOpts",
-      "Size": 24,
+      "Size": 40,
       "Helpers": [],
       "Fields": [
         {
@@ -3271,6 +3283,40 @@
             "Kind": "Bool"
           },
           "Doc": ""
+        },
+        {
+          "CName": "badges",
+          "CsName": "Badges",
+          "CsType": "nint",
+          "CType": "const char *const *",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "const char *const *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char *const",
+              "Kind": "Pointer",
+              "IsConst": true,
+              "Element": {
+                "Spelling": "const char",
+                "Kind": "Char_S",
+                "IsConst": true
+              }
+            }
+          },
+          "Doc": "optional text badges after each label (`NULL` or empty entries are omitted)"
+        },
+        {
+          "CName": "size",
+          "CsName": "Size",
+          "CsType": "ControlSize",
+          "CType": "cui_control_size",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "cui_control_size",
+            "Kind": "Enum"
+          },
+          "Doc": "CUI_SIZE_MD (default), CUI_SIZE_SM, or CUI_SIZE_LG"
         }
       ],
       "Doc": ""
@@ -15361,7 +15407,7 @@
           "Doc": "seconds the pointer must rest on the component before the card shows, default 0.45"
         }
       ],
-      "Doc": "Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either."
+      "Doc": "Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. Holding the left mouse button defers opening until release."
     },
     {
       "CName": "cui_confirm_popover_opts",
@@ -16139,7 +16185,7 @@
           "Doc": ""
         }
       ],
-      "Doc": "Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items."
+      "Doc": "Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. With search focus, plain Space edits the query. Modified Space remains available to shortcuts. Enter toggles the highlighted match. Filtering picks the first match if the highlight is invalid."
     },
     {
       "CName": "cui_date_range",
@@ -20796,7 +20842,7 @@
     {
       "CName": "cui_flame_result",
       "CsName": "NativeFlameResult",
-      "Size": 12,
+      "Size": 24,
       "Helpers": [],
       "Fields": [
         {
@@ -20845,6 +20891,30 @@
             "Kind": "Int"
           },
           "Doc": "span zoomed to this frame (double-click, Enter), or -1"
+        },
+        {
+          "CName": "has_hover_time",
+          "CsName": "HasHoverTime",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "the pointer is over the graph, ruler included, and not panning:"
+        },
+        {
+          "CName": "hover_time",
+          "CsName": "HoverTime",
+          "CsType": "double",
+          "CType": "double",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "double",
+            "Kind": "Double"
+          },
+          "Doc": "the time under it, in span time like `view.start`; 0 otherwise"
         }
       ],
       "Doc": ""
@@ -24410,7 +24480,7 @@
     {
       "CName": "cui_graph_edge",
       "CsName": "NativeGraphEdge",
-      "Size": 8,
+      "Size": 32,
       "Helpers": [],
       "Fields": [
         {
@@ -24435,6 +24505,59 @@
             "Kind": "Int"
           },
           "Doc": "index of the node the arrow points to"
+        },
+        {
+          "CName": "weight",
+          "CsName": "Weight",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "stroke width multiplier; 0: 1.0, positive clamped to 0.5..4.0"
+        },
+        {
+          "CName": "label",
+          "CsName": "Label",
+          "CsType": "nint",
+          "CType": "const char *",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "const char *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const char",
+              "Kind": "Char_S",
+              "IsConst": true
+            }
+          },
+          "Doc": "optional short label drawn in a pill at the edge's midpoint; `NULL` for none"
+        },
+        {
+          "CName": "style",
+          "CsName": "Style",
+          "CsType": "GraphEdgeStyle",
+          "CType": "cui_graph_edge_style",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "cui_graph_edge_style",
+            "Kind": "Enum"
+          },
+          "Doc": "CUI_GRAPH_EDGE_SOLID (0), CUI_GRAPH_EDGE_DASHED, or CUI_GRAPH_EDGE_DOTTED"
+        },
+        {
+          "CName": "tone",
+          "CsName": "Tone",
+          "CsType": "Tone",
+          "CType": "cui_tone",
+          "Offset": 28,
+          "Type": {
+            "Spelling": "cui_tone",
+            "Kind": "Enum"
+          },
+          "Doc": "optional edge color; CUI_TONE_NEUTRAL (0): theme border / emphasis color"
         }
       ],
       "Doc": ""
@@ -25278,6 +25401,18 @@
             "Kind": "Bool"
           },
           "Doc": "with `clock_epoch`: the ruler reads UTC instead of local time"
+        },
+        {
+          "CName": "gutter_width",
+          "CsName": "GutterWidth",
+          "CsType": "float",
+          "CType": "float",
+          "Offset": 84,
+          "Type": {
+            "Spelling": "float",
+            "Kind": "Float"
+          },
+          "Doc": "lane-name column width in points; 0: 150 (96 below 560 wide), clamped to leave room for the plot"
         }
       ],
       "Doc": ""
@@ -25285,7 +25420,7 @@
     {
       "CName": "cui_trace_result",
       "CsName": "NativeTraceResult",
-      "Size": 12,
+      "Size": 32,
       "Helpers": [],
       "Fields": [
         {
@@ -25334,6 +25469,42 @@
             "Kind": "Int"
           },
           "Doc": "link under the pointer (when no span is), or -1"
+        },
+        {
+          "CName": "hovered_track",
+          "CsName": "HoveredTrack",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "lane under the pointer (gutter or plot), or -1"
+        },
+        {
+          "CName": "has_hover_time",
+          "CsName": "HasHoverTime",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "the pointer is over the rows, markers or ruler (not the lane names) and not panning:"
+        },
+        {
+          "CName": "hover_time",
+          "CsName": "HoverTime",
+          "CsType": "double",
+          "CType": "double",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "double",
+            "Kind": "Double"
+          },
+          "Doc": "the time under it, in span time like `view.start`; 0 otherwise"
         }
       ],
       "Doc": ""
@@ -29538,9 +29709,125 @@
       "Doc": ""
     },
     {
+      "CName": "cui_scroll_blit",
+      "CsName": "NativeScrollBlit",
+      "Size": 36,
+      "Helpers": [],
+      "Fields": [
+        {
+          "CName": "id",
+          "CsName": "Id",
+          "CsType": "uint",
+          "CType": "cui_id",
+          "Type": {
+            "Spelling": "cui_id",
+            "Kind": "UInt"
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "x0",
+          "CsName": "X0",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 4,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels"
+        },
+        {
+          "CName": "y0",
+          "CsName": "Y0",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 8,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels"
+        },
+        {
+          "CName": "x1",
+          "CsName": "X1",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 12,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels"
+        },
+        {
+          "CName": "y1",
+          "CsName": "Y1",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 16,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels"
+        },
+        {
+          "CName": "dy_px",
+          "CsName": "DyPx",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 20,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "new_scroll_y - old_scroll_y in framebuffer pixels (positive shifts content up)"
+        },
+        {
+          "CName": "scroll_y_px",
+          "CsName": "ScrollYPx",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 24,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "current vertical scroll offset in framebuffer pixels"
+        },
+        {
+          "CName": "cmd_first",
+          "CsName": "CmdFirst",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 28,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive)"
+        },
+        {
+          "CName": "cmd_last",
+          "CsName": "CmdLast",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 32,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": "half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive)"
+        }
+      ],
+      "Doc": "Optional hint describing a vertical scroll area that moved by whole pixels since the previous frame. Valid until the next cui_begin_frame. Renderers may ignore hints and draw `commands` normally; an incremental renderer must validate the hint before shifting pixels."
+    },
+    {
       "CName": "cui_draw_data",
       "CsName": "NativeDrawData",
-      "Size": 64,
+      "Size": 80,
       "Helpers": [],
       "Fields": [
         {
@@ -29676,6 +29963,35 @@
             "Kind": "ULongLong"
           },
           "Doc": ""
+        },
+        {
+          "CName": "scroll_blits",
+          "CsName": "ScrollBlits",
+          "CsType": "nint",
+          "CType": "const cui_scroll_blit *",
+          "Offset": 64,
+          "Type": {
+            "Spelling": "const cui_scroll_blit *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "const cui_scroll_blit",
+              "Kind": "Record",
+              "IsConst": true
+            }
+          },
+          "Doc": ""
+        },
+        {
+          "CName": "scroll_blit_count",
+          "CsName": "ScrollBlitCount",
+          "CsType": "int",
+          "CType": "int",
+          "Offset": 72,
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          },
+          "Doc": ""
         }
       ],
       "Doc": ""
@@ -29758,7 +30074,7 @@
           "Doc": "false: the system picks the place (Wayland tells a window nothing about it)"
         }
       ],
-      "Doc": "Where the window is when it is neither maximized nor minimized, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window's content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was."
+      "Doc": "Where the window is when it is neither maximized, minimized nor fullscreen, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window's content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was, and for a fullscreen one the state it goes back to."
     },
     {
       "CName": "cui_app_desc",
@@ -29983,6 +30299,18 @@
             "Kind": "Bool"
           },
           "Doc": "Load the CJK font the system has and make it a fallback of the text roles, as cui_ctx_desc.load_system_cjk does for cui_create. Off by default: the face takes 17 to 20 MB of memory and up to about 10 ms of startup. Default: off."
+        },
+        {
+          "CName": "fullscreen",
+          "CsName": "Fullscreen",
+          "CsType": "byte",
+          "CType": "_Bool",
+          "Offset": 66,
+          "Type": {
+            "Spelling": "_Bool",
+            "Kind": "Bool"
+          },
+          "Doc": "Open fullscreen, as cui_app_fullscreen does. width and height, or placement, are what cui_app_restore goes back to. Default: a window."
         }
       ],
       "Doc": ""
@@ -31064,7 +31392,7 @@
           "Doc": ""
         }
       ],
-      "Doc": "Optional application-owned input capture, before legacy aggregation. Runs synchronously on the UI thread. Event and text storage are borrowed only during the callback. true consumes the event; false preserves the existing widget behavior. No UI construction or input injection is allowed inside the callback. Copy retained text. Unregister before freeing user. To replay captured input, unregister, call the existing cui_input_* entry points, then register again. Legacy replay retains existing text-size limits. The caller owns queue limits and error policy. Key events preserve each call, including repeated down and modifier-only CUI_KEY_NONE events. Touch events (cui_input_touch and cui_input_touch_move) also pass through this interface as CUI_INPUT_TOUCH and CUI_INPUT_TOUCH_MOVE. File drops are not intercepted by this interface."
+      "Doc": "Optional application-owned input capture, before legacy aggregation. Runs synchronously on the UI thread. Event and text storage are borrowed only during the callback. true consumes the event; false preserves the existing widget behavior. No UI construction or input injection is allowed inside the callback. Copy retained text. Unregister before freeing user. To replay captured input, unregister, call the existing cui_input_* entry points, then register again. Legacy replay retains existing text-size limits. The caller owns queue limits and error policy. Key events preserve each call, including repeated down and modifier-only CUI_KEY_NONE events. Text events hold no ASCII control characters: Enter, Tab, Backspace, Escape and Delete arrive as keys only. Touch events (cui_input_touch and cui_input_touch_move) also pass through this interface as CUI_INPUT_TOUCH and CUI_INPUT_TOUCH_MOVE. File drops are not intercepted by this interface."
     },
     {
       "CName": "cui_window_button",
@@ -32364,6 +32692,31 @@
       "Doc": "Conditions joined by \"all\" or \"any\", in groups you can nest: the filter of an issue tracker, a log search or a database view. You own the nodes, in order, each with its depth: node 0 is the outer group (made for you when count is 0). A rule picks a field, an operator for the field's type and a value; a group picks all or any. Returns true when anything changed. cui_query_text writes the query as a sentence, cui_query_match tests a record against it."
     },
     {
+      "CName": "cui_graph_edge_style",
+      "CsName": "GraphEdgeStyle",
+      "Values": [
+        {
+          "CName": "CUI_GRAPH_EDGE_SOLID",
+          "CsName": "Solid",
+          "Value": "0",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_GRAPH_EDGE_DASHED",
+          "CsName": "Dashed",
+          "Value": "1",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_GRAPH_EDGE_DOTTED",
+          "CsName": "Dotted",
+          "Value": "2",
+          "Doc": ""
+        }
+      ],
+      "Doc": ""
+    },
+    {
       "CName": "cui_http_method",
       "CsName": "HttpVerb",
       "Values": [
@@ -32544,6 +32897,12 @@
           "CName": "CUI_WINDOW_MINIMIZED",
           "CsName": "Minimized",
           "Value": "2",
+          "Doc": ""
+        },
+        {
+          "CName": "CUI_WINDOW_FULLSCREEN",
+          "CsName": "Fullscreen",
+          "Value": "3",
           "Doc": ""
         }
       ],
@@ -33929,7 +34288,7 @@
         "Kind": "Void"
       },
       "Module": "Input (called by the platform layer)",
-      "Doc": ""
+      "Doc": "ASCII control characters are left out; send their keys"
     },
     {
       "CName": "cui_input_focus",
@@ -49884,7 +50243,7 @@
         "Kind": "Bool"
       },
       "Module": "AI interfaces",
-      "Doc": ""
+      "Doc": "Enter selects the highlighted model only while the menu is open and enabled."
     },
     {
       "CName": "cui_chat_composer_ex",
@@ -51610,7 +51969,7 @@
         "Kind": "Bool"
       },
       "Module": "Pickers",
-      "Doc": ""
+      "Doc": "A disabled or closing list ignores Enter and Space."
     },
     {
       "CName": "cui_range_calendar",
@@ -64463,7 +64822,7 @@
         "Kind": "Void"
       },
       "Module": "cui_app",
-      "Doc": "The window's size in logical points (the same units as cui_app_desc.width)."
+      "Doc": "The window's size in logical points (the same units as cui_app_desc.width). Setting it does nothing while the window is fullscreen."
     },
     {
       "CName": "cui_app_size",
@@ -64515,7 +64874,7 @@
         "Kind": "Void"
       },
       "Module": "cui_app",
-      "Doc": "Maximizes the window on its display, as the title bar's maximize button does. NULL means the running app, so a cui_app_run callback can call it on its first frame; with the loop form it is fine right after cui_app_create. Nothing happens for a fixed-size window or where the window manager does not support it (an X11 window manager without EWMH)."
+      "Doc": "Maximizes the window on its display, as the title bar's maximize button does. NULL means the running app, so a cui_app_run callback can call it on its first frame; with the loop form it is fine right after cui_app_create. Nothing happens for a fixed-size or a fullscreen window, or where the window manager does not support it (an X11 window manager without EWMH)."
     },
     {
       "CName": "cui_app_minimize",
@@ -64544,6 +64903,32 @@
       "Doc": "Minimizes the window to the taskbar or the dock. Nothing happens where the window manager does not support it."
     },
     {
+      "CName": "cui_app_fullscreen",
+      "CsName": "AppFullscreen",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "Fills the window's display with its content, without title bar, border or taskbar. The display keeps its resolution. cui_app_restore goes back. Also for a fixed-size window, and right after cui_app_create; cui_app_desc.fullscreen opens the window that way. Calling it again changes nothing. Nothing happens in the browser, on phones, and under an X11 window manager without _NET_WM_STATE_FULLSCREEN or without a window manager."
+    },
+    {
       "CName": "cui_app_restore",
       "CsName": "AppRestore",
       "CsReturn": "void",
@@ -64567,7 +64952,7 @@
         "Kind": "Void"
       },
       "Module": "cui_app",
-      "Doc": "Undoes a maximize or a minimize: a maximized window gets its normal size and place back, a minimized one comes back as it was before, maximized or not."
+      "Doc": "Undoes a maximize, a minimize or a fullscreen: a maximized window gets its normal size and place back, a minimized one comes back as it was before, and a fullscreen one goes back to the size, the place and the maximized state it had."
     },
     {
       "CName": "cui_app_window_state",
@@ -64593,7 +64978,7 @@
         "Kind": "Enum"
       },
       "Module": "cui_app",
-      "Doc": "Normal, maximized or minimized, as the system reports it now. On X11 the window manager carries out what cui_app_maximize, cui_app_minimize and cui_app_restore ask for, so the new state can take a few frames to show here."
+      "Doc": "Normal, maximized, minimized or fullscreen, as the system reports it now, also after the user or the window manager changed it. On Linux the window manager carries out what cui_app_maximize, cui_app_minimize, cui_app_fullscreen and cui_app_restore ask for, so the new state can take a few frames to show here."
     },
     {
       "CName": "cui_app_set_position",
@@ -64637,7 +65022,7 @@
         "Kind": "Void"
       },
       "Module": "cui_app",
-      "Doc": "Moves the window so the top-left corner of its content is at x, y, in the desktop coordinates of cui_window_placement. Meant for a normal window: on Windows a maximized or minimized one takes the new place when it is restored; elsewhere the window manager decides. Nothing happens where windows cannot place themselves (Wayland)."
+      "Doc": "Moves the window so the top-left corner of its content is at x, y, in the desktop coordinates of cui_window_placement. Meant for a normal window: on Windows a maximized or minimized one takes the new place when it is restored; elsewhere the window manager decides. Nothing happens while the window is fullscreen, or where windows cannot place themselves (Wayland)."
     },
     {
       "CName": "cui_app_placement",
@@ -64676,7 +65061,7 @@
         "Kind": "Bool"
       },
       "Module": "cui_app",
-      "Doc": "Writes the window's normal size and place, and whether it is or comes back maximized, to out, also while it is maximized or minimized, so an app can save them when it closes. Returns false when there is no app."
+      "Doc": "Writes the window's normal size and place, and whether it is or comes back maximized, to out, also while it is maximized, minimized or fullscreen, so an app can save them when it closes. Returns false when there is no app."
     },
     {
       "CName": "cui_app_follow_system_theme",
@@ -64740,6 +65125,41 @@
       "Doc": "True when the software renderer is drawing (no usable OpenGL, or it was asked for)."
     },
     {
+      "CName": "cui_app_set_sw_threads",
+      "CsName": "AppSetSwThreads",
+      "CsReturn": "void",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        },
+        {
+          "CName": "threads",
+          "CsName": "threads",
+          "CsType": "int",
+          "Type": {
+            "Spelling": "int",
+            "Kind": "Int"
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void",
+        "Kind": "Void"
+      },
+      "Module": "cui_app",
+      "Doc": "How many threads the software renderer draws with, as cui_sw_set_threads: 1 draws on the window thread alone, and values outside 1 to 32 are clamped. Default: the number of cores, up to 8. Does nothing when OpenGL or a GPU API draws. Call on the window thread."
+    },
+    {
       "CName": "cui_app_native_window",
       "CsName": "AppNativeWindow",
       "CsReturn": "nint",
@@ -64767,7 +65187,37 @@
         }
       },
       "Module": "cui_app",
-      "Doc": "HWND, NSWindow*, X11 Window (cast to uintptr_t), SDL_Window* or GLFWwindow*."
+      "Doc": "HWND, NSWindow*, X11 Window (cast to uintptr_t), Wayland wl_surface*, SDL_Window* or GLFWwindow*."
+    },
+    {
+      "CName": "cui_app_native_display",
+      "CsName": "AppNativeDisplay",
+      "CsReturn": "nint",
+      "Params": [
+        {
+          "CName": "app",
+          "CsName": "app",
+          "CsType": "nint",
+          "Type": {
+            "Spelling": "cui_app *",
+            "Kind": "Pointer",
+            "Element": {
+              "Spelling": "cui_app",
+              "Kind": "Record"
+            }
+          }
+        }
+      ],
+      "ReturnType": {
+        "Spelling": "void *",
+        "Kind": "Pointer",
+        "Element": {
+          "Spelling": "void",
+          "Kind": "Void"
+        }
+      },
+      "Module": "cui_app",
+      "Doc": "The connection that window belongs to, for X11 and Wayland calls of your own: the Display * of the X11 backend or the wl_display * of the Wayland one. It stays the app's: do not close it. NULL everywhere else; SDL and GLFW give theirs through their own calls."
     },
     {
       "CName": "cui_app_backend",
@@ -65136,7 +65586,7 @@
         "Kind": "Void"
       },
       "Module": "software renderer",
-      "Doc": "Number of worker threads (1 = single threaded, default: number of cores up to 8). The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy."
+      "Doc": "Number of threads that draw, the calling one included (1 = single threaded, default: number of cores up to 8). Values outside 1 to 32 are clamped. The extra threads are started by the first frame big enough to share and then wait between frames, until the thread count changes or cui_sw_destroy."
     },
     {
       "CName": "cui_sw_set_incremental",

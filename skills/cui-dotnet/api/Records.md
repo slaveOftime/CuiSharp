@@ -258,6 +258,8 @@ Value types for the widgets that take an array of items.
 - `ViewChanged`: bool
 - `Hovered`: int
 - `Zoomed`: int
+- `HasHoverTime`: bool
+- `HoverTime`: double
 
 ## `FlameSpan`
 
@@ -307,6 +309,10 @@ Value types for the widgets that take an array of items.
 
 - `From`: int
 - `To`: int
+- `Weight`: float
+- `Label`: string?
+- `Style`: GraphEdgeStyle
+- `Tone`: Tone
 
 ## `GraphNode`
 
@@ -769,6 +775,9 @@ Value types for the widgets that take an array of items.
 - `ViewChanged`: bool
 - `Hovered`: int
 - `HoveredLink`: int
+- `HoveredTrack`: int
+- `HasHoverTime`: bool
+- `HoverTime`: double
 
 ## `TraceSpan`
 

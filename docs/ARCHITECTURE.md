@@ -138,8 +138,10 @@ the paragraph above the options struct, and — because upstream attaches a bloc
 under it, and the component's paragraph often sits above an *item record* (`cui_blame_commit`) or an
 *enum* (`cui_task_status`) instead — that declaration's paragraph, when this widget is the only
 function that takes it. `cui_viz_item` opens the Treemap section and Funnel, Waffle and Bar list take
-the same record, so its paragraph describes the record and is not used as their summary. Constant and
-field comments become enum-member and field summaries the same way. Two things are not
+the same record, so its paragraph describes the record and is not used as their summary. A unique
+item record's component description still reaches its options when the function has its own usage
+note; the wrapper keeps both description and note rather than replacing "Model picker" with a
+caveat about Enter. Constant and field comments become enum-member and field summaries the same way. Two things are not
 documentation and are dropped: a section title bar (`---- Terminal ----`), which libclang attaches to
 the declaration beneath it, and a note written to CUI's next reader (`left to right in any
 interface: see cui__keep_ltr`), which would otherwise stand in for the description the header has.
@@ -274,8 +276,10 @@ tests, the benchmarks, the snapshots and `dotnet cui` use.
 A native title-bar segment keeps its hit testing in CUI. Composed chrome registers layout IDs only
 when asked; the window host ends that frame to publish its actual rectangles before the next
 message wait. During nested message pumps the previous completed rectangles still apply. The Win32
-hook only consults them after CUI returns a client hit, and never while a control has mouse capture.
-A native-only title bar neither creates the registry nor takes this early frame-end path.
+hook only consults them after CUI returns a client hit, and never while a control has mouse capture
+or the window is fullscreen. The fullscreen check reads the live window state so even the previous
+frame's targets stop acting as captions or Snap targets immediately. A native-only title bar neither
+creates the registry nor takes this early frame-end path.
 
 **Worker execution is not UI-thread continuation.** There is no synchronization context. Both
 operation types share `OperationState`: the first start binds the operation to the active frame

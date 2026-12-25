@@ -343,6 +343,52 @@ public class LocalizationTests
     }
 
     [Fact]
+    public unsafe void DayFirstAloneBuildsATableAndTurnsOffAgain()
+    {
+        using Localization table = new() { DayFirst = true };
+
+        nint on = table.Publish();
+        Assert.NotEqual(0, on);
+        Assert.Equal((byte)1, ((NativeStrings*)on)->DayFirst);
+        Assert.Equal(on, table.Publish());          // unchanged flag keeps the block
+
+        table.DayFirst = false;
+        Assert.Equal(0, table.Publish());           // nothing left set: back to CUI's own table
+    }
+
+    [Fact]
+    public void DayFirstFlipsTheDateOrderWithoutPublishingAgain()
+    {
+        if (!NativeReady)
+        {
+            return;
+        }
+
+        using CuiSurface surface = CuiSurface.Create(320, 100);
+        using Localization table = new();
+        surface.Ui.SetLocalization(table);
+
+        byte[] DrawPicker()
+        {
+            Date date = new(2026, 11, 15);
+            byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+            surface.BeginFrame();
+            surface.Ui.DatePicker("day-first", ref date);
+            surface.EndFrame();
+            surface.Render(pixels);
+            return pixels;
+        }
+
+        byte[] monthFirst = DrawPicker();
+        table.DayFirst = true;
+        byte[] dayFirst = DrawPicker();             // SetLocalization is not called again
+
+        Assert.NotEqual(monthFirst, dayFirst);
+        table.DayFirst = false;
+        Assert.Equal(monthFirst, DrawPicker());
+    }
+
+    [Fact]
     public void PublishingTheSameTableEveryFrameAllocatesNothing()
     {
         if (!NativeReady)

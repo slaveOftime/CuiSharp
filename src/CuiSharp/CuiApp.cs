@@ -73,6 +73,14 @@ public sealed record CuiAppOptions
     public bool CustomTitleBar { get; set; }
 
     /// <summary>
+    /// Open fullscreen, with no title bar, border or taskbar. <see cref="Width"/> and
+    /// <see cref="Height"/>, or <see cref="Placement"/>, are what <see cref="CuiApp.Restore"/> goes
+    /// back to. Off by default. Applied when shown, so it has no effect with <see cref="Hidden"/>.
+    /// Nothing happens in the browser, on phones or in a headless run.
+    /// </summary>
+    public bool Fullscreen { get; set; }
+
+    /// <summary>
     /// The material behind the window, requested before it is shown. <see cref="CuiWindow.Backdrop"/>
     /// reports the applied role, which can differ from the request. On Windows 11 22H2+ the software
     /// composition path keeps the native border, shadow and caption across every role; on the legacy
@@ -197,8 +205,11 @@ public sealed unsafe class CuiApp : IDisposable
         }
     }
 
-    /// <summary>The OS window: HWND on Windows, NSWindow* on macOS, X11 Window on Linux.</summary>
+    /// <summary>The OS window: HWND on Windows, NSWindow* on macOS, X11 Window or Wayland wl_surface* on Linux.</summary>
     public nint NativeWindow => _window.NativeWindow;
+
+    /// <inheritdoc cref="CuiWindow.NativeDisplay"/>
+    public nint NativeDisplay => _window.NativeDisplay;
 
     /// <summary>True when the OpenGL context could not be created and CUI fell back to its software rasterizer.</summary>
     public bool IsSoftwareRenderer => _window.IsSoftwareRenderer;
@@ -421,6 +432,18 @@ public sealed unsafe class CuiApp : IDisposable
 
     /// <summary>Maximizes this window, or restores it when it is already maximized.</summary>
     public void ToggleMaximize() => _window.ToggleMaximize();
+
+    /// <summary>True when this window is fullscreen, as the system reports it now.</summary>
+    public bool IsFullscreen => _window.IsFullscreen;
+
+    /// <summary>Fills the window's display with its content, without title bar, border or taskbar.</summary>
+    public void Fullscreen() => _window.Fullscreen();
+
+    /// <summary>Undoes a maximize, a minimize or a fullscreen.</summary>
+    public void Restore() => _window.Restore();
+
+    /// <inheritdoc cref="CuiWindow.SetSoftwareThreads"/>
+    public void SetSoftwareThreads(int threads) => _window.SetSoftwareThreads(threads);
 
     /// <summary>Closes this window, exactly as its own close button would.</summary>
     public void RequestClose() => _window.RequestClose();
@@ -845,6 +868,7 @@ public sealed unsafe class CuiApp : IDisposable
             MinWidth = options.MinWidth,
             MinHeight = options.MinHeight,
             FixedSize = (byte)(options.FixedSize ? 1 : 0),
+            Fullscreen = (byte)(options.Fullscreen ? 1 : 0),
             CustomTitleBar = (byte)(OperatingSystem.IsWindows() && options.CustomTitleBar ? 1 : 0),
             Continuous = (byte)(options.Continuous ? 1 : 0),
             NoVsync = (byte)(options.NoVsync ? 1 : 0),

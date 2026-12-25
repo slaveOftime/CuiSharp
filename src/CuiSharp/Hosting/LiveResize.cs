@@ -178,8 +178,10 @@ internal static unsafe class LiveResize
         }
 
         nint result = Win32.CallWindowProc(hook.Previous, hwnd, message, wparam, lparam);
-        // Do not replace native hit targets, including resize edges and the native title bar.
+        // Fullscreen deliberately reports client hits, even over the previous frame's caption.
+        // Do not turn those back into drag/Snap targets during a transition between frames.
         if (message == Win32.WmNcHitTest && result == Win32.HtClient &&
+            hook.Frame.CaptionWindow is { IsFullscreen: false } &&
             hook.Frame.ComposedTitleBar is { } chrome)
         {
             return chrome.HitTest(hwnd, lparam);

@@ -44,7 +44,7 @@ Calendar heatmap: one cell per day from start, weeks as columns, in five levels,
 public int Candlestick(UiText id, ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
 ```
 
-Returns the candle under the crosshair (pointer or keys), or -1.
+Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle's values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. Returns the candle under the crosshair (pointer or keys), or -1.
 
 ## `Funnel`
 
@@ -84,7 +84,7 @@ cui_radial_gauge_ex
 public int Sankey(UiText id, ReadOnlySpan<string> nodes, ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
 ```
 
-Returns the clicked node index, node_count + the clicked input link index, or -1.
+Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. Returns the clicked node index, node_count + the clicked input link index, or -1.
 
 ## `ScatterChart`
 

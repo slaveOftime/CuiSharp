@@ -93,7 +93,7 @@ internal sealed partial class GalleryApp
 
     private static readonly GraphEdge[] GraphEdges =
     [
-        new(0, 1), new(0, 2), new(1, 3), new(2, 3), new(3, 4),
+        new(0, 1), new(0, 2), new(1, 3, Label: "calls"), new(2, 3, Style: GraphEdgeStyle.Dashed, Tone: Tone.Info), new(3, 4),
     ];
 
     private static readonly Commit[] Commits =
@@ -147,7 +147,7 @@ internal sealed partial class GalleryApp
             _queryText = CuiQuery.Text(QueryFields, _queryNodes);
         }
 
-        Section(ui, "Trace viewer", "Wheel zooms, drag pans, Shift+drag measures, a lane's name folds it. ClockEpoch puts span time 0 at 2025-11-15 14:00 UTC, so the ruler reads the clock.");
+        Section(ui, "Trace viewer", "Wheel scrolls overflowing lanes (Ctrl+wheel or the ruler zooms); Shift+drag measures, a lane's name folds it. ClockEpoch puts span time 0 at 2025-11-15 14:00 UTC.");
         using (ui.Card(new Card()))
         {
             ui.TraceView("trace", Tracks, Spans, ref _traceView, ref _traceSelected,
@@ -165,7 +165,7 @@ internal sealed partial class GalleryApp
             }
         }
 
-        Section(ui, "Dependency graph", "Hover a node to light up its neighbours; wheel zooms, F fits.");
+        Section(ui, "Dependency graph", "Edges take labels, dashes and tones; hover a node to light up its neighbours, wheel zooms, F fits.");
         using (ui.Card(new Card()))
         {
             ui.GraphView("deps", GraphNodes, GraphEdges, ref _graphSelected, new GraphOpts { Height = 260 });

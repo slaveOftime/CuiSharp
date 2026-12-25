@@ -13,7 +13,7 @@ public static unsafe class TraceViewerUiExtensions
 {
     extension(Ui ui)
     {
-        /// <summary>Draw the trace and report changes to its range, scroll position, or measurement.</summary>
+        /// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. Draw the trace and report changes to its range, scroll position, or measurement.</summary>
         public TraceResult TraceView(UiText id, Span<TraceTrack> tracks, ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
         {
             var __tracks = Utf8.AllocFrame<NativeTraceTrack>(tracks.Length);

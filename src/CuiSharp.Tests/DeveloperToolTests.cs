@@ -29,6 +29,159 @@ public class DeveloperToolTests
     ];
 
     [Fact]
+    public void GraphEdgeLabelsAndEachStyleOptionUpdateAnExistingGraph()
+    {
+        using CuiSurface surface = CuiSurface.Create(640, 360);
+        surface.Ui.SetReducedMotion(true);
+        GraphNode[] nodes = [new("app", "binary", Tone.Accent), new("core", "static lib", Tone.Info)];
+        GraphEdge[] edges = [new(0, 1)];
+        int selected = -1;
+        DrawFn draw = ui => ui.GraphView("graph", nodes, edges, ref selected,
+            new GraphOpts { Height = 320 });
+
+        Frame(surface, draw);
+        byte[] plain = Frame(surface, draw);
+        edges[0].Label = "depends";
+        Frame(surface, draw); // The first label may widen the space between layers.
+        byte[] labelled = Frame(surface, draw);
+        Assert.NotEqual(plain, labelled);
+
+        GraphEdge baseline = edges[0];
+        GraphEdge[] variants =
+        [
+            new(0, 1, Label: "depends", Weight: 3f),
+            new(0, 1, Label: "depends", Style: GraphEdgeStyle.Dashed),
+            new(0, 1, Label: "depends", Style: GraphEdgeStyle.Dotted),
+            new(0, 1, Label: "depends", Tone: Tone.Danger),
+            new(0, 1, Label: "updated"),
+        ];
+        foreach (GraphEdge variant in variants)
+        {
+            edges[0] = variant;
+            Assert.NotEqual(labelled, Frame(surface, draw));
+            edges[0] = baseline;
+            Assert.Equal(labelled, Frame(surface, draw));
+        }
+    }
+
+    [Fact]
+    public void TraceHoverReportsTheLaneAndTimeWhileTheGutterMovesThePlot()
+    {
+        using CuiSurface surface = CuiSurface.Create(900, 400);
+        surface.Ui.SetReducedMotion(true);
+        TraceTrack[] tracks = [new("main"), new("worker")];
+        TraceSpan[] spans = [new("main", 0, 10, 0, 0), new("work", 0, 4, 1, 0)];
+        TraceViewState view = new(0, 10);
+        TraceResult result = default;
+        int selected = -1;
+        float gutter = 150;
+        uint id = 0;
+        DrawFn draw = ui =>
+        {
+            result = ui.TraceView("trace-hover", tracks, spans, ref view, ref selected,
+                new TraceOpts { Width = 800, Height = 220, GutterWidth = gutter });
+            id = ui.LastId;
+        };
+        void Draw() => Frame(surface, draw);
+        TraceResult Move(float x, float y)
+        {
+            surface.MouseMove(x, y);
+            Draw();
+            return result;
+        }
+
+        Draw();
+        Draw();
+        RectF panel = surface.Ui.RectOf(id);
+        RectF before = surface.Ui.TraceSpanRect(id, spans[0]);
+        gutter = 260;
+        Draw();
+        RectF main = surface.Ui.TraceSpanRect(id, spans[0]);
+        RectF worker = surface.Ui.TraceSpanRect(id, spans[1]);
+        Assert.Equal(110f, main.X - before.X, 0.1f);
+        Assert.True(main.W > 0 && worker.H > 0);
+        float rowY = worker.Y + worker.H / 2;
+
+        TraceResult names = Move(panel.X + 220, rowY);
+        Assert.Equal(1, names.HoveredTrack);
+        Assert.Equal(-1, names.Hovered);
+        Assert.False(names.HasHoverTime);
+        Assert.Equal(0, names.HoverTime);
+
+        TraceResult empty = Move(main.X + main.W * 0.6f, rowY);
+        Assert.Equal(1, empty.HoveredTrack);
+        Assert.Equal(-1, empty.Hovered);
+        Assert.True(empty.HasHoverTime);
+        Assert.Equal(6, empty.HoverTime, 0.05);
+
+        TraceResult span = Move(main.X + main.W * 0.2f, main.Y + main.H / 2);
+        Assert.Equal(0, span.HoveredTrack);
+        Assert.Equal(0, span.Hovered);
+        Assert.True(span.HasHoverTime);
+        Assert.Equal(2, span.HoverTime, 0.05);
+
+        TraceResult ruler = Move(main.X + main.W / 2, panel.Y + 10);
+        Assert.Equal(-1, ruler.HoveredTrack);
+        Assert.Equal(-1, ruler.Hovered);
+        Assert.True(ruler.HasHoverTime);
+        Assert.Equal(5, ruler.HoverTime, 0.05);
+
+        TraceResult outside = Move(panel.X + panel.W + 10, panel.Y + panel.H + 10);
+        Assert.Equal(-1, outside.HoveredTrack);
+        Assert.False(outside.HasHoverTime);
+        Assert.Equal(0, outside.HoverTime);
+    }
+
+    [Fact]
+    public void FlameHoverReportsSpanTimeOverSpansEmptySpaceAndTheRuler()
+    {
+        using CuiSurface surface = CuiSurface.Create(900, 400);
+        surface.Ui.SetReducedMotion(true);
+        FlameSpan[] spans = [new("root", 0, 4, 0), new("tail", 8, 10, 0)];
+        FlameView view = new(0, 10);
+        FlameResult result = default;
+        int selected = -1;
+        uint id = 0;
+        DrawFn draw = ui =>
+        {
+            result = ui.FlameGraph("flame-hover", spans, ref view, ref selected,
+                new FlameOpts { Width = 800, Height = 220 });
+            id = ui.LastId;
+        };
+        Frame(surface, draw);
+        Frame(surface, draw);
+        RectF panel = surface.Ui.RectOf(id);
+        RectF root = surface.Ui.FlameSpanRect(id, spans[0]);
+        Assert.True(root.W > 0 && root.H > 0);
+        FlameResult Move(float x, float y)
+        {
+            surface.MouseMove(x, y);
+            Frame(surface, draw);
+            return result;
+        }
+
+        FlameResult span = Move(root.X + root.W / 2, root.Y + root.H / 2);
+        Assert.Equal(0, span.Hovered);
+        Assert.True(span.HasHoverTime);
+        Assert.Equal(2, span.HoverTime, 0.05);
+
+        FlameResult empty = Move(root.X + root.W * 1.5f, root.Y + root.H / 2);
+        Assert.Equal(-1, empty.Hovered);
+        Assert.True(empty.HasHoverTime);
+        Assert.Equal(6, empty.HoverTime, 0.05);
+
+        FlameResult ruler = Move(root.X + root.W / 2, panel.Y + 10);
+        Assert.Equal(-1, ruler.Hovered);
+        Assert.True(ruler.HasHoverTime);
+        Assert.Equal(2, ruler.HoverTime, 0.05);
+
+        FlameResult outside = Move(panel.X + panel.W + 10, panel.Y + panel.H + 10);
+        Assert.Equal(-1, outside.Hovered);
+        Assert.False(outside.HasHoverTime);
+        Assert.Equal(0, outside.HoverTime);
+    }
+
+    [Fact]
     public void TheAnalysisToolsDrawAndReportNothingWhenNothingWasClicked()
     {
         if (!OperatingSystem.IsWindows())

@@ -1712,6 +1712,8 @@ C `cui_tabs_opts`.
 - `Variant`: TabsVariant (default `Variant`)
 - `Icons`: string[]? (default `UiMarshal.Strings(Icons)`)
 - `FullWidth`: bool (default `(byte)(FullWidth ? 1 : 0)`)
+- `Badges`: string[]? (default `UiMarshal.Strings(Badges)`)
+- `Size`: ControlSize (default `Size`)
 
 ## `TagOpts`
 
@@ -1912,6 +1914,7 @@ C `cui_trace_opts`.
 - `Colors`: Color[]? (default `UiMarshal.Colors(Colors)`)
 - `ClockEpoch`: double (default `ClockEpoch`)
 - `Utc`: bool (default `(byte)(Utc ? 1 : 0)`)
+- `GutterWidth`: float (default `GutterWidth`)
 
 ## `TreeOpts`
 

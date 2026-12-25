@@ -19,9 +19,10 @@ public unsafe ref partial struct Ui
     /// CUI keeps the pointer and reads it every frame, so the published table has to outlive the
     /// call: from here on the surface owns it, the way it owns the theme (<see cref="CuiSurface"/>
     /// and <see cref="CuiApp"/> both keep one), and its unmanaged block is rebuilt only when a name
-    /// changes. One call is enough — a name changed later reaches the next frame by itself, and
-    /// every frame reads the same table until then. A name left null falls back to English, so a
-    /// partial table is fine.
+    /// or <see cref="Localization.DayFirst"/> changes. One call is enough — a change later reaches
+    /// the next frame by itself, and every frame reads the same table until then. A name left null
+    /// falls back to English, so a partial table is fine. Set <see cref="Localization.DayFirst"/>
+    /// for day-before-month dates ("15 Nov") in the date components and clock rulers.
     /// <para>
     /// A table belongs to one surface: publishing it to a second one throws, because only the
     /// owner is told when a name changes and a block is replaced.

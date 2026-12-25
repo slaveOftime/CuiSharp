@@ -720,10 +720,19 @@
       "why": "`CuiWindow.Minimize` (CuiWindow.cs)."
     },
     "cui_app_restore": {
-      "why": "`CuiWindow.ToggleMaximize` (CuiWindow.cs) restores a window that the system reports as maximized."
+      "why": "`CuiWindow.Restore` and `CuiWindow.ToggleMaximize` (CuiWindow.cs), and their `CuiApp` mirrors (CuiApp.cs)."
+    },
+    "cui_app_fullscreen": {
+      "why": "`CuiWindow.Fullscreen` and `CuiWindow.IsFullscreen`, `CuiApp.Fullscreen` (CuiWindow.cs, CuiApp.cs) and `CuiAppOptions.Fullscreen` (CuiApp.cs)."
+    },
+    "cui_app_set_sw_threads": {
+      "why": "`CuiWindow.SetSoftwareThreads` (CuiWindow.cs) and `CuiApp.SetSoftwareThreads` (CuiApp.cs)."
+    },
+    "cui_app_native_display": {
+      "why": "`CuiWindow.NativeDisplay` (CuiWindow.cs) and `CuiApp.NativeDisplay` (CuiApp.cs), the `nint` handle beside `NativeWindow`."
     },
     "cui_app_window_state": {
-      "why": "`CuiWindow.IsMaximized` (CuiWindow.cs) reads the state back instead of remembering it."
+      "why": "`CuiWindow.IsMaximized` and `CuiWindow.IsFullscreen` (CuiWindow.cs) read the state back instead of remembering it."
     },
     "cui_app_set_position": {
       "why": "`CuiWindow.SetPosition` (CuiWindow.cs)."
@@ -1969,6 +1978,10 @@
     "cui_sankey_opts.node_colors": {
       "atLeast": "nodes.Length",
       "why": "One color per node: native reads `node_count` entries, so the wrapper rejects a shorter array."
+    },
+    "cui_tabs_opts.badges": {
+      "atLeast": "items.Length",
+      "why": "One optional badge per tab label: native reads `count` entries, so the wrapper rejects a shorter array."
     }
   },
   "inOutArrays": {
