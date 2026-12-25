@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check rendering, text input, clipboard, IME, touch tap and touch scroll in headless Chrome, on a
+"""Check rendering, text input, clipboard, IME, touch tap, touch scroll and fling in headless Chrome, on a
 Pages artifact or dev server.
 
 Requires websocket-client (`python -m pip install websocket-client`). This test helper is not
@@ -257,12 +257,35 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             for i in range(1, steps + 1):
                 touch("touchMove", point(x1, y1 - 30 * i))
                 time.sleep(0.025)
-            time.sleep(0.06)
+            time.sleep(0.02)
             touch("touchEnd", [])
-            time.sleep(0.6)
+            time.sleep(0.3)
+            released = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            time.sleep(0.55)
             after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            if after[1] > released[1] - 20:
+                raise RuntimeError(
+                    f"a quick touch swipe did not keep scrolling after release: released={released} after={after}")
             if after[1] > before[1] - 100:
                 raise RuntimeError(f"a touch swipe from the overview button did not scroll: before={before} after={after}")
+            deadline = time.monotonic() + 4.0
+            stable = None
+            last = after
+            stopped = False
+            while time.monotonic() < deadline:
+                time.sleep(0.15)
+                current = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+                if abs(current[1] - last[1]) < 0.75:
+                    if stable is None:
+                        stable = time.monotonic()
+                    if time.monotonic() - stable >= 0.45:
+                        stopped = True
+                        break
+                else:
+                    stable = None
+                last = current
+            if not stopped:
+                raise RuntimeError(f"the touch fling did not slow to rest: after={after} last={last}")
             if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
                 raise RuntimeError("a touch swipe starting on a button clicked it instead of scrolling")
             return True

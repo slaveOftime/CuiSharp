@@ -637,19 +637,82 @@ export async function start(exports) {
     // lifts, and treating that as a scroll turns ordinary taps into cancelled presses.
     const TOUCH_SLOP = 12;
     const SCROLL_POINTS_PER_LINE = 44;   // CUI scroll areas move 44 points per wheel line
+    // A quick vertical swipe keeps moving after the finger lifts, slowing to rest instead of
+    // stopping on the release frame like a mouse wheel. Samples over the last 100 ms set the
+    // release velocity; an exponential decay then feeds the remaining distance to CUI.
+    const FLING_WINDOW_MS = 100;
+    const FLING_MIN_PX_PER_MS = 0.15;
+    const FLING_STOP_PX_PER_MS = 0.025;
+    const FLING_TIME_CONSTANT_MS = 300;
+    let fling = null;
+    let flingFrame = 0;
     let pendingScroll = 0;
     let pendingScrollState = null;
+    function stopFling() {
+      if (flingFrame) cancelAnimationFrame(flingFrame);
+      flingFrame = 0;
+      fling = null;
+    }
+    function flingStep(timestamp) {
+      flingFrame = 0;
+      const state = fling;
+      if (!state) return;
+      const dt = Math.min(50, Math.max(0, timestamp - state.time));
+      state.time = timestamp;
+      const velocity = state.velocity * Math.exp(-dt / FLING_TIME_CONSTANT_MS);
+      const distance = (state.velocity - velocity) * FLING_TIME_CONSTANT_MS;
+      state.velocity = velocity;
+      if (distance !== 0) host.Scroll(distance / SCROLL_POINTS_PER_LINE, 0);
+      if (Math.abs(state.velocity) < FLING_STOP_PX_PER_MS) {
+        fling = null;
+        clearHoverAfterRelease();
+      } else {
+        flingFrame = requestAnimationFrame(flingStep);
+      }
+    }
+    function startFling(velocity) {
+      if (!Number.isFinite(velocity) || Math.abs(velocity) < FLING_MIN_PX_PER_MS) return false;
+      stopFling();
+      if (hoverClear) {
+        cancelAnimationFrame(hoverClear);
+        hoverClear = 0;
+      }
+      fling = { velocity, time: performance.now() };
+      flingFrame = requestAnimationFrame(flingStep);
+      return true;
+    }
+    function eventTime(event) {
+      // Browsers with an epoch-based timeStamp still report the input time in ms; newer ones
+      // use the performance.now() time origin. Normalize so sample windows use one clock.
+      const time = event.timeStamp;
+      return time > 1e12 ? performance.now() : time;
+    }
+    function addTouchSample(samples, y, time) {
+      samples.push({ t: time, y });
+      const cutoff = time - FLING_WINDOW_MS;
+      while (samples.length > 2 && samples[1].t < cutoff) samples.shift();
+    }
+    function releaseVelocity(samples, y, time) {
+      if (!samples.length) return 0;
+      const cutoff = time - FLING_WINDOW_MS;
+      let first = samples.length - 1;
+      while (first > 0 && samples[first - 1].t >= cutoff) first--;
+      if (samples[first].t < cutoff) first = samples.length - 1;
+      const dt = time - samples[first].t;
+      return dt > 0 ? (y - samples[first].y) / dt : 0;
+    }
     function cancelTouchPress() {
       host.PointerLeave();
       for (let button = 0; button < 3; button++) host.PointerUp(button);
     }
     // Keep the pointer over the control for the frame that reports the click or release,
-    // then clear hover: a finger does not hover after it lifts.
+    // then clear hover: a finger does not hover after it lifts. A fling stays inside the
+    // canvas so CUI keeps routing its wheel input to the scroll area under the finger.
     function clearHoverAfterRelease() {
-      if (hoverClear) return;
+      if (hoverClear || fling) return;
       hoverClear = requestAnimationFrame(() => {
         hoverClear = 0;
-        if (!touch && !pendingScrollState) host.PointerLeave();
+        if (!touch && !pendingScrollState && !fling) host.PointerLeave();
       });
     }
     // Scrolling starts by lifting the press while the pointer is outside the canvas, so a
@@ -668,11 +731,12 @@ export async function start(exports) {
         if (!state) return;
         host.PointerMove(state.x, state.y);
         if (state.dy !== 0) host.Scroll(state.dy / SCROLL_POINTS_PER_LINE, 0);
-        if (state.ended) clearHoverAfterRelease();
+        if (state.ended && !startFling(state.velocity)) clearHoverAfterRelease();
       });
     }
     function moveTouch(event) {
       const [x, y] = pointerPoint(event);
+      addTouchSample(touch.samples, y, eventTime(event));
       if (touch.mode === 'pending') {
         const dx = x - touch.x, dy = y - touch.y;
         if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
@@ -710,24 +774,26 @@ export async function start(exports) {
     });
     canvas.addEventListener('pointerdown', event => {
       if (event.pointerType === 'mouse' && event.button > 2) return;
+      stopFling();
       if (event.pointerType === 'touch') {
         if (touch) {   // the first finger owns the press and any scroll gesture
           event.preventDefault();
           return;
-        }
-        if (hoverClear) {
-          cancelAnimationFrame(hoverClear);
-          hoverClear = 0;
         }
         if (pendingScroll) {
           cancelAnimationFrame(pendingScroll);
           pendingScroll = 0;
           pendingScrollState = null;
         }
+        if (hoverClear) {
+          cancelAnimationFrame(hoverClear);
+          hoverClear = 0;
+        }
         try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
         if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
         const [x, y] = pointerPoint(event);
-        touch = { id: event.pointerId, mode: 'pending', x, y };
+        touch = { id: event.pointerId, mode: 'pending', x, y, samples: [] };
+        addTouchSample(touch.samples, y, eventTime(event));
         host.PointerMove(x, y);
         host.PointerDown(0);
         event.preventDefault();
@@ -744,18 +810,21 @@ export async function start(exports) {
         if (touch?.id !== event.pointerId) return;
         const gesture = touch.mode;
         const lastY = touch.y;
+        const samples = touch.samples;
         const [x, y] = pointerPoint(event);
         touch = null;
         if (gesture === 'scroll') {
           const dy = y - lastY;
+          const velocity = releaseVelocity(samples, y, eventTime(event));
           if (pendingScrollState) {
             pendingScrollState.dy += dy;
             pendingScrollState.x = x; pendingScrollState.y = y;
             pendingScrollState.ended = true;
+            pendingScrollState.velocity = velocity;
           } else {
             host.PointerMove(x, y);
             if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
-            clearHoverAfterRelease();
+            if (!startFling(velocity)) clearHoverAfterRelease();
           }
         } else {
           movePointer(event);
@@ -780,6 +849,7 @@ export async function start(exports) {
         }
         pendingScrollState = null;
       }
+      stopFling();
       if (hoverClear) {
         cancelAnimationFrame(hoverClear);
         hoverClear = 0;
@@ -795,6 +865,7 @@ export async function start(exports) {
     });
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     canvas.addEventListener('wheel', event => {
+      stopFling();
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
       host.Scroll(-event.deltaY * unit / 100, event.deltaX * unit / 100);

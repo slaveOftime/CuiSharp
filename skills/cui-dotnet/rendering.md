@@ -157,7 +157,8 @@ project. Browser builds compile `*.Browser.cs` and skip `*.Desktop.cs`, and the 
 so startup code does not need `CUISHARP_BROWSER` preprocessor blocks.
 
 Put app-owned static files in `wwwroot/`; both browser flavors publish that folder at the site
-root. On a touch screen, taps click and vertical drags scroll; horizontal drags stay with controls
+root. On a touch screen, taps click and vertical drags scroll; a quick vertical swipe keeps
+scrolling with momentum until it slows to rest, and horizontal drags stay with controls
 such as sliders and knobs. Copy and paste use the browser clipboard: copied text, paste events and
 CUI's clipboard hooks work in text fields, editors and copy buttons, and `navigator.clipboard`
 requires HTTPS or `localhost` for other applications to see the copied text. The common MSBuild
