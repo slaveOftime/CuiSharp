@@ -542,7 +542,9 @@ internal static class AnalyzerProbe
         throw "dotnet new cui-mini -o demo1 must generate only demo1.cs and demo1.ico, with #:sdk CuiSharp@$packageVersion"
     }
     # An explicit -n also names the file and gives the native window a unique title.
-    $miniName = 'CuiMini' + [guid]::NewGuid().ToString('N')
+    # Keep the fixture unique without pushing NetWasm's native tool paths over MAX_PATH:
+    # the Windows runner's runfile/hash/runtime-logs path was 261 characters with a full GUID.
+    $miniName = 'CuiMini' + [guid]::NewGuid().ToString('N').Substring(0, 12)
     $miniFile = "$miniName.cs"
     & dotnet new cui-mini -n $miniName -o $miniApp --CuiSharpVersion $version @templateHive | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'generating the mini app failed' }
