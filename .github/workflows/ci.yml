@@ -160,7 +160,7 @@ jobs:
           "@ | Set-Content (Join-Path $work 'NuGet.config')
           dotnet build $work -c Release -warnaserror
           dotnet publish (Join-Path $work 'MacConsumer/MacConsumer.csproj') -c Release -r osx-arm64 -o artifacts/mac-consumer
-          lipo -verify_arch arm64 artifacts/mac-consumer/MacConsumer
+          lipo artifacts/mac-consumer/MacConsumer -verify_arch arm64
           if (Get-ChildItem artifacts/mac-consumer -File | Where-Object { $_.Name -match '^libcui\.' }) { throw 'CUI was not statically linked' }
           # Execution is covered by the separate x64 native host tests, not claimed for this ARM64 binary.
   aot:
@@ -200,7 +200,7 @@ jobs:
             $deps = dumpbin /dependents $exe | Out-String
             if ($deps -match 'cui\.dll|VCRUNTIME|MSVCP|coreclr|hostfxr') { throw $deps }
           } elseif ($IsMacOS) {
-            lipo -verify_arch arm64 $exe
+            lipo $exe -verify_arch arm64
             $deps = otool -L $exe | Out-String
             if ($deps -match 'libcui') { throw $deps }
           } else {
@@ -225,7 +225,7 @@ jobs:
           # the Intel host executed ARM64. Both artifacts came from the same upstream pin.
           $hostNative = (Resolve-Path artifacts/host-native).Path + '/'
           dotnet publish samples/CuiSharp.Gallery -c Release -r osx-x64 -o artifacts/host-publish "-p:_CuiSharpNativeRoot=$hostNative"
-          lipo -verify_arch x86_64 artifacts/host-publish/CuiGallery
+          lipo artifacts/host-publish/CuiGallery -verify_arch x86_64
       - name: Render a real window and verify output
         run: |
           $dir = if ($IsMacOS) { 'artifacts/host-publish' } else { 'artifacts/publish' }

@@ -75,7 +75,9 @@ fi
 
 # Stage pristine upstream outside the checkout; CMake outputs must not dirty the submodule.
 repo="$(cd "$here/.." && pwd)"
-cui_rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+# The baseline container runs as root over a runner-owned checkout. Trust this specific source
+# directory, not every repository on the host, so Git can read the pinned submodule's identity.
+cui_rev="$(git -c safe.directory="$src" -C "$src" rev-parse HEAD 2>/dev/null || echo unknown)"
 # Outside the repository on purpose: the container build runs as root, and a
 # root-owned artifacts/ later rejects the runner user's pack output with
 # "access denied". Scratch in TMPDIR keeps the tree free of root-owned dirs.

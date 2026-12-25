@@ -68,15 +68,15 @@ jobs:
             $env:CUI_OSX_ARCHITECTURES = 'arm64'
             $env:CUI_OUTPUT_DIR = (Resolve-Path $dest).Path
             bash native/build-native.sh
-            lipo -verify_arch arm64 "$dest/libcui.a"
-            lipo -verify_arch arm64 "$dest/libcui.dylib"
+            lipo "$dest/libcui.a" -verify_arch arm64
+            lipo "$dest/libcui.dylib" -verify_arch arm64
             $hostDir = 'artifacts/native/osx-x64'
             New-Item -ItemType Directory -Force $hostDir | Out-Null
             $env:CUI_OSX_ARCHITECTURES = 'x86_64'
             $env:CUI_OUTPUT_DIR = (Resolve-Path $hostDir).Path
             bash native/build-native.sh
-            lipo -verify_arch x86_64 "$hostDir/libcui.a"
-            lipo -verify_arch x86_64 "$hostDir/libcui.dylib"
+            lipo "$hostDir/libcui.a" -verify_arch x86_64
+            lipo "$hostDir/libcui.dylib" -verify_arch x86_64
           }
       - name: Verify restored or built artifact identity
         run: |
@@ -94,8 +94,8 @@ jobs:
             }
           }
           if ($IsMacOS) {
-            lipo -verify_arch arm64 "$dir/libcui.a"
-            lipo -verify_arch arm64 "$dir/libcui.dylib"
+            lipo "$dir/libcui.a" -verify_arch arm64
+            lipo "$dir/libcui.dylib" -verify_arch arm64
           }
           if ($IsLinux) {
             foreach ($file in 'libcui.so','libcui.a','libcui-wayland.so','libcui-wayland.a') {
