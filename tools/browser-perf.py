@@ -30,6 +30,7 @@ import argparse
 import functools
 import http.server
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -238,11 +239,20 @@ def main() -> int:
     )
     parser.add_argument("--timeout", type=float, default=120, help="seconds to wait for the reports")
     args = parser.parse_args()
+    if args.reports < 1 or args.warmup < 0 or args.timeout <= 0 or (args.page is not None and args.page < 0):
+        parser.error("reports and timeout must be positive; warmup and page must be non-negative")
 
     samples, renderers = collect(
         args.site, args.url, args.renderer, args.reports + args.warmup, args.timeout, args.page)
-    if len(samples) <= args.warmup:
-        print(f"BROWSER-PERF FAIL: {len(samples)} report(s), need more than {args.warmup} warm-up", flush=True)
+    required = args.reports + args.warmup
+    if len(samples) != required:
+        print(f"BROWSER-PERF FAIL: {len(samples)} report(s), expected {required} including warm-up", flush=True)
+        return 1
+    fields = {"n", "mean", "cost-p50", "cost-p95", "raf-p50", "raf-p95"}
+    if any(not fields.issubset(sample) or sample["n"] != 180 or
+           any(not math.isfinite(sample[field]) or sample[field] < 0 for field in fields)
+           for sample in samples):
+        print("BROWSER-PERF FAIL: incomplete or non-finite frame report", flush=True)
         return 1
     discarded = samples[:args.warmup]
     samples = samples[args.warmup:]

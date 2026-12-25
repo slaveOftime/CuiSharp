@@ -1,0 +1,116 @@
+name: Native artifacts
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Native (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-11-arm, rid: win-arm64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          # macOS ARM64's hosted pool repeatedly never acquired jobs. Intel can compile both
+          # architectures; ship ARM64, keep x64 solely for executing the native host tests.
+          - { os: macos-15-intel, rid: osx-arm64 }
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CUI_GLIBC_BASELINE: '2.31'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - name: Native identity
+        id: identity
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          "sha=$(git rev-parse HEAD:native/CUI)" >> $env:GITHUB_OUTPUT
+          if ($IsWindows) {
+            . native/msvc-env.ps1
+            $compiler = (Get-Item (Get-Command cl).Source).VersionInfo.FileVersion
+          } else {
+            $compiler = cc --version | Select-Object -First 1
+          }
+          # Compiler and image revisions belong in the key, not just source and host CPU.
+          $bytes = [Text.Encoding]::UTF8.GetBytes("$compiler $env:ImageOS $env:ImageVersion")
+          "toolchain=$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)))" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: |
+            artifacts/native/${{ matrix.rid }}
+            artifacts/native/osx-x64
+          key: native-v5-${{ matrix.rid }}-glibc2.31-${{ steps.identity.outputs.sha }}-${{ steps.identity.outputs.toolchain }}-${{ hashFiles('native/build-native*', 'native/*env.ps1', 'native/patches/**', '.github/workflows/native.yml') }}
+      - name: Build both backend pairs for the declared ABI
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dest = "artifacts/native/${{ matrix.rid }}"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          if ($IsWindows) {
+            $arch = '${{ matrix.rid }}'.Split('-')[1]
+            pwsh native/build-native.ps1 -Architecture $arch
+            Copy-Item native/cui.dll,native/cui.lib,native/native-provenance.txt $dest
+          } elseif ($IsLinux) {
+            bash native/build-native-container.sh debian:11
+            Copy-Item native/libcui*,native/native-provenance.txt $dest
+          } else {
+            $env:CUI_OSX_ARCHITECTURES = 'arm64'
+            $env:CUI_OUTPUT_DIR = (Resolve-Path $dest).Path
+            bash native/build-native.sh
+            lipo -verify_arch arm64 "$dest/libcui.a"
+            lipo -verify_arch arm64 "$dest/libcui.dylib"
+            $hostDir = 'artifacts/native/osx-x64'
+            New-Item -ItemType Directory -Force $hostDir | Out-Null
+            $env:CUI_OSX_ARCHITECTURES = 'x86_64'
+            $env:CUI_OUTPUT_DIR = (Resolve-Path $hostDir).Path
+            bash native/build-native.sh
+            lipo -verify_arch x86_64 "$hostDir/libcui.a"
+            lipo -verify_arch x86_64 "$hostDir/libcui.dylib"
+          }
+      - name: Verify restored or built artifact identity
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = "artifacts/native/${{ matrix.rid }}"
+          $stamp = Get-Content "$dir/native-provenance.txt"
+          if ($stamp -notcontains 'rid=${{ matrix.rid }}') { throw 'native RID mismatch' }
+          if (-not ($stamp -match ('cui-rev=' + '${{ steps.identity.outputs.sha }}'.Substring(0, 7)))) { throw 'native pin mismatch' }
+          foreach ($line in $stamp) {
+            if ($line -match '^file=(\S+) sha256=([0-9a-fA-F]+)$') {
+              $file = Join-Path $dir $Matches[1]
+              $expected = $Matches[2]
+              if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "native hash mismatch: $file" }
+            }
+          }
+          if ($IsMacOS) {
+            lipo -verify_arch arm64 "$dir/libcui.a"
+            lipo -verify_arch arm64 "$dir/libcui.dylib"
+          }
+          if ($IsLinux) {
+            foreach ($file in 'libcui.so','libcui.a','libcui-wayland.so','libcui-wayland.a') {
+              if (-not (Test-Path "$dir/$file")) { throw "missing $file" }
+            }
+            if ($stamp -notcontains 'baseline-glibc=2.31') { throw 'wrong Linux ABI baseline' }
+          }
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native/${{ matrix.rid }}/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7.0.2
+        if: runner.os == 'macOS'
+        with:
+          name: native-osx-x64
+          path: artifacts/native/osx-x64/*
+          if-no-files-found: error

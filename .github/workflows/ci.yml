@@ -1,704 +1,307 @@
 name: CI
-
 on:
   pull_request:
-    paths:
-      - 'src/**'
-      - 'samples/CuiSharp.Gallery/**'
-      - 'native/**'
-      - 'skills/**'
-      - 'tools/**'
-      - 'bindings/**'
-      - 'Directory.Build.props'
-      - 'Directory.Build.targets'
-      - '*.slnx'
-      - 'docs/**'
-      - '.github/workflows/ci.yml'
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'samples/**'
-      - 'native/**'
-      - 'skills/**'
-      - 'tools/**'
-      - 'bindings/**'
-      - 'Directory.Build.props'
-      - 'Directory.Build.targets'
-      - '*.slnx'
-      - 'docs/**'
-      - '.github/workflows/ci.yml'
   workflow_dispatch:
     inputs:
       benchmarks:
-        description: 'Run all BenchmarkDotNet suites (manual only)'
+        description: Run BenchmarkDotNet suites
         type: boolean
         default: false
       budget:
-        description: 'Measure the frame-time budget (manual only)'
+        description: Measure frame time and every app size
         type: boolean
         default: false
-
-# A newer push makes an older check redundant; do not spend minutes on superseded commits.
+permissions:
+  contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
-
+defaults:
+  run:
+    # A failing native command must stop the step, not be overwritten by the next exit code.
+    shell: pwsh -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
 env:
-  DOTNET_NOLOGO: true
-  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
-  DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # The glibc the Linux native library is built against, and the image that has it.
-  # Part of the native cache key: a new baseline is a new library.
-  CUI_GLIBC_BASELINE: '2.31'
-
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  MSBUILDDISABLENODEREUSE: '1'
+  DOTNET_CLI_USE_MSBUILD_SERVER: '0'
 jobs:
-  # Formatting is style-only and touches no native library, so it runs as its own job in
-  # parallel with everything else instead of as a serial step inside the build leg. The
-  # sweep covers the solution plus every file-based sample and tool — `tools/format.cs`
-  # formats each until it verifies clean — and its wall time is the solution's ~80 s, with
-  # the file-based workspaces hidden inside that window by its internal throttling.
+  workflows:
+    name: Workflow contracts
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: docker://rhysd/actionlint:1.7.12
+      - run: dotnet run tools/release-check.cs -- --self-test
+  native:
+    uses: ./.github/workflows/native.yml
   format:
     name: Format
     runs-on: windows-latest
     timeout-minutes: 20
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
+      - uses: ./.github/actions/setup
+      - run: dotnet run tools/format.cs -- -Verify
+  abi:
+    name: Generated API
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
         with:
-          # A file-based workspace is only a project to `dotnet format` from SDK 11 on.
-          dotnet-version: 11.0.x
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Build.props', 'src/CuiSharp.Templates/**/*.csproj', 'src/CuiSharp*/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Verify formatting
-        shell: pwsh
-        run: |
-          $sdk = dotnet --version
-          if (-not $sdk.StartsWith('11.')) {
-            throw "format needs the .NET 11 SDK for file-based workspaces, found $sdk"
-          }
-          dotnet run tools/format.cs -- -Verify
-
-  # The suite draws real frames through the native library, so it needs CUI built
-  # first (many tests fail with DllNotFoundException without it). Every leg builds CUI
-  # for its own backend and runs the whole suite: nothing needs a display, the frames go
-  # through CUI's software renderer. Linux needs the X11 headers to compile the backend.
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - run: pwsh tools/regen.ps1 -NoNative -NoDiff -NoTest
   test:
-    name: Build and test (${{ matrix.os }})
+    name: Build and test (${{ matrix.rid }})
+    needs: native
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest]
-
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Check Linux dependency provisioning
-        if: matrix.os == 'ubuntu-latest'
-        run: bash tools/test-ci-linux-deps.sh
-
-      - name: Ensure Linux dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 6
-        run: bash tools/ci-linux-deps.sh libx11-dev
-
-      - name: Submodule revision
-        id: cui
-        shell: pwsh
-        run: echo "sha=$(git rev-parse HEAD:native/CUI)" >> $env:GITHUB_OUTPUT
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Build.props', 'src/CuiSharp.Templates/**/*.csproj', 'src/CuiSharp*/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Cache the native build
-        id: native-cache
-        uses: actions/cache@v4
-        with:
-          # Keyed on the submodule commit: a new CUI means a new native build, and nothing else does.
-          path: |
-            native/cui.dll
-            native/cui.lib
-            native/libcui.so
-            native/libcui.a
-            native/libcui.dylib
-            native/libcui-wayland.so
-            native/libcui-wayland.a
-            native/native-provenance.txt
-          key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
-
-      - name: Build CUI (native library)
-        if: steps.native-cache.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      - name: Restore
-        run: dotnet restore CuiSharp.slnx
-
-      - name: Build
-        run: dotnet build CuiSharp.slnx --configuration Release --no-restore -warnaserror
-
-      # setup-dotnet installs both SDKs and the muxer selects the newest, so the multi-target
-      # projects must have produced both assemblies. Without this, a runner that silently kept
-      # a .NET 10-only band would still build, and the net11.0 half would never be compiled.
-      - name: Both target frameworks compiled
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $missing = 'net10.0', 'net11.0' | Where-Object {
-            -not (Test-Path "src/CuiSharp/bin/Release/$_/CuiSharp.dll")
-          }
-          if ($missing) { throw "CuiSharp did not build: $($missing -join ', ')" }
-
-      - name: Test
-        run: dotnet test CuiSharp.slnx --configuration Release --no-build
-
-      # The public surface is the approval file, so a pull request that changes it prints the diff
-      # where the reviewer already is. `PublicSurfaceTests` fails when the file is stale; this shows
-      # what changed.
-      - name: Public surface diff
-        if: runner.os == 'Windows' && github.event_name == 'pull_request'
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          git fetch --depth=1 origin ${{ github.base_ref }} 2>$null
-          $diff = git diff origin/${{ github.base_ref }} -- docs/API-SURFACE.txt
-          if (-not $diff) { Write-Host 'the public surface did not change'; exit 0 }
-
-          '## The public surface changed' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          'Reviewed in `docs/API-SURFACE.txt`; 1.0 makes it a promise.' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '```diff' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          $diff | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-
-  # The template content is not in the solution, so nothing else compiles it.
-  # Scaffold it under a name that is not CuiSharp.* — a namespace-only difference
-  # used to hide a missing using directive — and build that. Each OS packs the
-  # library with its own native build, so the scaffolded app runs the backend it
-  # will actually ship with.
-  template:
-    name: Template scaffolds and builds (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest]
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Ensure Linux dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 6
-        run: bash tools/ci-linux-deps.sh libx11-dev
-
-      - name: Build CUI (native library)
-        shell: pwsh
-        run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      - name: Pack the library and the template
-        run: |
-          dotnet pack src/CuiSharp/CuiSharp.csproj -c Release -o artifacts/packages
-          dotnet pack src/CuiSharp.Templates/CuiSharp.Templates.csproj -c Release -o artifacts/packages
-
-      - name: Scaffold and build a project from it
-        shell: pwsh
-        run: |
-          $feed = (Resolve-Path artifacts/packages).Path
-          dotnet new uninstall CuiSharp.Templates 2>$null | Out-Null
-          dotnet new install (Get-ChildItem artifacts/packages/CuiSharp.Templates*.nupkg).FullName
-
-          $app = Join-Path $env:RUNNER_TEMP 'scaffold'
-          dotnet new cui-app -n Contoso.App -o $app
-
-          # CuiSharp is not on nuget.org yet, so point the new project at the feed.
-          @"
-          <?xml version="1.0" encoding="utf-8"?>
-          <configuration>
-            <packageSources>
-              <add key="local" value="$feed" />
-              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-            </packageSources>
-          </configuration>
-          "@ | Set-Content (Join-Path $app 'nuget.config')
-
-          dotnet build $app -c Release -warnaserror
-
-  # Proves the whole chain per platform: build CUI from source, then publish the
-  # gallery as a single NativeAOT executable with CUI linked in, and run it headless.
-  native-aot:
-    name: NativeAOT single file (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            rid: win-x64
-            exe: CuiGallery.exe
-          - os: ubuntu-22.04
-            rid: linux-x64
-            exe: CuiGallery
-          - os: windows-11-arm
-            rid: win-arm64
-            exe: CuiGallery.exe
-          - os: ubuntu-24.04-arm
-            rid: linux-arm64
-            exe: CuiGallery
-          - os: macos-latest
-            rid: osx-arm64
-            exe: CuiGallery
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-11-arm, rid: win-arm64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          - { os: macos-15-intel, rid: osx-x64 }
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - name: Ensure Linux AOT and display dependencies
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: native
+      - name: Linux runtime dependencies
         if: runner.os == 'Linux'
-        timeout-minutes: 6
+        run: bash tools/ci-linux-deps.sh libx11-dev
+      - name: Linux dependency helper checks
+        if: matrix.rid == 'linux-x64'
+        run: bash tools/test-ci-linux-deps.sh
+      - run: dotnet restore CuiSharp.slnx
+      - run: dotnet build CuiSharp.slnx -c Release --no-restore -warnaserror
+      - name: Both framework assemblies exist
+        run: |
+          foreach ($tfm in 'net10.0','net11.0') {
+            if (-not (Test-Path "src/CuiSharp/bin/Release/$tfm/CuiSharp.dll")) { throw "missing $tfm" }
+          }
+      - run: dotnet test CuiSharp.slnx -c Release --no-build --blame-hang-timeout 6m --blame-hang-dump-type full --results-directory artifacts/tests
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: tests-${{ matrix.rid }}
+          path: artifacts/tests
+          if-no-files-found: warn
+  consumer:
+    name: Packaged consumer (${{ matrix.rid }})
+    needs: native
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-11-arm, rid: win-arm64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: native
+      - name: Linux AOT dependencies
+        if: runner.os == 'Linux'
+        run: bash tools/ci-linux-deps.sh clang zlib1g-dev libx11-dev
+      # Replaces the weaker duplicate scaffold/build jobs with the complete consumer round trip.
+      - run: pwsh tools/verify-template.ps1
+  mac-consumer:
+    name: macOS packaged scaffold and ARM64 link
+    needs: native
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-osx-arm64
+          path: native
+      - name: Pack, scaffold and cross-link the shipped macOS target
+        run: |
+          # The SDK resolver must consume this package, not a cached build of the same version.
+          $env:NUGET_PACKAGES = Join-Path $env:RUNNER_TEMP 'mac-consumer-packages'
+          dotnet pack src/CuiSharp/CuiSharp.csproj -c Release -o artifacts/packages -p:CuiNativeRid=osx-arm64
+          dotnet pack src/CuiSharp.Templates/CuiSharp.Templates.csproj -c Release -o artifacts/packages
+          $feed = (Resolve-Path artifacts/packages).Path
+          $work = Join-Path $env:RUNNER_TEMP 'mac-consumer'
+          $hive = @('--debug:custom-hive', (Join-Path $env:RUNNER_TEMP 'mac-template-hive'))
+          dotnet new install (Get-ChildItem artifacts/packages/CuiSharp.Templates*.nupkg).FullName @hive
+          dotnet new cui-app -n MacConsumer -o $work @hive
+          @"
+          <configuration><packageSources><clear />
+          <add key="local" value="$feed" />
+          <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+          </packageSources></configuration>
+          "@ | Set-Content (Join-Path $work 'NuGet.config')
+          dotnet build $work -c Release -warnaserror
+          dotnet publish (Join-Path $work 'MacConsumer/MacConsumer.csproj') -c Release -r osx-arm64 -o artifacts/mac-consumer
+          lipo -verify_arch arm64 artifacts/mac-consumer/MacConsumer
+          if (Get-ChildItem artifacts/mac-consumer -File | Where-Object { $_.Name -match '^libcui\.' }) { throw 'CUI was not statically linked' }
+          # Execution is covered by the separate x64 native host tests, not claimed for this ARM64 binary.
+  aot:
+    name: NativeAOT (${{ matrix.rid }})
+    needs: native
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-11-arm, rid: win-arm64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          - { os: macos-15-intel, rid: osx-arm64 }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: native
+      - name: Linux AOT and display dependencies
+        if: runner.os == 'Linux'
         run: bash tools/ci-linux-deps.sh clang zlib1g-dev libx11-dev xvfb
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Submodule revision
-        id: cui
-        shell: pwsh
-        run: echo "sha=$(git rev-parse HEAD:native/CUI)" >> $env:GITHUB_OUTPUT
-
-      - name: Cache the native build
-        id: native-cache
-        uses: actions/cache@v4
-        with:
-          # Keyed on the submodule commit: a new CUI means a new native build, and nothing else does.
-          path: |
-            native/cui.dll
-            native/cui.lib
-            native/libcui.so
-            native/libcui.a
-            native/libcui.dylib
-            native/libcui-wayland.so
-            native/libcui-wayland.a
-            native/native-provenance.txt
-          key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
-
-      - name: Build CUI (native library)
-        if: steps.native-cache.outputs.cache-hit != 'true'
-        shell: pwsh
+      - run: dotnet publish samples/CuiSharp.Gallery -c Release -r ${{ matrix.rid }} -o artifacts/publish -p:ILLinkTreatWarningsAsErrors=true -p:IlcTreatWarningsAsErrors=true
+      - name: Static link and binary architecture
         run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      - name: Publish
-        run: dotnet publish samples/CuiSharp.Gallery -c Release -r ${{ matrix.rid }} -o artifacts/publish
-
-      # The ceilings are rows in docs/PERFORMANCE.md and docs/SIZE.md: cheap to check, and
-      # deterministic. The gallery catches a component the app actually draws; the floor catches
-      # what every app carries, which is the half that used to grow unnoticed.
-      - name: Size budget
+          $exe = if ($IsWindows) { 'artifacts/publish/CuiGallery.exe' } else { 'artifacts/publish/CuiGallery' }
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          if (Get-ChildItem artifacts/publish -File | Where-Object { $_.Name -match '^(cui\.(dll|lib)|libcui\.(so|a|dylib))$' }) { throw 'CUI was not statically linked' }
+          if ($IsWindows) {
+            . native/msvc-env.ps1
+            $deps = dumpbin /dependents $exe | Out-String
+            if ($deps -match 'cui\.dll|VCRUNTIME|MSVCP|coreclr|hostfxr') { throw $deps }
+          } elseif ($IsMacOS) {
+            lipo -verify_arch arm64 $exe
+            $deps = otool -L $exe | Out-String
+            if ($deps -match 'libcui') { throw $deps }
+          } else {
+            $deps = ldd $exe | Out-String
+            if ($deps -match 'libcui|not found' -or $deps -notmatch 'libX11') { throw $deps }
+          }
+      - name: Desktop size budgets
         if: matrix.rid == 'win-x64'
-        shell: pwsh
-        run: pwsh tools/budget-check.ps1 -AotBytes (Get-Item 'artifacts/publish/${{ matrix.exe }}').Length
-
-      # One more AOT publish, against the shipped width. Every shape, with -RequireAll, is the
-      # on-demand 'budget' job: five more publishes are not worth a pull request.
-      - name: Shape budget (floor)
-        if: matrix.rid == 'win-x64'
-        shell: pwsh
         run: |
+          pwsh tools/budget-check.ps1 -AotBytes (Get-Item artifacts/publish/CuiGallery.exe).Length
           pwsh tools/size-report.ps1 -Widths shipped -Csv artifacts/size.csv
           pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv
-
-      - name: Assert the exe is self-contained
-        shell: pwsh
+      - uses: actions/download-artifact@v8.0.2
+        if: runner.os == 'macOS'
+        with:
+          name: native-osx-x64
+          path: artifacts/host-native
+      - name: macOS executable host build
+        if: runner.os == 'macOS'
         run: |
-          $exe = 'artifacts/publish/${{ matrix.exe }}'
-          if (-not (Test-Path $exe)) { throw "missing $exe" }
-
-          if ($IsWindows) {
-            . ./native/msvc-env.ps1  # dumpbin
-            $deps = & dumpbin /dependents $exe 2>$null | Select-String '\.dll'
-            foreach ($forbidden in 'cui.dll', 'VCRUNTIME', 'MSVCP', 'coreclr', 'hostfxr') {
-              if ($deps -match [regex]::Escape($forbidden)) { throw "unexpected dependency: $forbidden" }
-            }
-          } elseif ($IsMacOS) {
-            # A static CUI leaves only the system libraries; a dynamic libcui here means
-            # the archive was not linked in.
-            $deps = otool -L $exe
-            Write-Host ($deps -join "`n")
-            if ($deps -match 'libcui') { throw 'libcui was not linked in' }
-          } else {
-            # The x11 leg: the archive must be inside the executable, and GL is dlopened.
-            $deps = ldd $exe
-            Write-Host ($deps -join "`n")
-            if ($deps -match 'libcui') { throw 'libcui was not linked in' }
-            if (-not ($deps -match 'libX11')) { throw 'the x11 backend was not linked in' }
-          }
-          if (Test-Path 'artifacts/publish/libcui.dylib') { throw 'libcui.dylib was not linked in' }
-          if (Test-Path 'artifacts/publish/cui.dll') { throw 'cui.dll was not linked in' }
-
-          $mb = [math]::Round((Get-Item $exe).Length / 1MB, 2)
-          Write-Host "${{ matrix.exe }} = $mb MB"
-
-      - name: Smoke test (headless render)
-        shell: pwsh
+          # ARM64 linking is checked above. Execute a separately built x64 binary, never pretend
+          # the Intel host executed ARM64. Both artifacts came from the same upstream pin.
+          $hostNative = (Resolve-Path artifacts/host-native).Path + '/'
+          dotnet publish samples/CuiSharp.Gallery -c Release -r osx-x64 -o artifacts/host-publish "-p:_CuiSharpNativeRoot=$hostNative"
+          lipo -verify_arch x86_64 artifacts/host-publish/CuiGallery
+      - name: Render a real window and verify output
         run: |
-          # A WinExe does not make PowerShell wait on Windows, so the screenshot and
-          # the exit code would both be read before the app has run. On macOS the
-          # published binary is an ordinary executable and waits like any command.
-          Push-Location artifacts/publish
+          $dir = if ($IsMacOS) { 'artifacts/host-publish' } else { 'artifacts/publish' }
+          Push-Location $dir
           try {
             $env:CUI_SCREENSHOT = 'smoke.png'
             $env:CUI_SCREENSHOT_FRAMES = '8'
             if ($IsWindows) {
-              $app = Start-Process -FilePath ./CuiGallery.exe -ArgumentList '--page=0' -Wait -PassThru
-              $exit = $app.ExitCode
-            } elseif ($IsLinux) {
-              # A Linux runner has no display, and normal mode really opens an X11
-              # window (the tests avoid this by driving the software renderer
-              # headlessly). Xvfb is that window's server, virtualised.
-              xvfb-run -a ./CuiGallery --page=0
-              $exit = $LASTEXITCODE
-            } else {
-              ./CuiGallery --page=0
-              $exit = $LASTEXITCODE
-            }
-            if ($exit -ne 0) { throw "app exited $exit" }
-            if (-not (Test-Path 'smoke.png')) { throw 'no screenshot produced' }
-            if ((Get-Item 'smoke.png').Length -lt 10KB) { throw 'screenshot looks empty' }
-          }
-          finally { Pop-Location }
-          Write-Host 'headless render OK'
-
+              $app = Start-Process ./CuiGallery.exe -ArgumentList '--page=0' -PassThru
+              if (-not $app.WaitForExit(90000)) { $app.Kill($true); throw 'gallery timed out' }
+              if ($app.ExitCode -ne 0) { throw "gallery exited $($app.ExitCode)" }
+            } elseif ($IsLinux) { xvfb-run -a ./CuiGallery --page=0 }
+            else { ./CuiGallery --page=0 }
+            if (-not (Test-Path smoke.png) -or (Get-Item smoke.png).Length -lt 10KB) { throw 'no rendered screenshot' }
+          } finally { Pop-Location }
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: cui-gallery-${{ matrix.rid }}
+          name: gallery-${{ matrix.rid }}
           path: |
-            artifacts/publish/${{ matrix.exe }}
-            artifacts/publish/smoke.png
-
-  # Frame time on demand. The harness is stable enough to compare two runs on one machine and not
-  # stable enough to fail a pull request from a shared runner, so it runs when a person asks for it:
-  # Actions -> CI -> Run workflow. Both ceilings come from docs/PERFORMANCE.md.
+            artifacts/publish
+            artifacts/host-publish
+          if-no-files-found: warn
+  browser:
+    name: Browser builds
+    uses: ./.github/workflows/pages.yml
   budget:
-    name: Frame budget (on demand)
     if: github.event_name == 'workflow_dispatch' && inputs.budget
+    name: All sizes and frame report
+    needs: native
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Submodule revision
-        id: cui
-        shell: pwsh
-        run: echo "sha=$(git rev-parse HEAD:native/CUI)" >> $env:GITHUB_OUTPUT
-
-      - name: Cache the native build
-        id: native-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            native/cui.dll
-            native/cui.lib
-            native/native-provenance.txt
-          key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
-
-      - name: Build CUI (native library)
-        if: steps.native-cache.outputs.cache-hit != 'true'
-        run: ./native/build-native.ps1
-
-      - name: Measure and compare
-        shell: pwsh
-        run: |
-          dotnet run -c Release --project src/CuiSharp.Benchmarks -- --fps 900 |
-            Tee-Object -FilePath benchmark.txt
-          # A shared runner swings well past the ceiling on a noisy neighbour, so this reports the
-          # numbers instead of failing the run: the same script is the gate when a person runs it on
-          # the machine the budget was measured on.
-          $report = Get-Content -Raw benchmark.txt
-          $result = pwsh tools/budget-check.ps1 -Benchmark benchmark.txt 2>&1 | Out-String
-          $result | Write-Host
-          '## Frame budget' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          $report | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          $result | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          if ($LASTEXITCODE -ne 0) {
-            Write-Warning "a shared runner measured over the budget; re-run on the reference machine before calling it a regression"
-            'A shared runner measured over the budget — compare with a local run before calling it a regression.' |
-              Out-File $env:GITHUB_STEP_SUMMARY -Append
-          }
-          exit 0
-
-      # Every app shape, unlike the pull-request job: a binary size is deterministic, so this one
-      # does fail the run. docs/SIZE.md holds the ceilings.
-      - name: Every app shape
-        shell: pwsh
-        run: |
-          pwsh tools/size-report.ps1 -All -Widths shipped -Csv size.csv
-          pwsh tools/budget-check.ps1 -SizeCsv size.csv -RequireAll
-          # Thrown, not just left in $LASTEXITCODE: the summary below runs either way, and a person
-          # reading a red run should see why at the point that decides it.
-          if ($LASTEXITCODE -ne 0) { throw 'a shape went over its budget in docs/SIZE.md' }
-          '## App sizes' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '| Shape | Width | Bytes |' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          '|---|---|---|' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          Import-Csv size.csv | ForEach-Object { "| $($_.Shape) | $($_.Width) | $([long]$_.Bytes) |" } |
-            Out-File $env:GITHUB_STEP_SUMMARY -Append
-
+          name: native-win-x64
+          path: native
+      - run: |
+          dotnet run -c Release --project src/CuiSharp.Benchmarks -- --fps 900 | Tee-Object artifacts-frame.txt
+          # Frame timing is informational on a shared runner; size budgets are hard gates.
+          $PSNativeCommandUseErrorActionPreference = $false
+          pwsh tools/budget-check.ps1 -Benchmark artifacts-frame.txt
+          if ($LASTEXITCODE -ne 0) { Write-Warning 'compare frame timing on the reference machine' }
+          $PSNativeCommandUseErrorActionPreference = $true
+          pwsh tools/size-report.ps1 -All -Widths shipped -Csv artifacts/size.csv
+          pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: benchmark
+          name: budgets
           path: |
-            benchmark.txt
-            size.csv
-
-  # The package is what users get, so one job meets it the way they do: pack, scaffold from
-  # the package, build, test, publish a NativeAOT single file and drive it. The Linux leg links
-  # and runs on an image of the promised generation, and the library it links was built inside
-  # debian:11, so an ABI that a newer runner would hide fails here.
-  packaged-consumer:
-    name: Packaged consumer (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    # A ceiling against a stalled job, not a target: a cold runner spends minutes in package
-    # restore alone. The step below is where a hang is usually visible first.
-    timeout-minutes: 25
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, windows-11-arm, ubuntu-22.04, ubuntu-24.04-arm]
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Ensure Linux AOT dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 6
-        run: bash tools/ci-linux-deps.sh clang zlib1g-dev libx11-dev
-
-      # The scaffolded app restores xunit and friends from nuget.org on every cold runner. Keep
-      # those packages; the CuiSharp the gate verifies is versioned uniquely per run, so a cache
-      # can never satisfy it.
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Build.props', 'src/CuiSharp.Templates/**/*.csproj', 'src/CuiSharp*/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Submodule revision
-        id: cui
-        shell: pwsh
-        run: echo "sha=$(git rev-parse HEAD:native/CUI)" >> $env:GITHUB_OUTPUT
-
-      - name: Cache the native build
-        id: native-cache
-        uses: actions/cache@v4
-        with:
-          # Keyed on the submodule commit: a new CUI means a new native build, and nothing else does.
-          path: |
-            native/cui.dll
-            native/cui.lib
-            native/libcui.so
-            native/libcui.a
-            native/libcui.dylib
-            native/libcui-wayland.so
-            native/libcui-wayland.a
-            native/native-provenance.txt
-          key: cui-native-v4-${{ runner.os }}-${{ runner.arch }}-glibc${{ env.CUI_GLIBC_BASELINE }}-${{ steps.cui.outputs.sha }}-${{ hashFiles('native/build-native*', 'native/msvc-env.ps1') }}
-
-      - name: Build CUI (native library)
-        if: steps.native-cache.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      # Packs into a private cache, scaffolds from the package, tests (JIT frames through
-      # the software renderer), publishes AOT, checks the executable is alone in its
-      # folder, and drives the result with `dotnet cui`.
-      - name: Verify the template from the package
-        shell: pwsh
-        timeout-minutes: 15
-        run: ./tools/verify-template.ps1
-
-  # Benchmarks are a regression signal, not a gate: the JSON reports are uploaded
-  # so a reviewer can compare a run against the previous one.
-  #
-  # One leg per benchmark family, in parallel: BenchmarkDotNet starts a fresh
-  # process per case, so a serial run of all 51 cases took 18 minutes and almost
-  # none of it was the code under test. The legs are shaped so the slowest is a
-  # couple of minutes (ScaleBenchmarks' nine param combinations are the long pole,
-  # so each of its benchmarks gets its own leg).
+            artifacts-frame.txt
+            artifacts/size.csv
   benchmarks:
     if: github.event_name == 'workflow_dispatch' && inputs.benchmarks
-    name: Benchmarks (${{ matrix.os }} · ${{ matrix.leg }})
+    needs: native
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      # A leg per benchmark family, on each OS. Spelled out because `include`
-      # entries that lack a matrix key are merged into the first combination, not
-      # crossed with it — five legs silently became one.
       matrix:
         include:
-          - os: windows-latest
-            leg: frame
-            filter: ['*FrameBuildBenchmarks*', '*MarshallingBenchmarks*']
-          - os: windows-latest
-            leg: virtual-list
-            filter: ['*ScaleBenchmarks.VirtualList*']
-          - os: windows-latest
-            leg: chart-raw
-            filter: ['*ScaleBenchmarks.ChartRaw*']
-          - os: windows-latest
-            leg: chart-decimated
-            filter: ['*ScaleBenchmarks.ChartDecimated*']
-          - os: windows-latest
-            leg: decimate-only
-            filter: ['*ScaleBenchmarks.DecimateOnly*']
-          - os: macos-latest
-            leg: frame
-            filter: ['*FrameBuildBenchmarks*', '*MarshallingBenchmarks*']
-          - os: macos-latest
-            leg: virtual-list
-            filter: ['*ScaleBenchmarks.VirtualList*']
-          - os: macos-latest
-            leg: chart-raw
-            filter: ['*ScaleBenchmarks.ChartRaw*']
-          - os: macos-latest
-            leg: chart-decimated
-            filter: ['*ScaleBenchmarks.ChartDecimated*']
-          - os: macos-latest
-            leg: decimate-only
-            filter: ['*ScaleBenchmarks.DecimateOnly*']
+          - { os: windows-latest, rid: win-x64 }
+          - { os: macos-15-intel, rid: osx-x64 }
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Build native
-        shell: pwsh
-        run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      # No --job: the suites carry [SimpleJob], and a CLI --job is *added* to those,
-      # so every case ran twice. The iteration counts trim that one job instead:
-      # BenchmarkDotNet's per-case process start costs far more than the runs.
-      - name: Run benchmarks
-        shell: pwsh
-        run: >
-          dotnet run --project src/CuiSharp.Benchmarks -c Release --
-          --filter ${{ join(matrix.filter, ' ') }} --warmupCount 2 --iterationCount 5
-          --exporters json github
-
+          name: native-${{ matrix.rid }}
+          path: native
+      - run: dotnet run --project src/CuiSharp.Benchmarks -c Release -- --filter '*' --warmupCount 2 --iterationCount 5 --exporters json github
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: benchmark-results-${{ matrix.os }}-${{ matrix.leg }}
+          name: benchmarks-${{ matrix.rid }}
           path: BenchmarkDotNet.Artifacts/results/
-
-  # Fails the build if the checked-in bindings drift from the pinned CUI headers:
-  # regenerating from the submodule must reproduce every generated file byte for
-  # byte, and the generated layout tests pin each struct's size and field offsets.
-  # (The old C probe this job ran is gone; bindgen takes the same numbers from
-  # libclang, and the native jobs prove them against a real cui.dll.)
-  abi:
-    name: ABI unchanged
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Regenerate from the pinned headers and verify
-        run: pwsh tools/regen.ps1 -NoNative -NoDiff -NoTest
-

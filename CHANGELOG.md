@@ -73,6 +73,13 @@ nothing was newly `EXCLUDED`. Coverage is 617 non-variadic functions (368 genera
 
 ### Changed
 
+- **CI and releases share one native-artifact build.** Each RID is built once with a checked pin,
+  architecture, ABI and file hashes, then consumed by the tests, packaged-consumer gate and AOT
+  publish. The unavailable hosted macOS ARM64 pool is replaced by Intel runners: native x64 tests
+  execute there and the shipped ARM64 binaries are cross-built and architecture-checked, not
+  presented as ARM64 execution. Release metadata and both browser targets are verified before
+  NuGet publication, the exact packages pass the template gate, and Pages deploys the already-tested
+  tree after the GitHub release. Manual release runs default to a publication-free `dry_run`.
 - **Flame graph, trace viewer and timeline editor wheel behaviour.** The wheel over the rows now
   scrolls vertically when the rows do not all fit, where it used to zoom; zoom lives on the time
   ruler or Ctrl/Cmd + wheel (Shift and sideways wheel still pan time).

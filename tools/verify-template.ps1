@@ -30,15 +30,24 @@ param(
     [switch] $NoPublish,
     [switch] $Browser,
     [switch] $Keep,
+    [switch] $RequireBrowserSmoke,
+    [string] $PackageDirectory,
     [string] $Configuration = 'Release'
 )
 
 $ErrorActionPreference = 'Stop'
+# Deliberately failing analyzer probes inspect their exit codes below.
+$PSNativeCommandUseErrorActionPreference = $false
+$originalPackages = $env:NUGET_PACKAGES
+$originalNodeReuse = $env:MSBUILDDISABLENODEREUSE
+$originalBuildServer = $env:DOTNET_CLI_USE_MSBUILD_SERVER
+$env:MSBUILDDISABLENODEREUSE = '1'
+$env:DOTNET_CLI_USE_MSBUILD_SERVER = '0'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("cui-template-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-$packages = Join-Path $work 'packages'
+$packages = if ($PackageDirectory) { (Resolve-Path $PackageDirectory).Path } else { Join-Path $work 'packages' }
 $app = Join-Path $work 'TodoApp'
 $todoOnly = Join-Path $work 'OnlyTodos'
 $miniApp = Join-Path $work 'mini'
@@ -52,11 +61,13 @@ function Step([string] $text) { Write-Host "==> $text" -ForegroundColor Cyan }
 # are present a failing render fails the gate instead of only checking that index.html exists.
 function Test-BrowserSite([string] $site) {
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+        if ($RequireBrowserSmoke) { throw 'browser smoke requires python' }
         Write-Host "    browser smoke skipped for $site (python not found)" -ForegroundColor Yellow
         return
     }
     $websocket = Invoke-Tool 'python' @('-c', 'import websocket') 15
     if ($websocket.Code -ne 0) {
+        if ($RequireBrowserSmoke) { throw 'browser smoke requires websocket-client' }
         Write-Host "    browser smoke skipped for $site (python websocket-client not installed)" -ForegroundColor Yellow
         return
     }
@@ -70,26 +81,14 @@ function Test-BrowserSite([string] $site) {
         if ($base) { $chromeCandidates += (Join-Path $base 'Google/Chrome/Application/chrome.exe') }
     }
     if (-not ($chromeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1)) {
+        if ($RequireBrowserSmoke) { throw 'browser smoke requires Chrome' }
         Write-Host "    browser smoke skipped for $site (Chrome not found)" -ForegroundColor Yellow
         return
     }
     foreach ($renderer in 'webgl2', '2d') {
-        # A headless Chrome run can fail to start with an uncaught promise rejection that the next
-        # run does not; one retry separates that from a page that never draws. CI does the same.
-        $passed = $false
-        for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
-            $run = Invoke-Tool 'python' @((Join-Path $root 'tools/test-browser-smoke.py'), $site, '--renderer', $renderer) 120
-            $passed = $run.Code -eq 0
-            if (-not $passed -and $attempt -lt 2) {
-                Write-Warning "$site renderer $renderer failed; retrying once"
-            }
-            if ($passed) {
-                Write-Host "    browser smoke passed: $site ($renderer): $($run.Out.Trim())"
-            }
-            elseif ($attempt -eq 2) {
-                throw "$site renderer $renderer failed twice: $($run.Err.Trim()) $($run.Out.Trim())"
-            }
-        }
+        $run = Invoke-Tool 'python' @((Join-Path $root 'tools/test-browser-smoke.py'), $site, '--renderer', $renderer) 120
+        if ($run.Code -ne 0) { throw "$site renderer $renderer failed: $($run.Err.Trim()) $($run.Out.Trim())" }
+        Write-Host "    browser smoke passed: $site ($renderer): $($run.Out.Trim())"
     }
 }
 
@@ -124,9 +123,11 @@ function Invoke-Tool {
             throw "$Exe $($Arguments -join ' ') timed out after $TimeoutSeconds seconds"
         }
 
+        # Surviving children can hold inherited pipes even after the parent exits.
+        # Bound draining too, rather than letting successful process exit imply successful output.
         return @{
-            Out  = $stdout.GetAwaiter().GetResult()
-            Err  = $stderr.GetAwaiter().GetResult()
+            Out  = $stdout.WaitAsync([TimeSpan]::FromSeconds(10)).GetAwaiter().GetResult()
+            Err  = $stderr.WaitAsync([TimeSpan]::FromSeconds(10)).GetAwaiter().GetResult()
             Code = $process.ExitCode
         }
     }
@@ -177,22 +178,36 @@ function Get-PeIconResourceBytes([string] $Path) {
 try {
     New-Item -ItemType Directory -Path $packages -Force | Out-Null
 
-    # A private package cache, unless the caller supplies one (CI caches a stable folder). Isolation
-    # still holds either way: the version below is unique to this run, so no cached CuiSharp can
-    # satisfy it and only the third-party packages are reused.
-    if (-not $env:NUGET_PACKAGES) { $env:NUGET_PACKAGES = Join-Path $work 'nuget' }
-    $ownPackageCache = $env:NUGET_PACKAGES -eq (Join-Path $work 'nuget')
+    # Keep third-party packages in the caller's normal cache. A temporary cache was deleted while
+    # repository obj/project.assets.json still referenced it, breaking the next build. The unique
+    # verification version (or exact release packages below) provides the isolation we need.
+    if ($PackageDirectory) {
+        # Never let a cached nupkg with the same version substitute for this exact release.
+        # No repository project is built in this mode, so deleting this cache cannot poison obj/.
+        $env:NUGET_PACKAGES = Join-Path $work 'nuget'
+    }
+    elseif (-not $env:NUGET_PACKAGES) {
+        $env:NUGET_PACKAGES = (& dotnet msbuild src/CuiSharp/CuiSharp.csproj -nologo -getProperty:NuGetPackageRoot | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or -not $env:NUGET_PACKAGES) { throw 'cannot resolve the package cache' }
+    }
 
     # A version unique to this run: nuget.org already has the repository's version,
     # and the app must resolve the package built here or the check proves nothing.
     $packageVersion = (Select-String -Path Directory.Build.props -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
-    $version = "$packageVersion-verify$((Get-Random -Maximum 99999))"
+    $version = if ($PackageDirectory) { $packageVersion } else { "$packageVersion-verify$((Get-Random -Maximum 99999))" }
 
-    Step "packing CuiSharp $version and the templates"
-    & dotnet pack src/CuiSharp/CuiSharp.csproj -c $Configuration -o $packages -p:Version=$version | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'packing CuiSharp failed' }
-    & dotnet pack src/CuiSharp.Templates/CuiSharp.Templates.csproj -c $Configuration -o $packages -p:Version=$version | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'packing the templates failed' }
+    if (-not $PackageDirectory) {
+        Step "packing CuiSharp $version and the templates"
+        & dotnet pack src/CuiSharp/CuiSharp.csproj -c $Configuration -o $packages -p:Version=$version | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'packing CuiSharp failed' }
+        & dotnet pack src/CuiSharp.Templates/CuiSharp.Templates.csproj -c $Configuration -o $packages -p:Version=$version | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'packing the templates failed' }
+    }
+    else {
+        foreach ($id in 'CuiSharp','CuiSharp.Templates','CuiSharp.Tools') {
+            if (-not (Test-Path (Join-Path $packages "$id.$version.nupkg"))) { throw "missing exact release package $id $version" }
+        }
+    }
 
     $templatePackage = Get-ChildItem (Join-Path $packages 'CuiSharp.Templates.*.nupkg') | Select-Object -First 1
     if (-not $templatePackage) { throw 'the template package is missing from the pack output' }
@@ -345,7 +360,16 @@ internal static class AnalyzerProbe
     # cannot produce it.
     $toolName = if ($IsWindows) { 'CuiSharp.Tools.exe' } else { 'CuiSharp.Tools' }
     $cui = Join-Path $PSScriptRoot ("../src/CuiSharp.Tools/bin/Release/net10.0/$toolName")
-    if (-not (Test-Path $cui)) { & dotnet build (Join-Path $PSScriptRoot '../src/CuiSharp.Tools/CuiSharp.Tools.csproj') -c Release | Out-Null }
+    if ($PackageDirectory) {
+        $bootstrap = Join-Path $work 'bootstrap-tool'
+        & dotnet tool install CuiSharp.Tools --version $version --tool-path $bootstrap --add-source $packages | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'installing exact release tool failed' }
+        $cui = Join-Path $bootstrap $(if ($IsWindows) { 'dotnet-cui.exe' } else { 'dotnet-cui' })
+    }
+    elseif (-not (Test-Path $cui)) {
+        & dotnet build (Join-Path $PSScriptRoot '../src/CuiSharp.Tools/CuiSharp.Tools.csproj') -c Release | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'building the tool failed' }
+    }
     # Read the tool's stdout as UTF-8, explicitly: a native command's output is otherwise decoded
     # with this console's code page, and the check below is about the tool's bytes, not about pwsh.
     $psi = [System.Diagnostics.ProcessStartInfo]::new($cui)
@@ -400,8 +424,10 @@ internal static class AnalyzerProbe
     # unresolved. Isolated: a local pack, an install into $work, and a PATH prepend that is
     # undone right after — nothing global is touched.
     Step 'checking the installed tool package'
-    & dotnet pack (Join-Path $PSScriptRoot '../src/CuiSharp.Tools/CuiSharp.Tools.csproj') -c $Configuration -o $packages -p:Version=$version | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'packing CuiSharp.Tools failed' }
+    if (-not $PackageDirectory) {
+        & dotnet pack (Join-Path $PSScriptRoot '../src/CuiSharp.Tools/CuiSharp.Tools.csproj') -c $Configuration -o $packages -p:Version=$version | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'packing CuiSharp.Tools failed' }
+    }
     $toolPath = Join-Path $work 'installed-tool'
     & dotnet tool install CuiSharp.Tools --version $version --tool-path $toolPath --add-source $packages | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'installing CuiSharp.Tools into the isolated tool path failed' }
@@ -771,7 +797,13 @@ public static class CuiMiniWindowProbe
     Write-Host ('templates verified in {0:N1} seconds' -f $elapsed.Elapsed.TotalSeconds) -ForegroundColor Green
 }
 finally {
-    if ($ownPackageCache) { Remove-Item Env:NUGET_PACKAGES -ErrorAction SilentlyContinue }
+    $env:NUGET_PACKAGES = $originalPackages
+    $env:MSBUILDDISABLENODEREUSE = $originalNodeReuse
+    $env:DOTNET_CLI_USE_MSBUILD_SERVER = $originalBuildServer
     Pop-Location
-    if ($Keep) { Write-Host "kept: $work" } else { Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($Keep) { Write-Host "kept: $work" }
+    else {
+        # Failed checks retain their scratch only when explicitly requested with -Keep.
+        Remove-Item $work -Recurse -Force -ErrorAction Stop
+    }
 }

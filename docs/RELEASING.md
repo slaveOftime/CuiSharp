@@ -31,7 +31,7 @@ another version.
 ```sh
 dotnet build CuiSharp.slnx -c Release -warnaserror
 dotnet test  CuiSharp.slnx -c Release
-dotnet format CuiSharp.slnx --verify-no-changes
+dotnet run tools/format.cs -- -Verify
 pwsh tools/regen.ps1 -NoNative -NoDiff
 pwsh tools/api-surface.ps1                      # then review the diff of docs/API-SURFACE.txt
 pwsh tools/verify-template.ps1                  # dotnet new, build, test, AOT, dotnet cui
@@ -49,7 +49,7 @@ what `release.yml` and `ci.yml` pin; `build-native.sh` fails if the produced `li
 | `-warnaserror` | a warning appeared, including a nullable or doc-comment regression |
 | `dotnet test` | behaviour changed; includes ABI, enum contract, frame allocation and doc drift tests |
 | `format --verify-no-changes` | formatting drifted (`dotnet format CuiSharp.slnx` fixes it) |
-| `regen -NoDiff` | a generated file is stale, or the generator's own 13 contract checks broke |
+| `regen -NoDiff` | a generated file is stale, or a generator contract check broke |
 | `api-surface.ps1` | the public surface changed — read the diff, that is the review |
 | `verify-template.ps1` | what a user gets from `dotnet new` no longer builds, tests, publishes, or is drivable |
 | AOT publish | an IL2xxx/IL3xxx warning appeared |
@@ -135,6 +135,33 @@ dotnet cui tree --project CuiSharp.App --no-build
 ```
 
 ## 7. Publish
+
+### Pipeline ownership
+
+- `native.yml` builds each RID once. CI and release consume its artifacts instead of independently
+  rebuilding CUI in test, template and AOT jobs. Cache identity includes the pin, build scripts,
+  architecture, compiler/runner image and glibc baseline; restored files are checked against provenance.
+- Every build uses .NET SDKs 10.0.404 and 11.0.100 from `.github/actions/setup`; the job selects
+  11.0.100 explicitly. Update that pair in one place, then run CI and a release dry run.
+- macOS runs on `macos-15-intel`, because the hosted ARM64 pool repeatedly failed to acquire jobs.
+  CUI is compiled separately for x64 (host tests) and ARM64 (the shipped package). CI executes an x64
+  gallery and checks ARM64 linking/architecture; it does **not** claim to have executed ARM64 on Intel.
+- Release preflight checks the tag/input against both templates, gallery, README, catalog and dated
+  changelog. Neither a version override nor a later successful command can hide an earlier failure.
+- Before publication, both browser targets/renderers are exercised and the exact packed packages
+  pass the template gate. Pages deploys that already-verified tree after the GitHub release; there
+  is no second build or independent tag-triggered deploy. A release is never cancelled by a newer run.
+- Job timeouts and failure artifacts bound failures. Tests are not retried automatically and their
+  behavioural/allocation assertions are not relaxed to make a workflow green.
+
+Exercise the whole release without pushing packages or deploying Pages:
+
+```sh
+gh workflow run release.yml --ref main -f version=0.6.0-preview.12 -f dry_run=true
+```
+
+Manual runs default to `dry_run`; publication requires a tag. Confirm the native, browser and pack
+jobs succeeded, rather than treating intentionally skipped publish/deploy jobs as missing checks.
 
 `.github/workflows/release.yml` does this on a `v*.*.*` tag: it packs, verifies the package
 contents, and pushes with NuGet trusted publishing (OIDC), so no key is stored in the repository.

@@ -18,6 +18,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="${1:-$here/CUI}"
+# Keep host and cross-built artifacts separate; neither may overwrite the other's provenance.
+out="${CUI_OUTPUT_DIR:-$here}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
 
 if [[ ! -f "$src/CMakeLists.txt" ]]; then
   echo "No CUI checkout at '$src'. Run: git submodule update --init --recursive" >&2
@@ -33,6 +37,9 @@ if [[ "$(uname)" == "Darwin" ]]; then
   # machine runs (26.0 on a runner) makes every object newer than the executable
   # that links it, and ld says so once per object file.
   backends+=(-DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}")
+  osx_arch="${CUI_OSX_ARCHITECTURES:-$(uname -m)}"
+  case "$osx_arch" in arm64|x86_64) ;; *) echo "Unsupported macOS architecture: $osx_arch" >&2; exit 1 ;; esac
+  backends+=(-DCMAKE_OSX_ARCHITECTURES="$osx_arch")
   selected=(cocoa)
 else
   read -r -a selected <<< "${CUI_BACKENDS:-x11 wayland}"
@@ -66,14 +73,14 @@ else
   done
 fi
 
-# The pinned submodule stays untouched, so the build runs against a patched copy.
-# tools/bindgen.cs reads the same staged headers. See docs/PLAN.md section 4.3.
+# Stage pristine upstream outside the checkout; CMake outputs must not dirty the submodule.
 repo="$(cd "$here/.." && pwd)"
 cui_rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 # Outside the repository on purpose: the container build runs as root, and a
 # root-owned artifacts/ later rejects the runner user's pack output with
 # "access denied". Scratch in TMPDIR keeps the tree free of root-owned dirs.
 stage="$(mktemp -d "${TMPDIR:-/tmp}/cui-native-src.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
 tar -C "$src" --exclude='build-*' --exclude=.git -cf - . | tar -C "$stage" -xf -
 for patch in "$here"/patches/*.patch; do
   [[ -e "$patch" ]] || continue
@@ -120,31 +127,32 @@ for backend in "${selected[@]}"; do
   # unversioned link, which is the name a dynamic load asks for.
   for built in libcui.dylib libcui.so; do
     if [[ -f "$src/build-$backend-shared/$built" ]]; then
-      cp "$src/build-$backend-shared/$built" "$here/$(shared_for "$backend")"
+      cp "$src/build-$backend-shared/$built" "$out/$(shared_for "$backend")"
     fi
   done
-  cp "$src/build-$backend-static/"libcui.a "$here/$(archive_for "$backend")"
+  cp "$src/build-$backend-static/"libcui.a "$out/$(archive_for "$backend")"
   produced+=("$(shared_for "$backend")" "$(archive_for "$backend")")
 done
 
 # Name the files this platform produced; `ls` on the ones it does not build would
 # fail the pipeline and, under set -e, the script with it.
 for f in "${produced[@]}"; do
-  ls -l "$here/$f" | awk '{printf "    %-20s %8.0f KB\n", $9, $5/1024}'
+  ls -l "$out/$f" | awk '{printf "    %-20s %8.0f KB\n", $9, $5/1024}'
 done
 
 # The ABI a Linux package promises, checked rather than inherited from whichever image
 # happened to build it: a .so linked against a newer glibc loads on nothing older, and
 # that failure surfaces in a consumer's environment, not here.
 baseline="${CUI_GLIBC_BASELINE:-2.31}"
-provenance="$here/native-provenance.txt"
+provenance="$out/native-provenance.txt"
 {
   echo "cui-rev=$cui_rev"
   echo "os=$(uname -s)-$(uname -m)"
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) echo "rid=linux-x64" ;;
     Linux-aarch64) echo "rid=linux-arm64" ;;
-    Darwin-arm64) echo "rid=osx-arm64" ;;
+    Darwin-*)
+      if [[ "$osx_arch" == "arm64" ]]; then echo "rid=osx-arm64"; else echo "rid=osx-x64"; fi ;;
     *) echo "ERROR: unsupported native build host" >&2; exit 1 ;;
   esac
   echo "backends=${selected[*]}"
@@ -158,7 +166,7 @@ if [[ "$(uname)" != "Darwin" ]] && command -v objdump >/dev/null; then
   required=""
   for f in "${produced[@]}"; do
     case "$f" in *.so)
-      used="$(objdump -T "$here/$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
+      used="$(objdump -T "$out/$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
       if [[ -n "$used" && -n "$required" ]]; then
         required="$(printf '%s\n%s\n' "$required" "$used" | sort -V | tail -1)"
       elif [[ -n "$used" ]]; then
@@ -180,9 +188,9 @@ fi
 # CUI revision and compiler produced its library is a package nobody can audit.
 for f in "${produced[@]}"; do
   if command -v sha256sum >/dev/null; then
-    echo "file=$f sha256=$(sha256sum "$here/$f" | cut -d' ' -f1)" >> "$provenance"
+    echo "file=$f sha256=$(sha256sum "$out/$f" | cut -d' ' -f1)" >> "$provenance"
   else
-    echo "file=$f sha256=$(shasum -a 256 "$here/$f" | cut -d' ' -f1)" >> "$provenance"
+    echo "file=$f sha256=$(shasum -a 256 "$out/$f" | cut -d' ' -f1)" >> "$provenance"
   fi
 done
 

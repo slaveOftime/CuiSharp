@@ -1,142 +1,78 @@
 name: GitHub Pages
-
 on:
-  pull_request:
-    # The Pages tree is built by a separate pipeline from the solution; a browser regression
-    # should be caught before merge. These runs are build checks only: the deploy job below
-    # is gated to tag refs, and only a release call reaches it, because Pages is published
-    # when a release goes out and not before the packages are on nuget.org.
-    paths:
-      - 'samples/CuiSharp.Gallery/**'
-      - 'src/CuiSharp/**'
-      - 'native/**'
-      - 'tools/build-cui-wasm.ps1'
-      - 'tools/test-browser-smoke.py'
-      - '.github/workflows/pages.yml'
+  # CI calls this for every relevant change. Standalone dispatch is build-only; release.yml
+  # is the single owner of deployment, after NuGet and the GitHub release succeed.
   workflow_dispatch:
-  # Called by release.yml after a release is published — the only path that deploys Pages. A tag
-  # push used to trigger this too, and the two runs shared the concurrency group below, so whichever
-  # started second cancelled the other: v0.4.2's tag run was cancelled by its release run.
   workflow_call:
-
 permissions:
   contents: read
-
 concurrency:
-  group: github-pages
-  cancel-in-progress: true
-
+  group: browser-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: pwsh -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
+env:
+  MSBUILDDISABLENODEREUSE: '1'
+  DOTNET_CLI_USE_MSBUILD_SERVER: '0'
 jobs:
-  # The site GitHub Pages serves is the NetWasm build of the gallery: one wasm module that
-  # carries the C# sources, the runtime and the linked CUI archive. The .NET WebAssembly (`wasm`)
-  # build of the same gallery still runs on pull requests, so a change to its page code cannot rot
-  # unnoticed; it is not what gets deployed.
   build:
+    name: Publish and exercise both browser targets
     runs-on: windows-latest
-    permissions:
-      contents: read
-      pages: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Install browser workloads
-        # Both SDKs are installed and the muxer picks the newest, so the workload lands in the
-        # 11.0 band — the one the net11.0 WebAssembly (`wasm`) target links against. A wasm workload
-        # belongs to the SDK feature band that installed it, and that band's Emscripten must match
-        # build-cui-wasm.
-        run: dotnet workload install wasm-tools
-
+      - uses: ./.github/actions/setup
       - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
-
-      - name: Install the CDP smoke-test client
-        run: python -m pip install --disable-pip-version-check websocket-client
-
-      - name: Build CUI for wasm32
-        shell: pwsh
+      - run: python -m pip install --disable-pip-version-check websocket-client==1.8.0
+      - name: Install the matching WebAssembly workload
+        run: dotnet workload install wasm-tools
+      - name: Build the browser archive from this checkout
         run: pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
-
-      - name: Publish the gallery with NetWasm
-        working-directory: samples/CuiSharp.Gallery
-        shell: pwsh
-        # One project, one target property. The NetWasm SDK, its compiler and its linker are NuGet
-        # packages, so the first publish restores them. The output is the site as published.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: native-wasm
+          path: artifacts/wasm/cui.a
+          if-no-files-found: error
+      - name: Publish the NetWasm site
         run: |
-          Remove-Item -Recurse -Force '../../artifacts/pages' -ErrorAction SilentlyContinue
-          dotnet publish CuiSharp.Gallery.csproj `
-            --configuration Release -p:CuiTarget=netwasm --output ../../artifacts/pages
-          $site = Resolve-Path '../../artifacts/pages'
-          if (-not (Test-Path (Join-Path $site 'index.html'))) {
-            throw "NetWasm publish did not produce $site/index.html"
+          dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages
+          foreach ($file in 'index.html','browser/CuiGallery.wasm') {
+            if (-not (Test-Path "artifacts/pages/$file")) { throw "missing $file" }
           }
-          if (-not (Test-Path (Join-Path $site 'browser/CuiGallery.wasm'))) {
-            throw "NetWasm publish did not produce $site/browser/CuiGallery.wasm"
-          }
-          New-Item -ItemType File -Force (Join-Path $site '.nojekyll') | Out-Null
-          $bytes = (Get-ChildItem $site -Recurse -File | Measure-Object Length -Sum).Sum
-          Write-Host "Pages payload: $bytes bytes"
-
-      - name: Publish the WebAssembly flavour for its own smoke test
-        if: github.event_name == 'pull_request'
-        working-directory: samples/CuiSharp.Gallery
-        shell: pwsh
-        # The .NET WebAssembly runtime is not deployed any more, so PR runs publish and smoke it as
-        # the only guard against rot; tag runs deploy only the NetWasm site to keep the release job
-        # focused. Same project, same gallery sources, different target property.
+          New-Item -ItemType File -Force artifacts/pages/.nojekyll | Out-Null
+      - name: Publish the .NET WebAssembly site
         run: |
-          Remove-Item -Recurse -Force '../../artifacts/wasm-verify' -ErrorAction SilentlyContinue
-          dotnet publish CuiSharp.Gallery.csproj `
-            --configuration Release -p:CuiTarget=wasm --output ../../artifacts/wasm-verify
-
-      - name: Smoke-test the published trees in headless Chrome (both renderers)
-        shell: pwsh
-        # A headless Chrome run can fail to start with an uncaught promise rejection that the
-        # next run does not. One retry separates that from a page that never draws: a real
-        # regression fails both attempts.
+          dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=wasm -o artifacts/wasm-verify
+          if (-not (Test-Path artifacts/wasm-verify/wwwroot/index.html)) { throw 'missing WebAssembly site' }
+      - name: Smoke-test both sites and renderers
         run: |
-          $sites = @('artifacts/pages')
-          if (Test-Path 'artifacts/wasm-verify/wwwroot') { $sites += 'artifacts/wasm-verify/wwwroot' }
-          foreach ($site in $sites) {
-            foreach ($renderer in 'webgl2', '2d') {
-              $passed = $false
-              for ($attempt = 1; $attempt -le 2 -and -not $passed; $attempt++) {
-                python tools/test-browser-smoke.py $site --renderer $renderer
-                $passed = $LASTEXITCODE -eq 0
-                if (-not $passed -and $attempt -lt 2) {
-                  Write-Warning "$site renderer $renderer failed; retrying once"
-                }
-              }
-              if (-not $passed) { throw "$site renderer $renderer failed twice" }
+          foreach ($site in 'artifacts/pages','artifacts/wasm-verify/wwwroot') {
+            foreach ($renderer in 'webgl2','2d') {
+              python tools/test-browser-smoke.py $site --renderer $renderer
             }
           }
-
-      - uses: actions/configure-pages@v5
-        if: github.ref_type == 'tag'
-
+      - name: Record NetWasm size and frame measurements
+        run: |
+          dotnet run tools/site-size.cs -- artifacts/pages --csv artifacts/browser-size.csv
+          python tools/browser-perf.py artifacts/pages --page 0 --reports 3 --timeout 180 | Tee-Object artifacts/browser-perf.txt
       - uses: actions/upload-pages-artifact@v4
-        if: github.ref_type == 'tag'
+        # Reusable workflow artifacts belong to the caller run. release.yml deploys this exact tree;
+        # it does not rebuild the browser after publishing the packages.
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.workflow == 'Publish to NuGet')
         with:
           path: artifacts/pages
-
-  deploy:
-    if: github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            artifacts/browser-size.csv
+            artifacts/browser-perf.txt
+            artifacts/pages
+            artifacts/wasm-verify
+          if-no-files-found: warn

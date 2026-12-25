@@ -1,0 +1,25 @@
+name: Setup verified toolchain
+description: One SDK pair and package cache for every build job
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: |
+          10.0.404
+          11.0.100
+    - name: Select SDK and isolate build services
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        '{"sdk":{"version":"11.0.100","rollForward":"disable"}}' | Set-Content global.json
+        if ((dotnet --version) -ne '11.0.100') { throw 'wrong SDK selected' }
+        "NUGET_PACKAGES=$env:GITHUB_WORKSPACE/.nuget/packages" >> $env:GITHUB_ENV
+        'MSBUILDDISABLENODEREUSE=1' >> $env:GITHUB_ENV
+        'DOTNET_CLI_USE_MSBUILD_SERVER=0' >> $env:GITHUB_ENV
+    - uses: actions/cache@v4
+      with:
+        path: ${{ github.workspace }}/.nuget/packages
+        key: nuget-v2-${{ runner.os }}-${{ runner.arch }}-sdk11.0.100-${{ hashFiles('Directory.Build.*', '**/*.csproj', 'src/CuiSharp/Sdk/*', 'tools/*.cs', '.github/actions/setup/action.yml') }}
+        restore-keys: nuget-v2-${{ runner.os }}-${{ runner.arch }}-sdk11.0.100-

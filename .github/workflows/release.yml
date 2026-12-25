@@ -8,6 +8,21 @@ on:
       version:
         description: 'Version to publish, e.g. 0.1.0 (overrides Directory.Build.props)'
         required: false
+      dry_run:
+        description: Build and verify everything without publishing (manual runs default to this)
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
+env:
+  MSBUILDDISABLENODEREUSE: '1'
+  DOTNET_CLI_USE_MSBUILD_SERVER: '0'
 
 permissions:
   contents: write
@@ -22,82 +37,55 @@ jobs:
   preflight:
     name: Can we log in to nuget.org
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: nuget
+    outputs:
+      version: ${{ steps.identity.outputs.version }}
     steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Validate release identity before building
+        id: identity
+        env:
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if ($env:REF_TYPE -ne 'tag' -and $env:DRY_RUN -ne 'true') { throw 'publishing requires a version tag; use dry_run for a manual check' }
+          dotnet run tools/release-check.cs
+          dotnet run tools/release-notes.cs -- -Version $env:RELEASE_VERSION -OutFile release-notes.md
       - name: NuGet login (OIDC)
+        if: inputs.dry_run != true
         uses: NuGet/login@v1.2.0
         id: login
         with:
           user: slaveoftime
 
       - name: Report
+        if: inputs.dry_run != true
         run: |
           # The key itself is deliberately not printed; a working exchange is the signal.
-          echo "nuget.org issued a publishing key for slaveoftime" >> $GITHUB_STEP_SUMMARY
+          'nuget.org issued a publishing key for slaveoftime' >> $env:GITHUB_STEP_SUMMARY
 
   # CUI is built per platform, so the package can carry every RID's native assets:
   # x64 and ARM64 on their own Windows/Linux runners, and osx-arm64 on macOS. The pack
   # job assembles one package with all five, and one PackageReference works everywhere.
   native:
-    name: Build CUI (${{ matrix.os }})
     needs: preflight
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            artifact: native-windows
-            path: native/cui.*
-          # The library is built inside debian:11, the oldest image the package promises
-          # to load on (glibc 2.31). Building on the runner narrows the promise without
-          # anyone choosing it; the build fails if the produced libcui.so needs more.
-          - os: ubuntu-22.04
-            artifact: native-linux
-            path: native/libcui*
-          - os: windows-11-arm
-            artifact: native-windows-arm64
-            path: native/cui.*
-          - os: ubuntu-24.04-arm
-            artifact: native-linux-arm64
-            path: native/libcui*
-          - os: macos-latest
-            artifact: native-macos
-            path: native/libcui.*
-    steps:
-      - uses: actions/checkout@v7.0.1
+    uses: ./.github/workflows/native.yml
 
-      - name: Checkout submodules (CUI)
-        run: git submodule update --init --recursive
-
-      # CUI's x11 backend includes Xlib headers; the runner image has none of them.
-      - name: Ensure Linux dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 6
-        run: bash tools/ci-linux-deps.sh libx11-dev
-
-      - name: Build CUI (native artifacts)
-        shell: pwsh
-        env:
-          CUI_GLIBC_BASELINE: '2.31'
-        run: |
-          if ($IsWindows) { ./native/build-native.ps1 }
-          elseif ($IsMacOS) { bash native/build-native.sh }
-          else { bash native/build-native-container.sh debian:11 }
-
-      # The archive is only as trustworthy as what produced it, so the revision, the
-      # compiler and the measured ABI travel with it.
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: ${{ matrix.artifact }}
-          path: |
-            ${{ matrix.path }}
-            native/native-provenance.txt
+  browser:
+    name: Verify browser before publication
+    needs: preflight
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
 
   pack:
     name: Pack and verify
-    needs: native
+    needs: [preflight, native, browser]
     runs-on: windows-latest
+    timeout-minutes: 35
     env:
       # One package cache location, so the cache step below and every restore agree.
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
@@ -109,40 +97,26 @@ jobs:
       - name: Checkout submodules (CUI)
         run: git submodule update --init --recursive
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      # A tag run rebuilds the same package graph the branch's CI just built; key
-      # the cache the way ci.yml does, so the two share it.
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Build.props', 'src/CuiSharp.Templates/**/*.csproj', 'src/CuiSharp*/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
+      - uses: ./.github/actions/setup
 
       # One directory per RID: Linux and macOS both build a libcui.a, so a shared
       # directory would have one archive overwrite the other.
       - name: Download the native artifacts (win-x64)
         uses: actions/download-artifact@v8.0.2
         with:
-          name: native-windows
+          name: native-win-x64
           path: artifacts/native/win-x64
 
       - name: Download the native artifacts (linux-x64)
         uses: actions/download-artifact@v8.0.2
         with:
-          name: native-linux
+          name: native-linux-x64
           path: artifacts/native/linux-x64
 
       - name: Download the native artifacts (win-arm64)
         uses: actions/download-artifact@v8.0.2
         with:
-          name: native-windows-arm64
+          name: native-win-arm64
           path: artifacts/native/win-arm64
 
       - name: Download the native artifacts (linux-arm64)
@@ -154,7 +128,7 @@ jobs:
       - name: Download the native artifacts (osx-arm64)
         uses: actions/download-artifact@v8.0.2
         with:
-          name: native-macos
+          name: native-osx-arm64
           path: artifacts/native/osx-arm64
 
       # The suite and the in-repo projects look for the host's library in native/,
@@ -162,14 +136,20 @@ jobs:
       # other RIDs stay in their own directories, because Linux and macOS both build
       # a libcui.a and one would overwrite the other.
       - name: Stage the host's native library for the test run
-        shell: pwsh
         run: Copy-Item artifacts/native/win-x64/* native/
 
-      - name: Install browser workload and build the wasm32 CUI archive
-        shell: pwsh
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-wasm
+          path: artifacts/wasm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Prepare browser template verification
         run: |
           dotnet workload install wasm-tools
-          pwsh tools/build-cui-wasm.ps1 -TargetFramework net11.0
+          python -m pip install --disable-pip-version-check websocket-client==1.8.0
 
       # The two test projects and what they reference — not the whole solution:
       # the gallery and the benchmark suite were being built only to be ignored,
@@ -183,12 +163,14 @@ jobs:
       # to be on disk already: `dotnet test` on the suite builds net10.0 alone, and the day the
       # library gained net11.0 the pack stopped at NU5026 for a dll that was never built. Building
       # the project here covers whatever frameworks it declares, rather than naming them.
+      - name: Verify generated output before packing
+        run: pwsh tools/regen.ps1 -NoNative -NoDiff -NoTest
+
       - name: Build the packaged library for every target framework
-        run: dotnet build -c Release src/CuiSharp/CuiSharp.csproj
+        run: dotnet build -c Release src/CuiSharp/CuiSharp.csproj -warnaserror
 
       - name: Test
         timeout-minutes: 15
-        shell: pwsh
         run: |
           $blame = @('--blame-hang-timeout', '6m', '--blame-hang-dump-type', 'full')
           dotnet test @blame -c Release src/CuiSharp.Tests/CuiSharp.Tests.csproj
@@ -201,7 +183,6 @@ jobs:
       # only in the last job, after the packages were already on nuget.org. Both a tag and a manual
       # dispatch resolve their version here, the same way the pack step does.
       - name: Release notes exist for this version
-        shell: pwsh
         run: |
           $version = '${{ github.event.inputs.version }}'
           if (-not $version -and '${{ github.ref_type }}' -eq 'tag') {
@@ -219,7 +200,6 @@ jobs:
       # One step for all four packages, so the version and the native directories are
       # spelled once. `dotnet pack` builds the tool's output for PackAsTool.
       - name: Pack the four packages
-        shell: pwsh
         run: |
           $version = '${{ github.event.inputs.version }}'
           if (-not $version -and '${{ github.ref_type }}' -eq 'tag') {
@@ -245,13 +225,12 @@ jobs:
           }
 
       - name: Inspect every package
-        shell: pwsh
         run: |
           # What each package must contain, keyed by id. A release that ships a
           # package without its native assets or its build targets is worse than
           # no release, so this fails instead of publishing.
           $required = @{
-            'CuiSharp'          = @('lib/net10.0/CuiSharp.dll', 'build/CuiSharp.targets',
+            'CuiSharp'          = @('lib/net10.0/CuiSharp.dll', 'lib/net11.0/CuiSharp.dll', 'build/CuiSharp.targets',
                                     'build/CuiSharp.Browser.targets',
                                     'Sdk/Sdk.props', 'Sdk/Sdk.targets',
                                     'build/wasm/cui.a',
@@ -271,7 +250,7 @@ jobs:
                                     'runtimes/linux-arm64/native/libcui.so', 'runtimes/linux-arm64/native/libcui.a',
                                     'native/linux-arm64/wayland/libcui.so', 'native/linux-arm64/wayland/libcui.a',
                                     'runtimes/osx-arm64/native/libcui.dylib', 'runtimes/osx-arm64/native/libcui.a')
-            'CuiSharp.Testing'  = @('lib/net10.0/CuiSharp.Testing.dll')
+            'CuiSharp.Testing'  = @('lib/net10.0/CuiSharp.Testing.dll', 'lib/net11.0/CuiSharp.Testing.dll')
             'CuiSharp.Tools'    = @('tools/net10.0/any/DotnetToolSettings.xml')
             'CuiSharp.Templates' = @('content/CuiSharp.App/.template.config/template.json',
                                      'content/CuiSharp.App/CuiSharp.App/Program.Browser.cs',
@@ -319,17 +298,37 @@ jobs:
           } finally { $zip.Dispose() }
           Write-Host "templates pin CuiSharp $version"
 
+      - name: Verify the exact packages as a user (desktop and both browsers)
+        run: pwsh tools/verify-template.ps1 -PackageDirectory artifacts/packages -Browser -RequireBrowserSmoke
+
+      - name: Preserve the validated release notes
+        env:
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: dotnet run tools/release-notes.cs -- -Version $env:RELEASE_VERSION -OutFile artifacts/packages/release-notes.md
+
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: nuget-packages
           path: artifacts/packages/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: release-test-evidence
+          path: '**/TestResults/**'
+          if-no-files-found: warn
 
   publish:
     name: Push to NuGet
     needs: pack
+    if: inputs.dry_run != true
     runs-on: windows-latest
+    timeout-minutes: 15
     environment: nuget
     steps:
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 11.0.100
       - uses: actions/download-artifact@v8.0.2
         with:
           name: nuget-packages
@@ -346,7 +345,6 @@ jobs:
           user: slaveoftime
 
       - name: Push
-        shell: pwsh
         run: |
           Get-ChildItem packages/*.nupkg | ForEach-Object {
             dotnet nuget push $_.FullName --api-key ${{ steps.login.outputs.NUGET_API_KEY }} `
@@ -355,7 +353,6 @@ jobs:
           }
 
       - name: Record what happened
-        shell: pwsh
         run: |
           $pushed = (Get-ChildItem packages/*.nupkg).Name -join ', '
           "NuGet: attempted as **slaveoftime** for $pushed" >> $env:GITHUB_STEP_SUMMARY
@@ -364,41 +361,38 @@ jobs:
     name: GitHub release
     needs: publish
     runs-on: ubuntu-latest
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && inputs.dry_run != true
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-
       - uses: actions/download-artifact@v8.0.2
         with:
           name: nuget-packages
           path: packages
 
-      # The release page is the changelog section for this tag, not a second file that can drift
-      # from it: a version with no section, or one still under [Unreleased], fails here.
-      - name: Release notes
-        shell: pwsh
-        run: dotnet run tools/release-notes.cs -- -Version '${{ github.ref_name }}' -OutFile release-notes.md
-
+      # The body was validated before native builds and stored with the verified packages.
       - uses: softprops/action-gh-release@v3.0.4
         with:
-          body_path: release-notes.md
+          body_path: packages/release-notes.md
           generate_release_notes: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             packages/*.nupkg
             packages/*.snupkg
 
-  # The browser gallery is the project's live demo, so a release republishes it. The
-  # reusable workflow builds the Pages tree and — because the ref is a tag — deploys
-  # it. Pull requests run the same workflow as a build check only.
+  # Deploy the tree that passed both browser smoke tests before package publication.
   pages:
-    name: Publish the browser gallery to GitHub Pages
-    needs: release
-    if: github.ref_type == 'tag'
-    uses: ./.github/workflows/pages.yml
+    name: Publish the verified browser gallery
+    needs: [release, browser]
+    if: github.ref_type == 'tag' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: read
       pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deploy
