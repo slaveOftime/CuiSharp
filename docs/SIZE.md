@@ -167,34 +167,34 @@ from an ordinary AOT publish; merely not opening a listener does not let the tri
 
 `dotnet publish samples/CuiSharp.Gallery -c Release -p:CuiTarget=netwasm -o artifacts/pages`
 writes a directory that *is* the site, and `dotnet run tools/site-size.cs -- artifacts/pages` splits
-it by what the bytes are for. The table below is the 0.6.0-preview.10 measurement (CUI `094e16c`),
-carried forward unchanged: no wasm32 `cui.a` built at `604c93f` was available when preview.12 was
-measured, so the browser tree has not been re-measured at this pin yet. This is the tree that
-release published:
+it by what the bytes are for. This is the tree `0.6.0-preview.12` publishes: a wasm32 `cui.a` built
+at `604c93f` with `tools/build-cui-wasm.ps1`, linked by NetWasm 0.18.0:
 
 | Group | Files | Bytes | gzip -9 | What it is |
 |---|---|---|---|---|
-| module | 1 | 2 275 844 | 925 020 | the gallery, the .NET runtime and CUI, as one `.wasm` |
+| module | 1 | 2 830 439 | 997 022 | the gallery, the .NET runtime and CUI, as one `.wasm` |
 | fonts | 2 | 2 597 212 | 2 123 107 | the GB2312 Han face and a static emoji face |
-| runtime | 15 | 300 295 | 80 791 | the JS the module is driven by |
-| data | 5 | 102 407 | 8 173 | interop and deployment metadata |
+| runtime | 15 | 308 406 | 82 962 | the JS the module is driven by |
+| data | 5 | 104 304 | 8 263 | interop and deployment metadata |
 | markup | 2 | 1 451 | 786 | the page shell |
 | other | 2 | 8 685 | 3 882 | OFL licences |
-| **total** | **27** | **5 285 894** | **3 141 759** | |
+| **total** | **27** | **5 850 497** | **3 216 022** | |
 
-Two things are worth knowing before optimising. The fonts are **49 % of the tree and 68 % of the
+The module grew 554 595 B in this preview, and the SDK accounts for 504 201 B of it: 0.17.0 on the
+same CUI builds a 2 326 238 B module and 0.18.0 builds 2 830 439 B, with `NetWasmTypeNames=None`
+saving none of the difference — the runtime itself is bigger.
+
+Two things are worth knowing before optimising. The fonts are **44 % of the tree and 66 % of the
 compressed transfer**, which looks like waste and is not: `tools/subset-browser-font.py` already
 reduced Noto Sans CJK SC to the GB2312 set and instantiated the emoji face at one weight, so the
 bytes left are the characters themselves. Halving them means dropping Chinese text or loading the
 face on demand — a product decision, not a build setting. CFF outlines also compress badly, which
-is why the fonts' gzip barely moves. The module compresses to 41 % of its size, so a host that
-serves it gzipped delivers about 0.9 MB of it.
+is why the fonts' gzip barely moves. The module compresses to 35 % of its size, so a host that
+serves it gzipped delivers about 1 MB of it.
 
-For comparison, the gallery as a desktop executable at this pin (`604c93f`) is **one file of
-3 535 360 B** — the browser build trades a single static binary for a 27-file tree that is bigger on
-disk and smaller on the wire than the executable, and needs no runtime on the machine. (The tree
-above is the preview.10 browser measurement; the desktop number is the current pin's, so the two
-are not a same-pin comparison.)
+For comparison, the gallery as a desktop executable at this same pin is **one file of 3 535 360 B**
+— the browser build trades a single static binary for a 27-file tree that is bigger on disk and
+smaller on the wire than the executable, and needs no runtime on the machine.
 
 ## Reproducing
 

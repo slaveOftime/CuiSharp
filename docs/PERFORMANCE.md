@@ -190,14 +190,19 @@ page.
 
 | Page | Renderer | Mean | p50 | p95 | rAF p50 |
 |---|---|---|---|---|---|
-| Overview | webgl2 (SwiftShader) | 0.44 ms | 0.40 ms | 0.60 ms | 16.7 ms |
-| | 2d canvas | 0.45 ms | 0.40 ms | 0.80 ms | 16.7 ms |
-| Charts | webgl2 | 0.49 ms | 0.50 ms | 0.60 ms | 16.7 ms |
-| | 2d canvas | 0.59 ms | 0.50 ms | 1.00–1.10 ms | 16.7 ms |
-| Data grid | webgl2 | 0.56 ms | 0.50 ms | 0.60 ms | 16.7 ms |
-| | 2d canvas | 0.60 ms | 0.50 ms | 1.00 ms | 16.7 ms |
-| Boards | webgl2 | 0.51 ms | 0.50 ms | 0.60 ms | 16.7 ms |
-| | 2d canvas | 0.59 ms | 0.60 ms | 1.10 ms | 16.7 ms |
+| Overview | webgl2 (SwiftShader) | 0.99 ms | 1.00 ms | 1.20 ms | 16.7 ms |
+| | 2d canvas | 0.93 ms | 0.90 ms | 1.10 ms | 16.7 ms |
+| Charts | webgl2 | 1.10 ms | 1.10 ms | 1.30 ms | 16.7 ms |
+| | 2d canvas | 1.29 ms | 1.30 ms | 1.50 ms | 33.3 ms (p95) |
+| Data grid | webgl2 | 1.34 ms | 1.30 ms | 1.50 ms | 16.7 ms |
+| | 2d canvas | 1.21 ms | 1.20 ms | 1.40 ms | 16.7 ms |
+| Boards | webgl2 | 1.20 ms | 1.20 ms | 1.40 ms | 16.7 ms |
+| | 2d canvas | 1.28 ms | 1.30 ms | 1.50 ms | 16.7 ms |
+
+These are the NetWasm 0.18.0 numbers. The same pages measured 0.44–0.60 ms on 0.17.0 with the same
+CUI, so the SDK's new runtime costs roughly half a millisecond a frame — the browser waits on vsync
+either way, and a frame now uses about 1 ms of a 16.7 ms budget. Charts/2d misses a frame at p95
+(rAF 33.3 ms) on a shared machine; every other row holds 60 Hz.
 
 What these numbers are and are not. Headless Chrome runs with `--disable-gpu`, so the WebGL
 renderer is SwiftShader — a software GL implementation inside a software browser — and neither row

@@ -28,7 +28,7 @@
     <_CuiTargetNetWasm Condition="'$(CuiTarget)' == 'netwasm'">true</_CuiTargetNetWasm>
     <_CuiTargetWasm Condition="'$(CuiTarget)' == 'wasm'">true</_CuiTargetWasm>
     <_CuiTargetKnown Condition="'$(_CuiTargetDesktop)' == 'true' Or '$(_CuiTargetNetWasm)' == 'true' Or '$(_CuiTargetWasm)' == 'true'">true</_CuiTargetKnown>
-    <CuiNetWasmSdkVersion Condition="'$(CuiNetWasmSdkVersion)' == ''">0.17.0</CuiNetWasmSdkVersion>
+    <CuiNetWasmSdkVersion Condition="'$(CuiNetWasmSdkVersion)' == ''">0.18.0</CuiNetWasmSdkVersion>
     <CuiGatewayVersion Condition="'$(CuiGatewayVersion)' == ''">11.0.0</CuiGatewayVersion>
     <!-- Capture project/command-line symbol settings before the SDK fills its own defaults. -->
     <_CuiProjectDebugType Condition="'$(DebugType)' != ''">$(DebugType)</_CuiProjectDebugType>
@@ -63,7 +63,10 @@
     <OutputType Condition="'$(OutputType)' == 'WinExe'">JsModule</OutputType>
     <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">false</NetWasmTypeNames>
+    <!-- NetWasm 0.18 replaced the boolean with a three-way choice; its obsolete `false` reads as
+         ExceptionTypeNamesOnly, so that is what this says explicitly. `None` drops type names from
+         exception messages too, and is the smaller module if an app would rather have that. -->
+    <NetWasmTypeNames Condition="'$(NetWasmTypeNames)' == ''">ExceptionTypeNamesOnly</NetWasmTypeNames>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_CuiTargetWasm)' == 'true'">

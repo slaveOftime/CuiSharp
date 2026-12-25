@@ -4,9 +4,12 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [0.6.0-preview.12] — unreleased
+## [0.6.0-preview.12] — 2026-12-25
 
-This preview pins upstream CUI to `604c93f`, one test-only commit after `v1.6.0` (`29d34e4`).
+This preview pins upstream CUI to `604c93f`, one test-only commit after `v1.6.0` (`29d34e4`), and
+carries what was prepared as `0.6.0-preview.11` as well: that preview was never published, so the
+fork's table groups, in-memory image decoding, clock-reading traces and creation-time CJK face
+appear here for the first time, beside the 1.6.0 sync.
 The tag already reports `1.6.0` in CMake and `cui.h`; library code and headers are identical at
 the tag and this pin. The pin follows upstream `master`, including its relaxed first-frame timing
 test for slow machines. All three new C functions are wrapped as `MANUAL` window members;
@@ -45,40 +48,6 @@ nothing was newly `EXCLUDED`. Coverage is 617 non-variadic functions (368 genera
   span time under the pointer, also over the ruler or empty space. `TraceOpts.GutterWidth` sets the
   lane-name column width.
 
-### Changed
-
-- **Flame graph, trace viewer and timeline editor wheel behaviour.** The wheel over the rows now
-  scrolls vertically when the rows do not all fit, where it used to zoom; zoom lives on the time
-  ruler or Ctrl/Cmd + wheel (Shift and sideways wheel still pan time).
-- **Faster software scrolling and quicker first frames.** A vertical scroll area on a plain
-  background that moved by whole pixels reuses its already-drawn rows and paints only what moved or
-  entered view. Software-rendered and `NoVsync` windows build their first frame without waiting a
-  refresh period (~17 ms at 60 Hz). `cui_sw_render` and `cui_gl_render` clear to the premultiplied
-  alpha of the background colour; a window without a backdrop stays opaque.
-- **`cui_input_text` drops ASCII control characters.** A custom input hook no longer receives Enter,
-  Tab, Backspace, Escape or Delete as text after their key events — handle those through the key
-  events.
-- **Upstream fixes worth having.** Moved or resized dialogs and carousel slides after the first now
-  hit-test and pop over where they are drawn; node-editor links, grids and minimaps follow a scrolled
-  editor; the tab pill follows a moved bar; multi-select Space types in its search field instead of
-  toggling the item (and Enter/Space ignore a closing or disabled list); model picker Enter respects
-  the same; charts with very large, near-equal values draw a flat line instead of none or hanging.
-- **Record constructors widen.** `TraceResult`, `FlameResult` and `GraphEdge` positional constructors
-  gain the new fields at the end with default values — source-compatible, though the positional
-  signature in metadata changes.
-
-## [0.6.0-preview.11] — unreleased
-
-This preview pins CUI to `bb7793b`, the current `master` of
-[the fork](https://github.com/yappologistic/CUI), 66 commits past the `0.6.0-preview.10` pin. The
-submodule is unmodified. Four new app-level functions (`cui_app_wake`, `cui_app_set_live_frame`,
-`cui_app_set_intercept_close`, `cui_app_close_requested`) and `cui_font_add_system_fallback` are
-`EXCLUDED`: `CuiApp` owns the window lifecycle, and the system CJK face is reached through the
-creation opt-ins below and the managed fallback search. No wrapper was removed; `CuiSurface.Create`
-gains an optional `loadSystemCjk` parameter (see Changed).
-
-### Added
-
 - **`ui.TableGroupRow(ref open, TableGroupRowOpts)` folds a group of table rows.** The group header
   draws its chevron before the cells that follow it (the group's name and totals); Tab to it, then
   Left/Right, Enter or Space — or click it — toggles `open`, and the group's rows are drawn only
@@ -104,6 +73,26 @@ gains an optional `loadSystemCjk` parameter (see Changed).
 
 ### Changed
 
+- **Flame graph, trace viewer and timeline editor wheel behaviour.** The wheel over the rows now
+  scrolls vertically when the rows do not all fit, where it used to zoom; zoom lives on the time
+  ruler or Ctrl/Cmd + wheel (Shift and sideways wheel still pan time).
+- **Faster software scrolling and quicker first frames.** A vertical scroll area on a plain
+  background that moved by whole pixels reuses its already-drawn rows and paints only what moved or
+  entered view. Software-rendered and `NoVsync` windows build their first frame without waiting a
+  refresh period (~17 ms at 60 Hz). `cui_sw_render` and `cui_gl_render` clear to the premultiplied
+  alpha of the background colour; a window without a backdrop stays opaque.
+- **`cui_input_text` drops ASCII control characters.** A custom input hook no longer receives Enter,
+  Tab, Backspace, Escape or Delete as text after their key events — handle those through the key
+  events.
+- **Upstream fixes worth having.** Moved or resized dialogs and carousel slides after the first now
+  hit-test and pop over where they are drawn; node-editor links, grids and minimaps follow a scrolled
+  editor; the tab pill follows a moved bar; multi-select Space types in its search field instead of
+  toggling the item (and Enter/Space ignore a closing or disabled list); model picker Enter respects
+  the same; charts with very large, near-equal values draw a flat line instead of none or hanging.
+- **Record constructors widen.** `TraceResult`, `FlameResult` and `GraphEdge` positional constructors
+  gain the new fields at the end with default values — source-compatible, though the positional
+  signature in metadata changes.
+
 - **The CUI pin follows upstream's overlay focus return, software-renderer work, regex fixes and
   crash fixes.** Closing a dialog or sheet returns keyboard focus to the control that had it when
   it opened; the software renderer keeps its worker threads between frames and, on Windows,
@@ -119,6 +108,15 @@ gains an optional `loadSystemCjk` parameter (see Changed).
 - **`CuiSurface.Create` (and `HeadlessApp.Start`/`TestApp.Start`) takes an optional `loadSystemCjk`
   parameter**, after `accent`, defaulting to off — the windowless counterpart of
   `CuiAppOptions.LoadSystemCjk` above, which a headless run now honours instead of dropping.
+
+- **The browser target moves to NetWasm 0.18.0, and it costs a module and about a millisecond.**
+  `CuiNetWasmSdkVersion` names 0.18.0 (from 0.17.0, the newest at the time of the last preview), and
+  `NetWasmTypeNames` takes the SDK's new three-way value — `ExceptionTypeNamesOnly`, which is what
+  its obsolete `false` already read as — instead of the removed boolean. Measured on the same CUI
+  with only the SDK changed, the wasm module goes from 2 326 238 B to 2 830 439 B (+504 KB, and
+  `None` type names save none of it: the runtime itself grew), and a settled headless frame on the
+  same page from 0.44 ms to 1.00 ms — still a sixteenth of the 16.7 ms frame budget. Both tables in
+  [PERFORMANCE.md](docs/PERFORMANCE.md) and [SIZE.md](docs/SIZE.md) carry the re-measured numbers.
 
 ## [0.6.0-preview.10] — 2026-12-16
 
