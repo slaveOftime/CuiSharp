@@ -322,17 +322,37 @@ public class LiveControlTests
             return;
         }
 
+        long frames = 0;
         using LiveWindow window = LiveWindow.StartLive(ui =>
         {
+            Interlocked.Increment(ref frames);
             ui.Heading("Idle proof", 2);
             ui.Secondary("nothing animates here");
         });
 
-        LiveSnapshot settled = Await(window.Session.SnapshotAsync(pixels: false));
+        Await(window.Session.SnapshotAsync(pixels: false));
+        // A first snapshot is not evidence that startup paint/layout messages have drained.
+        // Observe quiescence without sending more commands (which themselves wake the window).
+        // Continuous mode cannot pass this precondition, so settling does not hide that regression.
+        Stopwatch settling = Stopwatch.StartNew();
+        Stopwatch quiet = Stopwatch.StartNew();
+        long baseline = Volatile.Read(ref frames);
+        while (quiet.Elapsed < TimeSpan.FromMilliseconds(250) && settling.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            Thread.Sleep(10);
+            long current = Volatile.Read(ref frames);
+            if (current != baseline)
+            {
+                baseline = current;
+                quiet.Restart();
+            }
+        }
+        Assert.True(quiet.Elapsed >= TimeSpan.FromMilliseconds(250), "the window never became idle");
         Thread.Sleep(TimeSpan.FromMilliseconds(1500));
         LiveSnapshot woken = Await(window.Session.SnapshotAsync(pixels: false));
 
-        ulong drawn = woken.Frame - settled.Frame;
+        long drawn = Volatile.Read(ref frames) - baseline;
+        Assert.Contains(woken.Entries, entry => entry.Text == "Idle proof");
         Assert.True(drawn <= 6, $"the idle window drew {drawn} frames across the sleep — that is continuous mode, not a wake");
     }
 
