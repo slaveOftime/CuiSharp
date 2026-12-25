@@ -75,7 +75,8 @@ public sealed record CuiAppOptions
     /// <summary>
     /// Open fullscreen, with no title bar, border or taskbar. <see cref="Width"/> and
     /// <see cref="Height"/>, or <see cref="Placement"/>, are what <see cref="CuiApp.Restore"/> goes
-    /// back to. Off by default. Nothing happens in the browser, on phones or in a headless run.
+    /// back to. Off by default. Applied when shown, so it has no effect with <see cref="Hidden"/>.
+    /// Nothing happens in the browser, on phones or in a headless run.
     /// </summary>
     public bool Fullscreen { get; set; }
 
@@ -204,7 +205,7 @@ public sealed unsafe class CuiApp : IDisposable
         }
     }
 
-    /// <summary>The OS window: HWND on Windows, NSWindow* on macOS, X11 Window on Linux.</summary>
+    /// <summary>The OS window: HWND on Windows, NSWindow* on macOS, X11 Window or Wayland wl_surface* on Linux.</summary>
     public nint NativeWindow => _window.NativeWindow;
 
     /// <inheritdoc cref="CuiWindow.NativeDisplay"/>

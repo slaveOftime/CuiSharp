@@ -601,7 +601,7 @@ public partial struct PopoverOpts
     };
 }
 
-/// <summary>cui_tour_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and &quot;what&apos;s new&quot;. The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. All fields are optional; zero selects the native default.</summary>
 public partial struct TourOpts
 {
     /// <summary>the card, default 300</summary>
@@ -813,7 +813,7 @@ public partial struct ProgressOpts
     };
 }
 
-/// <summary>cui_spinner_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Spinner: says that something is happening, for as long as you call it. `size` is its height in points (20 when 0). The default style is a ring with a sweeping arc that holds still with reduced motion. The other styles are drawn in dots on an 8x8 ordered dither, one point a dot below 32 points tall and two from there, and each fits a kind of wait: All fields are optional; zero selects the native default.</summary>
 public partial struct SpinnerOpts
 {
     /// <summary>cui_spinner_style style</summary>
@@ -993,7 +993,7 @@ public partial struct ListItemOpts
     };
 }
 
-/// <summary>cui_table_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Table: sortable headers and selectable rows show keyboard focus. All fields are optional; zero selects the native default.</summary>
 public partial struct TableOpts
 {
     /// <summary>scrolls when set</summary>
@@ -1152,7 +1152,7 @@ public partial struct ImageOpts
     };
 }
 
-/// <summary>cui_image_viewer_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). All fields are optional; zero selects the native default.</summary>
 public partial struct ImageViewerOpts
 {
     /// <summary>default the width it gets and 360</summary>
@@ -1400,7 +1400,7 @@ public partial struct StatusSpinnerOpts
     };
 }
 
-/// <summary>cui_speed_dial_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. All fields are optional; zero selects the native default.</summary>
 public partial struct SpeedDialOpts
 {
     /// <summary>const char * icon</summary>
@@ -2077,7 +2077,7 @@ public partial struct FunnelOpts
     };
 }
 
-/// <summary>cui_sankey_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. All fields are optional; zero selects the native default.</summary>
 public partial struct SankeyOpts
 {
     /// <summary>cui_size width</summary>
@@ -2277,7 +2277,7 @@ public partial struct RadialGaugeOpts
     };
 }
 
-/// <summary>cui_candlestick_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle&apos;s values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. All fields are optional; zero selects the native default.</summary>
 public partial struct CandlestickOpts
 {
     /// <summary>cui_size width</summary>
@@ -2459,7 +2459,7 @@ public partial struct DockItemOpts
     };
 }
 
-/// <summary>cui_tab_bar_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Bottom tab bar for compact layouts, with a pill that glides to the selection. All fields are optional; zero selects the native default.</summary>
 public partial struct TabBarOpts
 {
     /// <summary>cui_size width</summary>
@@ -2670,7 +2670,7 @@ public partial struct PromptSuggestionsOpts
     };
 }
 
-/// <summary>cui_model_picker_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Model picker: the current model on a button; a list with details opens. All fields are optional; zero selects the native default.</summary>
 public partial struct ModelPickerOpts
 {
     /// <summary>no border or fill on the button until hovered, for use inside another control</summary>
@@ -2852,7 +2852,7 @@ public partial struct KanbanColumnOpts
     };
 }
 
-/// <summary>cui_week_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. All fields are optional; zero selects the native default.</summary>
 public partial struct WeekOpts
 {
     /// <summary>first hour shown, default 7; set together with `end_hour`</summary>
@@ -4254,7 +4254,7 @@ public partial struct RatioSliderOpts
     };
 }
 
-/// <summary>cui_gradient_slider_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Gradient slider: a slider whose track is the value itself (a hue wheel, a white balance temperature, an opacity over a checkerboard, or your own stops), with a thumb filled with the color under it. An optional tool button after the track (an eyedropper) reports clicks. Keys as for the slider. Returns CUI_WELL_* flags. All fields are optional; zero selects the native default.</summary>
 public partial struct GradientSliderOpts
 {
     /// <summary>the built-in track, default the hue wheel; ignored when `stops` is set</summary>
@@ -4666,7 +4666,7 @@ public partial struct WaterfallOpts
     };
 }
 
-/// <summary>cui_trace_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. All fields are optional; zero selects the native default.</summary>
 public partial struct TraceOpts
 {
     /// <summary>cui_size width</summary>
@@ -4796,7 +4796,7 @@ public partial struct UptimeOpts
     };
 }
 
-/// <summary>cui_time_histogram_opts. All fields are optional; zero selects the native default.</summary>
+/// <summary>Event counts over time, stacked by series (log levels, status classes), as above a log search. Drag across it to select a time range, click to clear. Hover a bar for its time and counts. Times are Unix seconds. All fields are optional; zero selects the native default.</summary>
 public partial struct TimeHistogramOpts
 {
     /// <summary>cui_size width</summary>

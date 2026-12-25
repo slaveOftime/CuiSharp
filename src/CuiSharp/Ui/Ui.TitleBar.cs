@@ -43,12 +43,12 @@ public unsafe ref partial struct Ui
     /// <summary>Opens a box whose laid-out bounds act as a draggable caption.</summary>
     /// <remarks>
     /// Use for static content or empty space. Keep interactive controls, scroll areas, and native
-    /// title-bar segments outside the region. Without custom chrome or inside <see cref="Disabled(bool)"/>,
-    /// it is an ordinary box. Draw it each frame while it should be draggable.
+    /// title-bar segments outside the region. Without custom chrome, inside <see cref="Disabled(bool)"/>,
+    /// or while fullscreen, it is an ordinary box. Draw it each frame while it should be draggable.
     /// </remarks>
     public LayoutScope TitleBarDragRegion(Box o = default)
     {
-        if (_frame.CaptionWindow is null || IsDisabled)
+        if (_frame.CaptionWindow is not { IsFullscreen: false } || IsDisabled)
         {
             return this.Box(o);
         }
@@ -77,9 +77,9 @@ public unsafe ref partial struct Ui
     /// <summary>Draws and handles an individual window button where the app places it.</summary>
     /// <remarks>
     /// Does not draw outside custom chrome. <see cref="WindowButton.Maximize"/> toggles between
-    /// maximize and restore; <see cref="WindowButton.Restore"/> draws only when maximized.
+    /// maximize and restore; <see cref="WindowButton.Restore"/> draws only when maximized or fullscreen.
     /// Neither draws on a fixed-size window. An enabled maximize or restore button is a Windows
-    /// Snap Layout target. Use one set of window buttons per window.
+    /// Snap Layout target except in fullscreen. Use one set of window buttons per window.
     /// </remarks>
     public void TitleBarButton(WindowButton button, ButtonOpts? o = null, UiText icon = default)
     {
@@ -89,7 +89,8 @@ public unsafe ref partial struct Ui
             return;
         }
 
-        bool restore = resize && window.IsMaximized;
+        bool fullscreen = window.IsFullscreen;
+        bool restore = resize && (fullscreen || window.IsMaximized);
         if (button == WindowButton.Restore && !restore)
         {
             return;
@@ -111,7 +112,7 @@ public unsafe ref partial struct Ui
         Native.PushIdInt(Handle, (int)button);
         using IdScope key = new(Handle);
         bool clicked = this.IconButton(icon.IsEmpty ? glyph : icon, options);
-        if (resize && !options.Disabled && !options.Loading && !IsDisabled)
+        if (resize && !fullscreen && !options.Disabled && !options.Loading && !IsDisabled)
         {
             ComposedCaption.MaximizeId = LastId;
         }
@@ -127,7 +128,14 @@ public unsafe ref partial struct Ui
                 window.Minimize();
                 break;
             case WindowButton.Maximize or WindowButton.Restore:
-                window.ToggleMaximize();
+                if (restore)
+                {
+                    window.Restore();
+                }
+                else
+                {
+                    window.ToggleMaximize();
+                }
                 break;
             case WindowButton.Close:
                 window.RequestClose();

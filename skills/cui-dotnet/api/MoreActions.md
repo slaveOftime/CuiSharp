@@ -36,7 +36,7 @@ Reactions: icon pills with counts. Clicking toggles `active` and adjusts the cou
 public int SpeedDial(UiText id, ReadOnlySpan<SpeedAction> actions, SpeedDialOpts o = default)
 ```
 
-Balance the action scope even if an action closes the dial during the build.
+Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. Balance the action scope even if an action closes the dial during the build.
 
 ## `SplitButton`
 

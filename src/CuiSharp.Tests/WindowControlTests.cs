@@ -334,6 +334,145 @@ public partial class WindowControlTests
         Assert.True(app.IsMaximized);
     }
 
+    [Theory]
+    [InlineData(WindowButton.Maximize)]
+    [InlineData(WindowButton.Restore)]
+    public void FullscreenComposedChromeStaysClientAndItsRestoreButtonLeavesFullscreen(WindowButton button)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 520,
+            Height = 320,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+            CustomTitleBar = true,
+        });
+        Assert.NotNull(app);
+        nint hwnd = app.NativeWindow;
+        uint buttonId = 0;
+        void Draw()
+        {
+            Ui ui = app.Ui;
+            using LayoutScope row = ui.Row(new Box { Width = 400, Height = 40 });
+            using (ui.TitleBarDragRegion(new Box { Width = 300, Height = Size.Fill }))
+            { }
+            ui.TitleBarButton(button);
+            buttonId = ui.LastId;
+        }
+
+        Assert.True(app.Frame());
+        Draw();
+        Assert.True(app.Frame());
+        Assert.Equal(Win32.HtCaption, HitClient(hwnd, 100, 20));
+        if (button == WindowButton.Maximize)
+        {
+            RectF before = app.Ui.RectOf(buttonId);
+            Assert.True(before.W > 0);
+            Assert.Equal(Win32.HtMaxButton, HitClient(hwnd, before.X + before.W / 2, before.Y + before.H / 2));
+        }
+
+        app.Fullscreen();
+        Assert.True(app.IsFullscreen);
+        // Even the previous frame's cached targets must stop acting as non-client chrome now.
+        Assert.Equal(Win32.HtClient, HitClient(hwnd, 100, 20));
+        Draw();
+        Assert.True(app.Frame());
+        Draw();
+        Assert.True(app.Frame());
+        RectF restore = app.Ui.RectOf(buttonId);
+        Assert.True(restore.W > 0 && restore.H > 0, "fullscreen must draw a restore button");
+        Assert.Equal(Win32.HtClient, HitClient(hwnd, 100, 20));
+        Assert.Equal(Win32.HtClient, HitClient(hwnd, restore.X + restore.W / 2, restore.Y + restore.H / 2));
+
+        Point client = ClientPoint(hwnd, restore.X + restore.W / 2, restore.Y + restore.H / 2);
+        Draw();
+        Assert.NotEqual(0, Win32.PostMessage(hwnd, 0x0201 /* WM_LBUTTONDOWN */, 1, Pack(client)));
+        Assert.True(app.Frame());
+        Draw();
+        Assert.NotEqual(0, Win32.PostMessage(hwnd, 0x0202 /* WM_LBUTTONUP */, 0, Pack(client)));
+        Assert.True(app.Frame());
+        Draw();
+        Assert.False(app.IsFullscreen);
+        Assert.False(app.IsMaximized);
+        Assert.True(app.Frame());
+        Draw();
+        Assert.True(app.Frame());
+        Assert.Equal(Win32.HtCaption, HitClient(hwnd, 100, 20));
+    }
+
+    [Fact]
+    public void TheGalleryFullscreenButtonKeepsItsIdentityAndKeyboardFocusAcrossToggles()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using CuiSharp.Gallery.GalleryApp gallery = new();
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Width = 1240,
+            Height = 820,
+            Hidden = true,
+            Continuous = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+        FrameRecorder recorder = new();
+        WidgetRecorder.Attach(recorder, true);
+        try
+        {
+            SemanticWidget Draw()
+            {
+                Assert.True(app.Frame());
+                FrameRecorder? previous = WidgetRecorder.BeginFrame(recorder);
+                try
+                {
+                    gallery.Frame(app.Ui);
+                    Native.EndFrame(app.Ui.Handle);
+                }
+                finally
+                {
+                    WidgetRecorder.EndFrame(recorder, previous, app.Ui.Handle);
+                }
+
+                return Assert.Single(recorder.Controls, w => w.Kind == "Button" &&
+                    (w.Text.StartsWith("Fullscreen", StringComparison.Ordinal) ||
+                     w.Text.StartsWith("Leave fullscreen", StringComparison.Ordinal)));
+            }
+
+            Draw();
+            SemanticWidget button = Draw();
+            Assert.NotEqual(0u, button.Id);
+            app.Ui.Focus(button.Id);
+            Native.InputFocus(app.Ui.Handle, 1);
+            Draw();
+            Assert.Equal(button.Id, app.Ui.FocusedId);
+
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.NotEqual(0, Win32.PostMessage(app.NativeWindow, 0x0100 /* WM_KEYDOWN */, 0x20 /* Space */, 1));
+                Draw();
+                Assert.NotEqual(0, Win32.PostMessage(app.NativeWindow, 0x0101 /* WM_KEYUP */, 0x20, 1));
+                SemanticWidget toggled = Draw();
+                Assert.Equal(i == 0, app.IsFullscreen);
+                Assert.Equal(button.Id, toggled.Id);
+                Assert.Equal(button.Id, app.Ui.FocusedId);
+                Assert.StartsWith(i == 0 ? "Leave fullscreen" : "Fullscreen", toggled.Text, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            WidgetRecorder.Attach(recorder, false);
+        }
+    }
+
     private static nint HitClient(nint hwnd, float x, float y)
     {
         Point point = ClientPoint(hwnd, x, y);

@@ -95,6 +95,7 @@ public class GalleryPageTests
     }
 
     [Theory]
+    [InlineData(4, "Navigation")]
     [InlineData(29, "Creative controls")]
     [InlineData(30, "Collaboration")]
     [InlineData(31, "Voice")]

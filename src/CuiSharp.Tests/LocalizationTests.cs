@@ -366,13 +366,13 @@ public class LocalizationTests
 
         using CuiSurface surface = CuiSurface.Create(320, 100);
         using Localization table = new();
+        surface.Ui.SetLocalization(table);
 
         byte[] DrawPicker()
         {
             Date date = new(2026, 11, 15);
             byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
             surface.BeginFrame();
-            surface.Ui.SetLocalization(table);
             surface.Ui.DatePicker("day-first", ref date);
             surface.EndFrame();
             surface.Render(pixels);

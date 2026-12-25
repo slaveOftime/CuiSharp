@@ -3727,8 +3727,8 @@ internal sealed class Idiomatic
                 throw new InvalidOperationException($"Non-trailing default in {function.CName}");
             }
         }
-        // A component's description is written above its options struct, not above the function:
-        // when the declaration says nothing, that sentence is what a reader wants beside the call.
+        // The component description can live above its options or item record while the function
+        // carries only a usage note. Discover both so the call and options remain findable.
         string doc = ComponentDoc(function);
 
         return new(function with { Doc = doc }, Names.Pascal(stem), returns, [.. parameters], [.. prepare], [.. arguments], [.. writeBack], end, clicked,
@@ -3736,8 +3736,8 @@ internal sealed class Idiomatic
     }
 
     /// <summary>
-    /// The sentence a widget's call site shows. A function with a comment of its own is done. When it
-    /// has none, upstream's description of the component went somewhere else: libclang attaches a
+    /// The sentence a widget's call site shows. Upstream's description of the component may live
+    /// apart from a function's own usage note: libclang attaches a
     /// comment to the declaration under it, and CUI writes the component's paragraph above the first
     /// thing its section declares — an item record (`cui_blame_commit`), an enum
     /// (`cui_task_status`) — which sits above the options struct.
@@ -3750,7 +3750,8 @@ internal sealed class Idiomatic
     /// </summary>
     private string ComponentDoc(FunctionModel function)
     {
-        if (function.Doc.Length > 0)
+        if (function.Doc.Length > 0 && !function.Params.Any(p =>
+            Pointee(p) is { } spelling && _options.ContainsKey(spelling)))
         {
             return function.Doc;
         }
@@ -3766,7 +3767,8 @@ internal sealed class Idiomatic
 
             if (IsComponentDescription(described.Native.Doc))
             {
-                return Adopt(spelling, described.Native.Doc);
+                string description = Adopt(spelling, described.Native.Doc);
+                return function.Doc.Length > 0 ? function.Doc : description;
             }
         }
 
@@ -3794,7 +3796,11 @@ internal sealed class Idiomatic
                 }
             }
 
-            return Names.OneLine(record.Native.Doc);
+            string description = Names.OneLine(record.Native.Doc);
+            // A declaration's usage note must not erase the component description or leave its
+            // options undocumented (ModelPicker has a separate note about Enter).
+            string note = Names.OneLine(function.Doc);
+            return note.Length == 0 || note == description ? description : description + " " + note;
         }
 
         // Then an enum the widget's options name: CUI opens a section with it when the component is
@@ -3819,11 +3825,12 @@ internal sealed class Idiomatic
                     continue;
                 }
 
-                return Adopt(spelling, named.Doc);
+                string description = Adopt(spelling, named.Doc);
+                return function.Doc.Length > 0 ? function.Doc : description;
             }
         }
 
-        return "";
+        return function.Doc;
     }
 
     /// <summary>Records the sentence an options struct was given from the component around it.</summary>

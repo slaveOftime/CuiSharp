@@ -5,11 +5,11 @@ using CuiSharp.Interop;
 namespace CuiSharp;
 
 /// <summary>
-/// The month, weekday and "Today" names the date components show, for another language: the
+/// The month, weekday and "Today" names and date order the date components show: the
 /// table <see cref="Ui.SetLocalization(Localization?)"/> hands to CUI.
 /// <para>
 /// CUI keeps the pointer it is given and reads it every frame, so this table cannot live in the
-/// frame arena. This class owns one unmanaged block, rebuilt only when a name changes, and the
+/// frame arena. This class owns one unmanaged block, rebuilt only when a name or DayFirst changes, and the
 /// surface that published it keeps this object alive and frees a replaced block at a frame
 /// boundary. Every entry is optional: a null falls back to the English name, so a partial table
 /// is a complete one.

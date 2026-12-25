@@ -6,6 +6,8 @@ namespace CuiSharp.Gallery;
 
 internal sealed partial class GalleryApp
 {
+    private static readonly string[] Tab2Badges = ["3", "", "12"];
+
     private void PageNavigation(Ui ui)
     {
         Section(ui, "Tabs", "Icons, count badges and a sliding indicator.");
@@ -21,7 +23,7 @@ internal sealed partial class GalleryApp
             {
                 Variant = TabsVariant.Pill,
                 Icons = Tab2Icons,
-                Badges = ["3", "", "12"],
+                Badges = Tab2Badges,
                 Size = ControlSize.Lg,
             });
         }

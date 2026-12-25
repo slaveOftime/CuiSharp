@@ -6,12 +6,11 @@ different things.
 
 ## [0.6.0-preview.12] — unreleased
 
-This preview pins CUI to `604c93f`, the `master` of the fork at CUI 1.6.0: the release commit
-`31cee87` (which sets `1.6.0` in CMake and `cui.h`) plus a CHANGELOG wording edit and one test-only
-commit — library code is identical to `31cee87`. Upstream's `v1.6.0` tag sits on the commit *before*
-the version bump and still says `1.5.0`, so `604c93f` is pinned instead of the tag. All three new C
-functions are wrapped as `MANUAL`
-window members; nothing was newly `EXCLUDED`. Coverage is 617 non-variadic functions (368 generated,
+This preview pins upstream CUI to `604c93f`, one test-only commit after `v1.6.0` (`29d34e4`).
+The tag already reports `1.6.0` in CMake and `cui.h`; library code and headers are identical at
+the tag and this pin. The pin follows upstream `master`, including its relaxed first-frame timing
+test for slow machines. All three new C functions are wrapped as `MANUAL` window members;
+nothing was newly `EXCLUDED`. Coverage is 617 non-variadic functions (368 generated,
 214 manual, 35 excluded, 0 pending).
 
 ### Added
@@ -20,22 +19,26 @@ window members; nothing was newly `EXCLUDED`. Coverage is 617 non-variadic funct
   window is shown, so pair it with a visible window, not `Hidden = true`). `CuiWindow.Fullscreen()`
   and `CuiWindow.Restore()` — mirrored on `CuiApp` — enter and leave fullscreen, and
   `CuiWindow.IsFullscreen` / `CuiApp.IsFullscreen` read the state back from the window manager, so
-  F11 is two calls. `WindowState` gains `Fullscreen`, which `cui_app_window_state` and placements
-  now report. The Overview page has a Fullscreen button (F11 also toggles it).
+  F11 is two calls. `WindowState` gains `Fullscreen`, which `cui_app_window_state` now reports;
+  placements keep the normal size and pre-fullscreen maximized state. Composed title bars show a
+  Restore button while fullscreen and offer neither dragging nor Snap Layouts until restored.
+  The Overview page has a Fullscreen button (F11 also toggles it).
 - **Two small window helpers.** `CuiWindow.NativeDisplay` (`CuiApp.NativeDisplay`) hands over the
   borrowed X11 `Display *` or Wayland `wl_display *` as `nint` (0 elsewhere; never close it), and
   `CuiWindow.SetSoftwareThreads(int)` (`CuiApp.SetSoftwareThreads`) sets the software renderer's
   thread count on a window (1 to 32; 1 draws on the window thread alone; ignored on GPU renderers).
 - **`TabsOpts.Badges` and `TabsOpts.Size`.** A `string[]?` of count pills after each tab label
   (`null` or empty entries omit a badge; shorter than `items` throws `ArgumentException`), and the
-  `ControlSize` of the strip (`Sm`, default `Md`, `Lg`). The gallery's pill tabs show count badges.
+  `ControlSize` of the strip (`Sm`, default `Md`, `Lg`). The gallery's pill tabs show count badges
+  from a reused array, keeping the Navigation page at 0 B/frame.
 - **`Localization.DayFirst`.** Set it to write dates day before month ("15 Nov", "15 Nov 2025")
   instead of month first in the date and calendar components, schedules, uptime bars and clock
   rulers. It needs no translated names, and changing it after `ui.SetLocalization` reaches the next
   frame without publishing again.
 - **Labelled and styled dependency-graph edges.** `GraphEdge` gains `Weight`, `Label` (text in a pill
   at the midpoint), `Style` (the new `GraphEdgeStyle`: `Solid`, `Dashed`, `Dotted`) and `Tone`.
-  Changing them draws on the next frame without re-laying out the graph. The gallery's graph shows
+  Updating existing labels and styles draws on the next frame without re-laying out the graph;
+  the first label can widen the space between layers. The gallery's graph shows
   both an edge label and a dashed tinted edge.
 - **Hover readout on trace views and flame graphs.** `TraceResult` gains `HoveredTrack`,
   `HasHoverTime` and `HoverTime`; `FlameResult` gains `HasHoverTime` and `HoverTime` — the lane and

@@ -58,7 +58,7 @@ cui_image_ex
 public bool ImageViewer(UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
 ```
 
-Returns true when the view changed.
+Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.
 
 ## `ListItem`
 
@@ -96,7 +96,7 @@ Same as the overload with ref sort, but reports nothing back: the state pointer 
 public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
 ```
 
-Begin a table with keyboard focus indicators for its sortable headers.
+Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.
 
 ```csharp
 public void Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, DrawFn body, TableOpts o = default)

@@ -75,7 +75,7 @@ public static unsafe class DataDisplayUiExtensions
             return new LayoutScope(ui.Handle, &Native.VirtualListEnd, "VirtualList", id, deriveNamedId: true);
         }
 
-        /// <summary>Begin a table with keyboard focus indicators for its sortable headers.</summary>
+        /// <summary>Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.</summary>
         public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
         {
             var __columns = Utf8.AllocFrame<NativeTableColumn>(columns.Length);
@@ -172,7 +172,7 @@ public static unsafe class DataDisplayUiExtensions
             Native.Image(ui.Handle, (nuint)(tex), in __opts);
         }
 
-        /// <summary>Returns true when the view changed.</summary>
+        /// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.</summary>
         public bool ImageViewer(UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
         {
             var __view = view.ToNative();

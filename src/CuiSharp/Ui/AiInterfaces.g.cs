@@ -104,7 +104,7 @@ public static unsafe class AiInterfacesUiExtensions
             return __result;
         }
 
-        /// <summary>Enter selects the highlighted model only while the menu is open and enabled.</summary>
+        /// <summary>Model picker: the current model on a button; a list with details opens. Enter selects the highlighted model only while the menu is open and enabled.</summary>
         public bool ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
         {
             var __models = Utf8.AllocFrame<NativeModel>(models.Length);

@@ -93,7 +93,7 @@ public class GeneratedWrapperTests
         Assert.Equal("o", error.ParamName);
         surface.EndFrame();
 
-        static byte[] RenderBadged(bool badges)
+        static byte[] RenderTabs(TabsOpts options)
         {
             using CuiSurface surface = CuiSurface.Create(480, 120);
             int selected = 0;
@@ -101,9 +101,7 @@ public class GeneratedWrapperTests
             void Draw()
             {
                 surface.BeginFrame();
-                surface.Ui.Tabs("t", ["one", "two"], ref selected, badges
-                    ? new TabsOpts { Badges = ["3", "12"], Size = ControlSize.Sm }
-                    : default);
+                surface.Ui.Tabs("t", ["one", "two"], ref selected, options);
                 surface.EndFrame();
             }
 
@@ -116,7 +114,9 @@ public class GeneratedWrapperTests
             return pixels;
         }
 
-        Assert.NotEqual(RenderBadged(false), RenderBadged(true));
+        byte[] plain = RenderTabs(default);
+        Assert.NotEqual(plain, RenderTabs(new TabsOpts { Badges = ["3", "12"] }));
+        Assert.NotEqual(plain, RenderTabs(new TabsOpts { Size = ControlSize.Sm }));
     }
 
     [Fact]

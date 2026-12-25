@@ -1,6 +1,8 @@
 # Performance
 
-One Windows machine (Windows 11, x64, .NET SDK 11.0.100-rc.3) measured every number here.
+Historical measurements use a Windows 11 x64 reference machine with .NET SDK 11.0.100-rc.3.
+The preview.12 review verification below uses SDK 11.0.100 on the review host and is recorded
+separately, not treated as an isolated comparison with that reference machine.
 Re-measure before quoting; treat absolute values as indicative and trust the shape of the curves.
 
 ```sh
@@ -33,7 +35,7 @@ in [SIZE.md](SIZE.md): the floor on every pull request, every shape in the on-de
 | Gallery frame, real-time chart, 1280x720, software raster | **0.95 ms** mean (p50 0.78, p95 1.23, p99 1.70) | budget 1.00 ms, `--fps 900` |
 | Build only (a GPU would rasterize) | 0.07 ms | same run |
 | Managed allocation per frame | **0 B** | `FrameLifecycleTests`, `NewComponentTests` |
-| Gallery AOT executable, win-x64 | **3 528 192 B** | budget 3.40 MiB |
+| Gallery AOT executable, win-x64 | **3 535 360 B** | budget 3.40 MiB |
 | A million virtual list rows | ~12 µs | `--scale` |
 | A million chart points, undecimated | 45.9 ms | why decimation exists |
 | A million chart points, decimated to 800 | 0.018 ms | same |
@@ -41,11 +43,16 @@ in [SIZE.md](SIZE.md): the floor on every pull request, every shape in the on-de
 
 ## History
 
-One row per measured pin, newest first. Δ is the gallery executable against the row above.
+One row per measurement, newest first. Δ is the gallery executable against the next older row.
+
+The review verification (`--fps 900`, SDK 11.0.100) measured 0.97 ms mean, p50 0.83,
+p95 1.26, p99 1.32, 0.07 ms build-only and **0 B/frame**. The local 1.00 ms frame gate passes;
+the historical reference-machine frame row above is unchanged.
 
 | When | CUI | Gallery exe | Δ | Frame mean | Note |
 |---|---|---|---|---|---|
-| 0.6.0-preview.12 | `604c93f` | 3 528 192 B | +19 968 B | — | fullscreen windows, tab badges, graph edge labels and styles, day-first dates and trace/flame hover readouts; the frame was not re-measured on the reference machine |
+| 0.6.0-preview.12 review verification | `604c93f` | 3 535 360 B | +7 168 B | 0.97 ms | fullscreen composed-chrome fixes and cached gallery tab badges; SDK 11.0.100, not an isolated comparison with the initial sync measurement; existing ceilings unchanged |
+| 0.6.0-preview.12 initial sync | `604c93f` | 3 528 192 B | +19 968 B | — | fullscreen windows, tab badges, graph edge labels and styles, day-first dates and trace/flame hover readouts; the frame was not re-measured on the reference machine |
 | 0.6.0-preview.11 | `bb7793b` | 3 508 224 B | +20 480 B | — | group rows, image-from-memory decode and clock rulers; the frame was not re-measured on the reference machine |
 | 0.6.0-preview.8 | `094e16c` | 3 487 744 B | −4 608 B | — | CUI table and click-on-press work; the frame was not re-measured on the reference machine |
 | 0.6.0-preview.7 | `0b8113f` | 3 492 352 B | +31 232 B | — | semantic recording, hit regions and the operations registry; the gallery pays +30 720 B |

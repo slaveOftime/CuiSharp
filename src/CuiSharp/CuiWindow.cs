@@ -36,7 +36,8 @@ public sealed class CuiWindow
     internal CuiWindow(nint app) => _app = app;
 
     /// <summary>
-    /// The HWND on Windows, the X11 window id on Linux, and <c>NSWindow *</c> on macOS — whatever
+    /// The HWND on Windows, the X11 window id or Wayland <c>wl_surface *</c> on Linux,
+    /// and <c>NSWindow *</c> on macOS — whatever
     /// this platform's own APIs expect. 0 until the window exists.
     /// </summary>
     public nint NativeWindow => _alive ? Native.AppNativeWindow(_app) : 0;

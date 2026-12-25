@@ -131,6 +131,18 @@ public class ShippedDocTests
     }
 
     [Fact]
+    public void AUsageNoteDoesNotEraseTheComponentDescriptionOrItsOptions()
+    {
+        Assert.StartsWith("Model picker: the current model on a button; a list with details opens.",
+            Summaries.Value["T:CuiSharp.ModelPickerOpts"], StringComparison.Ordinal);
+        Assert.Contains(Summaries.Value, entry =>
+            entry.Key.Contains("UiExtensions", StringComparison.Ordinal)
+            && entry.Key.Contains(".ModelPicker(", StringComparison.Ordinal)
+            && entry.Value.StartsWith("Model picker:", StringComparison.Ordinal)
+            && entry.Value.Contains("Enter selects the highlighted model only while the menu is open and enabled.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void NoSummaryIsAnInternalNote()
     {
         // `left to right in any interface: see cui__keep_ltr` is written above fifteen thin wrappers

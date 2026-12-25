@@ -68,7 +68,7 @@ public static unsafe class MoreActionsUiExtensions
             return __result;
         }
 
-        /// <summary>Balance the action scope even if an action closes the dial during the build.</summary>
+        /// <summary>Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. Balance the action scope even if an action closes the dial during the build.</summary>
         public int SpeedDial(UiText id, ReadOnlySpan<SpeedAction> actions, SpeedDialOpts o = default)
         {
             var __actions = Utf8.AllocFrame<NativeSpeedAction>(actions.Length);

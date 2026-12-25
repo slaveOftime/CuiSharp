@@ -139,7 +139,9 @@ chrome when a modal overlay should block it; unlike the native title bar, these 
 infer overlay occlusion. You can combine a native segment and composed chrome in separate areas of
 one window, but supply only one set of window buttons. Resize borders and native hit targets take
 priority. On headless surfaces and off Windows, a drag region behaves like `ui.Box` and the
-composed window buttons are omitted.
+composed window buttons are omitted. While fullscreen, both native and composed title bars use the
+maximize button to restore the window; drag regions become ordinary layout and no button offers
+Snap Layouts. The explicit `WindowButton.Restore` is also available while fullscreen.
 
 ### Window background
 
@@ -198,7 +200,7 @@ return CuiApp.Run(new CuiAppOptions
 
 ### Fullscreen and window handles
 
-A window goes fullscreen with `ui.Window?.Fullscreen()` (or `CuiApp.Fullscreen()`), comes back with
+A window goes fullscreen with `ui.Window?.Fullscreen()` (or `app.Fullscreen()` on a `CuiApp`), comes back with
 `Restore()`, and reports its live state through `IsFullscreen` (read back from the window manager,
 so F11 is `IsFullscreen ? Restore() : Fullscreen()`). `CuiAppOptions.Fullscreen` opens fullscreen at
 creation — it is applied when the window is shown, so it does not combine with `Hidden = true`. A
@@ -931,8 +933,8 @@ works without translating any names, and like a name it reaches the next frame w
 
 CUI keeps the pointer it is given and reads it every frame, so the table cannot live in the frame
 arena: `Localization` owns one unmanaged block, rebuilt only when a name or `DayFirst` changes, and
-the surface keeps the object alive after the call. One call is enough — change a name on the table and the next
-frame shows it. The surface publishes a replaced block at its frame boundary and frees the one it
+the surface keeps the object alive after the call. One call is enough — change a name or `DayFirst` on the table and
+the next frame shows it. The surface publishes a replaced block at its frame boundary and frees the one it
 replaced after the frame that was drawing it, so disposing the table while it is published stays
 safe. Weeks start on Monday, as in every CUI calendar. A component's own option (such as the month
 calendar's `MonthNames`) wins over the table.
