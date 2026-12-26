@@ -191,11 +191,11 @@ MANUAL cui_accent_name: `Ui.AccentName(accent)` (Ui.Frame.cs).
 MANUAL cui_oklch: `Color.Oklch(l, c, hue, alpha)` (Interop/Types.cs): the space the themes are built in.
 MANUAL cui_mix: `Color.Mix(a, b, t)` (Interop/Types.cs).
 MANUAL cui_alpha: `Color.WithAlpha(multiplier)` (Interop/Types.cs).
-MANUAL cui_font_load_memory: `ui.LoadFont(bytes, copy)` (Ui.Fonts.cs).
+MANUAL cui_font_load_memory: `ui.LoadFont(bytes)` always copies (Ui.Fonts.cs).
 MANUAL cui_font_load_file: `ui.LoadFont(path)` (Ui.Fonts.cs).
 MANUAL cui_font_set_role: `ui.SetFont(role, font)` (Ui.Fonts.cs).
 MANUAL cui_font_add_fallback: `ui.AddFontFallback(font, fallback)` (Ui.Fonts.cs).
-EXCLUDED cui_font_add_system_fallback: Font loading and measuring belong to CuiSurface/CuiApp bootstrapping, not to per-frame draw code.
+MANUAL cui_font_add_system_fallback: Creation-time CJK loading in `SystemFonts.InitializeCjk` (Ui.Fonts.cs), shared by CuiSurface and CuiApp on Linux; native discovery runs first, then missing Linux font-package paths are supplemented.
 MANUAL cui_measure_text: `ui.MeasureText` (Ui.Frame.cs) returns a TextMetrics with width, height, ascent, descent and line height.
 GENERATED cui_box_begin
 GENERATED cui_box_end

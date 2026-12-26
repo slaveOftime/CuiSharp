@@ -673,13 +673,16 @@
       "why": "`ui.LoadFont(path)` (Ui.Fonts.cs)."
     },
     "cui_font_load_memory": {
-      "why": "`ui.LoadFont(bytes, copy)` (Ui.Fonts.cs)."
+      "why": "`ui.LoadFont(bytes)` always copies (Ui.Fonts.cs)."
     },
     "cui_font_set_role": {
       "why": "`ui.SetFont(role, font)` (Ui.Fonts.cs)."
     },
     "cui_font_add_fallback": {
       "why": "`ui.AddFontFallback(font, fallback)` (Ui.Fonts.cs)."
+    },
+    "cui_font_add_system_fallback": {
+      "why": "Creation-time CJK loading in `SystemFonts.InitializeCjk` (Ui.Fonts.cs), shared by CuiSurface and CuiApp on Linux; native discovery runs first, then missing Linux font-package paths are supplemented."
     },
     "cui_date_to_days": {
       "why": "`Date.DayNumber` (Interop/Types.cs)."

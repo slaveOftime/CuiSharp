@@ -8,8 +8,10 @@ different things.
 
 Pre-stable candidate for the CUI 1.6 family, pinned to
 `604c93f1564e63d082c2858aca7bfcb8209adbca` (native 1.6.0). Stable publication is blocked pending
-recorded Linux CJK/bootstrap and historical native-crash follow-up. See the production-readiness
-report and migration guide; package publishing and release tags were not performed.
+the remaining stable-contract/platform review. Linux CJK bootstrap now covers Droid and local Noto
+when native discovery finds no face; the prior failures are resolved. Terminal collection/teardown
+stress passes after correcting descriptor ownership, although the historical fault's exact cause
+remains unproven. See the production-readiness report and migration guide.
 
 ### Changed
 
@@ -58,6 +60,9 @@ report and migration guide; package publishing and release tags were not perform
 
 ### Fixed
 
+- **Creation-time Linux CJK fonts use one shared bootstrap.** Native discovery remains first;
+  Debian's Droid fallback and local Noto are checked only when it found no face. CuiApp, CuiSurface
+  and headless creation now paint the first CJK frame on those installations without duplicate loads.
 - **Terminal descriptors outlive deferred native paint.** The descriptor now joins its text and
   line ring in unmanaged storage; a managed-field P/Invoke pin ended before CUI finished reading it.
   Disposal is idempotent. This unsafe lifetime is fixed, but the historical full-suite access

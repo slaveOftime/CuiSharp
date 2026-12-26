@@ -53,11 +53,22 @@ internal sealed class WindowsTheoryAttribute : TheoryAttribute
     }
 }
 
+internal sealed class WaylandFactAttribute : DesktopFactAttribute
+{
+    public WaylandFactAttribute()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("CUISHARP_TEST_BACKEND") != "wayland")
+        {
+            Skip = "Requires the isolated Wayland compositor fixture.";
+        }
+    }
+}
+
 internal sealed class X11FactAttribute : DesktopFactAttribute
 {
     public X11FactAttribute()
     {
-        if (!OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("CUISHARP_TEST_BACKEND") == "wayland")
         {
             Skip = "Requires an X11 desktop.";
         }
@@ -394,6 +405,35 @@ public sealed partial class WindowRuntimeTests
 
         internal void Finish() => _finish.TrySetResult();
         public void Dispose() => Finish();
+    }
+
+    [WaylandFact]
+    public void TheWaylandFixtureCreatesAndPaintsAnActualWaylandWindow()
+    {
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Title = "Wayland backend fixture",
+            Renderer = Renderer.Software,
+            Width = 420,
+            Height = 240,
+        });
+        Assert.NotNull(app);
+        Assert.Equal("wayland", app.Backend);
+        Assert.NotEqual(0, app.NativeWindow);
+        Assert.NotEqual(0, app.NativeDisplay);
+        Assert.True(app.Frame());
+        app.Ui.Label("Native Wayland frame");
+        byte[] pixels = new byte[420 * 240 * 4];
+        Assert.True(app.Screenshot(pixels, 420, 240));
+        bool varied = false;
+        for (int i = 4; i < pixels.Length; i += 4)
+        {
+            varied |= pixels[i] != pixels[0] || pixels[i + 1] != pixels[1] || pixels[i + 2] != pixels[2];
+        }
+
+        Assert.True(varied, "the Wayland screenshot must contain more than its background");
+        app.Quit();
+        Assert.False(app.Frame());
     }
 
     [X11Fact]

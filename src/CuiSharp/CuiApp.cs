@@ -344,6 +344,11 @@ public sealed unsafe class CuiApp : IDisposable
 
     private static void InitializeWindow(nint app, CuiAppOptions options, UiFrameState frame, CuiWindow window, NativeAppWake wake)
     {
+        if (options.LoadSystemCjk && OperatingSystem.IsLinux())
+        {
+            SystemFonts.InitializeCjk(Native.AppUi(app));
+        }
+
         frame.Window = window;
         frame.Wake = wake;
         frame.HasCustomTitleBar = OperatingSystem.IsWindows() && options.CustomTitleBar;
@@ -831,7 +836,7 @@ public sealed unsafe class CuiApp : IDisposable
             Theme = options.Theme,
             Accent = options.Accent,
             FollowSystemTheme = (byte)(options.FollowSystemTheme ? 1 : 0),
-            LoadSystemCjk = (byte)(options.LoadSystemCjk ? 1 : 0),
+            LoadSystemCjk = (byte)(options.LoadSystemCjk && !OperatingSystem.IsLinux() ? 1 : 0),
         };
     }
 

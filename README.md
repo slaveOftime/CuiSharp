@@ -41,7 +41,8 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 `1.6.0-rc.1` is a pre-stable candidate for the CUI 1.6 family. CuiSharp patch numbers advance
 independently; the package records its exact native pin. See [migration](docs/MIGRATING-1.6.md)
 and [readiness evidence](docs/PRODUCTION-READINESS.md). No stable release is claimed while the
-recorded Linux font-bootstrap and historical native-crash questions remain open.
+remaining platform/release validation is pending. The Linux font-bootstrap discrepancy is fixed;
+the historical terminal fault was not reproduced after correcting its unsafe descriptor lifetime.
 
 ## Quick start
 
@@ -327,8 +328,8 @@ An app that wants the native Wayland path sets it in its project file:
   assistive technology or browser. Static shaping and emoji/font support follow CUI's capabilities.
 - **Platforms:** Windows x64 and isolated Linux/X11 have local execution evidence. Native Wayland,
   macOS and ARM64 execution need their own release-runner evidence; cross-linking is not execution.
-  This Linux host still fails three CJK creation-time bootstrap tests despite explicit fallback
-  working. The historical terminal crash's cause remains unproven after fixing a deferred lifetime.
+  Linux CJK creation also covers Droid fallback and local Noto paths. The historical terminal
+  crash's cause remains unproven after fixing a deferred lifetime; collection/teardown stress passes.
 - **Distribution:** one native window per app; macOS signing/notarization and platform installers are
   application release work. The four NuGet packages do not provide a signed application bundle.
 

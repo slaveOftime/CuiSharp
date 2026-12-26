@@ -106,6 +106,61 @@ jobs:
           name: tests-${{ matrix.rid }}
           path: artifacts/tests
           if-no-files-found: warn
+  wayland:
+    name: Native Wayland execution
+    needs: native
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-linux-x64
+          path: native
+      - run: bash tools/ci-linux-deps.sh weston libwayland-client0 libxkbcommon0
+      - run: dotnet build CuiSharp.slnx -c Release -p:CuiSharpBackend=wayland -warnaserror
+      - run: dotnet run tools/verify-wayland.cs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: wayland-execution
+          path: artifacts/wayland
+          if-no-files-found: warn
+  mac-arm-execution:
+    name: macOS ARM64 execution
+    needs: native
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - run: |
+          if ((uname -m) -ne 'arm64') { throw 'This execution gate requires an ARM64 host' }
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: native-osx-arm64
+          path: native
+      - run: dotnet build CuiSharp.slnx -c Release -warnaserror
+      - run: dotnet test CuiSharp.slnx -c Release --no-build --blame-crash --results-directory artifacts/mac-arm-tests
+      - run: |
+          dotnet publish samples/CuiSharp.Gallery -c Release -r osx-arm64 -o artifacts/mac-arm-app -p:ILLinkTreatWarningsAsErrors=true -p:IlcTreatWarningsAsErrors=true
+          $env:CUI_SCREENSHOT = (Join-Path (Resolve-Path artifacts/mac-arm-app) 'arm64.png')
+          $env:CUI_SCREENSHOT_FRAMES = '8'
+          ./artifacts/mac-arm-app/CuiGallery --page=0
+          if (-not (Test-Path $env:CUI_SCREENSHOT) -or (Get-Item $env:CUI_SCREENSHOT).Length -lt 10KB) { throw 'No actual ARM64 window screenshot' }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mac-arm-execution
+          path: |
+            artifacts/mac-arm-tests
+            artifacts/mac-arm-app/arm64.png
+          if-no-files-found: warn
   consumer:
     name: Packaged consumer (${{ matrix.rid }})
     needs: native

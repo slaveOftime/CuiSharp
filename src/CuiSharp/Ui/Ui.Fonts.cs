@@ -127,6 +127,40 @@ public unsafe ref partial struct Ui
 /// </summary>
 internal static class SystemFonts
 {
+    // CUI's Linux bootstrap knows Noto/WenQuanYi, but not Debian's Droid fallback or local Noto.
+    // Keep one creation-time path; successful native discovery must not load a second copy.
+    internal static void InitializeCjk(nint context)
+    {
+        if ((int)Native.FontAddSystemFallback(context) >= 0)
+        {
+            return;
+        }
+
+        using Utf8.FrameScope scope = Utf8.Scope();
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] extra =
+        [
+            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+            "/usr/local/share/fonts/NotoSansCJK-Regular.ttc",
+            home + "/.local/share/fonts/NotoSansCJK-Regular.ttc",
+        ];
+        foreach (string path in extra)
+        {
+            Font font = Native.FontLoadFile(context, Utf8.Get(path));
+            if ((int)font < 0)
+            {
+                continue;
+            }
+
+            foreach (Font role in Roles)
+            {
+                Native.FontAddFallback(context, role, font);
+            }
+
+            return;
+        }
+    }
+
     /// <summary>The roles a fallback is worth registering for: everything but the icon face.</summary>
     internal static readonly Font[] Roles = [Font.Body, Font.Medium, Font.Display, Font.Mono];
 

@@ -196,7 +196,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
             Renderer = Native.SwIface(sw),
             Theme = theme,
             Accent = accent,
-            LoadSystemCjk = (byte)(loadSystemCjk ? 1 : 0),
+            LoadSystemCjk = (byte)(loadSystemCjk && !OperatingSystem.IsLinux() ? 1 : 0),
         };
 
         nint ctx = Native.Create(in desc);
@@ -206,8 +206,22 @@ public sealed unsafe partial class CuiSurface : IDisposable
             throw new InvalidOperationException("cui_create failed.");
         }
 
-        Native.SetViewport(ctx, width, height, scale);
-        return new CuiSurface(sw, ctx, width, height, scale, RendererKind.Software);
+        CuiSurface surface = new(sw, ctx, width, height, scale, RendererKind.Software);
+        try
+        {
+            Native.SetViewport(ctx, width, height, scale);
+            if (loadSystemCjk && OperatingSystem.IsLinux())
+            {
+                SystemFonts.InitializeCjk(ctx);
+            }
+
+            return surface;
+        }
+        catch
+        {
+            surface.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Creates a windowless context for a GPU renderer (WebGL2 in the browser).</summary>

@@ -910,6 +910,9 @@ PingFang or Noto Sans CJK, in that probe order — as a fallback of the text rol
 already draws those glyphs. A headless run honours the `CuiAppOptions` switch too, so the frame a
 tool screenshots is the frame the window draws. The face takes 17 to 20 MB and reading it adds up to
 about 10 ms to startup, so it is off by default; when the system has no such face, nothing is loaded.
+On Linux the shared managed bootstrap first uses CUI's normal discovery, then checks Debian's Droid
+fallback and local Noto locations if native discovery found no face. All creation routes use the
+same bootstrap; a successful native load is not duplicated.
 
 `ui.LoadFont(ReadOnlySpan<byte>)` always gives native an owned copy. The former `copy: false`
 overload was unsafe because native could borrow frame-arena memory beyond its lifetime; it was

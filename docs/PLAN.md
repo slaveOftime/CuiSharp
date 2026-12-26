@@ -70,10 +70,10 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   Isolated old-wrapper experiments did not reproduce the fault or descriptor movement on this
   runtime. Do not describe successful reruns as proof that this was the historical cause; retain
   crash diagnostics if it recurs. Native CUI remains pristine.
-- **System CJK creation on this Linux host.** Three loadSystemCjk creation tests failed even though
-  the managed font probe finds a usable local CJK face. Explicit system-font fallback tests pass;
-  native's common-path bootstrap and the wider managed probe are not the same capability. Record
-  this gap instead of reinstating platform guards or claiming complete Linux font support.
+- **Broader system-font coverage remains best effort.** The RC fixes creation-time Linux CJK
+  loading when Droid fallback or local Noto is present but CUI's native discovery finds no face.
+  The three previously failing creation routes now pass. This does not promise arbitrary installed
+  fonts, every script or IME; verify the application's own text.
 - **Accessibility.** CUI publishes no accessibility tree, so there is no UIA, AT-SPI or
   NSAccessibility. The semantic tree is the foundation to build on, not a substitute.
 - **Installing a skill into a particular agent harness.** `dotnet cui docs` is the portable form of

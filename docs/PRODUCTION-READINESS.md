@@ -2,7 +2,8 @@
 
 This is the pre-stable review, not an upstream sync. Report each phase's changes, evidence and
 blockers before proceeding. The user approved completing the remaining phases without another
-approval round; package publication and release tags are not authorized. Do not bump the package
+approval round. The user subsequently authorized publication and the RC tag only when ready;
+stable publication is not authorized. Do not bump the package
 version until Phase 4. Native CUI stays pristine at the current pin.
 
 ## Version policy adopted in Phase 4
@@ -213,6 +214,25 @@ validation, not represented as an already-published or production-certified rele
 - Run all build, test, regeneration, format, template, AOT, performance, size and browser gates.
 - Review the release dry run before choosing the stable tag. Do not infer production readiness
   from a test count, a green local build, or a version change.
+
+## RC1 release-validation follow-up
+
+The user authorized finishing the outstanding validation and publishing 1.6.0-rc.1 when ready.
+
+- The Linux CJK discrepancy is resolved: this host has DroidSansFallbackFull.ttf, absent from
+  native's common-path list. One shared managed creation bootstrap calls native discovery first
+  and supplements Droid/local Noto only on a miss. No native patch or duplicate successful load.
+- Isolated Linux/X11 full suite: 984 passed, 29 platform skips, 1 013 total; all font tests pass.
+  Windows after the follow-up tests: 1 066 passed, 2 backend skips, 1 068 total, with crash capture.
+- Three independent TerminalLifetimeTests runs pass, including 768 deferred-paint/compacting-GC
+  frames and repeated context teardown per run. The historical fault's exact cause remains
+  unproven, but the concrete unsafe lifetime is fixed and no current fault was observed. This
+  uncertainty is disclosed for the RC; it is not represented as a reproducible unresolved crash.
+- Gallery remains 3 514 368 B, chart 0.98 ms and 0 B/frame; unchanged budgets pass.
+- Remote CI now includes isolated Weston/Wayland execution and an actual macOS ARM64 host, in
+  addition to the existing Windows/Linux x64/ARM64 and macOS x64 execution/link checks.
+- Remote CI, five-RID release dry run and publication are pending; do not tag until those gates
+  have been reviewed. The preceding phase reports remain the historical evidence snapshots.
 
 ## Corrections to the initial audit
 
