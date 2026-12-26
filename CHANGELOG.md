@@ -7,11 +7,14 @@ different things.
 ## [1.6.0-rc.1] — 2026-12-26
 
 Pre-stable candidate for the CUI 1.6 family, pinned to
-`604c93f1564e63d082c2858aca7bfcb8209adbca` (native 1.6.0). Stable publication is blocked pending
-the remaining stable-contract/platform review. Linux CJK bootstrap now covers Droid and local Noto
-when native discovery finds no face; the prior failures are resolved. Terminal collection/teardown
-stress passes after correcting descriptor ownership, although the historical fault's exact cause
-remains unproven. See the production-readiness report and migration guide.
+`604c93f1564e63d082c2858aca7bfcb8209adbca` (native 1.6.0). Verified by a five-platform CI run,
+a five-RID release dry run and exact-package template consumers, including native Wayland execution
+and macOS ARM64 execution. Linux CJK creation now covers Droid and local Noto when native discovery
+finds no face; the earlier failures are resolved. Terminal collection/teardown stress passes after
+correcting descriptor ownership, although the original fault's exact cause was never reproduced and
+is not claimed as explained. Stable still needs its own review of that, the intermittent
+hosted-runner allocation, and the documented accessibility/IME/signing limits. See the
+production-readiness report and migration guide.
 
 ### Changed
 
