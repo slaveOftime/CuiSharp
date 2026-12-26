@@ -31,14 +31,13 @@
     <ProjectReference Include="..\CuiSharp.Analyzers\CuiSharp.Analyzers.csproj" ReferenceOutputAssembly="true" OutputItemType="Default" />
   </ItemGroup>
 
-  <!-- Headless rendering tests need the native library; they skip when it is absent. -->
+  <!-- Portable native tests fail when their required library is absent. -->
   <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../native/cui.dll')">
     <None Include="../../native/cui.dll" Link="cui.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../native/libcui.so')">
-    <None Include="../../native/libcui.so" Link="libcui.so" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+  <!-- Linux native output comes from the core ProjectReference, which selects CuiSharpBackend.
+       An explicit X11 copy here would overwrite the Wayland pair under the same loader name. -->
 
   <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../native/libcui.dylib')">
     <None Include="../../native/libcui.dylib" Link="libcui.dylib" CopyToOutputDirectory="PreserveNewest" />
