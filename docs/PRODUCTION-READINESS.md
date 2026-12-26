@@ -200,12 +200,13 @@ Status: RC preparation and local dry run complete. Stable release is **not clear
 
 ### Release decision and outstanding gates
 
-**Do not publish stable 1.6.0.** The Linux CJK bootstrap discrepancy and historical terminal crash
-cause remain open; the fixed descriptor lifetime is not retrospective crash proof. macOS, native
-Wayland and ARM64 execution, full five-RID artifact assembly and remote release dry run still need
-independent evidence. Accessibility providers, broader IME coverage and macOS signing/notarization
-are documented limits, not features inferred from green local tests. The RC is prepared for further
-validation, not represented as an already-published or production-certified release.
+**Do not publish stable 1.6.0 yet.** The Linux CJK bootstrap discrepancy is resolved, and macOS,
+ARM64, Wayland, five-RID assembly and the remote dry run now have independent evidence. What stays
+open before stable: the historical terminal fault's exact cause (the unsafe lifetime is fixed and
+stress passes, but the original fault was never reproduced), an intermittent runtime-side allocation
+on some hosted Windows runners, and the documented accessibility/IME/signing limits. Those are
+stable-release decisions; they do not block a pre-release whose limitations are published. The RC is
+not represented as production-certified.
 
 - Validate metadata, symbols, analyzer outputs, native/browser assets and exact-package consumers.
 - Consolidate version stamping according to the repository's release rules; add native provenance
@@ -231,8 +232,24 @@ The user authorized finishing the outstanding validation and publishing 1.6.0-rc
 - Gallery remains 3 514 368 B, chart 0.98 ms and 0 B/frame; unchanged budgets pass.
 - Remote CI now includes isolated Weston/Wayland execution and an actual macOS ARM64 host, in
   addition to the existing Windows/Linux x64/ARM64 and macOS x64 execution/link checks.
-- Remote CI, five-RID release dry run and publication are pending; do not tag until those gates
-  have been reviewed. The preceding phase reports remain the historical evidence snapshots.
+- Remote CI (`51928896884`, `da52883`) passed every job: format, regeneration, workflow contracts,
+  five native builds, browser smoke (both flavors × WebGL2/software), build+test on win-x64,
+  win-arm64, linux-x64, linux-arm64 and osx-x64, packaged consumers on four RIDs, NativeAOT on five
+  RIDs, macOS scaffold + ARM64 link, **native Wayland execution**, and **macOS ARM64 execution**.
+- Native Wayland execution ran under Weston headless-pixman on a real runner: notably the first
+  attempt failed because the test project force-copied the X11 `libcui.so` over the Wayland pair;
+  removing that duplicate copy (the core project already selects the pair) made 20/20 tests pass,
+  including a real Wayland window, screenshot, wakes, close and terminal stress.
+- macOS ARM64 execution on `macos-15` (real `arm64` host check): 41 template tests and 969 suite
+  tests passed with 43 platform skips; the published arm64 gallery produced a real 1024×653 PNG.
+  A preceding attempt was cancelled by GitHub for lack of a runner; that was not a product result.
+- Release dry run (`51928896809`, same commit) passed preflight, five native builds, browser verify,
+  pack-and-verify, and the exact-package template gate; publish/release/pages were skipped by design.
+  Downloaded artifacts were re-verified locally: four packages plus core symbols, all five RIDs,
+  both Wayland pairs, the wasm archive, pin `604c93f`, and **14/14 packaged native hashes matching
+  provenance** (an earlier local "mismatch" was case handling in the ad-hoc checker).
+- Decision: the RC gates are met and `1.6.0-rc.1` is published as a pre-release. Stable `1.6.0`
+  still requires resolving or explicitly accepting the remaining stable-contract items below.
 
 ## Corrections to the initial audit
 
