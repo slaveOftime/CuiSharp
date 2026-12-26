@@ -9,106 +9,116 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class LayoutUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_box_begin</summary>
+    public LayoutScope Box(Box o = default)
     {
-        /// <summary>cui_box_begin</summary>
-        public LayoutScope Box(Box o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.BoxBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.BoxEnd, "Box", o.Id, nativeId: __result);
-        }
-
-        /// <summary>cui_row_begin</summary>
-        public LayoutScope Row(Box o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.RowBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.BoxEnd, "Row", o.Id, nativeId: __result);
-        }
-
-        /// <summary>cui_column_begin</summary>
-        public LayoutScope Column(Box o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ColumnBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.BoxEnd, "Column", o.Id, nativeId: __result);
-        }
-
-        /// <summary>flexible space</summary>
-        public void Spacer()
-        {
-            Native.Spacer(ui.Handle);
-        }
-
-        /// <summary>fixed space</summary>
-        public void Gap(float size)
-        {
-            Native.Gap(ui.Handle, size);
-        }
-
-        /// <summary>hairline, follows the parent direction</summary>
-        public void Separator()
-        {
-            Native.Separator(ui.Handle);
-        }
-
-        /// <summary>returns true when clicked (hoverable)</summary>
-        public LayoutScope Card(Card o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.CardBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.CardEnd, "Card", o.Id);
-        }
-
-        /// <summary>Always opens the container; clicked reports its interaction result.</summary>
-        public LayoutScope Card(Card o, out bool clicked)
-        {
-            var __opts = o.ToNative();
-            clicked = Native.CardBegin(ui.Handle, in __opts) != 0;
-            return new LayoutScope(ui.Handle, &Native.CardEnd, "Card", o.Id);
-        }
-
-        /// <summary>Scroll area with smooth scrolling and overlay scrollbars.</summary>
-        public LayoutScope Scroll(ScrollOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.ScrollBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.ScrollEnd, "Scroll", o.Id, deriveNamedId: true);
-        }
-
-        /// <summary>cui_scroll_to</summary>
-        public void ScrollTo(UiText scrollId, float y)
-        {
-            Native.ScrollTo(ui.Handle, Utf8.Get(scrollId), y);
-            WidgetRecorder.Note(ui.Handle, "ScrollTo", scrollId);
-        }
-
-        /// <summary>Scrolls the area the least that shows `row` (any id from cui_box_begin, cui_last_id or cui_make_id), comparing both rectangles from the latest layout: nothing when the row is wholly in view or either rectangle is not known yet, else just enough to show its clipped edge; a row taller than the view gets its top at the top. For keyboard selection in a list.</summary>
-        public void ScrollReveal(UiText scrollId, uint row)
-        {
-            Native.ScrollReveal(ui.Handle, Utf8.Get(scrollId), row);
-            WidgetRecorder.Note(ui.Handle, "ScrollReveal", scrollId);
-        }
-
-        /// <summary>Open a split with pane minimums that can fit the available main axis.</summary>
-        public LayoutScope Split(UiText id, ref float ratio, SplitOpts o = default)
-        {
-            var __ratio = Utf8.AllocFrame<float>(1);
-            *__ratio = ratio;
-            var __opts = o.ToNative();
-            Native.SplitBegin(ui.Handle, Utf8.Get(id), ref *__ratio, in __opts);
-            ratio = *__ratio;
-            return new LayoutScope(ui.Handle, &Native.SplitEnd, "Split", id, deriveNamedId: true);
-        }
-
-        /// <summary>cui_split_next</summary>
-        public void SplitNext()
-        {
-            Native.SplitNext(ui.Handle);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.BoxBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.BoxEnd, "Box", o.Id, nativeId: __result);
     }
+
+    /// <summary>cui_row_begin</summary>
+    public LayoutScope Row(Box o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.RowBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.BoxEnd, "Row", o.Id, nativeId: __result);
+    }
+
+    /// <summary>cui_column_begin</summary>
+    public LayoutScope Column(Box o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ColumnBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.BoxEnd, "Column", o.Id, nativeId: __result);
+    }
+
+    /// <summary>flexible space</summary>
+    public void Spacer()
+    {
+        Ui ui = this;
+        Native.Spacer(ui.Handle);
+    }
+
+    /// <summary>fixed space</summary>
+    public void Gap(float size)
+    {
+        Ui ui = this;
+        Native.Gap(ui.Handle, size);
+    }
+
+    /// <summary>hairline, follows the parent direction</summary>
+    public void Separator()
+    {
+        Ui ui = this;
+        Native.Separator(ui.Handle);
+    }
+
+    /// <summary>returns true when clicked (hoverable)</summary>
+    public LayoutScope Card(Card o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.CardBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.CardEnd, "Card", o.Id);
+    }
+
+    /// <summary>Always opens the container; clicked reports its interaction result.</summary>
+    public LayoutScope Card(Card o, out bool clicked)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        clicked = Native.CardBegin(ui.Handle, in __opts) != 0;
+        return new LayoutScope(ui.Handle, &Native.CardEnd, "Card", o.Id);
+    }
+
+    /// <summary>Scroll area with smooth scrolling and overlay scrollbars.</summary>
+    public LayoutScope Scroll(ScrollOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.ScrollBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.ScrollEnd, "Scroll", o.Id, deriveNamedId: true);
+    }
+
+    /// <summary>cui_scroll_to</summary>
+    public void ScrollTo(scoped UiText scrollId, float y)
+    {
+        Ui ui = this;
+        Native.ScrollTo(ui.Handle, Utf8.Get(scrollId), y);
+        WidgetRecorder.Note(ui.Handle, "ScrollTo", scrollId);
+    }
+
+    /// <summary>Scrolls the area the least that shows `row` (any id from cui_box_begin, cui_last_id or cui_make_id), comparing both rectangles from the latest layout: nothing when the row is wholly in view or either rectangle is not known yet, else just enough to show its clipped edge; a row taller than the view gets its top at the top. For keyboard selection in a list.</summary>
+    public void ScrollReveal(scoped UiText scrollId, uint row)
+    {
+        Ui ui = this;
+        Native.ScrollReveal(ui.Handle, Utf8.Get(scrollId), row);
+        WidgetRecorder.Note(ui.Handle, "ScrollReveal", scrollId);
+    }
+
+    /// <summary>Open a split with pane minimums that can fit the available main axis.</summary>
+    public LayoutScope Split(scoped UiText id, ref float ratio, SplitOpts o = default)
+    {
+        Ui ui = this;
+        var __ratio = Utf8.AllocFrame<float>(1);
+        *__ratio = ratio;
+        var __opts = o.ToNative();
+        Native.SplitBegin(ui.Handle, Utf8.Get(id), ref *__ratio, in __opts);
+        ratio = *__ratio;
+        return new LayoutScope(ui.Handle, &Native.SplitEnd, "Split", id, deriveNamedId: true);
+    }
+
+    /// <summary>cui_split_next</summary>
+    public void SplitNext()
+    {
+        Ui ui = this;
+        Native.SplitNext(ui.Handle);
+    }
+
 }

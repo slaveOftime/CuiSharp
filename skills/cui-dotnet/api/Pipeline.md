@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Pipeline`
 
 ```csharp
-public PipelineResult Pipeline(UiText id, ReadOnlySpan<string> stages, ReadOnlySpan<PipelineJob> jobs, ref int selected, PipelineOpts o = default)
+public PipelineResult Pipeline(scoped UiText id, scoped ReadOnlySpan<string> stages, scoped ReadOnlySpan<PipelineJob> jobs, ref int selected, PipelineOpts o = default)
 ```
 
 cui_pipeline_ex

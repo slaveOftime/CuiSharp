@@ -9,20 +9,18 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DiffViewerUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_diff_view_ex</summary>
+    public DiffResult DiffView(scoped UiText id, scoped UiText oldText, scoped UiText newText, ref int current, DiffOpts o = default)
     {
-        /// <summary>cui_diff_view_ex</summary>
-        public DiffResult DiffView(UiText id, UiText oldText, UiText newText, ref int current, DiffOpts o = default)
-        {
-            int __current = (int)(current);
-            var __opts = o.ToNative((nint)(&__current));
-            var __result = Native.DiffView(ui.Handle, Utf8.Get(id), Utf8.Get(oldText), Utf8.Get(newText), in __opts);
-            current = __current;
-            WidgetRecorder.Note(ui.Handle, "DiffView", id);
-            return DiffResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        int __current = (int)(current);
+        var __opts = o.ToNative((nint)(&__current));
+        var __result = Native.DiffView(ui.Handle, Utf8.Get(id), Utf8.Get(oldText), Utf8.Get(newText), in __opts);
+        current = __current;
+        WidgetRecorder.Note(ui.Handle, "DiffView", id);
+        return DiffResult.FromNative(__result);
     }
+
 }

@@ -1,8 +1,9 @@
 # Production readiness and the 1.6.x transition
 
-This is the pre-stable review, not an upstream sync. Stop after each phase, report changes,
-evidence and blockers, and obtain approval before starting the next. Do not bump the package
-version or tag a release until Phase 4. Native CUI stays pristine at the current pin.
+This is the pre-stable review, not an upstream sync. Report each phase's changes, evidence and
+blockers before proceeding. The user approved completing the remaining phases without another
+approval round; package publication and release tags are not authorized. Do not bump the package
+version until Phase 4. Native CUI stays pristine at the current pin.
 
 ## Version policy proposed for Phase 4
 
@@ -63,7 +64,35 @@ package publication or stable-contract freeze was performed.
 
 ## Phase 2 — intentional stable public API
 
-Status: not started.
+Status: complete; reported before Phase 3.
+
+### Phase 2 report
+
+- Generated and hand-written controls are direct partial Ui members; copied inputs are scoped.
+  Private raw widget/context bindings are separated from eight public Rendering ABI records.
+- Reorder has an identity/frame/depth-checked scope, with begin-time copyback and Finish reporting.
+  Font spans always copy. DiffRows uses bounded arena storage. Removed enum sentinels and redundant
+  constructors; added date conversions and value equality. See [migration](MIGRATING-1.6.md).
+- Password and OTP recording preserves identity/state but no value or masked length. New real-input,
+  semantic/query/accessibility and allocation tests pass. Ui/window/surface access and viewport
+  contracts fail safely in managed code; external-consumer compiler tests cover the new signatures.
+- Browser public configuration is separated from internal JS transport. LocationChanged receives
+  application routes; the gallery owns its fixture HTML. Both NetWasm and .NET WebAssembly published
+  and passed Chrome WebGL2/software smokes, including input, clipboard, IME and touch. One initial
+  smoke exposed an unquoted kind query; fixing it to the documented WidgetQuery grammar passed.
+- The approved baseline now includes core, Testing and consumer browser API, protected hooks,
+  qualified signatures, constraints, defaults, operators and scoped/readonly/ref markers. The API
+  exporter and CLI render direct-member calls. A parallel nullable-reflection cache race was fixed
+  with thread-local contexts; the approval and formatting tests pass together.
+- Warning-as-error net10/net11 solution build passed. Full Windows solution: 1 407 passed, 1 X11-only
+  skip, 1 408 total, 61.9 s reported test wall time. Generator/exporter and API regeneration passed.
+- All size ceilings unchanged and passed: MIN 1 233 920, TABLE 1 266 176, CHART 1 291 264,
+  FORM 1 270 784, RICH 1 299 456 bytes. Chart: 0.96 ms mean, 0 B/frame.
+- Evidence: artifacts/phase2 (build/test/size/browser sessions and size.csv). Native pin unchanged.
+
+Complete final formatting, exact-package/template, Linux and repeated runtime verification are
+combined into Phases 3/4's final gates; no stable release claim is made. The historical terminal
+access violation is still open for Phase 3.
 
 - Review raw interop visibility against consumer-compiled browser sources and custom renderers.
   Internalizing everything without a replacement contract would break those sources.

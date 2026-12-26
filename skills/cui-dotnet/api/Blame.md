@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Blame`
 
 ```csharp
-public BlameResult Blame(UiText id, ReadOnlySpan<string> lines, ReadOnlySpan<int> lineCommit, ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)
+public BlameResult Blame(scoped UiText id, scoped ReadOnlySpan<string> lines, scoped ReadOnlySpan<int> lineCommit, scoped ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)
 ```
 
 Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit's summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials.

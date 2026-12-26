@@ -9,167 +9,178 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MoreChartsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the empty surface to the accent, with the range and a Less / More key below.</summary>
+    public int Heatmap(scoped UiText id, scoped ReadOnlySpan<float> values, int rows, int cols, HeatmapOpts o = default)
     {
-        /// <summary>Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the empty surface to the accent, with the range and a Less / More key below.</summary>
-        public int Heatmap(UiText id, ReadOnlySpan<float> values, int rows, int cols, HeatmapOpts o = default)
-        {
-            if (values.Length < rows * cols) throw new ArgumentException("values needs at least rows * cols entries.", nameof(values));
-            if (o.RowLabels is { } __rowlabels && __rowlabels.Length < rows)
-                throw new ArgumentException($"RowLabels needs at least {rows} entries.", nameof(o));
-            if (o.ColLabels is { } __collabels && __collabels.Length < cols)
-                throw new ArgumentException($"ColLabels needs at least {cols} entries.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Heatmap(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(values), rows, cols, in __opts);
-            WidgetRecorder.Note(ui.Handle, "Heatmap", id);
-            return __result;
-        }
-
-        /// <summary>Calendar heatmap: one cell per day from start, weeks as columns, in five levels, with month and weekday labels and a Less / More legend.</summary>
-        public int CalendarHeatmap(UiText id, Date start, ReadOnlySpan<float> values, CalendarHeatmapOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.CalendarHeatmap(ui.Handle, Utf8.Get(id), UiMarshal.ToNative(start), UiMarshal.Values<float>(values), (int)(values.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "CalendarHeatmap", id);
-            return __result;
-        }
-
-        /// <summary>cui_treemap_ex</summary>
-        public int Treemap(UiText id, ReadOnlySpan<VizItem> items, ref int selected, TreemapOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.Treemap(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "Treemap", id, (double)selected);
-            return __result;
-        }
-
-        /// <summary>Same as the overload with ref selected, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
-        public int Treemap(UiText id, ReadOnlySpan<VizItem> items, TreemapOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative(0);
-            var __result = Native.Treemap(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Treemap", id);
-            return __result;
-        }
-
-        /// <summary>Radar chart: series over shared axes (series[i].values[axis]), light fills with crisp outlines on hairline rings. The last series shows its points, or the one nearest the pointer, with a chip of the hovered value.</summary>
-        public int RadarChart(UiText id, ReadOnlySpan<Series> series, ReadOnlySpan<string> axes, RadarOpts o = default)
-        {
-            var __series = Utf8.AllocFrame<NativeSeries>(series.Length);
-            for (int i = 0; i < series.Length; i++) __series[i] = series[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.RadarChart(ui.Handle, Utf8.Get(id), (nint)__series, (int)(series.Length), UiMarshal.Strings(axes), (int)(axes.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "RadarChart", id);
-            return __result;
-        }
-
-        /// <summary>Funnel: stages narrowing by value, with the conversion between them.</summary>
-        public int Funnel(UiText id, ReadOnlySpan<VizItem> stages, FunnelOpts o = default)
-        {
-            var __stages = Utf8.AllocFrame<NativeVizItem>(stages.Length);
-            for (int i = 0; i < stages.Length; i++) __stages[i] = stages[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Funnel(ui.Handle, Utf8.Get(id), (nint)__stages, (int)(stages.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Funnel", id);
-            return __result;
-        }
-
-        /// <summary>Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. Returns the clicked node index, node_count + the clicked input link index, or -1.</summary>
-        public int Sankey(UiText id, ReadOnlySpan<string> nodes, ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
-        {
-            var __links = Utf8.AllocFrame<NativeSankeyLink>(links.Length);
-            for (int i = 0; i < links.Length; i++) __links[i] = links[i].ToNative();
-            if (o.NodeColors is { } __nodecolors && __nodecolors.Length < nodes.Length)
-                throw new ArgumentException($"NodeColors needs at least {nodes.Length} entries.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Sankey(ui.Handle, Utf8.Get(id), UiMarshal.Strings(nodes), (int)(nodes.Length), (nint)__links, (int)(links.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Sankey", id);
-            return __result;
-        }
-
-        /// <summary>Waffle: a 10 x 10 grid of squares split by share, with a legend.</summary>
-        public int Waffle(UiText id, ReadOnlySpan<VizItem> items, WaffleOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Waffle(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Waffle", id);
-            return __result;
-        }
-
-        /// <summary>Split bar: one bar split into parts, with a legend of values and shares.</summary>
-        public int SplitBar(UiText id, ReadOnlySpan<VizItem> items, SplitBarOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.SplitBar(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "SplitBar", id);
-            return __result;
-        }
-
-        /// <summary>Bar list: ranked horizontal bars. Rows are keyed by label, so when the values change the bars grow and the rows slide to their new rank.</summary>
-        public int BarList(UiText id, ReadOnlySpan<VizItem> items, BarListOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.BarList(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "BarList", id);
-            return __result;
-        }
-
-        /// <summary>Activity rings: concentric progress rings; values past 1 keep winding.</summary>
-        public int ActivityRings(UiText id, ReadOnlySpan<VizItem> rings, RingsOpts o = default)
-        {
-            var __rings = Utf8.AllocFrame<NativeVizItem>(rings.Length);
-            for (int i = 0; i < rings.Length; i++) __rings[i] = rings[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.ActivityRings(ui.Handle, Utf8.Get(id), (nint)__rings, (int)(rings.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ActivityRings", id);
-            return __result;
-        }
-
-        /// <summary>Scatter (or bubble) chart: points per series, optional sizes.</summary>
-        public int ScatterChart(UiText id, ReadOnlySpan<ScatterSeries> series, ScatterOpts o = default)
-        {
-            var __series = Utf8.AllocFrame<NativeScatterSeries>(series.Length);
-            for (int i = 0; i < series.Length; i++) __series[i] = series[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.ScatterChart(ui.Handle, Utf8.Get(id), (nint)__series, (int)(series.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ScatterChart", id);
-            return __result;
-        }
-
-        /// <summary>cui_radial_gauge_ex</summary>
-        public void RadialGauge(UiText id, float value, float min, float max, RadialGaugeOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.RadialGauge(ui.Handle, Utf8.Get(id), value, min, max, in __opts);
-            WidgetRecorder.Note(ui.Handle, "RadialGauge", id);
-        }
-
-        /// <summary>Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle&apos;s values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. Returns the candle under the crosshair (pointer or keys), or -1.</summary>
-        public int Candlestick(UiText id, ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
-        {
-            var __candles = Utf8.AllocFrame<NativeCandle>(candles.Length);
-            for (int i = 0; i < candles.Length; i++) __candles[i] = candles[i].ToNative();
-            if (o.Labels is { } __labels && __labels.Length < candles.Length)
-                throw new ArgumentException($"Labels needs at least {candles.Length} entries.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Candlestick(ui.Handle, Utf8.Get(id), (nint)__candles, (int)(candles.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Candlestick", id);
-            return __result;
-        }
-
+        Ui ui = this;
+        if (values.Length < rows * cols) throw new ArgumentException("values needs at least rows * cols entries.", nameof(values));
+        if (o.RowLabels is { } __rowlabels && __rowlabels.Length < rows)
+            throw new ArgumentException($"RowLabels needs at least {rows} entries.", nameof(o));
+        if (o.ColLabels is { } __collabels && __collabels.Length < cols)
+            throw new ArgumentException($"ColLabels needs at least {cols} entries.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Heatmap(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(values), rows, cols, in __opts);
+        WidgetRecorder.Note(ui.Handle, "Heatmap", id);
+        return __result;
     }
+
+    /// <summary>Calendar heatmap: one cell per day from start, weeks as columns, in five levels, with month and weekday labels and a Less / More legend.</summary>
+    public int CalendarHeatmap(scoped UiText id, Date start, scoped ReadOnlySpan<float> values, CalendarHeatmapOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.CalendarHeatmap(ui.Handle, Utf8.Get(id), UiMarshal.ToNative(start), UiMarshal.Values<float>(values), (int)(values.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "CalendarHeatmap", id);
+        return __result;
+    }
+
+    /// <summary>cui_treemap_ex</summary>
+    public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, ref int selected, TreemapOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.Treemap(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "Treemap", id, (double)selected);
+        return __result;
+    }
+
+    /// <summary>Same as the overload with ref selected, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, TreemapOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative(0);
+        var __result = Native.Treemap(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Treemap", id);
+        return __result;
+    }
+
+    /// <summary>Radar chart: series over shared axes (series[i].values[axis]), light fills with crisp outlines on hairline rings. The last series shows its points, or the one nearest the pointer, with a chip of the hovered value.</summary>
+    public int RadarChart(scoped UiText id, scoped ReadOnlySpan<Series> series, scoped ReadOnlySpan<string> axes, RadarOpts o = default)
+    {
+        Ui ui = this;
+        var __series = Utf8.AllocFrame<NativeSeries>(series.Length);
+        for (int i = 0; i < series.Length; i++) __series[i] = series[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.RadarChart(ui.Handle, Utf8.Get(id), (nint)__series, (int)(series.Length), UiMarshal.Strings(axes), (int)(axes.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "RadarChart", id);
+        return __result;
+    }
+
+    /// <summary>Funnel: stages narrowing by value, with the conversion between them.</summary>
+    public int Funnel(scoped UiText id, scoped ReadOnlySpan<VizItem> stages, FunnelOpts o = default)
+    {
+        Ui ui = this;
+        var __stages = Utf8.AllocFrame<NativeVizItem>(stages.Length);
+        for (int i = 0; i < stages.Length; i++) __stages[i] = stages[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Funnel(ui.Handle, Utf8.Get(id), (nint)__stages, (int)(stages.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Funnel", id);
+        return __result;
+    }
+
+    /// <summary>Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. Returns the clicked node index, node_count + the clicked input link index, or -1.</summary>
+    public int Sankey(scoped UiText id, scoped ReadOnlySpan<string> nodes, scoped ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
+    {
+        Ui ui = this;
+        var __links = Utf8.AllocFrame<NativeSankeyLink>(links.Length);
+        for (int i = 0; i < links.Length; i++) __links[i] = links[i].ToNative();
+        if (o.NodeColors is { } __nodecolors && __nodecolors.Length < nodes.Length)
+            throw new ArgumentException($"NodeColors needs at least {nodes.Length} entries.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Sankey(ui.Handle, Utf8.Get(id), UiMarshal.Strings(nodes), (int)(nodes.Length), (nint)__links, (int)(links.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Sankey", id);
+        return __result;
+    }
+
+    /// <summary>Waffle: a 10 x 10 grid of squares split by share, with a legend.</summary>
+    public int Waffle(scoped UiText id, scoped ReadOnlySpan<VizItem> items, WaffleOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Waffle(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Waffle", id);
+        return __result;
+    }
+
+    /// <summary>Split bar: one bar split into parts, with a legend of values and shares.</summary>
+    public int SplitBar(scoped UiText id, scoped ReadOnlySpan<VizItem> items, SplitBarOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.SplitBar(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "SplitBar", id);
+        return __result;
+    }
+
+    /// <summary>Bar list: ranked horizontal bars. Rows are keyed by label, so when the values change the bars grow and the rows slide to their new rank.</summary>
+    public int BarList(scoped UiText id, scoped ReadOnlySpan<VizItem> items, BarListOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeVizItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.BarList(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "BarList", id);
+        return __result;
+    }
+
+    /// <summary>Activity rings: concentric progress rings; values past 1 keep winding.</summary>
+    public int ActivityRings(scoped UiText id, scoped ReadOnlySpan<VizItem> rings, RingsOpts o = default)
+    {
+        Ui ui = this;
+        var __rings = Utf8.AllocFrame<NativeVizItem>(rings.Length);
+        for (int i = 0; i < rings.Length; i++) __rings[i] = rings[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.ActivityRings(ui.Handle, Utf8.Get(id), (nint)__rings, (int)(rings.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ActivityRings", id);
+        return __result;
+    }
+
+    /// <summary>Scatter (or bubble) chart: points per series, optional sizes.</summary>
+    public int ScatterChart(scoped UiText id, scoped ReadOnlySpan<ScatterSeries> series, ScatterOpts o = default)
+    {
+        Ui ui = this;
+        var __series = Utf8.AllocFrame<NativeScatterSeries>(series.Length);
+        for (int i = 0; i < series.Length; i++) __series[i] = series[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.ScatterChart(ui.Handle, Utf8.Get(id), (nint)__series, (int)(series.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ScatterChart", id);
+        return __result;
+    }
+
+    /// <summary>cui_radial_gauge_ex</summary>
+    public void RadialGauge(scoped UiText id, float value, float min, float max, RadialGaugeOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.RadialGauge(ui.Handle, Utf8.Get(id), value, min, max, in __opts);
+        WidgetRecorder.Note(ui.Handle, "RadialGauge", id);
+    }
+
+    /// <summary>Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle&apos;s values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. Returns the candle under the crosshair (pointer or keys), or -1.</summary>
+    public int Candlestick(scoped UiText id, scoped ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
+    {
+        Ui ui = this;
+        var __candles = Utf8.AllocFrame<NativeCandle>(candles.Length);
+        for (int i = 0; i < candles.Length; i++) __candles[i] = candles[i].ToNative();
+        if (o.Labels is { } __labels && __labels.Length < candles.Length)
+            throw new ArgumentException($"Labels needs at least {candles.Length} entries.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Candlestick(ui.Handle, Utf8.Get(id), (nint)__candles, (int)(candles.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Candlestick", id);
+        return __result;
+    }
+
 }

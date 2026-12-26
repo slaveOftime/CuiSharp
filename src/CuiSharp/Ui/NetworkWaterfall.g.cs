@@ -9,22 +9,20 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class NetworkWaterfallUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>HTTP requests as a table with a timing bar each: queued, DNS, connect, TLS, waiting for the first byte and downloading, on one time scale with the page&apos;s DOMContentLoaded and load lines. Hover a bar for the breakdown. Narrow panels drop the type and size columns. Only the rows in view are built. Up and Down move the selection.</summary>
+    public WaterfallResult Waterfall(scoped UiText id, scoped ReadOnlySpan<NetRequest> requests, ref int selected, WaterfallOpts o = default)
     {
-        /// <summary>HTTP requests as a table with a timing bar each: queued, DNS, connect, TLS, waiting for the first byte and downloading, on one time scale with the page&apos;s DOMContentLoaded and load lines. Hover a bar for the breakdown. Narrow panels drop the type and size columns. Only the rows in view are built. Up and Down move the selection.</summary>
-        public WaterfallResult Waterfall(UiText id, ReadOnlySpan<NetRequest> requests, ref int selected, WaterfallOpts o = default)
-        {
-            var __requests = Utf8.AllocFrame<NativeNetRequest>(requests.Length);
-            for (int i = 0; i < requests.Length; i++) __requests[i] = requests[i].ToNative();
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.Waterfall(ui.Handle, Utf8.Get(id), (nint)__requests, (int)(requests.Length), in __opts);
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "Waterfall", id, (double)selected);
-            return WaterfallResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __requests = Utf8.AllocFrame<NativeNetRequest>(requests.Length);
+        for (int i = 0; i < requests.Length; i++) __requests[i] = requests[i].ToNative();
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.Waterfall(ui.Handle, Utf8.Get(id), (nint)__requests, (int)(requests.Length), in __opts);
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "Waterfall", id, (double)selected);
+        return WaterfallResult.FromNative(__result);
     }
+
 }

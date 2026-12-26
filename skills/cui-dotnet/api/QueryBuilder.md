@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `QueryBuilder`
 
 ```csharp
-public bool QueryBuilder(UiText id, ReadOnlySpan<QueryField> fields, Span<QueryNode> nodes, ref int count, QueryOpts o = default)
+public bool QueryBuilder(scoped UiText id, scoped ReadOnlySpan<QueryField> fields, scoped Span<QueryNode> nodes, ref int count, QueryOpts o = default)
 ```
 
 Read-only and disabled builders preserve the input rules and count.

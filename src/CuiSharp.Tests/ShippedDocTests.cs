@@ -111,7 +111,7 @@ public class ShippedDocTests
         // `cui_dot_display_ex` has no comment; the paragraph above `cui_dot_display_opts` describes
         // the component, and that is the sentence a reader wants beside the call.
         Assert.Contains(Summaries.Value, entry =>
-            entry.Key.Contains("UiExtensions", StringComparison.Ordinal)
+            entry.Key.StartsWith("M:CuiSharp.Ui.", StringComparison.Ordinal)
             && entry.Key.Contains("DotDisplay", StringComparison.Ordinal)
             && entry.Value.StartsWith("Dot-matrix display:", StringComparison.Ordinal));
     }
@@ -125,7 +125,7 @@ public class ShippedDocTests
         Assert.StartsWith("Source with who last changed each line:",
             Summaries.Value["T:CuiSharp.BlameOpts"], StringComparison.Ordinal);
         Assert.Contains(Summaries.Value, entry =>
-            entry.Key.Contains("UiExtensions.<G>", StringComparison.Ordinal)
+            entry.Key.StartsWith("M:CuiSharp.Ui.", StringComparison.Ordinal)
             && entry.Key.Contains(".Blame(", StringComparison.Ordinal)
             && entry.Value.StartsWith("Source with who last changed each line:", StringComparison.Ordinal));
     }
@@ -136,7 +136,7 @@ public class ShippedDocTests
         Assert.StartsWith("Model picker: the current model on a button; a list with details opens.",
             Summaries.Value["T:CuiSharp.ModelPickerOpts"], StringComparison.Ordinal);
         Assert.Contains(Summaries.Value, entry =>
-            entry.Key.Contains("UiExtensions", StringComparison.Ordinal)
+            entry.Key.StartsWith("M:CuiSharp.Ui.", StringComparison.Ordinal)
             && entry.Key.Contains(".ModelPicker(", StringComparison.Ordinal)
             && entry.Value.StartsWith("Model picker:", StringComparison.Ordinal)
             && entry.Value.Contains("Enter selects the highlighted model only while the menu is open and enabled.", StringComparison.Ordinal));

@@ -83,60 +83,59 @@ public unsafe ref struct GridScope : IDisposable
     }
 }
 
-public static unsafe class StatefulDataGridUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Opens a virtualized grid; draw rows in [state.First, state.Last).</summary>
+    public GridScope DataGrid(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, int rowCount,
+        GridState state, GridOpts o = default)
     {
-        /// <summary>Opens a virtualized grid; draw rows in [state.First, state.Last).</summary>
-        public GridScope DataGrid(UiText id, ReadOnlySpan<GridColumn> columns, int rowCount,
-            GridState state, GridOpts o = default)
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
+        if (state.Selected is null || state.Selected.Length < rowCount)
         {
-            ArgumentNullException.ThrowIfNull(state);
-            ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
-            if (state.Selected is null || state.Selected.Length < rowCount)
-            {
-                throw new ArgumentException("Selection must contain at least one entry per row.", nameof(state));
-            }
-
-            NativeGridColumn* nativeColumns = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
-            for (int i = 0; i < columns.Length; i++)
-            {
-                nativeColumns[i] = columns[i].ToNative();
-            }
-            // CUI keeps these pointers until end, so neither stack locals nor movable managed fields work.
-            byte* selection = Utf8.AllocFrame<byte>(Math.Max(1, rowCount));
-            for (int i = 0; i < rowCount; i++)
-            {
-                selection[i] = (byte)(state.Selected[i] ? 1 : 0);
-            }
-
-            NativeTableSort* sort = Utf8.AllocFrame<NativeTableSort>(1);
-            *sort = state.Sort.ToNative();
-            int* cursor = Utf8.AllocFrame<int>(1);
-            *cursor = state.Cursor;
-            int* anchor = Utf8.AllocFrame<int>(1);
-            *anchor = state.Anchor;
-            NativeGridOpts opts = o.ToNative((nint)selection, (nint)sort, (nint)cursor, (nint)anchor);
-            nint utf8Id = Utf8.Get(id);
-            uint nativeId = Native.MakeId(ui.Handle, utf8Id);
-            bool open = Native.DataGridBegin(ui.Handle, utf8Id, (nint)nativeColumns, columns.Length,
-                rowCount, ref state.First, ref state.Last, in opts) != 0;
-            // Header sort, select-all and keyboard navigation run in DataGridBegin, before rows draw.
-            GridScope.CopyBack(state, state.Selected, selection, sort, cursor, anchor, rowCount);
-            return new GridScope(new OpenScope(ui.Handle, &Native.DataGridEnd, "DataGrid", id, open, nativeId),
-                state, selection, sort, cursor, anchor, rowCount);
+            throw new ArgumentException("Selection must contain at least one entry per row.", nameof(state));
         }
 
-        /// <summary>Draws the body only when open; closes and publishes state even on exceptions.</summary>
-        public void DataGrid(UiText id, ReadOnlySpan<GridColumn> columns, int rowCount,
-            GridState state, DrawFn body, GridOpts o = default)
+        NativeGridColumn* nativeColumns = Utf8.AllocFrame<NativeGridColumn>(columns.Length);
+        for (int i = 0; i < columns.Length; i++)
         {
-            ArgumentNullException.ThrowIfNull(body);
-            using GridScope scope = ui.DataGrid(id, columns, rowCount, state, o);
-            if (scope)
-            {
-                body(ui);
-            }
+            nativeColumns[i] = columns[i].ToNative();
+        }
+        // CUI keeps these pointers until end, so neither stack locals nor movable managed fields work.
+        byte* selection = Utf8.AllocFrame<byte>(Math.Max(1, rowCount));
+        for (int i = 0; i < rowCount; i++)
+        {
+            selection[i] = (byte)(state.Selected[i] ? 1 : 0);
+        }
+
+        NativeTableSort* sort = Utf8.AllocFrame<NativeTableSort>(1);
+        *sort = state.Sort.ToNative();
+        int* cursor = Utf8.AllocFrame<int>(1);
+        *cursor = state.Cursor;
+        int* anchor = Utf8.AllocFrame<int>(1);
+        *anchor = state.Anchor;
+        NativeGridOpts opts = o.ToNative((nint)selection, (nint)sort, (nint)cursor, (nint)anchor);
+        nint utf8Id = Utf8.Get(id);
+        uint nativeId = Native.MakeId(ui.Handle, utf8Id);
+        bool open = Native.DataGridBegin(ui.Handle, utf8Id, (nint)nativeColumns, columns.Length,
+            rowCount, ref state.First, ref state.Last, in opts) != 0;
+        // Header sort, select-all and keyboard navigation run in DataGridBegin, before rows draw.
+        GridScope.CopyBack(state, state.Selected, selection, sort, cursor, anchor, rowCount);
+        return new GridScope(new OpenScope(ui.Handle, &Native.DataGridEnd, "DataGrid", id, open, nativeId),
+            state, selection, sort, cursor, anchor, rowCount);
+    }
+
+    /// <summary>Draws the body only when open; closes and publishes state even on exceptions.</summary>
+    public void DataGrid(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, int rowCount,
+        GridState state, DrawFn body, GridOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using GridScope scope = ui.DataGrid(id, columns, rowCount, state, o);
+        if (scope)
+        {
+            body(ui);
         }
     }
 }

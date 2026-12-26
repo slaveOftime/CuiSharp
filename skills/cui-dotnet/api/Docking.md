@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `DockLoad`
 
 ```csharp
-public bool DockLoad(UiText id, UiText text)
+public bool DockLoad(scoped UiText id, scoped UiText text)
 ```
 
 cui_dock_load
@@ -25,13 +25,13 @@ cui_dock_load
 ## `DockPanel`
 
 ```csharp
-public OpenScope DockPanel(UiText title, ref bool open, DockPanelOpts o = default)
+public OpenScope DockPanel(scoped UiText title, ref bool open, DockPanelOpts o = default)
 ```
 
 Returns true while the panel's content should be built; then call cui_dock_panel_end.
 
 ```csharp
-public void DockPanel(UiText title, ref bool open, DrawFn body, DockPanelOpts o = default)
+public void DockPanel(scoped UiText title, ref bool open, DrawFn body, DockPanelOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -39,7 +39,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `DockSave`
 
 ```csharp
-public ulong DockSave(UiText id, ref string buf, int cap)
+public ulong DockSave(scoped UiText id, ref string buf, int cap)
 ```
 
 Saved layout: one line, e.g. dock1 h0.22([*Scene tree,Assets],v0.7([*Viewport],[*Log,-Console])) h splits side by side and v stacks, the number is the first child's share, [..] is a leaf's tabs in order, * the selected tab, - a closed panel; a backslash escapes , [ ] ( ) and itself in names. cui_dock_save returns the full length (as snprintf does) and writes what fits, or 0 when there is no layout. cui_dock_load replaces the layout (and sets each panel's *open from it on its next frame); names it does not know yet are kept for when they appear. Malformed text returns false and changes nothing.
@@ -47,7 +47,7 @@ Saved layout: one line, e.g. dock1 h0.22([*Scene tree,Assets],v0.7([*Viewport],[
 ## `Dockspace`
 
 ```csharp
-public LayoutScope Dockspace(UiText id, DockspaceOpts o = default)
+public LayoutScope Dockspace(scoped UiText id, DockspaceOpts o = default)
 ```
 
 Dockspace: an IDE style workspace that lays out your panels in a tree of resizable splits whose leaves hold one or more panels as document tabs. Submit every panel each frame between cui_dockspace_begin and cui_dockspace_end; the dockspace decides where it goes, and a panel's content is built only while its tab is the one showing:
@@ -55,13 +55,13 @@ Dockspace: an IDE style workspace that lays out your panels in a tree of resizab
 ## `Inspector`
 
 ```csharp
-public OpenScope Inspector(UiText id, InspectorOpts o = default)
+public OpenScope Inspector(scoped UiText id, InspectorOpts o = default)
 ```
 
 Property inspector: labelled rows in folding groups, a label column on the left (drag the line between the columns to resize it) and an editor on the right. Every row returns true when its value changed. Groups end at the next group or at cui_inspector_end.
 
 ```csharp
-public void Inspector(UiText id, DrawFn body, InspectorOpts o = default)
+public void Inspector(scoped UiText id, DrawFn body, InspectorOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -69,7 +69,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `InspectorGroup`
 
 ```csharp
-public bool InspectorGroup(UiText title, ref bool open)
+public bool InspectorGroup(scoped UiText title, ref bool open)
 ```
 
 A folding group header. Build its rows only when this returns true (it stays true while the group animates closed). open may be NULL for a plain section that does not fold.
@@ -77,7 +77,7 @@ A folding group header. Build its rows only when this returns true (it stays tru
 ## `PropBool`
 
 ```csharp
-public bool PropBool(UiText label, ref bool value, PropOpts o = default)
+public bool PropBool(scoped UiText label, ref bool value, PropOpts o = default)
 ```
 
 cui_prop_bool_ex
@@ -85,7 +85,7 @@ cui_prop_bool_ex
 ## `PropColor`
 
 ```csharp
-public bool PropColor(UiText label, ref Color value, PropOpts o = default)
+public bool PropColor(scoped UiText label, ref Color value, PropOpts o = default)
 ```
 
 A swatch and hex value that opens the color picker.
@@ -93,7 +93,7 @@ A swatch and hex value that opens the color picker.
 ## `PropEnum`
 
 ```csharp
-public bool PropEnum(UiText label, ReadOnlySpan<string> items, ref int index, PropOpts o = default)
+public bool PropEnum(scoped UiText label, scoped ReadOnlySpan<string> items, ref int index, PropOpts o = default)
 ```
 
 cui_prop_enum_ex
@@ -101,7 +101,7 @@ cui_prop_enum_ex
 ## `PropFloat`
 
 ```csharp
-public bool PropFloat(UiText label, ref float value, PropOpts o = default)
+public bool PropFloat(scoped UiText label, ref float value, PropOpts o = default)
 ```
 
 cui_prop_float_ex
@@ -109,7 +109,7 @@ cui_prop_float_ex
 ## `PropInt`
 
 ```csharp
-public bool PropInt(UiText label, ref int value, PropOpts o = default)
+public bool PropInt(scoped UiText label, ref int value, PropOpts o = default)
 ```
 
 cui_prop_int_ex
@@ -117,7 +117,7 @@ cui_prop_int_ex
 ## `PropText`
 
 ```csharp
-public bool PropText(UiText label, ref string buf, int cap, PropOpts o = default)
+public bool PropText(scoped UiText label, ref string buf, int cap, PropOpts o = default)
 ```
 
 cui_prop_text_ex
@@ -125,7 +125,7 @@ cui_prop_text_ex
 ## `PropVec`
 
 ```csharp
-public bool PropVec(UiText label, ref float value, int components, PropOpts o = default)
+public bool PropVec(scoped UiText label, ref float value, int components, PropOpts o = default)
 ```
 
 Compact X, Y (Z, W) scrub fields side by side; value holds 2, 3 or 4 floats.

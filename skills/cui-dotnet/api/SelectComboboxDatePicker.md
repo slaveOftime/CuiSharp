@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Calendar`
 
 ```csharp
-public bool Calendar(UiText id, ref Date value)
+public bool Calendar(scoped UiText id, ref Date value)
 ```
 
 cui_calendar
@@ -25,7 +25,7 @@ cui_calendar
 ## `ColorPicker`
 
 ```csharp
-public bool ColorPicker(UiText id, ref Color value)
+public bool ColorPicker(scoped UiText id, ref Color value)
 ```
 
 Draw the color trigger and reconcile its HSV controls with the caller's RGB.
@@ -33,7 +33,7 @@ Draw the color trigger and reconcile its HSV controls with the caller's RGB.
 ## `DatePicker`
 
 ```csharp
-public bool DatePicker(UiText id, ref Date value, DateOpts o = default)
+public bool DatePicker(scoped UiText id, ref Date value, DateOpts o = default)
 ```
 
 Draw the date trigger with a focus ring when reached by keyboard.
@@ -41,7 +41,7 @@ Draw the date trigger with a focus ring when reached by keyboard.
 ## `Select`
 
 ```csharp
-public bool Select(UiText id, ReadOnlySpan<string> items, ref int index, SelectOpts o = default)
+public bool Select(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SelectOpts o = default)
 ```
 
 Enter opens the list or picks the highlighted item. A searchable select returns focus to its trigger when its list closes.

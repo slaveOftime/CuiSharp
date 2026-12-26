@@ -9,21 +9,19 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class BlameUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit&apos;s summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials.</summary>
+    public BlameResult Blame(scoped UiText id, scoped ReadOnlySpan<string> lines, scoped ReadOnlySpan<int> lineCommit, scoped ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)
     {
-        /// <summary>Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit&apos;s summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials.</summary>
-        public BlameResult Blame(UiText id, ReadOnlySpan<string> lines, ReadOnlySpan<int> lineCommit, ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)
-        {
-            if (lines.Length < lineCommit.Length) throw new ArgumentException("lines needs at least lineCommit.Length entries.", nameof(lines));
-            var __commits = Utf8.AllocFrame<NativeBlameCommit>(commits.Length);
-            for (int i = 0; i < commits.Length; i++) __commits[i] = commits[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Blame(ui.Handle, Utf8.Get(id), UiMarshal.Strings(lines), UiMarshal.Values<int>(lineCommit), (int)(lineCommit.Length), (nint)__commits, (int)(commits.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Blame", id);
-            return BlameResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        if (lines.Length < lineCommit.Length) throw new ArgumentException("lines needs at least lineCommit.Length entries.", nameof(lines));
+        var __commits = Utf8.AllocFrame<NativeBlameCommit>(commits.Length);
+        for (int i = 0; i < commits.Length; i++) __commits[i] = commits[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Blame(ui.Handle, Utf8.Get(id), UiMarshal.Strings(lines), UiMarshal.Values<int>(lineCommit), (int)(lineCommit.Length), (nint)__commits, (int)(commits.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Blame", id);
+        return BlameResult.FromNative(__result);
     }
+
 }

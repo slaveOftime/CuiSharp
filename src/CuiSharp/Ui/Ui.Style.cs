@@ -195,7 +195,7 @@ public unsafe ref struct ThemeStyle
     /// what keeps light and dark working, and this is the way to make a token the brand's.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="token"/> is <see cref="Token.None"/> or <see cref="Token.Count"/>, which are
+    /// <paramref name="token"/> is <see cref="Token.None"/> or an out-of-range token, which are
     /// not colours.
     /// </exception>
     public Color this[Token token]
@@ -313,7 +313,7 @@ public unsafe ref struct ThemeStyle
 
     private static void Check(Token token)
     {
-        if (token == Token.None || (uint)token >= (uint)Token.Count)
+        if (token == Token.None || (uint)token >= (uint)NativeLimits.TokenCount)
         {
             throw new ArgumentOutOfRangeException(nameof(token), token, "not a theme colour");
         }

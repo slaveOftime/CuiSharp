@@ -1,9 +1,6 @@
 namespace CuiSharp.Browser;
 
-/// <summary>
-/// Settings for the browser host. The defaults are enough for an app with no configuration; fonts and
-/// smoke-test hooks are opted into by the app that ships them.
-/// </summary>
+/// <summary>Application configuration for the browser host; page transport and test fixtures are not application API.</summary>
 public sealed class CuiBrowserOptions
 {
     /// <summary>The theme the surface starts with.</summary>
@@ -12,40 +9,18 @@ public sealed class CuiBrowserOptions
     /// <summary>The accent the surface starts with.</summary>
     public Accent Accent { get; set; } = Accent.Neutral;
 
-    /// <summary>The document title, or null to keep the page's own title.</summary>
+    /// <summary>The document title, or null to keep the page's title.</summary>
     public string? Title { get; set; }
 
-    /// <summary>
-    /// URL of the CJK fallback face, relative to the site root. Null skips loading a fallback when
-    /// CJK text is typed.
-    /// </summary>
+    /// <summary>Optional CJK fallback font URL, relative to the site root.</summary>
     public string? CjkFontUrl { get; set; }
 
-    /// <summary>
-    /// URL of the emoji fallback face, relative to the site root. Null skips loading a fallback when
-    /// emoji are entered or the picker draws.
-    /// </summary>
+    /// <summary>Optional emoji fallback font URL, relative to the site root.</summary>
     public string? EmojiFontUrl { get; set; }
 
-    /// <summary>Called when the page asks for a page index (for example <c>?page=23</c>).</summary>
-    public Action<int>? PageSelected { get; set; }
-
-    /// <summary>
-    /// The input widget id the browser smoke run targets, or null for a frame-only smoke run. The
-    /// matching widget should be an <c>Input</c> whose recorder text is this id.
-    /// </summary>
-    public string? SmokeInputId { get; set; }
-
-    /// <summary>The page index the smoke run starts on, or -1 to stay on the current page.</summary>
-    public int SmokeInputPage { get; set; } = -1;
-
-    /// <summary>
-    /// The emoji picker widget id the smoke run scrolls to, or null to stop after the input checks.
-    /// </summary>
-    public string? SmokeEmojiId { get; set; }
-
-    /// <summary>The page index holding the emoji picker, or -1 to stay on the current page.</summary>
-    public int SmokeEmojiPage { get; set; } = -1;
+    /// <summary>Called with the page's path, query and fragment at startup or client-side navigation.</summary>
+    /// <remarks>The application owns routing. The framework does not assign meaning to a page index or query key.</remarks>
+    public Action<string>? LocationChanged { get; set; }
 
     /// <summary>Whether the software surface rasterizes only damaged rectangles.</summary>
     public bool Incremental { get; set; } = true;

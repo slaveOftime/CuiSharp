@@ -17,13 +17,13 @@ protected override void Draw(Ui ui)
 ## `ContextMenu`
 
 ```csharp
-public OpenScope ContextMenu(UiText id)
+public OpenScope ContextMenu(scoped UiText id)
 ```
 
 Context menu: opens on right click over the previous component.
 
 ```csharp
-public void ContextMenu(UiText id, DrawFn body)
+public void ContextMenu(scoped UiText id, DrawFn body)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -31,13 +31,13 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `Menu`
 
 ```csharp
-public OpenScope Menu(UiText label, MenuOpts o = default)
+public OpenScope Menu(scoped UiText label, MenuOpts o = default)
 ```
 
 Dropdown menu: a button that opens a menu. Items return true when chosen.
 
 ```csharp
-public void Menu(UiText label, DrawFn body, MenuOpts o = default)
+public void Menu(scoped UiText label, DrawFn body, MenuOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -45,7 +45,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `MenuItem`
 
 ```csharp
-public bool MenuItem(UiText label, MenuItemOpts o = default)
+public bool MenuItem(scoped UiText label, MenuItemOpts o = default)
 ```
 
 cui_menu_item_ex
@@ -53,7 +53,7 @@ cui_menu_item_ex
 ## `MenuLabel`
 
 ```csharp
-public void MenuLabel(UiText text)
+public void MenuLabel(scoped UiText text)
 ```
 
 cui_menu_label
@@ -69,13 +69,13 @@ cui_menu_separator
 ## `Popover`
 
 ```csharp
-public OpenScope Popover(UiText id, PopoverOpts o = default)
+public OpenScope Popover(scoped UiText id, PopoverOpts o = default)
 ```
 
 Popover anchored to the previous component. Toggle it with cui_popover_toggle / cui_popover_open.
 
 ```csharp
-public void Popover(UiText id, DrawFn body, PopoverOpts o = default)
+public void Popover(scoped UiText id, DrawFn body, PopoverOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -83,7 +83,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `PopoverClose`
 
 ```csharp
-public void PopoverClose(UiText id)
+public void PopoverClose(scoped UiText id)
 ```
 
 cui_popover_close
@@ -91,7 +91,7 @@ cui_popover_close
 ## `PopoverIsOpen`
 
 ```csharp
-public bool PopoverIsOpen(UiText id)
+public bool PopoverIsOpen(scoped UiText id)
 ```
 
 Whether the popover named id is open.
@@ -99,7 +99,7 @@ Whether the popover named id is open.
 ## `PopoverOpen`
 
 ```csharp
-public void PopoverOpen(UiText id)
+public void PopoverOpen(scoped UiText id)
 ```
 
 Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.
@@ -107,7 +107,7 @@ Open, close, toggle or read a popover by the id it began with, from its id scope
 ## `PopoverToggle`
 
 ```csharp
-public void PopoverToggle(UiText id)
+public void PopoverToggle(scoped UiText id)
 ```
 
 Opens the popover named id if it is closed and closes it if it is open.
@@ -115,7 +115,7 @@ Opens the popover named id if it is closed and closes it if it is open.
 ## `Tooltip`
 
 ```csharp
-public void Tooltip(UiText text)
+public void Tooltip(scoped UiText text)
 ```
 
 Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.
@@ -123,7 +123,7 @@ Tooltip for the previous component. The first hover waits for the delay, measure
 ## `Tour`
 
 ```csharp
-public TourAction Tour(UiText id, ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
+public TourAction Tour(scoped UiText id, scoped ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
 ```
 
 Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and "what's new". The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. What happened this frame: one of CUI_TOUR_*.

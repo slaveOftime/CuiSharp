@@ -25,7 +25,7 @@ Connected buttons. Put buttons between begin and end.
 ## `CopyButton`
 
 ```csharp
-public bool CopyButton(UiText id, UiText text)
+public bool CopyButton(scoped UiText id, scoped UiText text)
 ```
 
 Icon button that copies text to the clipboard and confirms with a check. Keyboard focus stays on the button when the check appears or disappears.
@@ -33,7 +33,7 @@ Icon button that copies text to the clipboard and confirms with a check. Keyboar
 ## `HoldButton`
 
 ```csharp
-public bool HoldButton(UiText label, HoldOpts o = default)
+public bool HoldButton(scoped UiText label, HoldOpts o = default)
 ```
 
 Hold to confirm: a destructive action that fills while held and fires when full. Returns true once.
@@ -41,7 +41,7 @@ Hold to confirm: a destructive action that fills while held and fires when full.
 ## `PasswordStrength`
 
 ```csharp
-public int PasswordStrength(UiText password)
+public int PasswordStrength(scoped UiText password)
 ```
 
 Password strength meter (0 weak .. 4 strong). Returns the score.
@@ -49,7 +49,7 @@ Password strength meter (0 weak .. 4 strong). Returns the score.
 ## `ProgressRing`
 
 ```csharp
-public void ProgressRing(UiText label, float value, float size = 104f)
+public void ProgressRing(scoped UiText label, float value, float size = 104f)
 ```
 
 Circular progress with the value in the middle.
@@ -57,7 +57,7 @@ Circular progress with the value in the middle.
 ## `RadioCards`
 
 ```csharp
-public bool RadioCards(UiText id, ReadOnlySpan<Choice> choices, ref int index, RadioCardsOpts o = default)
+public bool RadioCards(scoped UiText id, scoped ReadOnlySpan<Choice> choices, ref int index, RadioCardsOpts o = default)
 ```
 
 Radio cards: larger selectable cards for choices that need a description (plans, templates).
@@ -65,7 +65,7 @@ Radio cards: larger selectable cards for choices that need a description (plans,
 ## `TimelineItem`
 
 ```csharp
-public void TimelineItem(UiText title, TimelineOpts o = default)
+public void TimelineItem(scoped UiText title, TimelineOpts o = default)
 ```
 
 cui_timeline_item_ex

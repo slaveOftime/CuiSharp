@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ControlTile`
 
 ```csharp
-public bool ControlTile(UiText label, ref bool on, TileOpts o = default)
+public bool ControlTile(scoped UiText label, ref bool on, TileOpts o = default)
 ```
 
 Control tile: a large toggle with an icon, a label and a state line.
@@ -25,7 +25,7 @@ Control tile: a large toggle with an icon, a label and a state line.
 ## `Dock`
 
 ```csharp
-public LayoutScope Dock(UiText id, DockOpts o = default)
+public LayoutScope Dock(scoped UiText id, DockOpts o = default)
 ```
 
 Dock: a row of icons that grow as the pointer passes, with labels and a dot under the running ones. Each item returns true when clicked.
@@ -33,7 +33,7 @@ Dock: a row of icons that grow as the pointer passes, with labels and a dot unde
 ## `DockItem`
 
 ```csharp
-public bool DockItem(UiText icon, UiText label, DockItemOpts o = default)
+public bool DockItem(scoped UiText icon, scoped UiText label, DockItemOpts o = default)
 ```
 
 cui_dock_item_ex
@@ -49,7 +49,7 @@ cui_dock_separator
 ## `GradientText`
 
 ```csharp
-public void GradientText(UiText text, GradientTextOpts o = default)
+public void GradientText(scoped UiText text, GradientTextOpts o = default)
 ```
 
 Text painted with a gradient from one color to another; animate makes it drift.
@@ -65,7 +65,7 @@ cui_loader_ex
 ## `NowPlaying`
 
 ```csharp
-public PlayerEvents NowPlaying(UiText id, ref NowPlayingState np, NowPlayingOpts o = default)
+public PlayerEvents NowPlaying(scoped UiText id, ref NowPlayingState np, NowPlayingOpts o = default)
 ```
 
 Now playing card: artwork, title, artist, a scrubber and transport buttons.
@@ -73,7 +73,7 @@ Now playing card: artwork, title, artist, a scrubber and transport buttons.
 ## `NumberRoll`
 
 ```csharp
-public void NumberRoll(UiText id, UiText text, TextFxOpts o = default)
+public void NumberRoll(scoped UiText id, scoped UiText text, TextFxOpts o = default)
 ```
 
 A figure whose changed digits roll into place: up when the value rises, down when it falls, a beat apart from the left; unchanged characters stay still. Pass the formatted text ("$64,210", "1.2k"); digits are tabular.
@@ -81,7 +81,7 @@ A figure whose changed digits roll into place: up when the value rises, down whe
 ## `ShimmerText`
 
 ```csharp
-public void ShimmerText(UiText text, TextFxOpts o = default)
+public void ShimmerText(scoped UiText text, TextFxOpts o = default)
 ```
 
 Text with a highlight sweeping across it, for "Thinking..." states.
@@ -89,7 +89,7 @@ Text with a highlight sweeping across it, for "Thinking..." states.
 ## `Spotlight`
 
 ```csharp
-public LayoutScope Spotlight(UiText id, SpotlightOpts o = default)
+public LayoutScope Spotlight(scoped UiText id, SpotlightOpts o = default)
 ```
 
 Spotlight card: a soft light follows the pointer across the card and lights the nearest stretch of its border. beam sends a light around the edge.
@@ -97,7 +97,7 @@ Spotlight card: a soft light follows the pointer across the card and lights the 
 ## `TabBar`
 
 ```csharp
-public bool TabBar(UiText id, ReadOnlySpan<TabBarItem> items, ref int selected, TabBarOpts o = default)
+public bool TabBar(scoped UiText id, scoped ReadOnlySpan<TabBarItem> items, ref int selected, TabBarOpts o = default)
 ```
 
 Bottom tab bar for compact layouts, with a pill that glides to the selection. Move one tab per arrow press, keeping the move tied to the original focus.
@@ -105,7 +105,7 @@ Bottom tab bar for compact layouts, with a pill that glides to the selection. Mo
 ## `TextReveal`
 
 ```csharp
-public void TextReveal(UiText id, UiText text, TextFxOpts o = default)
+public void TextReveal(scoped UiText id, scoped UiText text, TextFxOpts o = default)
 ```
 
 Words fade and rise into place one after another, when first shown and again whenever the text changes.
@@ -113,7 +113,7 @@ Words fade and rise into place one after another, when first shown and again whe
 ## `Typewriter`
 
 ```csharp
-public bool Typewriter(UiText id, UiText text, TextFxOpts o = default)
+public bool Typewriter(scoped UiText id, scoped UiText text, TextFxOpts o = default)
 ```
 
 Types the text out. When the text grows (streamed tokens) it carries on from where it was; other changes start over. Returns true once complete.
@@ -121,7 +121,7 @@ Types the text out. When the text grows (streamed tokens) it carries on from whe
 ## `Waveform`
 
 ```csharp
-public bool Waveform(UiText id, ReadOnlySpan<float> peaks, ref float progress, WaveformOpts o = default)
+public bool Waveform(scoped UiText id, scoped ReadOnlySpan<float> peaks, ref float progress, WaveformOpts o = default)
 ```
 
 Waveform: bars from peaks (0..1). With progress, the played part is colored and clicking or dragging seeks; returns true when it did.
@@ -129,7 +129,7 @@ Waveform: bars from peaks (0..1). With progress, the played part is colored and 
 ## `WordRotate`
 
 ```csharp
-public void WordRotate(UiText id, ReadOnlySpan<string> words, float interval, TextFxOpts o = default)
+public void WordRotate(scoped UiText id, scoped ReadOnlySpan<string> words, float interval, TextFxOpts o = default)
 ```
 
 One word at a time; the next one rolls up into place and the width follows.

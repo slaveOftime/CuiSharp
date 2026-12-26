@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `AvatarUpload`
 
 ```csharp
-public int AvatarUpload(UiText id, UiText name, ref ulong image, float size)
+public int AvatarUpload(scoped UiText id, scoped UiText name, ref ulong image, float size)
 ```
 
 Avatar upload: a round avatar that takes a dropped image, with a camera badge on hover. Returns 1 when *image changed, -1 when clicked (browse), 0 otherwise. A dropped image is loaded with cui_image_load.
@@ -25,7 +25,7 @@ Avatar upload: a round avatar that takes a dropped image, with a camera badge on
 ## `Dropzone`
 
 ```csharp
-public int Dropzone(UiText id, DropzoneOpts o = default)
+public int Dropzone(scoped UiText id, DropzoneOpts o = default)
 ```
 
 Build a dropzone and show drag feedback only while it can accept a drop.
@@ -33,7 +33,7 @@ Build a dropzone and show drag feedback only while it can accept a drop.
 ## `SignatureClear`
 
 ```csharp
-public void SignatureClear(UiText id)
+public void SignatureClear(scoped UiText id)
 ```
 
 cui_signature_clear
@@ -41,7 +41,7 @@ cui_signature_clear
 ## `SignaturePad`
 
 ```csharp
-public bool SignaturePad(UiText id, SignatureOpts o = default)
+public bool SignaturePad(scoped UiText id, SignatureOpts o = default)
 ```
 
 Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i).

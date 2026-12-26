@@ -9,20 +9,18 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class UptimeBarsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>A status page: each service with its current state, its uptime over the period, and one bar per day colored by availability (gray without data). Hover a bar for its day and uptime. On a narrow panel only the most recent days that fit are shown.</summary>
+    public UptimeResult Uptime(scoped UiText id, scoped ReadOnlySpan<UptimeService> services, UptimeOpts o = default)
     {
-        /// <summary>A status page: each service with its current state, its uptime over the period, and one bar per day colored by availability (gray without data). Hover a bar for its day and uptime. On a narrow panel only the most recent days that fit are shown.</summary>
-        public UptimeResult Uptime(UiText id, ReadOnlySpan<UptimeService> services, UptimeOpts o = default)
-        {
-            var __services = Utf8.AllocFrame<NativeUptimeService>(services.Length);
-            for (int i = 0; i < services.Length; i++) __services[i] = services[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Uptime(ui.Handle, Utf8.Get(id), (nint)__services, (int)(services.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Uptime", id);
-            return UptimeResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __services = Utf8.AllocFrame<NativeUptimeService>(services.Length);
+        for (int i = 0; i < services.Length; i++) __services[i] = services[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Uptime(ui.Handle, Utf8.Get(id), (nint)__services, (int)(services.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Uptime", id);
+        return UptimeResult.FromNative(__result);
     }
+
 }

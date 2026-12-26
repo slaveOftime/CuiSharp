@@ -905,7 +905,9 @@ public class SemanticTreeTests
 
         SemanticNode otpNode = app.Tree.Find("OtpInput \"otp\"");
         Assert.Equal(SemanticRole.TextBox, otpNode.Role);
-        Assert.Equal("42", otpNode.Value);
+        Assert.Null(otpNode.Value);
+        Assert.True((otpNode.State & SemanticState.Protected) != 0);
+        Assert.Equal("42", otp);
     }
 
     [Fact]

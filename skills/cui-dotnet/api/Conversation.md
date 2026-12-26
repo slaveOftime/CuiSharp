@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ChatDivider`
 
 ```csharp
-public void ChatDivider(UiText label)
+public void ChatDivider(scoped UiText label)
 ```
 
 "Today"
@@ -25,13 +25,13 @@ public void ChatDivider(UiText label)
 ## `ChatMessage`
 
 ```csharp
-public void ChatMessage(UiText text, ChatOpts o = default)
+public void ChatMessage(scoped UiText text, ChatOpts o = default)
 ```
 
 Same as the overload with ref markdownResult, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.
 
 ```csharp
-public void ChatMessage(UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)
+public void ChatMessage(scoped UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)
 ```
 
 Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once.
@@ -39,7 +39,7 @@ Chat message bubble. Consecutive messages from one person set grouped so they st
 ## `Comment`
 
 ```csharp
-public CommentEvents Comment(UiText id, UiText author, UiText text, ref int likes, ref bool liked, CommentOpts o = default)
+public CommentEvents Comment(scoped UiText id, scoped UiText author, scoped UiText text, ref int likes, ref bool liked, CommentOpts o = default)
 ```
 
 cui_comment_ex
@@ -47,7 +47,7 @@ cui_comment_ex
 ## `Presence`
 
 ```csharp
-public void Presence(UiText id, ReadOnlySpan<PresenceUser> users, int maxVisible, float size)
+public void Presence(scoped UiText id, scoped ReadOnlySpan<PresenceUser> users, int maxVisible, float size)
 ```
 
 Presence: who is here now. Overlapping avatars with a colored ring each, that spread out on hover and name themselves.
@@ -55,7 +55,7 @@ Presence: who is here now. Overlapping avatars with a colored ring each, that sp
 ## `TypingIndicator`
 
 ```csharp
-public void TypingIndicator(UiText name)
+public void TypingIndicator(scoped UiText name)
 ```
 
 bouncing dots, still with reduced motion

@@ -17,13 +17,13 @@ protected override void Draw(Ui ui)
 ## `Accordion`
 
 ```csharp
-public OpenScope Accordion(UiText title, ref bool open)
+public OpenScope Accordion(scoped UiText title, ref bool open)
 ```
 
 Accordion / disclosure. Content animates its height.
 
 ```csharp
-public void Accordion(UiText title, ref bool open, DrawFn body)
+public void Accordion(scoped UiText title, ref bool open, DrawFn body)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -31,7 +31,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `Cropper`
 
 ```csharp
-public bool Cropper(UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)
+public bool Cropper(scoped UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)
 ```
 
 Returns true when the crop changed.
@@ -39,7 +39,7 @@ Returns true when the crop changed.
 ## `Gauge`
 
 ```csharp
-public void Gauge(UiText label, float value, float size = 130f)
+public void Gauge(scoped UiText label, float value, float size = 130f)
 ```
 
 cui_gauge
@@ -55,7 +55,7 @@ cui_image_ex
 ## `ImageViewer`
 
 ```csharp
-public bool ImageViewer(UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
+public bool ImageViewer(scoped UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
 ```
 
 Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.
@@ -63,7 +63,7 @@ Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl
 ## `ListItem`
 
 ```csharp
-public bool ListItem(UiText title, ListItemOpts o = default)
+public bool ListItem(scoped UiText title, ListItemOpts o = default)
 ```
 
 List item: a selectable row with optional icon, subtitle and trailing text.
@@ -71,7 +71,7 @@ List item: a selectable row with optional icon, subtitle and trailing text.
 ## `PatternMeter`
 
 ```csharp
-public int PatternMeter(UiText id, ReadOnlySpan<MeterPart> parts, PatternMeterOpts o = default)
+public int PatternMeter(scoped UiText id, scoped ReadOnlySpan<MeterPart> parts, PatternMeterOpts o = default)
 ```
 
 Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ in color and in the density of their dots, so it still reads in grayscale, in print and without telling hues apart. One dot of space parts the parts, and the rest of `total` is free space in the track color. Hovering a part, or its legend entry, steps the others back and shows its name, value and share above the bar; the keyboard does the same with Left and Right. Returns the part shown, or -1.
@@ -79,7 +79,7 @@ Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ
 ## `Sparkline`
 
 ```csharp
-public void Sparkline(ReadOnlySpan<float> values, Size width, float height, Color color)
+public void Sparkline(scoped ReadOnlySpan<float> values, Size width, float height, Color color)
 ```
 
 cui_sparkline
@@ -87,19 +87,19 @@ cui_sparkline
 ## `Table`
 
 ```csharp
-public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, TableOpts o = default)
+public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, TableOpts o = default)
 ```
 
 Same as the overload with ref sort, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.
 
 ```csharp
-public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
+public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
 ```
 
 Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.
 
 ```csharp
-public void Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, DrawFn body, TableOpts o = default)
+public void Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, ref TableSort sort, DrawFn body, TableOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -115,7 +115,7 @@ Next cell; put any components inside, or use cui_table_cell_text.
 ## `TableCellText`
 
 ```csharp
-public void TableCellText(UiText text)
+public void TableCellText(scoped UiText text)
 ```
 
 Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.
@@ -147,13 +147,13 @@ Begin a row. Returns true when the row is clicked.
 ## `Tree`
 
 ```csharp
-public OpenScope Tree(UiText label, ref bool open, TreeOpts o = default)
+public OpenScope Tree(scoped UiText label, ref bool open, TreeOpts o = default)
 ```
 
 cui_tree_begin
 
 ```csharp
-public void Tree(UiText label, ref bool open, DrawFn body, TreeOpts o = default)
+public void Tree(scoped UiText label, ref bool open, DrawFn body, TreeOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -169,7 +169,7 @@ the node created by the last cui_tree_begin was clicked
 ## `VirtualList`
 
 ```csharp
-public LayoutScope VirtualList(UiText id, int count, float rowHeight, Size height, out int first, out int last)
+public LayoutScope VirtualList(scoped UiText id, int count, float rowHeight, Size height, out int first, out int last)
 ```
 
 Virtual list: only the visible rows are built, so lists with a million rows stay fast. Fills first/last with the visible range for this row count.

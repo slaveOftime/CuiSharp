@@ -35,7 +35,7 @@ public unsafe ref struct LayoutScope : IDisposable
     /// <param name="nativeId">Explicit id for a container that sets last_id only when it closes.</param>
     /// <param name="deriveNamedId">Use the same name-derived id as native rather than last_id.</param>
     /// <param name="state">State the container itself reports, such as a disclosure being open.</param>
-    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, UiText id, uint? nativeId = null, bool deriveNamedId = false, SemanticState state = SemanticState.None)
+    internal LayoutScope(nint ui, delegate*<nint, void> end, string name, scoped UiText id, uint? nativeId = null, bool deriveNamedId = false, SemanticState state = SemanticState.None)
     {
         _ui = ui;
         _end = end;
@@ -79,7 +79,7 @@ public unsafe ref struct OpenScope : IDisposable
         }
     }
 
-    internal OpenScope(nint ui, delegate*<nint, void> end, string name, UiText id, bool open, uint? nativeId = null, bool deriveNamedId = false)
+    internal OpenScope(nint ui, delegate*<nint, void> end, string name, scoped UiText id, bool open, uint? nativeId = null, bool deriveNamedId = false)
     {
         Open = open;
         bool disclosure = IsDisclosure(name);

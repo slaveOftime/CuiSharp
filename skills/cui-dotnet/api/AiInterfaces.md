@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `AgentPlan`
 
 ```csharp
-public int AgentPlan(UiText id, ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)
+public int AgentPlan(scoped UiText id, scoped ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)
 ```
 
 Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls.
@@ -25,7 +25,7 @@ Agent plan: steps with their status on a connected rail, and progress. Reduced m
 ## `AgentStatus`
 
 ```csharp
-public void AgentStatus(UiText text, AgentStatusOpts o = default)
+public void AgentStatus(scoped UiText text, AgentStatusOpts o = default)
 ```
 
 Agent status pill: what the agent is doing right now and for how long.
@@ -33,7 +33,7 @@ Agent status pill: what the agent is doing right now and for how long.
 ## `ChatComposer`
 
 ```csharp
-public ComposerEvents ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
+public ComposerEvents ChatComposer(scoped UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
 ```
 
 Draw the chat composer, its field as tall as the wrapped draft up to max_lines.
@@ -49,7 +49,7 @@ cui_citation
 ## `ContextMeter`
 
 ```csharp
-public void ContextMeter(UiText id, float used, float limit, ContextOpts o = default)
+public void ContextMeter(scoped UiText id, float used, float limit, ContextOpts o = default)
 ```
 
 Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.
@@ -57,7 +57,7 @@ Context meter: a small ring of how full the context is; hover for a breakdown. I
 ## `ModelPicker`
 
 ```csharp
-public bool ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
+public bool ModelPicker(scoped UiText id, scoped ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
 ```
 
 Model picker: the current model on a button; a list with details opens. Enter selects the highlighted model only while the menu is open and enabled.
@@ -65,7 +65,7 @@ Model picker: the current model on a button; a list with details opens. Enter se
 ## `PromptSuggestions`
 
 ```csharp
-public int PromptSuggestions(UiText id, ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)
+public int PromptSuggestions(scoped UiText id, scoped ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)
 ```
 
 Prompt suggestions: cards to start a conversation with.
@@ -73,13 +73,13 @@ Prompt suggestions: cards to start a conversation with.
 ## `Reasoning`
 
 ```csharp
-public OpenScope Reasoning(UiText id, ReasoningOpts o = default)
+public OpenScope Reasoning(scoped UiText id, ReasoningOpts o = default)
 ```
 
 Reasoning: a model's thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads "Thought for 12s" and the body folds away. Click the header to open or close it. Put text inside.
 
 ```csharp
-public void Reasoning(UiText id, DrawFn body, ReasoningOpts o = default)
+public void Reasoning(scoped UiText id, DrawFn body, ReasoningOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -87,7 +87,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `ResponseActions`
 
 ```csharp
-public ResponseEvents ResponseActions(UiText id, ref int vote, ResponseActionsOpts o = default)
+public ResponseEvents ResponseActions(scoped UiText id, ref int vote, ResponseActionsOpts o = default)
 ```
 
 cui_response_actions_ex
@@ -95,7 +95,7 @@ cui_response_actions_ex
 ## `SourceList`
 
 ```csharp
-public int SourceList(UiText id, ReadOnlySpan<Source> sources)
+public int SourceList(scoped UiText id, scoped ReadOnlySpan<Source> sources)
 ```
 
 cui_source_list
@@ -103,7 +103,7 @@ cui_source_list
 ## `ToolCall`
 
 ```csharp
-public void ToolCall(UiText id, UiText name, ToolCallOpts o = default)
+public void ToolCall(scoped UiText id, scoped UiText name, ToolCallOpts o = default)
 ```
 
 cui_tool_call_ex
@@ -111,7 +111,7 @@ cui_tool_call_ex
 ## `VoiceOrb`
 
 ```csharp
-public bool VoiceOrb(UiText id, VoiceState state, float level, VoiceOrbOpts o = default)
+public bool VoiceOrb(scoped UiText id, VoiceState state, float level, VoiceOrbOpts o = default)
 ```
 
 Deprecated: use the voice session (cui_voice_session), the voice waveform (cui_voice_wave) or the composer's recorder instead. Kept so existing code builds; it gets no new features. Voice orb: a living shape for voice modes. level is the input or output loudness (0..1). Returns true when clicked.

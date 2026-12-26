@@ -132,7 +132,7 @@ public readonly struct SemanticWidget
 /// first frame a test draws already has usable rectangles.
 /// </para>
 /// </remarks>
-public static class WidgetRecorder
+internal static class WidgetRecorder
 {
     [ThreadStatic] private static FrameRecorder? _current;
 

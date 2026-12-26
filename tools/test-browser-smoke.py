@@ -220,14 +220,14 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                   const host = window.__cui?.host;
                   if (!host) throw new Error('debug host is not exposed');
                   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-                  host.SetPage(0);
+                  host.Navigate('?page=0');
                   const rect = document.querySelector('#surface').getBoundingClientRect();
                   host.PointerMove(rect.width / 2, rect.height / 2);
                   await wait(80);
                   host.Scroll(100, 0);
                   await wait(700);
                   return JSON.stringify({ rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-                    bounds: Array.from(host.SmokeBounds('Browse components')) });
+                    bounds: Array.from(host.WidgetBounds('Browse components')) });
                 })()
                 """))
 
@@ -256,7 +256,7 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             opened = False
             end = time.monotonic() + 5
             while time.monotonic() < end:
-                if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
+                if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Small')))"))[2] > 0:
                     opened = True
                     break
                 time.sleep(0.1)
@@ -269,9 +269,9 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             y1 = rect["top"] + before[1] + before[3] / 2
             swipe(x1, y1)
             time.sleep(0.3)
-            released = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            released = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Browse components')))"))
             time.sleep(0.55)
-            after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Browse components')))"))
             if after[1] > released[1] - 20:
                 raise RuntimeError(
                     f"a quick touch swipe did not keep scrolling after release: released={released} after={after}")
@@ -283,7 +283,7 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             stopped = False
             while time.monotonic() < deadline:
                 time.sleep(0.15)
-                current = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+                current = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Browse components')))"))
                 if abs(current[1] - last[1]) < 0.75:
                     if stable is None:
                         stable = time.monotonic()
@@ -295,7 +295,7 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                 last = current
             if not stopped:
                 raise RuntimeError(f"the touch fling did not slow to rest: after={after} last={last}")
-            if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
+            if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Small')))"))[2] > 0:
                 raise RuntimeError("a touch swipe starting on a button clicked it instead of scrolling")
 
             # Losing window focus has to stop a coasting view instead of resuming it later.
@@ -306,9 +306,9 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             swipe(x1, y1)
             evaluate_json("window.dispatchEvent(new Event('blur')); true")
             time.sleep(0.3)
-            focused = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            focused = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Browse components')))"))
             time.sleep(0.55)
-            left = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            left = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.WidgetBounds('Browse components')))"))
             if abs(left[1] - focused[1]) > 4:
                 raise RuntimeError(f"a touch fling kept moving after window blur: focused={focused} left={left}")
 
@@ -318,13 +318,13 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             (async () => {
               const host = window.__cui.host;
               const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-              host.SetPage(7);
+              host.Navigate('?page=7');
               await wait(500);
               const hit = [];
               for (let y = 40; y < 780; y += 8) {
                 if (host.TouchScrollBegin(260, y, -10, 0)) { hit.push(y); host.TouchScrollEnd(); }
               }
-              return JSON.stringify({ hit, people: Array.from(host.SmokeBounds('people')) });
+              return JSON.stringify({ hit, people: Array.from(host.WidgetBounds('people')) });
             })()
             """))
             if not probe["hit"]:

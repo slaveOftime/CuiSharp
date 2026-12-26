@@ -8,6 +8,30 @@ different things.
 
 ### Changed
 
+- **Generated and hand-written controls are direct `Ui` members.** Remove static calls through
+  `*UiExtensions` carriers; ordinary `ui.Button(...)` calls remain the authoring model. Copied
+  spans/text are scoped inputs. Raw context/widget `CuiSharp.Interop` and `WidgetRecorder` are private.
+  Custom renderers use the eight records in `CuiSharp.Rendering` (`DrawData`, `Vertex`, `DrawCommand`,
+  `ScrollBlit`, `RenderColor`, `RenderRect`, `RendererCallbacks`, `PlatformCallbacks`).
+- **Reorder is a using scope.** Replace `ReorderBegin`/`ReorderEnd` with `using var list =
+  ui.Reorder(id, order)` and `list.Finish()` to observe a move. Native begin-time moves update the
+  order before rows draw; copied, stale and out-of-order scopes cannot end another list.
+- **Browser configuration is application API, not page transport.** `CuiBrowserHost.Configure`
+  remains the entry point. `LocationChanged` replaces `PageSelected` with path/query/fragment;
+  gallery-specific smoke options are removed. The gallery declares its fixture in its own index.
+- **Password and OTP values are not recorded.** Their nodes carry `SemanticState.Protected` and
+  null values in trees, value queries and accessibility projection. Application state is unchanged.
+- **Span font loading always copies.** Remove the `copy` argument from `ui.LoadFont(bytes)`;
+  native owns the bytes through context destruction. Borrowing temporary arena data was unsafe.
+- **Dates and slices have model-friendly APIs.** Replace `ui.DateToday(out date)` with `Date.Today`;
+  dates convert to/from `DateOnly`, and Size/RectF/Date support value equality and dictionary keys.
+  DonutChart takes spans and rejects undersized labels. Redundant pre-stable record constructors
+  are removed; use the generated complete constructors (explicitly set TraceResult.HoveredLink=-1
+  when constructing a no-hover result).
+- **Native access is owner-thread-bound.** Window state, Ui and surface operations reject worker
+  access; RequestClose remains the thread-safe request. Default/destroyed Ui values fail in managed
+  code. Surface dimensions/scales/buffers are validated and changed viewports require a new frame.
+
 - **Primary shortcuts resolve on the running platform.** Replace `Mods.Primary` with
   `KeyMods.Primary`: Command on macOS, Ctrl elsewhere. The enum alias was compiled as Ctrl into
   every caller, including portable assemblies running on macOS. Native modifier bits are unchanged.

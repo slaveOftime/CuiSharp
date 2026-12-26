@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `HexViewGoto`
 
 ```csharp
-public void HexViewGoto(UiText id, ulong offset)
+public void HexViewGoto(scoped UiText id, ulong offset)
 ```
 
 Go to offset: on the view's next frame its cursor moves to offset, that byte becomes the selection and it scrolls into view (to the middle when it was out of sight). Wire a "Go to" field to it; it is safe to call every frame.

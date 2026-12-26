@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Breadcrumb`
 
 ```csharp
-public int Breadcrumb(ReadOnlySpan<string> items)
+public int Breadcrumb(scoped ReadOnlySpan<string> items)
 ```
 
 Ancestor links, which show keyboard focus. Returns the clicked index or -1.
@@ -25,7 +25,7 @@ Ancestor links, which show keyboard focus. Returns the clicked index or -1.
 ## `NavItem`
 
 ```csharp
-public bool NavItem(UiText label, NavOpts o = default)
+public bool NavItem(scoped UiText label, NavOpts o = default)
 ```
 
 Sidebar navigation item with a gliding selection highlight shared by all items in the same group.
@@ -33,7 +33,7 @@ Sidebar navigation item with a gliding selection highlight shared by all items i
 ## `NavSection`
 
 ```csharp
-public void NavSection(UiText title)
+public void NavSection(scoped UiText title)
 ```
 
 cui_nav_section
@@ -41,7 +41,7 @@ cui_nav_section
 ## `Pagination`
 
 ```csharp
-public bool Pagination(UiText id, ref int page, int pageCount)
+public bool Pagination(scoped UiText id, ref int page, int pageCount)
 ```
 
 Page buttons, which show keyboard focus; page is 0 based. The compact layout is chosen from the parent's inner width.
@@ -49,7 +49,7 @@ Page buttons, which show keyboard focus; page is 0 based. The compact layout is 
 ## `Stepper`
 
 ```csharp
-public void Stepper(ReadOnlySpan<string> steps, int current)
+public void Stepper(scoped ReadOnlySpan<string> steps, int current)
 ```
 
 Process steps; labels collapse to fit the width of their own row.
@@ -57,7 +57,7 @@ Process steps; labels collapse to fit the width of their own row.
 ## `Tabs`
 
 ```csharp
-public bool Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
+public bool Tabs(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
 ```
 
 Scroll a newly selected tab into view once the strip and the tab have been laid out.

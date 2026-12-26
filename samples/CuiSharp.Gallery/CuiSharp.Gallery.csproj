@@ -6,6 +6,8 @@
     <!-- The manifest only means something on Windows. -->
     <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">app.manifest</ApplicationManifest>
     <ApplicationIcon>CuiSharp.Gallery.ico</ApplicationIcon>
+    <!-- The gallery owns its test fixture; the package's default page has no gallery hooks. -->
+    <CuiBrowserIndexFile>$(MSBuildThisFileDirectory)Browser/index.html</CuiBrowserIndexFile>
 
     <!--
       Debug is a console app so `dotnet watch` can show its status, the app's

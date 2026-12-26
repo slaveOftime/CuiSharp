@@ -33,7 +33,7 @@ Editable text cell: double click (or Enter on the cursor row) to edit, Enter or 
 ## `DataGridCellText`
 
 ```csharp
-public void DataGridCellText(UiText text)
+public void DataGridCellText(scoped UiText text)
 ```
 
 cui_data_grid_cell_text
@@ -57,7 +57,7 @@ true when the row was clicked
 ## `TreeCell`
 
 ```csharp
-public bool TreeCell(UiText label, int depth, bool hasChildren, ref bool open, UiText icon)
+public bool TreeCell(scoped UiText label, int depth, bool hasChildren, ref bool open, scoped UiText icon)
 ```
 
 Tree cell: indentation, a disclosure chevron and a label, for tree tables (use it in a table or grid cell). Returns true when *open toggled.

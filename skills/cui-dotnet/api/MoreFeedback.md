@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Banner`
 
 ```csharp
-public bool Banner(UiText text, ref bool open, BannerOpts o = default)
+public bool Banner(scoped UiText text, ref bool open, BannerOpts o = default)
 ```
 
 Announcement banner across the top of a view. Collapses smoothly when dismissed (*open becomes false). Returns true when the action is clicked.
@@ -25,7 +25,7 @@ Announcement banner across the top of a view. Collapses smoothly when dismissed 
 ## `Checklist`
 
 ```csharp
-public int Checklist(UiText id, Span<CheckStep> steps, ChecklistOpts o = default)
+public int Checklist(scoped UiText id, scoped Span<CheckStep> steps, ChecklistOpts o = default)
 ```
 
 Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step's circle toggles done. Returns the index whose action was clicked, or -1.
@@ -33,7 +33,7 @@ Onboarding checklist: a card with progress and steps. The first open step shows 
 ## `Countdown`
 
 ```csharp
-public void Countdown(UiText id, double secondsLeft, CountdownOpts o = default)
+public void Countdown(scoped UiText id, double secondsLeft, CountdownOpts o = default)
 ```
 
 Countdown: days, hours, minutes and seconds as tiles whose digits roll.
@@ -41,13 +41,13 @@ Countdown: days, hours, minutes and seconds as tiles whose digits roll.
 ## `Veil`
 
 ```csharp
-public OpenScope Veil(UiText id, ref bool revealed, VeilOpts o = default)
+public OpenScope Veil(scoped UiText id, ref bool revealed, VeilOpts o = default)
 ```
 
 Draw the cover while leaving hit testing to other widgets when it is disabled.
 
 ```csharp
-public void Veil(UiText id, ref bool revealed, DrawFn body, VeilOpts o = default)
+public void Veil(scoped UiText id, ref bool revealed, DrawFn body, VeilOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.

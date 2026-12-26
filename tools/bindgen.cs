@@ -102,9 +102,10 @@ if (planOnly || pending.Length != 0)
 }
 Write(Path.Combine(bindingsDir, "api.json"), JsonSerializer.Serialize(api, Json.Options));
 Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Native.g.cs"), Emit.Native(api));
-Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Structs.g.cs"), Emit.Structs(api));
-Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Enums.g.cs"), Emit.Enums(api));
-Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Constants.g.cs"), Emit.Constants(api));
+Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Structs.g.cs"), Emit.Structs(api, overrides, rendering: false));
+Write(Path.Combine(root, "src", "CuiSharp", "Rendering", "DrawTypes.g.cs"), Emit.Structs(api, overrides, rendering: true));
+Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Enums.g.cs"), Emit.Enums(api, overrides));
+Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Constants.g.cs"), Emit.Constants(api, overrides));
 Write(Path.Combine(root, "src", "CuiSharp", "Icons.g.cs"), Emit.Icons(api, includeDir));
 Write(Path.Combine(root, "src", "CuiSharp.Tests", "Abi.g.cs"), Emit.AbiTests(api));
 Write(Path.Combine(root, "src", "CuiSharp", "Ui", "Options.g.cs"), idiomatic.Options());
@@ -658,6 +659,12 @@ internal sealed class Overrides
 
     /// <summary>cui_struct_name to the C# type name.</summary>
     public Dictionary<string, string> StructRenames { get; set; } = new();
+
+    /// <summary>The only raw C records exposed as the advanced renderer/host ABI, with a public name and reason.</summary>
+    public Dictionary<string, NameOverride> RendererStructs { get; set; } = new();
+
+    /// <summary>C enumerands that are internal bounds rather than values an app may select.</summary>
+    public Dictionary<string, ReasonOverride> InternalEnumMembers { get; set; } = new();
 
     /// <summary>CUI_VALUE to a different C# member name, e.g. CUI_RENDERER_OPENGL to OpenGL.</summary>
     public Dictionary<string, string> MemberRenames { get; set; } = new();
@@ -1664,7 +1671,7 @@ internal static class Emit
         sb.AppendLine("namespace CuiSharp.Interop;");
         sb.AppendLine();
         sb.AppendLine("/// <summary>Raw P/Invoke for cui.dll: one method per CUI_API function.</summary>");
-        sb.AppendLine("public static unsafe partial class Native");
+        sb.AppendLine("internal static unsafe partial class Native");
         sb.AppendLine("{");
         foreach (FunctionModel function in api.Functions)
         {
@@ -1687,21 +1694,29 @@ internal static class Emit
         return sb.ToString();
     }
 
-    public static string Structs(Api api)
+    public static string Structs(Api api, Overrides overrides, bool rendering)
     {
+        foreach ((string name, NameOverride setting) in overrides.RendererStructs)
+        {
+            if (!api.Structs.Any(s => s.CName == name) || string.IsNullOrWhiteSpace(setting.Why))
+            {
+                throw new InvalidOperationException($"rendererStructs {name}: expected a known C record and an ownership reason");
+            }
+        }
+        string visibility = rendering ? "public" : "internal";
         StringBuilder sb = new(Header);
         sb.AppendLine("using System.Runtime.CompilerServices;");
         sb.AppendLine("using System.Runtime.InteropServices;");
         sb.AppendLine();
-        sb.AppendLine("namespace CuiSharp.Interop;");
+        sb.AppendLine(rendering ? "namespace CuiSharp.Rendering;" : "namespace CuiSharp.Interop;");
         sb.AppendLine();
-        foreach (StructModel str in api.Structs)
+        foreach (StructModel str in api.Structs.Where(s => overrides.RendererStructs.ContainsKey(s.CName) == rendering))
         {
             foreach (HelperType helper in str.Helpers)
             {
                 sb.AppendLine($"/// <summary>[{helper.Length}] array of {helper.ElementType}, for {str.CName}.</summary>");
                 sb.AppendLine($"[InlineArray({helper.Length})]");
-                sb.AppendLine($"public struct {helper.CsName}");
+                sb.AppendLine($"{visibility} struct {helper.CsName}");
                 sb.AppendLine("{");
                 sb.AppendLine($"    private {helper.ElementType} _element0;");
                 sb.AppendLine("}");
@@ -1711,15 +1726,24 @@ internal static class Emit
             string structDoc = Names.OneLine(str.Doc).Length > 0 ? Names.OneLine(str.Doc) : str.CName;
             sb.AppendLine($"/// <summary>{System.Security.SecurityElement.Escape(structDoc)} ({str.Size} bytes)</summary>");
             sb.AppendLine("[StructLayout(LayoutKind.Sequential)]");
-            sb.AppendLine($"public unsafe struct {str.CsName}");
+            string typeName = rendering ? overrides.RendererStructs[str.CName].Name : str.CsName;
+            sb.AppendLine($"{visibility} unsafe struct {typeName}");
             sb.AppendLine("{");
             foreach (FieldModel field in str.Fields)
             {
                 string fieldDoc = Names.OneLine(field.Doc).Length > 0 ? Names.OneLine(field.Doc) : field.CType;
                 sb.AppendLine($"    /// <summary>{System.Security.SecurityElement.Escape(fieldDoc)} (offset {field.Offset})</summary>");
+                string fieldType = field.CsType;
+                if (rendering)
+                {
+                    foreach (StructModel exposed in api.Structs.Where(s => overrides.RendererStructs.ContainsKey(s.CName)))
+                    {
+                        fieldType = Regex.Replace(fieldType, $@"\b{Regex.Escape(exposed.CsName)}\b", overrides.RendererStructs[exposed.CName].Name);
+                    }
+                }
                 sb.AppendLine(field.IsFixedBuffer
-                    ? $"    public fixed {field.CsType} {field.CsName}[{field.ArrayLength}];"
-                    : $"    public {field.CsType} {field.CsName};");
+                    ? $"    public fixed {fieldType} {field.CsName}[{field.ArrayLength}];"
+                    : $"    public {fieldType} {field.CsName};");
             }
 
             sb.AppendLine("}");
@@ -1729,7 +1753,7 @@ internal static class Emit
         return sb.ToString();
     }
 
-    public static string Enums(Api api)
+    public static string Enums(Api api, Overrides overrides)
     {
         StringBuilder sb = new(Header);
         sb.AppendLine("namespace CuiSharp;");
@@ -1744,7 +1768,7 @@ internal static class Emit
 
             sb.AppendLine($"public enum {e.CsName}");
             sb.AppendLine("{");
-            foreach (EnumValueModel v in e.Values)
+            foreach (EnumValueModel v in e.Values.Where(v => !overrides.InternalEnumMembers.ContainsKey(v.CName)))
             {
                 // CUI writes the meaning of a constant beside it (`CUI_AXIS_HOURS, /* 12.25 is
                 // 12:15 */`); a dev hovering the member should see that sentence, not the C name.
@@ -1764,7 +1788,7 @@ internal static class Emit
         return sb.ToString();
     }
 
-    public static string Constants(Api api)
+    public static string Constants(Api api, Overrides overrides)
     {
         StringBuilder sb = new(Header);
         sb.AppendLine("namespace CuiSharp.Interop;");
@@ -1777,6 +1801,22 @@ internal static class Emit
             sb.AppendLine($"    internal const int {c.CName} = {c.Value};");
         }
 
+        sb.AppendLine("}");
+        sb.AppendLine();
+        sb.AppendLine("// Native array bounds are not selectable enum values in the managed API.");
+        sb.AppendLine("internal static class NativeLimits");
+        sb.AppendLine("{");
+        foreach ((string name, ReasonOverride setting) in overrides.InternalEnumMembers)
+        {
+            EnumModel owner = api.Enums.SingleOrDefault(e => e.Values.Any(v => v.CName == name))
+                ?? throw new InvalidOperationException($"internalEnumMembers {name}: expected a known C enumerand");
+            if (string.IsNullOrWhiteSpace(setting.Why))
+            {
+                throw new InvalidOperationException($"internalEnumMembers {name}: expected a reason");
+            }
+            EnumValueModel value = owner.Values.Single(v => v.CName == name);
+            sb.AppendLine($"    internal const int {owner.CsName}{value.CsName} = {value.Value};");
+        }
         sb.AppendLine("}");
         return sb.ToString();
     }
@@ -4052,7 +4092,7 @@ internal sealed class Idiomatic
         spelling.Replace("const ", "", StringComparison.Ordinal).Replace("*", "", StringComparison.Ordinal).Trim();
 
     private static string Signature(IEnumerable<WidgetParam> parameters) => string.Join(", ", parameters.Select(p =>
-        $"{p.Mode}{p.Type} {p.Name}" + (p.Default is null ? "" : " = " + p.Default)));
+        $"{(p.Type == "UiText" || p.Type.StartsWith("Span<", StringComparison.Ordinal) || p.Type.StartsWith("ReadOnlySpan<", StringComparison.Ordinal) ? "scoped " : "")}{p.Mode}{p.Type} {p.Name}" + (p.Default is null ? "" : " = " + p.Default)));
 
     /// <summary>
     /// The wrapper code per header section, and — recorded beside it — every public signature
@@ -4074,7 +4114,7 @@ internal sealed class Idiomatic
             List<(WidgetPlan W, string Signature)> recorded = new();
             StringBuilder sb = new(Emit.Header);
             sb.AppendLine("using System.Runtime.InteropServices;\nusing CuiSharp.Interop;\n\nnamespace CuiSharp;\n");
-            sb.AppendLine($"public static unsafe class {name}UiExtensions\n{{\n    extension(Ui ui)\n    {{");
+            sb.AppendLine("public unsafe ref partial struct Ui\n{");
             foreach (WidgetPlan? w in module)
             {
                 void Note(string signature) => recorded.Add((w, signature));
@@ -4088,7 +4128,7 @@ internal sealed class Idiomatic
                 Summary(sb, w.Native.Doc.Length == 0 ? w.Native.CName : w.Native.Doc, "        ");
                 string primary = $"{w.Return} {w.Name}({Signature(w.Params)})";
                 Note(primary);
-                sb.AppendLine($"        public {primary}\n        {{");
+                sb.AppendLine($"        public {primary}\n        {{\n            Ui ui = this;");
                 foreach (string line in w.Prepare)
                 {
                     sb.AppendLine("            " + line);
@@ -4145,7 +4185,7 @@ internal sealed class Idiomatic
                     IEnumerable<WidgetParam> clickedParams = w.Params.Select(p => p with { Default = null }).Append(new WidgetParam("clicked", "bool", "out ", null));
                     string clicked = $"LayoutScope {w.Name}({Signature(clickedParams)})";
                     Note(clicked);
-                    sb.AppendLine($"        public {clicked}\n        {{");
+                    sb.AppendLine($"        public {clicked}\n        {{\n            Ui ui = this;");
                     foreach (string line in w.Prepare)
                     {
                         sb.AppendLine("            " + line);
@@ -4176,7 +4216,7 @@ internal sealed class Idiomatic
                     IEnumerable<string> reducedWriteBack = w.WriteBack.Where(line => optional.All(i => i.WriteBack != line));
                     string reducedSignature = $"{w.Return} {w.Name}({Signature(reduced)})";
                     Note(reducedSignature);
-                    sb.AppendLine($"        public {reducedSignature}\n        {{");
+                    sb.AppendLine($"        public {reducedSignature}\n        {{\n            Ui ui = this;");
                     foreach (string line in reducedPrepare)
                     {
                         sb.AppendLine("            " + line);
@@ -4225,13 +4265,15 @@ internal sealed class Idiomatic
                         .Append(new WidgetParam("body", "DrawFn", "", null)).Concat(w.Params.Where(p => p.Default is not null));
                     string body = $"void {w.Name}({Signature(callbackParams)})";
                     Note(body);
-                    sb.AppendLine($"        public {body}\n        {{\n            ArgumentNullException.ThrowIfNull(body);");
+                    sb.AppendLine($"        public {body}\n        {{\n            Ui ui = this;\n            ArgumentNullException.ThrowIfNull(body);");
                     string args = string.Join(", ", w.Params.Select(p => p.Mode + p.Name));
                     sb.AppendLine($"            using var scope = ui.{w.Name}({args});\n            if (scope) body(ui);\n        }}\n");
                 }
             }
-            sb.AppendLine("    }\n}");
-            outputs.Add(name, sb.ToString());
+            sb.AppendLine("}");
+            // Plans still use a local Ui receiver; remove the former extension-block indent.
+            string code = Regex.Replace(sb.ToString(), "(?m)^    ", "");
+            outputs.Add(name, code);
             emitted[module.Key] = recorded;
         }
         _widgetCode = outputs;
@@ -4376,7 +4418,7 @@ internal sealed class Idiomatic
         sb.AppendLine("- `ui.Number(UiText id, ref double value, double min, double max, NumberOpts o = default)` -> `bool`.");
         sb.AppendLine("- `ui.LineChart(UiText id, ReadOnlySpan<float> values, ChartOpts o = default, Color color = default)` — one series, draws nothing when empty.");
         sb.AppendLine("- `ui.BarChart(...)` — the same for bars; `ui.LineChart(id, Series[] series, ...)` for several series.");
-        sb.AppendLine("- `ui.DonutChart(UiText id, float[] values, string[]? labels = null, ChartOpts o = default)`.");
+        sb.AppendLine("- `ui.DonutChart(UiText id, ReadOnlySpan<float> values, ReadOnlySpan<string> labels = default, ChartOpts o = default)` — supplied labels must cover every slice.");
         sb.AppendLine("- `ui.Canvas(UiText id, Size width, Size height, PaintFn paint)` (or pass `CanvasOpts` as the fifth argument) — custom drawing and input. Resolve IDs with `ui.MakeId(id)` while building; pass those numeric IDs to `ui.WheelRegion` and `ui.IsFocusVisible` in deferred paint. Use `ui.TryTakeWheel`, `ui.RequestComponentFocus`, and `ui.ComponentHasInput` while building. `ui.SignaturePoints` reads strokes from `SignaturePad`.");
         sb.AppendLine("- `ui.Id(int)`, `ui.Id(UiText)` -> `IdScope` — a scope that prefixes every native id and sets the automation id inside it; `ui.Keyed(items, key)` enumerates with ids; `ui.Automation(UiText)` -> `AutomationScope` sets only the automation id without changing native identity.");
         sb.AppendLine("- `ui.Shortcut(Mods mods, Key key)` -> `bool`, `ui.WantsKeyboard` — keyboard input, unmodified when a text field has focus.");
@@ -4504,7 +4546,7 @@ internal sealed class Idiomatic
             .Concat(w.Params.Where(p => p.Default is not null));
         string signature = $"{result.Type} {w.Name}({Signature(parameters)})";
         note(signature);
-        sb.AppendLine($"        public {signature}\n        {{");
+        sb.AppendLine($"        public {signature}\n        {{\n            Ui ui = this;");
         sb.AppendLine("            ArgumentNullException.ThrowIfNull(body);");
         foreach (string line in w.Prepare)
         {
@@ -4698,7 +4740,10 @@ internal static class BindgenChecks
         Check("ambiguous pointer reported without a public address", unresolved.Coverage().Contains("PENDING cui_box: future_ptr", StringComparison.Ordinal)
             && !unresolved.Options().Contains("public nint", StringComparison.Ordinal));
 
-        Dictionary<string, string> modules = first.Widgets();
+        // These checks pin binding behavior, not the source-level lifetime modifier. Consumer
+        // compiler tests exercise scoped inputs; normalize that modifier for the legacy snippets.
+        Dictionary<string, string> modules = first.Widgets().ToDictionary(pair => pair.Key,
+            pair => pair.Value.Replace("scoped ", "", StringComparison.Ordinal), StringComparer.Ordinal);
         Check("only edited or newly live records come back",
             modules["Planning"].Contains("UiMarshal.BlockChanged(__eventsSent, __events, events.Length)", StringComparison.Ordinal)
             && modules["Planning"].Contains("if (UiMarshal.BlockChanged(__eventsSent + i, __events + i, 1))", StringComparison.Ordinal)
@@ -4734,7 +4779,7 @@ internal static class BindgenChecks
             && api.Structs.Single(s => s.CName == "cui_text_opts").Fields.Single(f => f.CName == "font").CsType == "Font"
             && api.Functions.Single(f => f.CName == "cui_box_begin").Params.Single(p => p.CName == "opts").Type.Element!.IsConst);
         string nativeInterop = Emit.Native(api);
-        string nativeStructs = Emit.Structs(api);
+        string nativeStructs = Emit.Structs(api, overrides, rendering: false) + Emit.Structs(api, overrides, rendering: true);
         string generatedRecords = first.Records();
         Check("size_t and uintptr_t use native-width ABI slots",
             api.Functions.Single(f => f.CName == "cui_input_ex").Params.Single(p => p.CName == "cap").CsType == "nuint"

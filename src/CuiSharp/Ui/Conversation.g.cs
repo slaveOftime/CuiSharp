@@ -9,63 +9,66 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class ConversationUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once.</summary>
+    public void ChatMessage(scoped UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)
     {
-        /// <summary>Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once.</summary>
-        public void ChatMessage(UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)
-        {
-            var __markdownResult = markdownResult.ToNative();
-            var __opts = o.ToNative((nint)(&__markdownResult));
-            Native.ChatMessage(ui.Handle, Utf8.Get(text), in __opts);
-            markdownResult = MarkdownResult.FromNative(__markdownResult);
-            WidgetRecorder.Note(ui.Handle, "ChatMessage", text);
-        }
-
-        /// <summary>Same as the overload with ref markdownResult, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
-        public void ChatMessage(UiText text, ChatOpts o = default)
-        {
-            var __opts = o.ToNative(0);
-            Native.ChatMessage(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ChatMessage", text);
-        }
-
-        /// <summary>&quot;Today&quot;</summary>
-        public void ChatDivider(UiText label)
-        {
-            Native.ChatDivider(ui.Handle, Utf8.Get(label));
-            WidgetRecorder.Note(ui.Handle, "ChatDivider", label);
-        }
-
-        /// <summary>bouncing dots, still with reduced motion</summary>
-        public void TypingIndicator(UiText name)
-        {
-            Native.TypingIndicator(ui.Handle, Utf8.Get(name));
-            WidgetRecorder.Note(ui.Handle, "TypingIndicator", name);
-        }
-
-        /// <summary>cui_comment_ex</summary>
-        public CommentEvents Comment(UiText id, UiText author, UiText text, ref int likes, ref bool liked, CommentOpts o = default)
-        {
-            int __likes = (int)(likes);
-            byte __liked = (byte)(liked ? 1 : 0);
-            var __opts = o.ToNative((nint)(&__likes), (nint)(&__liked));
-            var __result = Native.Comment(ui.Handle, Utf8.Get(id), Utf8.Get(author), Utf8.Get(text), in __opts);
-            likes = __likes;
-            liked = __liked != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "Comment", id, liked);
-            return (CommentEvents)__result;
-        }
-
-        /// <summary>Presence: who is here now. Overlapping avatars with a colored ring each, that spread out on hover and name themselves.</summary>
-        public void Presence(UiText id, ReadOnlySpan<PresenceUser> users, int maxVisible, float size)
-        {
-            var __users = Utf8.AllocFrame<NativePresenceUser>(users.Length);
-            for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
-            Native.Presence(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), maxVisible, size);
-            WidgetRecorder.Note(ui.Handle, "Presence", id);
-        }
-
+        Ui ui = this;
+        var __markdownResult = markdownResult.ToNative();
+        var __opts = o.ToNative((nint)(&__markdownResult));
+        Native.ChatMessage(ui.Handle, Utf8.Get(text), in __opts);
+        markdownResult = MarkdownResult.FromNative(__markdownResult);
+        WidgetRecorder.Note(ui.Handle, "ChatMessage", text);
     }
+
+    /// <summary>Same as the overload with ref markdownResult, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    public void ChatMessage(scoped UiText text, ChatOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative(0);
+        Native.ChatMessage(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ChatMessage", text);
+    }
+
+    /// <summary>&quot;Today&quot;</summary>
+    public void ChatDivider(scoped UiText label)
+    {
+        Ui ui = this;
+        Native.ChatDivider(ui.Handle, Utf8.Get(label));
+        WidgetRecorder.Note(ui.Handle, "ChatDivider", label);
+    }
+
+    /// <summary>bouncing dots, still with reduced motion</summary>
+    public void TypingIndicator(scoped UiText name)
+    {
+        Ui ui = this;
+        Native.TypingIndicator(ui.Handle, Utf8.Get(name));
+        WidgetRecorder.Note(ui.Handle, "TypingIndicator", name);
+    }
+
+    /// <summary>cui_comment_ex</summary>
+    public CommentEvents Comment(scoped UiText id, scoped UiText author, scoped UiText text, ref int likes, ref bool liked, CommentOpts o = default)
+    {
+        Ui ui = this;
+        int __likes = (int)(likes);
+        byte __liked = (byte)(liked ? 1 : 0);
+        var __opts = o.ToNative((nint)(&__likes), (nint)(&__liked));
+        var __result = Native.Comment(ui.Handle, Utf8.Get(id), Utf8.Get(author), Utf8.Get(text), in __opts);
+        likes = __likes;
+        liked = __liked != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "Comment", id, liked);
+        return (CommentEvents)__result;
+    }
+
+    /// <summary>Presence: who is here now. Overlapping avatars with a colored ring each, that spread out on hover and name themselves.</summary>
+    public void Presence(scoped UiText id, scoped ReadOnlySpan<PresenceUser> users, int maxVisible, float size)
+    {
+        Ui ui = this;
+        var __users = Utf8.AllocFrame<NativePresenceUser>(users.Length);
+        for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
+        Native.Presence(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), maxVisible, size);
+        WidgetRecorder.Note(ui.Handle, "Presence", id);
+    }
+
 }

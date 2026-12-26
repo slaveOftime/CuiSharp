@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `CodeEditor`
 
 ```csharp
-public CodeEditorResult CodeEditor(UiText id, ref string buf, int cap, CodeEditorOpts o = default)
+public CodeEditorResult CodeEditor(scoped UiText id, ref string buf, int cap, CodeEditorOpts o = default)
 ```
 
 cui_code_editor_ex
@@ -25,7 +25,7 @@ cui_code_editor_ex
 ## `CodeEditorFind`
 
 ```csharp
-public void CodeEditorFind(UiText id, UiText query)
+public void CodeEditorFind(scoped UiText id, scoped UiText query)
 ```
 
 Opens the find bar with query and selects the next match (NULL closes).
@@ -33,7 +33,7 @@ Opens the find bar with query and selects the next match (NULL closes).
 ## `CodeEditorGoto`
 
 ```csharp
-public void CodeEditorGoto(UiText id, int line, int column)
+public void CodeEditorGoto(scoped UiText id, int line, int column)
 ```
 
 On the editor's next frame: put the caret at a line and column (1 based), focus the editor and scroll there. Call from the same id scope.
@@ -41,7 +41,7 @@ On the editor's next frame: put the caret at a line and column (1 based), focus 
 ## `CodeEditorSelect`
 
 ```csharp
-public void CodeEditorSelect(UiText id, int anchor, int cursor)
+public void CodeEditorSelect(scoped UiText id, int anchor, int cursor)
 ```
 
 On the next frame: select bytes anchor..cursor, focus and scroll there.

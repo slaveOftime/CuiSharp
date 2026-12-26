@@ -6,7 +6,7 @@ namespace CuiSharp.Browser;
 
 // NetWasm lends JavaScript a typed-array view for a Span<byte> parameter instead of exposing a
 // heap. The page copies what it needs before calling back into managed code.
-public static unsafe partial class CuiBrowserHost
+internal static unsafe partial class CuiBrowserInterop
 {
     private static partial void PresentSoftwareBridge(
         byte[] pixels, int width, int height, int x, int y, int dirtyWidth, int dirtyHeight) =>

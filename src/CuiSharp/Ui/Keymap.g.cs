@@ -9,22 +9,20 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class KeymapUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>A keyboard with your shortcuts on it: each bound key shows its action and the color of its category, for the modifiers chosen above it. Keys bound twice are marked as conflicts. Hover a key for every binding on it; click it to get the key (to rebind it). The keyboard keeps its own layout in a right-to-left interface and scales to the width it gets.</summary>
+    public KeymapResult Keymap(scoped UiText id, scoped ReadOnlySpan<KeymapBinding> bindings, ref Mods mods, KeymapOpts o = default)
     {
-        /// <summary>A keyboard with your shortcuts on it: each bound key shows its action and the color of its category, for the modifiers chosen above it. Keys bound twice are marked as conflicts. Hover a key for every binding on it; click it to get the key (to rebind it). The keyboard keeps its own layout in a right-to-left interface and scales to the width it gets.</summary>
-        public KeymapResult Keymap(UiText id, ReadOnlySpan<KeymapBinding> bindings, ref Mods mods, KeymapOpts o = default)
-        {
-            var __bindings = Utf8.AllocFrame<NativeKeymapBinding>(bindings.Length);
-            for (int i = 0; i < bindings.Length; i++) __bindings[i] = bindings[i].ToNative();
-            Mods __mods = mods;
-            var __opts = o.ToNative((nint)(&__mods));
-            var __result = Native.Keymap(ui.Handle, Utf8.Get(id), (nint)__bindings, (int)(bindings.Length), in __opts);
-            mods = __mods;
-            WidgetRecorder.Note(ui.Handle, "Keymap", id);
-            return KeymapResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __bindings = Utf8.AllocFrame<NativeKeymapBinding>(bindings.Length);
+        for (int i = 0; i < bindings.Length; i++) __bindings[i] = bindings[i].ToNative();
+        Mods __mods = mods;
+        var __opts = o.ToNative((nint)(&__mods));
+        var __result = Native.Keymap(ui.Handle, Utf8.Get(id), (nint)__bindings, (int)(bindings.Length), in __opts);
+        mods = __mods;
+        WidgetRecorder.Note(ui.Handle, "Keymap", id);
+        return KeymapResult.FromNative(__result);
     }
+
 }

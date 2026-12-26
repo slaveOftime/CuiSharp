@@ -9,24 +9,22 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class RegularExpressionsAndTheRegexTesterUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>A pattern field with flags over a test text: every match is highlighted in the text and its groups in their own colors, and the list below shows each match with its groups. Errors show under the pattern. Both buffers are yours and edited in place.</summary>
+    public RegexTesterResult RegexTester(scoped UiText id, ref string pattern, int patternCap, ref string text, int textCap, ref RegexFlags flags, RegexTesterOpts o = default)
     {
-        /// <summary>A pattern field with flags over a test text: every match is highlighted in the text and its groups in their own colors, and the list below shows each match with its groups. Errors show under the pattern. Both buffers are yours and edited in place.</summary>
-        public RegexTesterResult RegexTester(UiText id, ref string pattern, int patternCap, ref string text, int textCap, ref RegexFlags flags, RegexTesterOpts o = default)
-        {
-            var __patternSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xb01b029eu, ref pattern, (int)patternCap);
-            var __textSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x00d6154bu, ref text, (int)textCap);
-            RegexFlags __flags = flags;
-            var __opts = o.ToNative((nint)(&__flags));
-            var __result = Native.RegexTester(ui.Handle, Utf8.Get(id), (nint)__patternSlot.Buffer, (nuint)__patternSlot.Capacity, (nint)__textSlot.Buffer, (nuint)__textSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__patternSlot)) pattern = Ui.DecodeText(__patternSlot);
-            if (Ui.TextChanged(__textSlot)) text = Ui.DecodeText(__textSlot);
-            flags = __flags;
-            WidgetRecorder.NoteValue(ui.Handle, "RegexTester", id, pattern);
-            return RegexTesterResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __patternSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xb01b029eu, ref pattern, (int)patternCap);
+        var __textSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x00d6154bu, ref text, (int)textCap);
+        RegexFlags __flags = flags;
+        var __opts = o.ToNative((nint)(&__flags));
+        var __result = Native.RegexTester(ui.Handle, Utf8.Get(id), (nint)__patternSlot.Buffer, (nuint)__patternSlot.Capacity, (nint)__textSlot.Buffer, (nuint)__textSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__patternSlot)) pattern = Ui.DecodeText(__patternSlot);
+        if (Ui.TextChanged(__textSlot)) text = Ui.DecodeText(__textSlot);
+        flags = __flags;
+        WidgetRecorder.NoteValue(ui.Handle, "RegexTester", id, pattern);
+        return RegexTesterResult.FromNative(__result);
     }
+
 }

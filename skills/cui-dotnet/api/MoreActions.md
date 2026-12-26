@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ConfirmButton`
 
 ```csharp
-public bool ConfirmButton(UiText label, ConfirmOpts o = default)
+public bool ConfirmButton(scoped UiText label, ConfirmOpts o = default)
 ```
 
 Two step destructive button: the first click morphs it into a confirm state with a countdown, the second click confirms. Returns true once.
@@ -25,7 +25,7 @@ Two step destructive button: the first click morphs it into a confirm state with
 ## `Reactions`
 
 ```csharp
-public int Reactions(UiText id, Span<Reaction> items)
+public int Reactions(scoped UiText id, scoped Span<Reaction> items)
 ```
 
 Reactions: icon pills with counts. Clicking toggles `active` and adjusts the count. Returns the index that changed, or -1.
@@ -33,7 +33,7 @@ Reactions: icon pills with counts. Clicking toggles `active` and adjusts the cou
 ## `SpeedDial`
 
 ```csharp
-public int SpeedDial(UiText id, ReadOnlySpan<SpeedAction> actions, SpeedDialOpts o = default)
+public int SpeedDial(scoped UiText id, scoped ReadOnlySpan<SpeedAction> actions, SpeedDialOpts o = default)
 ```
 
 Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. Balance the action scope even if an action closes the dial during the build.
@@ -41,7 +41,7 @@ Speed dial: a round floating action button that fans out related actions. Return
 ## `SplitButton`
 
 ```csharp
-public int SplitButton(UiText label, ReadOnlySpan<string> items, SplitButtonOpts o = default)
+public int SplitButton(scoped UiText label, scoped ReadOnlySpan<string> items, SplitButtonOpts o = default)
 ```
 
 Split button: a main action with a menu of related actions on the chevron. Returns 0 when the main part is clicked, 1 + i when menu item i is chosen and -1 otherwise.
@@ -49,7 +49,7 @@ Split button: a main action with a menu of related actions on the chevron. Retur
 ## `StatusButton`
 
 ```csharp
-public bool StatusButton(UiText label, Status status, StatusButtonOpts o = default)
+public bool StatusButton(scoped UiText label, Status status, StatusButtonOpts o = default)
 ```
 
 cui_status_button_ex
@@ -57,7 +57,7 @@ cui_status_button_ex
 ## `StatusSpinner`
 
 ```csharp
-public bool StatusSpinner(UiText id, Status status, StatusSpinnerOpts o = default)
+public bool StatusSpinner(scoped UiText id, Status status, StatusSpinnerOpts o = default)
 ```
 
 Status spinner: a dither ring while the status is busy that resolves when the work ends: it fills to a disc in the success color with a check, or the danger color with a cross, holds it for a moment and dissolves away. It keeps its space throughout. Returns true while it shows something, so an app can stop calling it after a result.
@@ -65,7 +65,7 @@ Status spinner: a dither ring while the status is busy that resolves when the wo
 ## `SwipeItem`
 
 ```csharp
-public int SwipeItem(UiText id, ReadOnlySpan<SwipeAction> left, ReadOnlySpan<SwipeAction> right, DrawFn body)
+public int SwipeItem(scoped UiText id, scoped ReadOnlySpan<SwipeAction> left, scoped ReadOnlySpan<SwipeAction> right, DrawFn body)
 ```
 
 Swipe actions: drag a row sideways (or swipe on a trackpad) to reveal actions behind it. A long swipe triggers the first action. The row content goes between begin and end; end returns the chosen action: 0..left_count-1 for left actions, 100 + i for right actions, or -1. The end call reports which swipe action was taken, or -1, so the body overload returns it.
@@ -89,13 +89,13 @@ Sun and moon icon button that toggles the theme with a morph.
 ## `UserMenu`
 
 ```csharp
-public OpenScope UserMenu(UiText name, UserMenuOpts o = default)
+public OpenScope UserMenu(scoped UiText name, UserMenuOpts o = default)
 ```
 
 User menu: an avatar, a name and a line of detail that opens a menu of account actions. Put menu items between begin and end.
 
 ```csharp
-public void UserMenu(UiText name, DrawFn body, UserMenuOpts o = default)
+public void UserMenu(scoped UiText name, DrawFn body, UserMenuOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.

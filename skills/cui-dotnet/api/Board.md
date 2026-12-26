@@ -17,13 +17,13 @@ protected override void Draw(Ui ui)
 ## `Board`
 
 ```csharp
-public OpenScope Board(UiText id, ref NodeView view, BoardOpts o = default)
+public OpenScope Board(scoped UiText id, ref NodeView view, BoardOpts o = default)
 ```
 
 cui_board_begin_ex
 
 ```csharp
-public void Board(UiText id, ref NodeView view, DrawFn body, BoardOpts o = default)
+public void Board(scoped UiText id, ref NodeView view, DrawFn body, BoardOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -107,13 +107,13 @@ cui_board_link_removed
 ## `BoardMenu`
 
 ```csharp
-public OpenScope BoardMenu(UiText id, ref BoardTarget target)
+public OpenScope BoardMenu(scoped UiText id, ref BoardTarget target)
 ```
 
 The context menu of board `id` (after cui_board_end): true while it is open, with what it is for in *target; fill it with cui_menu_item and friends, then call cui_board_menu_end. A board whose caller builds no menu opens none.
 
 ```csharp
-public void BoardMenu(UiText id, ref BoardTarget target, DrawFn body)
+public void BoardMenu(scoped UiText id, ref BoardTarget target, DrawFn body)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.

@@ -108,7 +108,7 @@ public readonly struct Color : IEquatable<Color>
     /// or a failed assertion most usefully.
     /// </summary>
     public override string ToString() =>
-        IsToken && Enum.IsDefined(typeof(Token), (int)R) && (Token)R != Token.None && (Token)R != Token.Count
+        IsToken && Enum.IsDefined(typeof(Token), (int)R) && (Token)R != Token.None && R < NativeLimits.TokenCount
             ? $"Token.{Enum.GetName(typeof(Token), (int)R)}"
             : A == 255 ? $"#{R:x2}{G:x2}{B:x2}" : $"#{R:x2}{G:x2}{B:x2}{A:x2}";
 }
@@ -117,7 +117,7 @@ public readonly struct Color : IEquatable<Color>
 /// <c>cui_size</c>: fit the content, grow into the space available, a fixed size in points, or a
 /// percentage of the parent.
 /// </summary>
-public readonly struct Size
+public readonly struct Size : IEquatable<Size>
 {
     internal readonly SizeKind Kind;
     internal readonly float Value;
@@ -177,6 +177,12 @@ public readonly struct Size
 
     internal static Size FromParts(SizeKind kind, float value) => new(kind, value);
 
+    public bool Equals(Size other) => Kind == other.Kind && Value.Equals(other.Value);
+    public override bool Equals(object? obj) => obj is Size other && Equals(other);
+    public override int GetHashCode() => HashCode.Combine(Kind, Value);
+    public static bool operator ==(Size left, Size right) => left.Equals(right);
+    public static bool operator !=(Size left, Size right) => !left.Equals(right);
+
     /// <summary><c>Fit</c>, <c>Fill</c>, <c>240px</c> or <c>50%</c> — what a debugger should show.</summary>
     public override string ToString() => Kind switch
     {
@@ -190,13 +196,25 @@ public readonly struct Size
 
 
 
-/// <summary>cui_renderer_kind: OpenGL with a software fallback, or forced.</summary>
-
-/// <summary>cui_date.</summary>
-public struct Date
+/// <summary>A CUI calendar date. The all-zero value is the native unspecified-date sentinel.</summary>
+public struct Date : IEquatable<Date>
 {
     public int Year, Month, Day;
     public Date(int y, int m, int d) { Year = y; Month = m; Day = d; }
+
+    /// <summary>Today's local calendar date, independent of a UI frame.</summary>
+    public static Date Today => UiMarshal.FromNative(Native.DateToday());
+
+    /// <summary>Converts a valid calendar date; the unspecified sentinel cannot become a DateOnly.</summary>
+    public readonly DateOnly ToDateOnly() => new(Year, Month, Day);
+
+    public static implicit operator Date(DateOnly value) => new(value.Year, value.Month, value.Day);
+    public static explicit operator DateOnly(Date value) => value.ToDateOnly();
+    public readonly bool Equals(Date other) => Year == other.Year && Month == other.Month && Day == other.Day;
+    public override readonly bool Equals(object? obj) => obj is Date other && Equals(other);
+    public override readonly int GetHashCode() => HashCode.Combine(Year, Month, Day);
+    public static bool operator ==(Date left, Date right) => left.Equals(right);
+    public static bool operator !=(Date left, Date right) => !left.Equals(right);
     public override readonly string ToString() => $"{Year:D4}-{Month:D2}-{Day:D2}";
 
     /// <summary>Days since 1970-01-01, which is what date arithmetic in CUI uses.</summary>
@@ -214,9 +232,14 @@ public struct Date
 }
 
 /// <summary>A rectangle in points, top-left origin.</summary>
-public readonly struct RectF
+public readonly struct RectF : IEquatable<RectF>
 {
     public readonly float X, Y, W, H;
     public RectF(float x, float y, float w, float h) { X = x; Y = y; W = w; H = h; }
+    public bool Equals(RectF other) => X.Equals(other.X) && Y.Equals(other.Y) && W.Equals(other.W) && H.Equals(other.H);
+    public override bool Equals(object? obj) => obj is RectF other && Equals(other);
+    public override int GetHashCode() => HashCode.Combine(X, Y, W, H);
+    public static bool operator ==(RectF left, RectF right) => left.Equals(right);
+    public static bool operator !=(RectF left, RectF right) => !left.Equals(right);
     public override string ToString() => $"({X}, {Y}) {W}x{H}";
 }

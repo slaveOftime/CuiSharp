@@ -100,6 +100,9 @@ internal sealed class KnownTypes
         OpenScope = compilation.GetTypeByMetadataName("CuiSharp.OpenScope");
         GridScope = compilation.GetTypeByMetadataName("CuiSharp.GridScope");
         StyleScope = compilation.GetTypeByMetadataName("CuiSharp.StyleScope");
+        ReorderScope = compilation.GetTypeByMetadataName("CuiSharp.ReorderScope");
+        DisabledScope = compilation.GetTypeByMetadataName("CuiSharp.DisabledScope");
+        ClipScope = compilation.GetTypeByMetadataName("CuiSharp.ClipScope");
         IdScope = compilation.GetTypeByMetadataName("CuiSharp.IdScope");
         AutomationScope = compilation.GetTypeByMetadataName("CuiSharp.AutomationScope");
         UiText = compilation.GetTypeByMetadataName("CuiSharp.UiText");
@@ -112,6 +115,9 @@ internal sealed class KnownTypes
     internal INamedTypeSymbol? OpenScope { get; }
     internal INamedTypeSymbol? GridScope { get; }
     internal INamedTypeSymbol? StyleScope { get; }
+    internal INamedTypeSymbol? ReorderScope { get; }
+    internal INamedTypeSymbol? DisabledScope { get; }
+    internal INamedTypeSymbol? ClipScope { get; }
     internal INamedTypeSymbol? IdScope { get; }
     internal INamedTypeSymbol? AutomationScope { get; }
     internal INamedTypeSymbol? UiText { get; }
@@ -120,7 +126,8 @@ internal sealed class KnownTypes
     /// <summary>True when the type is one the caller has to dispose: a scope the frame stack owns.</summary>
     internal bool IsScope(ITypeSymbol? type) => type is not null && (
         SymbolEquals(type, LayoutScope) || SymbolEquals(type, OpenScope) || SymbolEquals(type, GridScope) ||
-        SymbolEquals(type, StyleScope) ||
+        SymbolEquals(type, StyleScope) || SymbolEquals(type, ReorderScope) ||
+        SymbolEquals(type, DisabledScope) || SymbolEquals(type, ClipScope) ||
         SymbolEquals(type, IdScope) || SymbolEquals(type, AutomationScope) ||
         (KeyedScopeDefinition is not null && type is INamedTypeSymbol { IsGenericType: true } named &&
          SymbolEquals(named.ConstructedFrom, KeyedScopeDefinition)));

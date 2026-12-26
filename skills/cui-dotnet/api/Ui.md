@@ -101,7 +101,7 @@ Reserves a box of the given size and lets you paint it, with keyboard focus and 
 ## `CanvasControls`
 
 ```csharp
-public CanvasEvents CanvasControls(UiText id, ref NodeView view, Span<CanvasToggle> toggles, CanvasControlsOpts o = default)
+public CanvasEvents CanvasControls(UiText id, ref NodeView view, scoped Span<CanvasToggle> toggles, CanvasControlsOpts o = default)
 ```
 
 A rail of zoom presets, a fit button and the caller's own toggles, over the previous component. Returns the CUI_CANVAS_* flags for what was asked for.
@@ -163,22 +163,16 @@ The cursor this frame asks for (ui.Cursor = Cursor.Hand), or the one the previou
 ## `DataGrid`
 
 ```csharp
-public GridScope DataGrid(UiText id, ReadOnlySpan<GridColumn> columns, int rowCount, GridState state, GridOpts o = default)
+public GridScope DataGrid(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, int rowCount, GridState state, GridOpts o = default)
 ```
 
 Opens a virtualized grid; draw rows in [state.First, state.Last).
 
 ```csharp
-public void DataGrid(UiText id, ReadOnlySpan<GridColumn> columns, int rowCount, GridState state, DrawFn body, GridOpts o = default)
+public void DataGrid(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, int rowCount, GridState state, DrawFn body, GridOpts o = default)
 ```
 
 Draws the body only when open; closes and publishes state even on exceptions.
-
-## `DateToday`
-
-```csharp
-public bool DateToday(out Date value)
-```
 
 ## `DeltaTime`
 
@@ -199,10 +193,10 @@ Frees a texture obtained from CreateImage, a LoadImage overload or a widget that
 ## `DiffRows`
 
 ```csharp
-public int DiffRows(UiText id, Span<DiffRow> rows, int first = default)
+public int DiffRows(scoped UiText id, scoped Span<DiffRow> rows, int first = default)
 ```
 
-Copies up to rows.Length of the diff view's rows into rows, starting at row first.
+Copies the diff view's rows into the span, starting at the given row.
 
 ## `Disabled`
 
@@ -213,7 +207,7 @@ public DisabledScope Disabled(bool disabled)
 Opens a disabled gate that using closes.
 
 ```csharp
-public DisabledScope Disabled(bool disabled, DrawFn body)
+public void Disabled(bool disabled, DrawFn body)
 ```
 
 Draws body with every control inside it disabled: it still lays out and paints, but clicks, keys and hover do nothing.
@@ -221,13 +215,15 @@ Draws body with every control inside it disabled: it still lays out and paints, 
 ## `DonutChart`
 
 ```csharp
-public void DonutChart(UiText id, float[] values, string[]? labels = null, ChartOpts o = default)
+public void DonutChart(scoped UiText id, scoped ReadOnlySpan<float> values, scoped ReadOnlySpan<string> labels = default, ChartOpts o = default)
 ```
+
+Draws slices with optional labels. Labels must cover every slice when supplied.
 
 ## `DotChart`
 
 ```csharp
-public DotChartResult DotChart(UiText id, ReadOnlySpan<DotSeries> series, int count, DotChartOpts o = default)
+public DotChartResult DotChart(UiText id, scoped ReadOnlySpan<DotSeries> series, int count, DotChartOpts o = default)
 ```
 
 A dot-matrix chart: values as a grid of dots, lit up to each column's value. Several series stack in their own bands, and the pointer or the arrow keys show a readout of the value under it. Returns where a click landed, so an app can add something there.
@@ -421,10 +417,10 @@ True when this app window uses an app-drawn caption. False on headless surfaces.
 ## `HexView`
 
 ```csharp
-public HexResult HexView(UiText id, Span<byte> bytes, ref HexSelection selection, HexViewOpts o = default)
+public HexResult HexView(scoped UiText id, scoped Span<byte> bytes, ref HexSelection selection, HexViewOpts o = default)
 ```
 
-Draws bytes and lets the user overwrite them in place.
+Draws the bytes and lets the user overwrite them in place.
 
 ## `HitRegion`
 
@@ -561,13 +557,13 @@ public void LineChart(UiText id, Series[] series, ChartOpts o = default)
 ## `LoadFont`
 
 ```csharp
-public Font LoadFont(ReadOnlySpan<byte> data, bool copy = true)
+public Font LoadFont(scoped ReadOnlySpan<byte> data)
 ```
 
 Loads a font from memory and returns a handle for SetFont.
 
 ```csharp
-public Font LoadFont(UiText path)
+public Font LoadFont(scoped UiText path)
 ```
 
 Loads a font file (TTF/OTF) and returns a handle for SetFont.
@@ -597,15 +593,15 @@ The table this surface published, or null for English.
 ## `LogView`
 
 ```csharp
-public void LogView(UiText id, LogBuffer log, LogViewOpts o = default)
+public void LogView(scoped UiText id, LogBuffer log, LogViewOpts o = default)
 ```
 
-Draws log with its toolbar: level filters, search with highlight, Follow, Copy and Clear. Scrolling up turns Follow off; reaching the bottom turns it back on.
+Draws the log with level filters, search, Follow, Copy and Clear.
 
 ## `MakeId`
 
 ```csharp
-public uint MakeId(UiText id)
+public uint MakeId(scoped UiText id)
 ```
 
 A stable cui_id for a string, for Animate and State callers.
@@ -697,16 +693,16 @@ The same tokens for one block: assign what the block needs, draw in it, and clos
 ## `PaletteStrip`
 
 ```csharp
-public WellEvents PaletteStrip(UiText label, Span<Color> colors, Span<bool> locked, PaletteStripOpts o = default)
-```
-
-A palette strip without shuffle state: the shuffle button only reports that it was pressed.
-
-```csharp
-public WellEvents PaletteStrip(UiText label, ref uint seed, Span<Color> colors, Span<bool> locked, PaletteStripOpts o = default)
+public WellEvents PaletteStrip(UiText label, ref uint seed, scoped Span<Color> colors, scoped Span<bool> locked, PaletteStripOpts o = default)
 ```
 
 A joined row of color swatches that can be locked, with a shuffle button that recolors the unlocked ones. Returns the CUI_WELL_* flags for what changed.
+
+```csharp
+public WellEvents PaletteStrip(UiText label, scoped Span<Color> colors, scoped Span<bool> locked, PaletteStripOpts o = default)
+```
+
+A palette strip without shuffle state: the shuffle button only reports that it was pressed.
 
 ## `PopClip`
 
@@ -738,17 +734,13 @@ public RectF RectOf(uint id)
 
 Rectangle of any widget by id, for hit tests and overlays.
 
-## `ReorderBegin`
+## `Reorder`
 
 ```csharp
-public void ReorderBegin(UiText id, int[] order)
+public ReorderScope Reorder(scoped UiText id, scoped Span<int> order)
 ```
 
-## `ReorderEnd`
-
-```csharp
-public bool ReorderEnd()
-```
+Opens a reorderable list. Finish reports a move; using closes it on every path.
 
 ## `ReorderItem`
 
@@ -784,7 +776,7 @@ Requests another frame; call only from the synchronous draw path.
 public void RequestWakeup(float seconds)
 ```
 
-Asks for one more frame after seconds, even when nothing else would wake the window. Use it for a timer, a toast timeout or a poll interval.
+Asks for another frame after the delay, even when nothing else would wake the window.
 
 ## `Search`
 
@@ -797,7 +789,7 @@ A search field. See Input.
 ## `SelectionBar`
 
 ```csharp
-public int SelectionBar(UiText id, Span<bool> selected, ReadOnlySpan<SelectionAction> actions, SelectionBarOpts o = default)
+public int SelectionBar(UiText id, scoped Span<bool> selected, scoped ReadOnlySpan<SelectionAction> actions, SelectionBarOpts o = default)
 ```
 
 A bar that says how many items are selected, with the actions that apply to them, over the component it belongs to. Returns the action index, -1 when nothing happened, or -2 when the clear button or Esc cleared the selection.
@@ -851,7 +843,7 @@ public bool Shortcut(Mods mods, Key key)
 ## `SignaturePoints`
 
 ```csharp
-public int SignaturePoints(UiText id, out int strokeCount, Span<ValueTuple<float, float>> points = default, Span<int> strokeEnds = default)
+public int SignaturePoints(UiText id, out int strokeCount, scoped Span<ValueTuple<float, float>> points = default, scoped Span<int> strokeEnds = default)
 ```
 
 Reads the strokes drawn on a SignaturePad: copies up to points's length of (X, Y) points and up to strokeEnds's length of stroke ends (strokeEnds[i] is one past the last point of stroke i), sets strokeCount to the total number of strokes on the pad, and returns the total number of points on the pad. Pass empty spans to query the counts before copying.
@@ -889,10 +881,10 @@ Comma-separated tags in one field; enter or comma adds, backspace removes.
 ## `Terminal`
 
 ```csharp
-public TerminalResult Terminal(UiText id, Terminal terminal, TerminalOpts o = default)
+public TerminalResult Terminal(scoped UiText id, Terminal terminal, TerminalOpts o = default)
 ```
 
-Draws terminal and reports what the user did in it.
+Draws the terminal and reports its interaction result.
 
 ## `TextArea`
 
@@ -975,25 +967,25 @@ The channels a theme token resolves to this frame.
 ## `TreeTable`
 
 ```csharp
-public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, TreeTableOpts o = default, Func<int, string?>? label = null)
+public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, TreeTableOpts o = default, Func<int, string?>? label = null)
 ```
 
 Draws a tree without sort or keyboard state: the table keeps no per-id interaction state, which is all a static tree needs.
 
 ```csharp
-public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
+public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
 ```
 
 Draws the tree with a drop predicate and without exposing its sort or cursor.
 
 ```csharp
-public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o = default, Func<int, string?>? label = null)
+public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o = default, Func<int, string?>? label = null)
 ```
 
 Draws nodes as a tree with columns, calling row once per visible node to fill its cells.
 
 ```csharp
-public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
+public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes, TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
 ```
 
 Draws the tree and lets canDrop refuse candidate destinations during a drag.

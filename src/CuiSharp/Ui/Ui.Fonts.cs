@@ -10,115 +10,114 @@ namespace CuiSharp;
 /// Loading fonts and pointing a font role at one: the theme's roles are only defaults,
 /// and an app that ships its own typeface re-maps them once at startup.
 /// </summary>
-public static unsafe class FontUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Loads a font file (TTF/OTF) and returns a handle for <see cref="SetFont"/>.</summary>
+    /// <remarks>Returns -1 when the file cannot be loaded. Do not pass a failed handle to <see cref="SetFont"/>.</remarks>
+    public Font LoadFont(scoped UiText path) => Native.FontLoadFile(Handle, Utf8.Get(path));
+
+    /// <summary>
+    /// Loads a font from memory and returns a handle for <see cref="SetFont"/>.
+    /// </summary>
+    /// <param name="data">The whole font file.</param>
+    /// <remarks>CUI owns a copy through context destruction. A managed span or arena allocation cannot be borrowed across frames.</remarks>
+    public Font LoadFont(scoped ReadOnlySpan<byte> data)
     {
-        /// <summary>Loads a font file (TTF/OTF) and returns a handle for <see cref="SetFont"/>.</summary>
-        /// <remarks>Returns -1 when the file cannot be loaded. Do not pass a failed handle to <see cref="SetFont"/>.</remarks>
-        public Font LoadFont(UiText path) => Native.FontLoadFile(ui.Handle, Utf8.Get(path));
-
-        /// <summary>
-        /// Loads a font from memory and returns a handle for <see cref="SetFont"/>.
-        /// </summary>
-        /// <param name="data">The whole font file.</param>
-        /// <param name="copy">
-        /// True keeps CUI's own copy (the array may be freed at once); false keeps only a
-        /// pointer, so the memory has to outlive the app.
-        /// </param>
-        public Font LoadFont(ReadOnlySpan<byte> data, bool copy = true) =>
-            Native.FontLoadMemory(ui.Handle, UiMarshal.Values<byte>(data), (nuint)data.Length, (byte)(copy ? 1 : 0));
-
-        /// <summary>Makes <paramref name="font"/> the face every widget using <paramref name="role"/> draws with.</summary>
-        /// <example><code>
-        /// var mono = ui.LoadFont("assets/JetBrainsMono.ttf");
-        /// ui.SetFont(Font.Mono, mono);
-        /// </code></example>
-        public void SetFont(Font role, Font font) => Native.FontSetRole(ui.Handle, role, font);
-
-        /// <summary>
-        /// Adds a fallback CUI reaches for when <paramref name="font"/> has no glyph.
-        /// <para>
-        /// The chain holds at most four fallbacks; when it is exhausted CUI scans every other
-        /// loaded face before giving up. A glyph no face has draws nothing at all — not even a
-        /// <c>.notdef</c> box in every font — so an untranslated screen comes up blank with no
-        /// warning. <see cref="UseSystemFontFallback"/> is the check for that, and the bundled
-        /// faces are Latin.
-        /// </para>
-        /// <para>
-        /// The glyph atlas is what a large script actually costs: one texture of
-        /// <c>CUI_ATLAS_MAX</c> (4096) pixels per side, with the frame's glyph cache reset between
-        /// frames, so a font that makes every frame load new glyphs is the expensive case. Register
-        /// the faces a language needs at startup, not per frame.
-        /// </para>
-        /// </summary>
-        public void AddFontFallback(Font font, Font fallback) =>
-            Native.FontAddFallback(ui.Handle, font, fallback);
-
-        /// <summary>
-        /// Finds a face on this machine that can draw <paramref name="sample"/> and registers it as
-        /// a fallback for the app's roles, so a UI in a script the bundled faces do not cover
-        /// renders instead of going blank.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// The bundled faces are Latin. When a script is missing, CUI draws nothing for it — no
-        /// box, no warning — so this asks the only question that has an answer: does the face put
-        /// pixels on the screen for this text? A font's advance cannot answer it, because a missing
-        /// glyph still has its <c>.notdef</c> width.
-        /// </para>
-        /// <para>
-        /// The probes are the faces each OS ships for its own languages (Microsoft YaHei, PingFang,
-        /// Noto CJK, …). The first call for a sample probes files and loads a face; subsequent
-        /// calls on the same UI context reuse the result (including 0), without IO or allocation.
-        /// Call it directly in Draw before text that needs it. The probe checks visible Unicode
-        /// scalars, not shaping or complete language coverage.
-        /// </para>
-        /// </remarks>
-        /// <returns>
-        /// The installed or reused face, or 0 when the bundled faces already draw the sample,
-        /// the sample has no visible scalars, or no candidate face draws it. The result is cached
-        /// for this context's lifetime, so newly installed OS fonts need a new context.
-        /// </returns>
-        public Font UseSystemFontFallback(string sample)
+        fixed (byte* bytes = data)
         {
-            ArgumentNullException.ThrowIfNull(sample);
-            return ui.SystemFontFallbacks.Ensure(ui, sample);
+            return Native.FontLoadMemory(Handle, (nint)bytes, (nuint)data.Length, 1);
         }
-
-        /// <summary>
-        /// Installs the faces this machine has for the scripts a file name, a folder or a tag can be
-        /// written in — CJK, Cyrillic, Greek, Arabic, Hebrew, Thai, Devanagari and emoji — so text
-        /// from another OS or another locale draws instead of disappearing.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// The bundled faces are Latin. A glyph no loaded face has draws nothing at all, with no box
-        /// and no warning, and a folder, a download or a music tag is exactly the kind of text that
-        /// arrives in a script the app was not built for. Call this directly in Draw before text.
-        /// </para>
-        /// <para>
-        /// Asking is pixels — an isolated context, a font load and a render per candidate — so the
-        /// search runs on the pool rather than in a frame. The first call starts it and installs
-        /// nothing; the frames that follow draw the bundled faces, so a window opens immediately
-        /// instead of waiting on the search; and the first frame that finds the answer loads the
-        /// files it chose and returns the count. From then on the call is a cached read — no IO, no
-        /// font loading, no managed allocation — so there is no initialization flag to keep.
-        /// Searches that find no usable face are cached too.
-        /// </para>
-        /// <para>
-        /// A sample the bundled faces already paint is left alone, and so is a sample no face on
-        /// this machine paints. The fallback chain holds four faces, so any further face is reached
-        /// by CUI's own scan of every loaded face; that is slower, not invisible.
-        /// </para>
-        /// </remarks>
-        /// <returns>
-        /// The number of system faces these helpers have installed on this context: 0 on the frames
-        /// before the search lands, then the final count, unchanged on later calls. 0 is also the
-        /// answer for a machine with no suitable additional face. This is not a coverage guarantee.
-        /// </returns>
-        public int UseSystemFontFallbacks() => ui.SystemFontFallbacks.EnsureAll(ui);
     }
+
+    /// <summary>Makes <paramref name="font"/> the face every widget using <paramref name="role"/> draws with.</summary>
+    /// <example><code>
+    /// var mono = ui.LoadFont("assets/JetBrainsMono.ttf");
+    /// ui.SetFont(Font.Mono, mono);
+    /// </code></example>
+    public void SetFont(Font role, Font font) => Native.FontSetRole(Handle, role, font);
+
+    /// <summary>
+    /// Adds a fallback CUI reaches for when <paramref name="font"/> has no glyph.
+    /// <para>
+    /// The chain holds at most four fallbacks; when it is exhausted CUI scans every other
+    /// loaded face before giving up. A glyph no face has draws nothing at all — not even a
+    /// <c>.notdef</c> box in every font — so an untranslated screen comes up blank with no
+    /// warning. <see cref="UseSystemFontFallback"/> is the check for that, and the bundled
+    /// faces are Latin.
+    /// </para>
+    /// <para>
+    /// The glyph atlas is what a large script actually costs: one texture of
+    /// <c>CUI_ATLAS_MAX</c> (4096) pixels per side, with the frame's glyph cache reset between
+    /// frames, so a font that makes every frame load new glyphs is the expensive case. Register
+    /// the faces a language needs at startup, not per frame.
+    /// </para>
+    /// </summary>
+    public void AddFontFallback(Font font, Font fallback) =>
+        Native.FontAddFallback(Handle, font, fallback);
+
+    /// <summary>
+    /// Finds a face on this machine that can draw <paramref name="sample"/> and registers it as
+    /// a fallback for the app's roles, so a UI in a script the bundled faces do not cover
+    /// renders instead of going blank.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The bundled faces are Latin. When a script is missing, CUI draws nothing for it — no
+    /// box, no warning — so this asks the only question that has an answer: does the face put
+    /// pixels on the screen for this text? A font's advance cannot answer it, because a missing
+    /// glyph still has its <c>.notdef</c> width.
+    /// </para>
+    /// <para>
+    /// The probes are the faces each OS ships for its own languages (Microsoft YaHei, PingFang,
+    /// Noto CJK, …). The first call for a sample probes files and loads a face; subsequent
+    /// calls on the same UI context reuse the result (including 0), without IO or allocation.
+    /// Call it directly in Draw before text that needs it. The probe checks visible Unicode
+    /// scalars, not shaping or complete language coverage.
+    /// </para>
+    /// </remarks>
+    /// <returns>
+    /// The installed or reused face, or 0 when the bundled faces already draw the sample,
+    /// the sample has no visible scalars, or no candidate face draws it. The result is cached
+    /// for this context's lifetime, so newly installed OS fonts need a new context.
+    /// </returns>
+    public Font UseSystemFontFallback(string sample)
+    {
+        ArgumentNullException.ThrowIfNull(sample);
+        return SystemFontFallbacks.Ensure(this, sample);
+    }
+
+    /// <summary>
+    /// Installs the faces this machine has for the scripts a file name, a folder or a tag can be
+    /// written in — CJK, Cyrillic, Greek, Arabic, Hebrew, Thai, Devanagari and emoji — so text
+    /// from another OS or another locale draws instead of disappearing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The bundled faces are Latin. A glyph no loaded face has draws nothing at all, with no box
+    /// and no warning, and a folder, a download or a music tag is exactly the kind of text that
+    /// arrives in a script the app was not built for. Call this directly in Draw before text.
+    /// </para>
+    /// <para>
+    /// Asking is pixels — an isolated context, a font load and a render per candidate — so the
+    /// search runs on the pool rather than in a frame. The first call starts it and installs
+    /// nothing; the frames that follow draw the bundled faces, so a window opens immediately
+    /// instead of waiting on the search; and the first frame that finds the answer loads the
+    /// files it chose and returns the count. From then on the call is a cached read — no IO, no
+    /// font loading, no managed allocation — so there is no initialization flag to keep.
+    /// Searches that find no usable face are cached too.
+    /// </para>
+    /// <para>
+    /// A sample the bundled faces already paint is left alone, and so is a sample no face on
+    /// this machine paints. The fallback chain holds four faces, so any further face is reached
+    /// by CUI's own scan of every loaded face; that is slower, not invisible.
+    /// </para>
+    /// </remarks>
+    /// <returns>
+    /// The number of system faces these helpers have installed on this context: 0 on the frames
+    /// before the search lands, then the final count, unchanged on later calls. 0 is also the
+    /// answer for a machine with no suitable additional face. This is not a coverage guarantee.
+    /// </returns>
+    public int UseSystemFontFallbacks() => SystemFontFallbacks.EnsureAll(this);
 }
 
 /// <summary>

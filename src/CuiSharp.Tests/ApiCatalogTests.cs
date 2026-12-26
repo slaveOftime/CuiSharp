@@ -261,11 +261,11 @@ public class ApiCatalogTests
     }
 
     [Fact]
-    public void AnExtensionGetsACallExampleBesideItsDeclarationAndNotInPlaceOfIt()
+    public void ADirectUiMemberGetsACallExampleBesideItsDeclaration()
     {
         string ui = Catalog.Value.Query("Ui").Render();
-        Assert.Contains("bool Button(UiText label, ButtonOpts o = default)", ui, StringComparison.Ordinal);
-        Assert.Contains("call: ui.Button(UiText label, ButtonOpts o = default)", ui, StringComparison.Ordinal);
+        Assert.Contains("bool Button(scoped UiText label, ButtonOpts o = default)", ui, StringComparison.Ordinal);
+        Assert.Contains("call: ui.Button(scoped UiText label, ButtonOpts o = default)", ui, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -285,7 +285,8 @@ public class ApiCatalogTests
 
         // `where T : unmanaged` is one constraint; struct + ValueType is a lie that does not compile.
         string ui = Catalog.Value.Query("Ui").Render();
-        Assert.Equal(2, ui.Split("where T : unmanaged").Length - 1);
+        Assert.Equal(2, ui.Split('\n').Count(line => line.StartsWith("  Span<T> State<T>", StringComparison.Ordinal)
+            && line.Contains("where T : unmanaged", StringComparison.Ordinal)));
         Assert.DoesNotContain("struct, ValueType", ui, StringComparison.Ordinal);
         Assert.DoesNotContain("where T : struct", ui, StringComparison.Ordinal);
 
@@ -440,8 +441,10 @@ public class ApiCatalogTests
             list.Add(identity);
         }
 
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        foreach (Type type in typeof(CuiApplication).Assembly.GetExportedTypes())
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        foreach (Type type in typeof(CuiApplication).Assembly.GetExportedTypes()
+            .Concat(typeof(CuiSharp.Testing.TestApp).Assembly.GetExportedTypes())
+            .Concat(typeof(CuiSharp.Browser.CuiBrowserHost).Assembly.GetExportedTypes()))
         {
             if (IsCompilerMetadata(type))
             {
@@ -467,7 +470,7 @@ public class ApiCatalogTests
 
             int forwardedCount = 0, ownCount = 0;
             foreach (MethodInfo m in type.GetMethods(flags)
-                         .Where(m => (!m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal)) && !m.Name.Contains('$')))
+                         .Where(m => Visible(m) && (!m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal)) && !m.Name.Contains('$')))
             {
                 // The exporter's classification, per member: attributed receiver method or not.
                 bool forwarded = type.IsAbstract && type.IsSealed && m.IsStatic && m.GetParameters().Length > 0
@@ -479,21 +482,21 @@ public class ApiCatalogTests
                 { ownCount++; Expect(type.FullName!, MemberId(m, forwarded: false)); }
             }
 
-            foreach (ConstructorInfo c in type.GetConstructors(flags))
+            foreach (ConstructorInfo c in type.GetConstructors(flags).Where(Visible))
             {
                 ownCount++;
                 string parameters = string.Join(";", c.GetParameters().Select(ParameterId));
                 Expect(type.FullName!, $"constructor|.ctor|0|0||{parameters}|");
             }
 
-            foreach (PropertyInfo p in type.GetProperties(flags))
+            foreach (PropertyInfo p in type.GetProperties(flags).Where(p => Visible(p.GetMethod) || Visible(p.SetMethod)))
             {
                 ownCount++;
-                string access = (p.GetMethod?.IsPublic == true ? "get;" : "") + (p.SetMethod?.IsPublic == true ? "set;" : "");
+                string access = (Visible(p.GetMethod) ? "get;" : "") + (Visible(p.SetMethod) ? "set;" : "");
                 Expect(type.FullName!, $"property|{p.Name}|{(p.GetMethod?.IsStatic == true ? "1" : "0")}|0|{PropertyIdType(p)}||{access}");
             }
 
-            foreach (FieldInfo f in type.GetFields(flags).Where(f => !f.IsSpecialName))
+            foreach (FieldInfo f in type.GetFields(flags).Where(f => !f.IsSpecialName && (f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly)))
             {
                 ownCount++;
                 Expect(type.FullName!, f.IsLiteral
@@ -501,7 +504,7 @@ public class ApiCatalogTests
                     : $"field|{f.Name}|{(f.IsStatic ? "1" : "0")}|0|{IdType(f.FieldType, Nulls.Create(f), write: false)}||{Raw(f)}");
             }
 
-            foreach (EventInfo e in type.GetEvents(flags))
+            foreach (EventInfo e in type.GetEvents(flags).Where(e => Visible(e.AddMethod)))
             {
                 ownCount++;
                 Expect(type.FullName!, $"event|{e.Name}|0|0|{PlainNameOf(e.EventHandlerType!)}||");
@@ -516,6 +519,8 @@ public class ApiCatalogTests
 
         return expected;
     }
+
+    private static bool Visible(MethodBase? method) => method is not null && (method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly);
 
     private static string MemberId(MethodInfo m, bool forwarded)
     {
@@ -536,7 +541,8 @@ public class ApiCatalogTests
     private static string ParameterId(ParameterInfo p)
     {
         string modifier = p.IsOut ? "out " : p.IsIn ? "in " : p.ParameterType.IsByRef ? "ref " : "";
-        string type = modifier + IdType(p.ParameterType, Nulls.Create(p), write: true);
+        string scoped = p.GetCustomAttributesData().Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.ScopedRefAttribute") ? "scoped " : "";
+        string type = scoped + modifier + IdType(p.ParameterType, Nulls.Create(p), write: true);
         return p.HasDefaultValue ? $"{type} {p.Name} = {DefaultOf(p)}" : $"{type} {p.Name}";
     }
 

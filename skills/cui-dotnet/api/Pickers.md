@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `DateRangePicker`
 
 ```csharp
-public bool DateRangePicker(UiText id, ref DateRange range, DateRangeOpts o = default)
+public bool DateRangePicker(scoped UiText id, ref DateRange range, DateRangeOpts o = default)
 ```
 
 cui_date_range_picker_ex
@@ -25,7 +25,7 @@ cui_date_range_picker_ex
 ## `Fader`
 
 ```csharp
-public bool Fader(UiText id, ref float value, float min, float max, FaderOpts o = default)
+public bool Fader(scoped UiText id, ref float value, float min, float max, FaderOpts o = default)
 ```
 
 cui_fader_ex
@@ -33,7 +33,7 @@ cui_fader_ex
 ## `HistogramSlider`
 
 ```csharp
-public bool HistogramSlider(UiText label, ReadOnlySpan<float> bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)
+public bool HistogramSlider(scoped UiText label, scoped ReadOnlySpan<float> bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)
 ```
 
 Range slider over a histogram of the data it filters.
@@ -41,7 +41,7 @@ Range slider over a histogram of the data it filters.
 ## `Knob`
 
 ```csharp
-public bool Knob(UiText id, ref float value, float min, float max, KnobOpts o = default)
+public bool Knob(scoped UiText id, ref float value, float min, float max, KnobOpts o = default)
 ```
 
 Knob, fader and level meter: the controls of audio, synth and mixer panels.
@@ -49,7 +49,7 @@ Knob, fader and level meter: the controls of audio, synth and mixer panels.
 ## `LevelMeter`
 
 ```csharp
-public bool LevelMeter(UiText id, ReadOnlySpan<float> levels, LevelMeterOpts o = default)
+public bool LevelMeter(scoped UiText id, scoped ReadOnlySpan<float> levels, LevelMeterOpts o = default)
 ```
 
 Returns true when the clip light was clicked to clear it.
@@ -57,7 +57,7 @@ Returns true when the clip light was clicked to clear it.
 ## `RangeCalendar`
 
 ```csharp
-public bool RangeCalendar(UiText id, ref DateRange range, int months)
+public bool RangeCalendar(scoped UiText id, ref DateRange range, int months)
 ```
 
 One or two months side by side; click a start and an end.
@@ -65,7 +65,7 @@ One or two months side by side; click a start and an end.
 ## `RulerSlider`
 
 ```csharp
-public bool RulerSlider(UiText label, ref float value, float min, float max, RulerOpts o = default)
+public bool RulerSlider(scoped UiText label, ref float value, float min, float max, RulerOpts o = default)
 ```
 
 Build a ruler slider: it takes vertical wheel input before the enclosing view and keeps every rounded value in range.
@@ -73,7 +73,7 @@ Build a ruler slider: it takes vertical wheel input before the enclosing view an
 ## `TimeDial`
 
 ```csharp
-public bool TimeDial(UiText id, ref int hour, ref int minute, float size)
+public bool TimeDial(scoped UiText id, ref int hour, ref int minute, float size)
 ```
 
 Time dial: a clock face. Drag the hand to set hours, then minutes.
@@ -81,7 +81,7 @@ Time dial: a clock face. Drag the hand to set hours, then minutes.
 ## `TimePicker`
 
 ```csharp
-public bool TimePicker(UiText id, ref int hour, ref int minute, TimeOpts o = default)
+public bool TimePicker(scoped UiText id, ref int hour, ref int minute, TimeOpts o = default)
 ```
 
 Time picker: a field that opens hour and minute columns. hour is 0..23.
@@ -89,7 +89,7 @@ Time picker: a field that opens hour and minute columns. hour is 0..23.
 ## `WheelPicker`
 
 ```csharp
-public bool WheelPicker(UiText id, ReadOnlySpan<string> items, ref int index, WheelOpts o = default)
+public bool WheelPicker(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, WheelOpts o = default)
 ```
 
 Build a wheel picker, apply input routed to its drum, and draw its focus ring with its rows.

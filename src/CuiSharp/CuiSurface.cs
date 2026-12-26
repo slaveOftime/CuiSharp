@@ -56,6 +56,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
     private readonly List<Exception> _faults = [];
     private bool _incremental;
     private bool _recordWidgets;
+    private bool _disposed;
     private long _frameAllocated;
     private readonly FrameRecorder _recorder = new();
 
@@ -74,7 +75,15 @@ public sealed unsafe partial class CuiSurface : IDisposable
     }
 
     /// <summary>The native context, for the input surface this type also exposes.</summary>
-    internal nint Handle => _ctx;
+    internal nint Handle
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_ctx == 0, this);
+            _frame.VerifyAccess();
+            return _ctx;
+        }
+    }
 
     /// <summary>
     /// Waits for an in-flight system-font search before a headless settle loop draws its next
@@ -89,6 +98,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
         get
         {
             ObjectDisposedException.ThrowIf(_ctx == 0, this);
+            _frame.VerifyAccess();
             return new Ui(_ctx, _frame);
         }
     }
@@ -170,8 +180,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
         Accent accent = Accent.Neutral,
         bool loadSystemCjk = false)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+        ValidateViewport(width, height, scale);
 
         nint sw = Native.SwCreate();
         if (sw == 0)
@@ -216,8 +225,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+        ValidateViewport(width, height, scale);
         if (textures.TextureCreate == 0 || textures.TextureUpdate == 0 || textures.TextureDestroy == 0)
         {
             throw new ArgumentException(
@@ -250,6 +258,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
     public void SetPlatform(in NativePlatformIface platform)
     {
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
         Native.SetPlatform(_ctx, in platform);
     }
 
@@ -263,6 +272,11 @@ public sealed unsafe partial class CuiSurface : IDisposable
     public void BeginFrame(float deltaSeconds = 1f / 60f)
     {
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
+        if (!float.IsFinite(deltaSeconds) || deltaSeconds <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
+        }
 
         _drawScope.Dispose();
         _drawScope = default;
@@ -287,6 +301,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
     public void EndFrame()
     {
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
         try
         {
             // Closed before CUI lays out and paints, and before the recorder picks the frame's
@@ -314,6 +329,9 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// <summary>Resizes the logical viewport.</summary>
     public void Resize(int width, int height, float? scale = null)
     {
+        ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
+        ValidateViewport(width, height, scale ?? _scale);
         _width = width;
         _height = height;
         if (scale.HasValue)
@@ -330,18 +348,29 @@ public sealed unsafe partial class CuiSurface : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pixels);
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
         if (_sw == 0)
         {
             throw new InvalidOperationException("a GPU surface has no pixel buffer; draw the draw data instead.");
         }
 
-        int w = PixelWidth, h = PixelHeight;
-        if (pixels.Length < w * h * 4)
+        if (format is not (PixelFormat.Bgra or PixelFormat.Rgba))
         {
-            throw new ArgumentException($"buffer too small: need {w * h * 4} bytes", nameof(pixels));
+            throw new ArgumentOutOfRangeException(nameof(format));
+        }
+        int w = PixelWidth, h = PixelHeight;
+        int bytes = checked(w * h * 4);
+        if (pixels.Length < bytes)
+        {
+            throw new ArgumentException($"buffer too small: need {bytes} bytes", nameof(pixels));
         }
 
         nint drawData = Native.GetDrawData(_ctx);
+        NativeDrawData* completed = (NativeDrawData*)drawData;
+        if (completed is null || completed->WidthPx != w || completed->HeightPx != h)
+        {
+            throw new InvalidOperationException("Complete a frame at the current viewport before rendering.");
+        }
         fixed (byte* p = pixels)
         {
             Native.SwRender(_sw, in *(NativeDrawData*)drawData, (nint)p, w, h, w * 4, (SwFormat)format);
@@ -366,6 +395,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
                 return;
             }
 
+            _frame.VerifyAccess();
             if (_sw == 0)
             {
                 throw new InvalidOperationException("incremental rendering is a software-renderer feature.");
@@ -391,6 +421,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
                 return null;
             }
 
+            _frame.VerifyAccess();
             int x = 0, y = 0, w = 0, h = 0;
             return Native.SwLastDamage(_sw, ref x, ref y, ref w, ref h) == 0 ? null : new RectF(x, y, w, h);
         }
@@ -409,6 +440,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
         get => _recordWidgets;
         set
         {
+            ObjectDisposedException.ThrowIf(_ctx == 0, this);
+            _frame.VerifyAccess();
             _recordWidgets = value;
             WidgetRecorder.Attach(_recorder, value);
         }
@@ -430,8 +463,14 @@ public sealed unsafe partial class CuiSurface : IDisposable
         ArgumentNullException.ThrowIfNull(draw);
 
         BeginFrame();
-        draw(Ui);
-        EndFrame();
+        try
+        {
+            draw(Ui);
+        }
+        finally
+        {
+            EndFrame();
+        }
         Render(pixels, format);
     }
 
@@ -441,6 +480,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
         get
         {
             ObjectDisposedException.ThrowIf(_ctx == 0, this);
+            _frame.VerifyAccess();
             NativeDrawData* dd = (NativeDrawData*)Native.GetDrawData(_ctx);
             return dd == null ? 0 : dd->CommandCount;
         }
@@ -457,34 +497,75 @@ public sealed unsafe partial class CuiSurface : IDisposable
         // cui_get_draw_data returns &ui->draw_data: on a destroyed context that is not null,
         // it is the offset of the field inside a freed struct.
         ObjectDisposedException.ThrowIf(_ctx == 0, this);
+        _frame.VerifyAccess();
         return Native.GetDrawData(_ctx);
+    }
+
+    private static void ValidateViewport(int width, int height, float scale)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+        if (!float.IsFinite(scale) || scale <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(scale));
+        }
+        float scaledWidth = width * scale + 0.5f;
+        float scaledHeight = height * scale + 0.5f;
+        if (!float.IsFinite(scaledWidth) || !float.IsFinite(scaledHeight)
+            || scaledWidth < 1 || scaledHeight < 1
+            || scaledWidth >= int.MaxValue || scaledHeight >= int.MaxValue
+            || (double)(int)scaledWidth * (int)scaledHeight > int.MaxValue / 4)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width), "The scaled viewport must fit one managed pixel buffer.");
+        }
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        // Recording is per-thread state that outlives this surface, so a surface that goes
-        // away must not leave a recorder on for whatever runs next on this thread.
+        if (_disposed)
+        {
+            return;
+        }
+        _frame.VerifyAccess();
+        _disposed = true;
+        // Recording is thread-owned and must be detached before a recursive state disposer runs.
         if (_recordWidgets)
         {
             _recordWidgets = false;
             WidgetRecorder.Attach(_recorder, false);
         }
 
-        if (_ctx != 0)
+        try
         {
-            _drawScope.Dispose();
-            _drawScope = default;
-            Native.Destroy(_ctx);
-            _ctx = 0;
-            _frame.Reset();
-            _frame.Release();
+            if (_ctx != 0)
+            {
+                _drawScope.Dispose();
+                _drawScope = default;
+                nint context = _ctx;
+                _ctx = 0;
+                try
+                {
+                    using (_frame.EnterPaint())
+                    {
+                        Native.Destroy(context);
+                    }
+                }
+                finally
+                {
+                    _frame.Reset();
+                    _frame.Release();
+                }
+            }
         }
-
-        if (_sw != 0)
+        finally
         {
-            Native.SwDestroy(_sw);
-            _sw = 0;
+            if (_sw != 0)
+            {
+                nint renderer = _sw;
+                _sw = 0;
+                Native.SwDestroy(renderer);
+            }
         }
     }
 }

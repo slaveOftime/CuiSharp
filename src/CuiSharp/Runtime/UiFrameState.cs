@@ -56,11 +56,21 @@ internal sealed class UiFrameState
     internal bool InCanvasPainter;
     internal FrameCallbacks.WidgetSlots? Callbacks;
 
-    // cui_reorder_begin keeps the order array until reorder_end, past the
-    // P/Invoke pin. The frame arena copy is stable for the whole frame, and the
-    // managed array is rewritten when the list closes.
-    internal int[]? ReorderOrder;
-    internal unsafe int* ReorderStorage;
+    // Reorder handles have identities so a copied, closed handle cannot close a later list
+    // at the same nesting depth. These scalar fields do not root the optional reorder control.
+    internal ulong NextReorderId;
+    internal ulong CurrentReorderId;
+    internal int ReorderDepth;
+    internal bool Released;
+    private readonly int _threadId = Environment.CurrentManagedThreadId;
+
+    internal void VerifyAccess()
+    {
+        if (Environment.CurrentManagedThreadId != _threadId)
+        {
+            throw new InvalidOperationException("UI contexts are accessed on their owning thread; publish worker results through an operation.");
+        }
+    }
 
     /// <summary>Per-id UTF-8 buffers for the pooled <c>ref string</c> text inputs.</summary>
     internal readonly TextFieldPool Text = new();
@@ -156,6 +166,7 @@ internal sealed class UiFrameState
     /// </summary>
     internal void Release()
     {
+        Released = true;
         // The native context is gone: invalidate handles without writing back through them.
         _styles = null;
         if (_drawingThis)
@@ -185,9 +196,8 @@ internal sealed class UiFrameState
         FrameReady = false;
         Painters.Clear();
         Callbacks?.Reset();
-        ReorderOrder = null;
-        unsafe
-        { ReorderStorage = null; }
+        CurrentReorderId = 0;
+        ReorderDepth = 0;
         Text.BeginFrame();
     }
     internal PaintScope EnterPaint() => new(this);

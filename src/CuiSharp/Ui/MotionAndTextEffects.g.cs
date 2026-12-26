@@ -9,138 +9,150 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MotionAndTextEffectsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Text with a highlight sweeping across it, for &quot;Thinking...&quot; states.</summary>
+    public void ShimmerText(scoped UiText text, TextFxOpts o = default)
     {
-        /// <summary>Text with a highlight sweeping across it, for &quot;Thinking...&quot; states.</summary>
-        public void ShimmerText(UiText text, TextFxOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.ShimmerText(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ShimmerText", text);
-        }
-
-        /// <summary>Types the text out. When the text grows (streamed tokens) it carries on from where it was; other changes start over. Returns true once complete.</summary>
-        public bool Typewriter(UiText id, UiText text, TextFxOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Typewriter(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Typewriter", id);
-            return __result != 0;
-        }
-
-        /// <summary>Words fade and rise into place one after another, when first shown and again whenever the text changes.</summary>
-        public void TextReveal(UiText id, UiText text, TextFxOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.TextReveal(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "TextReveal", id);
-        }
-
-        /// <summary>One word at a time; the next one rolls up into place and the width follows.</summary>
-        public void WordRotate(UiText id, ReadOnlySpan<string> words, float interval, TextFxOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.WordRotate(ui.Handle, Utf8.Get(id), UiMarshal.Strings(words), (int)(words.Length), interval, in __opts);
-            WidgetRecorder.Note(ui.Handle, "WordRotate", id);
-        }
-
-        /// <summary>A figure whose changed digits roll into place: up when the value rises, down when it falls, a beat apart from the left; unchanged characters stay still. Pass the formatted text (&quot;$64,210&quot;, &quot;1.2k&quot;); digits are tabular.</summary>
-        public void NumberRoll(UiText id, UiText text, TextFxOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.NumberRoll(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "NumberRoll", id);
-        }
-
-        /// <summary>Text painted with a gradient from one color to another; animate makes it drift.</summary>
-        public void GradientText(UiText text, GradientTextOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.GradientText(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "GradientText", text);
-        }
-
-        /// <summary>Spotlight card: a soft light follows the pointer across the card and lights the nearest stretch of its border. beam sends a light around the edge.</summary>
-        public LayoutScope Spotlight(UiText id, SpotlightOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.SpotlightBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.SpotlightEnd, "Spotlight", id);
-        }
-
-        /// <summary>cui_loader_ex</summary>
-        public void Loader(LoaderOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Loader(ui.Handle, in __opts);
-        }
-
-        /// <summary>Dock: a row of icons that grow as the pointer passes, with labels and a dot under the running ones. Each item returns true when clicked.</summary>
-        public LayoutScope Dock(UiText id, DockOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.DockBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.DockEnd, "Dock", id);
-        }
-
-        /// <summary>cui_dock_item_ex</summary>
-        public bool DockItem(UiText icon, UiText label, DockItemOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.DockItem(ui.Handle, Utf8.Get(icon), Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "DockItem", icon);
-            return __result != 0;
-        }
-
-        /// <summary>cui_dock_separator</summary>
-        public void DockSeparator()
-        {
-            Native.DockSeparator(ui.Handle);
-        }
-
-        /// <summary>Bottom tab bar for compact layouts, with a pill that glides to the selection. Move one tab per arrow press, keeping the move tied to the original focus.</summary>
-        public bool TabBar(UiText id, ReadOnlySpan<TabBarItem> items, ref int selected, TabBarOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeTabBarItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.TabBar(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), ref selected, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "TabBar", id, (double)selected);
-            return __result != 0;
-        }
-
-        /// <summary>Control tile: a large toggle with an icon, a label and a state line.</summary>
-        public bool ControlTile(UiText label, ref bool on, TileOpts o = default)
-        {
-            byte __on = (byte)(on ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.ControlTile(ui.Handle, Utf8.Get(label), (nint)(&__on), in __opts);
-            on = __on != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "ControlTile", label, on, on ? SemanticState.Checked : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>Waveform: bars from peaks (0..1). With progress, the played part is colored and clicking or dragging seeks; returns true when it did.</summary>
-        public bool Waveform(UiText id, ReadOnlySpan<float> peaks, ref float progress, WaveformOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Waveform(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(peaks), (int)(peaks.Length), ref progress, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Waveform", id, (double)progress);
-            return __result != 0;
-        }
-
-        /// <summary>Now playing card: artwork, title, artist, a scrubber and transport buttons.</summary>
-        public PlayerEvents NowPlaying(UiText id, ref NowPlayingState np, NowPlayingOpts o = default)
-        {
-            var __np = np.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.NowPlaying(ui.Handle, Utf8.Get(id), ref __np, in __opts);
-            np = NowPlayingState.FromNative(__np);
-            WidgetRecorder.Note(ui.Handle, "NowPlaying", id);
-            return (PlayerEvents)__result;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.ShimmerText(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ShimmerText", text);
     }
+
+    /// <summary>Types the text out. When the text grows (streamed tokens) it carries on from where it was; other changes start over. Returns true once complete.</summary>
+    public bool Typewriter(scoped UiText id, scoped UiText text, TextFxOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Typewriter(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Typewriter", id);
+        return __result != 0;
+    }
+
+    /// <summary>Words fade and rise into place one after another, when first shown and again whenever the text changes.</summary>
+    public void TextReveal(scoped UiText id, scoped UiText text, TextFxOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.TextReveal(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "TextReveal", id);
+    }
+
+    /// <summary>One word at a time; the next one rolls up into place and the width follows.</summary>
+    public void WordRotate(scoped UiText id, scoped ReadOnlySpan<string> words, float interval, TextFxOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.WordRotate(ui.Handle, Utf8.Get(id), UiMarshal.Strings(words), (int)(words.Length), interval, in __opts);
+        WidgetRecorder.Note(ui.Handle, "WordRotate", id);
+    }
+
+    /// <summary>A figure whose changed digits roll into place: up when the value rises, down when it falls, a beat apart from the left; unchanged characters stay still. Pass the formatted text (&quot;$64,210&quot;, &quot;1.2k&quot;); digits are tabular.</summary>
+    public void NumberRoll(scoped UiText id, scoped UiText text, TextFxOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.NumberRoll(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "NumberRoll", id);
+    }
+
+    /// <summary>Text painted with a gradient from one color to another; animate makes it drift.</summary>
+    public void GradientText(scoped UiText text, GradientTextOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.GradientText(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "GradientText", text);
+    }
+
+    /// <summary>Spotlight card: a soft light follows the pointer across the card and lights the nearest stretch of its border. beam sends a light around the edge.</summary>
+    public LayoutScope Spotlight(scoped UiText id, SpotlightOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.SpotlightBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.SpotlightEnd, "Spotlight", id);
+    }
+
+    /// <summary>cui_loader_ex</summary>
+    public void Loader(LoaderOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Loader(ui.Handle, in __opts);
+    }
+
+    /// <summary>Dock: a row of icons that grow as the pointer passes, with labels and a dot under the running ones. Each item returns true when clicked.</summary>
+    public LayoutScope Dock(scoped UiText id, DockOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.DockBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.DockEnd, "Dock", id);
+    }
+
+    /// <summary>cui_dock_item_ex</summary>
+    public bool DockItem(scoped UiText icon, scoped UiText label, DockItemOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.DockItem(ui.Handle, Utf8.Get(icon), Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "DockItem", icon);
+        return __result != 0;
+    }
+
+    /// <summary>cui_dock_separator</summary>
+    public void DockSeparator()
+    {
+        Ui ui = this;
+        Native.DockSeparator(ui.Handle);
+    }
+
+    /// <summary>Bottom tab bar for compact layouts, with a pill that glides to the selection. Move one tab per arrow press, keeping the move tied to the original focus.</summary>
+    public bool TabBar(scoped UiText id, scoped ReadOnlySpan<TabBarItem> items, ref int selected, TabBarOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeTabBarItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.TabBar(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), ref selected, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "TabBar", id, (double)selected);
+        return __result != 0;
+    }
+
+    /// <summary>Control tile: a large toggle with an icon, a label and a state line.</summary>
+    public bool ControlTile(scoped UiText label, ref bool on, TileOpts o = default)
+    {
+        Ui ui = this;
+        byte __on = (byte)(on ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.ControlTile(ui.Handle, Utf8.Get(label), (nint)(&__on), in __opts);
+        on = __on != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "ControlTile", label, on, on ? SemanticState.Checked : SemanticState.None);
+        return __result != 0;
+    }
+
+    /// <summary>Waveform: bars from peaks (0..1). With progress, the played part is colored and clicking or dragging seeks; returns true when it did.</summary>
+    public bool Waveform(scoped UiText id, scoped ReadOnlySpan<float> peaks, ref float progress, WaveformOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Waveform(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(peaks), (int)(peaks.Length), ref progress, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Waveform", id, (double)progress);
+        return __result != 0;
+    }
+
+    /// <summary>Now playing card: artwork, title, artist, a scrubber and transport buttons.</summary>
+    public PlayerEvents NowPlaying(scoped UiText id, ref NowPlayingState np, NowPlayingOpts o = default)
+    {
+        Ui ui = this;
+        var __np = np.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.NowPlaying(ui.Handle, Utf8.Get(id), ref __np, in __opts);
+        np = NowPlayingState.FromNative(__np);
+        WidgetRecorder.Note(ui.Handle, "NowPlaying", id);
+        return (PlayerEvents)__result;
+    }
+
 }

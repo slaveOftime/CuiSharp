@@ -9,30 +9,29 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class FlameGraphUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>selected: index into spans, -1 for none (may be NULL).</summary>
+    public FlameResult FlameGraph(scoped UiText id, scoped ReadOnlySpan<FlameSpan> spans, ref FlameView view, ref int selected, FlameOpts o = default)
     {
-        /// <summary>selected: index into spans, -1 for none (may be NULL).</summary>
-        public FlameResult FlameGraph(UiText id, ReadOnlySpan<FlameSpan> spans, ref FlameView view, ref int selected, FlameOpts o = default)
-        {
-            var __spans = Utf8.AllocFrame<NativeFlameSpan>(spans.Length);
-            for (int i = 0; i < spans.Length; i++) __spans[i] = spans[i].ToNative();
-            var __view = view.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.FlameGraph(ui.Handle, Utf8.Get(id), (nint)__spans, (int)(spans.Length), ref __view, ref selected, in __opts);
-            view = FlameView.FromNative(__view);
-            WidgetRecorder.NoteValue(ui.Handle, "FlameGraph", id, (double)selected);
-            return FlameResult.FromNative(__result);
-        }
-
-        /// <summary>Where a span was drawn in the latest frame, in points (zero size when out of view). flame is the graph&apos;s id: cui_last_id(ui) right after the call.</summary>
-        public RectF FlameSpanRect(uint flame, in FlameSpan span)
-        {
-            var __span = span.ToNative();
-            var __result = Native.FlameSpanRect(ui.Handle, flame, in __span);
-            return UiMarshal.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __spans = Utf8.AllocFrame<NativeFlameSpan>(spans.Length);
+        for (int i = 0; i < spans.Length; i++) __spans[i] = spans[i].ToNative();
+        var __view = view.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.FlameGraph(ui.Handle, Utf8.Get(id), (nint)__spans, (int)(spans.Length), ref __view, ref selected, in __opts);
+        view = FlameView.FromNative(__view);
+        WidgetRecorder.NoteValue(ui.Handle, "FlameGraph", id, (double)selected);
+        return FlameResult.FromNative(__result);
     }
+
+    /// <summary>Where a span was drawn in the latest frame, in points (zero size when out of view). flame is the graph&apos;s id: cui_last_id(ui) right after the call.</summary>
+    public RectF FlameSpanRect(uint flame, in FlameSpan span)
+    {
+        Ui ui = this;
+        var __span = span.ToNative();
+        var __result = Native.FlameSpanRect(ui.Handle, flame, in __span);
+        return UiMarshal.FromNative(__result);
+    }
+
 }

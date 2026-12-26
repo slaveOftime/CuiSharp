@@ -153,74 +153,73 @@ public delegate void TreeTableRow(Ui ui, int node, int depth);
 /// graphs and debugger variables. The widget flattens the open part of the tree and builds
 /// only the rows in view.
 /// </summary>
-public static unsafe class TreeTableUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>
+    /// Draws <paramref name="nodes"/> as a tree with <paramref name="columns"/>, calling
+    /// <paramref name="row"/> once per visible node to fill its cells.
+    /// </summary>
+    /// <param name="id">The widget id, also the key the label delegate is cached under.</param>
+    /// <param name="columns">The columns, as for <c>ui.Table</c>.</param>
+    /// <param name="nodes">The model, read and written in place (open, selected, loading, relinked).</param>
+    /// <param name="row">Draws one row: start with <c>ui.TreeTableName(...)</c>, then the other cells.</param>
+    /// <param name="sort">The header sort state; the table writes it back.</param>
+    /// <param name="cursor">The keyboard's node index, read and written.</param>
+    /// <param name="o">Size, row height, root node, guides.</param>
+    /// <param name="label">Optional names for type-ahead; hoist it, since a closure allocates.</param>
+    /// <example><code>
+    /// var events = ui.TreeTable("files", Columns, _nodes, DrawRow, ref _sort, ref _cursor,
+    ///     new TreeTableOpts { Height = 320, Guides = true });
+    ///
+    /// foreach (int node in events.Load) LoadChildren(node);
+    /// if (events.SortChanged) _root = CuiTree.Sort(_nodes, _root, Compare);
+    /// </code></example>
+    public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
+        TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o = default, Func<int, string?>? label = null) =>
+        TreeTable(id, columns, nodes, row, ref sort, ref cursor, canDrop: null, o: o, label: label);
+
+    /// <summary>Draws the tree and lets <paramref name="canDrop"/> refuse candidate destinations during a drag.</summary>
+    public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
+        TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o, Func<int, string?>? label,
+        Func<int, TreeDrop, bool>? canDrop)
     {
-        /// <summary>
-        /// Draws <paramref name="nodes"/> as a tree with <paramref name="columns"/>, calling
-        /// <paramref name="row"/> once per visible node to fill its cells.
-        /// </summary>
-        /// <param name="id">The widget id, also the key the label delegate is cached under.</param>
-        /// <param name="columns">The columns, as for <c>ui.Table</c>.</param>
-        /// <param name="nodes">The model, read and written in place (open, selected, loading, relinked).</param>
-        /// <param name="row">Draws one row: start with <c>ui.TreeTableName(...)</c>, then the other cells.</param>
-        /// <param name="sort">The header sort state; the table writes it back.</param>
-        /// <param name="cursor">The keyboard's node index, read and written.</param>
-        /// <param name="o">Size, row height, root node, guides.</param>
-        /// <param name="label">Optional names for type-ahead; hoist it, since a closure allocates.</param>
-        /// <example><code>
-        /// var events = ui.TreeTable("files", Columns, _nodes, DrawRow, ref _sort, ref _cursor,
-        ///     new TreeTableOpts { Height = 320, Guides = true });
-        ///
-        /// foreach (int node in events.Load) LoadChildren(node);
-        /// if (events.SortChanged) _root = CuiTree.Sort(_nodes, _root, Compare);
-        /// </code></example>
-        public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
-            TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o = default, Func<int, string?>? label = null) =>
-            ui.TreeTable(id, columns, nodes, row, ref sort, ref cursor, canDrop: null, o: o, label: label);
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(row);
 
-        /// <summary>Draws the tree and lets <paramref name="canDrop"/> refuse candidate destinations during a drag.</summary>
-        public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
-            TreeTableRow row, ref TableSort sort, ref int cursor, TreeTableOpts o, Func<int, string?>? label,
-            Func<int, TreeDrop, bool>? canDrop)
+        NativeTableSort nativeSort = sort.ToNative();
+        int keyboard = cursor;
+        fixed (TreeNode* model = nodes)
         {
-            ArgumentNullException.ThrowIfNull(nodes);
-            ArgumentNullException.ThrowIfNull(row);
-
-            NativeTableSort nativeSort = sort.ToNative();
-            int keyboard = cursor;
-            fixed (TreeNode* model = nodes)
-            {
-                TreeTableEvents events = Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref nativeSort,
-                    ref keyboard, o, label, canDrop);
-                sort = TableSort.FromNative(nativeSort);
-                cursor = keyboard;
-                return events;
-            }
+            TreeTableEvents events = Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref nativeSort,
+                ref keyboard, o, label, canDrop);
+            sort = TableSort.FromNative(nativeSort);
+            cursor = keyboard;
+            return events;
         }
+    }
 
-        /// <summary>
-        /// Draws a tree without sort or keyboard state: the table keeps no per-id interaction
-        /// state, which is all a static tree needs.
-        /// </summary>
-        public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
-            TreeTableRow row, TreeTableOpts o = default, Func<int, string?>? label = null) =>
-            ui.TreeTable(id, columns, nodes, row, canDrop: null, o: o, label: label);
+    /// <summary>
+    /// Draws a tree without sort or keyboard state: the table keeps no per-id interaction
+    /// state, which is all a static tree needs.
+    /// </summary>
+    public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
+        TreeTableRow row, TreeTableOpts o = default, Func<int, string?>? label = null) =>
+        TreeTable(id, columns, nodes, row, canDrop: null, o: o, label: label);
 
-        /// <summary>Draws the tree with a drop predicate and without exposing its sort or cursor.</summary>
-        public TreeTableEvents TreeTable(UiText id, ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
-            TreeTableRow row, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
+    /// <summary>Draws the tree with a drop predicate and without exposing its sort or cursor.</summary>
+    public TreeTableEvents TreeTable(scoped UiText id, scoped ReadOnlySpan<GridColumn> columns, TreeNode[] nodes,
+        TreeTableRow row, TreeTableOpts o, Func<int, string?>? label, Func<int, TreeDrop, bool>? canDrop)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(row);
+
+        NativeTableSort sort = new();
+        int cursor = 0;
+        fixed (TreeNode* model = nodes)
         {
-            ArgumentNullException.ThrowIfNull(nodes);
-            ArgumentNullException.ThrowIfNull(row);
-
-            NativeTableSort sort = new();
-            int cursor = 0;
-            fixed (TreeNode* model = nodes)
-            {
-                return Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref sort, ref cursor, o, label, canDrop);
-            }
+            return Run(ui, id, Columns(ui, columns), columns.Length, model, nodes.Length, row, ref sort, ref cursor, o, label, canDrop);
         }
     }
 

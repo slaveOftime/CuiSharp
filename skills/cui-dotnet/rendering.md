@@ -51,7 +51,7 @@ window does; `LastDamage` is the rectangle the last render touched. A test that 
 frames wants all of them painted, so it is off by default. `CommandCount` reads how many draw
 commands the last frame produced — useful in an assertion ("a badge is one command").
 
-**GPU** — `CuiSurface.CreateGpu(width, height, in NativeRendererIface textures, scale, theme,
+**GPU** — `CuiSurface.CreateGpu(width, height, in RendererCallbacks textures, scale, theme,
 accent)`. No rasterizer runs in the process: CUI produces draw data and you draw it. The texture
 callbacks (create, update, destroy) are mandatory — CUI uploads its font atlas through them the
 first time it draws text, and every image texture after that. The desktop GL renderer is a
@@ -59,22 +59,23 @@ different path: a window, not this method.
 
 ## The draw data
 
-`surface.GetDrawData()` returns a pointer to the frame's `NativeDrawData`, valid until the next
+The advanced records live in `CuiSharp.Rendering`; raw widget/context interop is private.
+`surface.GetDrawData()` returns a pointer to the frame's `DrawData`, valid until the next
 `BeginFrame`:
 
 | Field | Meaning |
 |---|---|
 | `Vertices`, `VertexCount`, `Indices`, `IndexCount` | one interleaved vertex format, triangles |
-| `Commands`, `CommandCount` | `NativeDrawCmd`s in draw order |
+| `Commands`, `CommandCount` | `DrawCommand`s in draw order |
 | `WidthPx`, `HeightPx` | framebuffer size in pixels |
 | `ClearColor` | the theme background |
 | `FontAtlas` | the font atlas texture id |
 
-Each `NativeDrawCmd` changes at most the scissor (`Clip`, pixels, top-left origin) and the texture
+Each `DrawCommand` changes at most the scissor (`Clip`, pixels, top-left origin) and the texture
 (`0` = the font atlas), plus an index range. A typical frame is a handful of draw calls, and text
 never costs a state change per glyph.
 
-`NativeVertex` is 64 bytes:
+`Vertex` is 64 bytes:
 
 | Field | Meaning |
 |---|---|
@@ -146,7 +147,10 @@ internal static class Host
 ```
 
 `CuiBrowserOptions` sets the starting theme/accent, title, optional CJK and emoji fallback font URLs,
-the `?page=` callback, smoke-test hooks, and software incremental rendering. `CuiTarget` picks the
+software incremental rendering, and `LocationChanged` for application-owned routing. The callback
+receives the page's path, query and fragment at startup and browser navigation. JavaScript exports
+are internal transport, not managed application API. Gallery test configuration belongs to the
+gallery's index page, not the options of every shipped application. `CuiTarget` picks the
 flavor — `desktop` (the default), `netwasm`, or `wasm` — before evaluation; desktop runtime
 identifiers stay on `-r`, so ordinary .NET publish behavior still works. `CuiSharp` is an MSBuild
 SDK package: a project names `<Project Sdk="CuiSharp/<version>">` and a file-based app writes

@@ -7,7 +7,7 @@ namespace CuiSharp;
 /// <remarks>
 /// <see cref="SemanticNode.Kind"/> is the exact wrapper (<c>IconButton</c>, <c>DataGrid</c>);
 /// the role is the smaller set of meanings those wrappers share. A custom control that records
-/// itself with <see cref="WidgetRecorder.Note(nint, string, UiText)"/> keeps its own kind and
+/// itself with <see cref="Ui.Semantic(string, UiText, RectF, HitRegionOpts)"/> keeps its own kind and
 /// gets <see cref="Other"/> unless it maps to one of the common names.
 /// </remarks>
 public enum SemanticRole
@@ -75,6 +75,9 @@ public enum SemanticState
 
     /// <summary>The value can be read but not edited.</summary>
     ReadOnly = 32,
+
+    /// <summary>A password or authentication-code field; semantic capture withholds its value.</summary>
+    Protected = 64,
 }
 
 /// <summary>The role names people and scripts type, e.g. <c>role:button</c>.</summary>
@@ -216,6 +219,7 @@ public static class SemanticStates
         Add(SemanticState.Selected, "selected");
         Add(SemanticState.Expanded, "expanded");
         Add(SemanticState.ReadOnly, "read-only");
+        Add(SemanticState.Protected, "protected");
         return string.Join(", ", parts);
 
         void Add(SemanticState flag, string name)

@@ -9,20 +9,18 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class StackTraceUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>An exception and its call stack: the error&apos;s type and message, then each frame&apos;s function and position. Runs of library frames fold into one row. A frame with source opens to show the lines around it, the failing line marked; the first frame of your own code starts open. A button copies the whole trace as text.</summary>
+    public StackTraceResult StackTrace(scoped UiText id, scoped ReadOnlySpan<StackFrame> frames, StackTraceOpts o = default)
     {
-        /// <summary>An exception and its call stack: the error&apos;s type and message, then each frame&apos;s function and position. Runs of library frames fold into one row. A frame with source opens to show the lines around it, the failing line marked; the first frame of your own code starts open. A button copies the whole trace as text.</summary>
-        public StackTraceResult StackTrace(UiText id, ReadOnlySpan<StackFrame> frames, StackTraceOpts o = default)
-        {
-            var __frames = Utf8.AllocFrame<NativeStackFrame>(frames.Length);
-            for (int i = 0; i < frames.Length; i++) __frames[i] = frames[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.StackTrace(ui.Handle, Utf8.Get(id), (nint)__frames, (int)(frames.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "StackTrace", id);
-            return StackTraceResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __frames = Utf8.AllocFrame<NativeStackFrame>(frames.Length);
+        for (int i = 0; i < frames.Length; i++) __frames[i] = frames[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.StackTrace(ui.Handle, Utf8.Get(id), (nint)__frames, (int)(frames.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "StackTrace", id);
+        return StackTraceResult.FromNative(__result);
     }
+
 }

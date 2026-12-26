@@ -255,7 +255,7 @@ MANUAL cui_textarea_ex: The field's storage is an unmanaged buffer per id; ui.In
 MANUAL cui_search_ex: The field's storage is an unmanaged buffer per id; ui.Input/TextArea/Search own the TextFieldPool slot and decode only on change.
 MANUAL cui_number_ex: Numeric editing binds a ref double directly; kept beside the other text fields.
 GENERATED cui_select_ex
-MANUAL cui_date_today: Returns a native cui_date without a context; DateToday() lives with the manual date helpers.
+MANUAL cui_date_today: Date.Today (Interop/Types.cs) returns the native local calendar date without requiring a Ui frame.
 GENERATED cui_calendar
 GENERATED cui_date_picker_ex
 GENERATED cui_color_picker
@@ -342,10 +342,10 @@ GENERATED cui_copy_button
 GENERATED cui_hold_button_ex
 GENERATED cui_password_strength
 GENERATED cui_timeline_item_ex
-MANUAL cui_reorder_begin: Native code keeps the order array until reorder_end; the manual wrapper owns a stable frame-arena copy and writes the managed array back on ReorderEnd.
-MANUAL cui_reorder_end: the scope closes with cui_reorder_begin (Native code keeps the order array until reorder_end; the manual wrapper owns a stable frame-arena copy and writes the managed array back on ReorderEnd.)
-MANUAL cui_reorder_item_begin: Reorder keeps a per-list build state until reorder_end, so the manual wrapper keeps the scope and write-back in one place.
-MANUAL cui_reorder_item_end: the scope closes with cui_reorder_item_begin (Reorder keeps a per-list build state until reorder_end, so the manual wrapper keeps the scope and write-back in one place.)
+MANUAL cui_reorder_begin: Ui.Reorder (Ui/Ui.Overlays.cs) owns a stable frame-arena copy. Native commits moves in begin, so the caller's span is updated before rows draw.
+MANUAL cui_reorder_end: the scope closes with cui_reorder_begin (Ui.Reorder (Ui/Ui.Overlays.cs) owns a stable frame-arena copy. Native commits moves in begin, so the caller's span is updated before rows draw.)
+MANUAL cui_reorder_item_begin: Ui.ReorderItem (Ui/Ui.Overlays.cs) opens an item scope within Ui.Reorder; using calls the native item end.
+MANUAL cui_reorder_item_end: the scope closes with cui_reorder_item_begin (Ui.ReorderItem (Ui/Ui.Overlays.cs) opens an item scope within Ui.Reorder; using calls the native item end.)
 GENERATED cui_progress_ring
 GENERATED cui_split_button_ex
 MANUAL cui_toggle_group_ex: ui.ToggleGroup (Ui/Ui.BoolGroups.cs): the group edits one bool per label in the caller's array; the wrapper copies through a frame-arena byte block because native writes count bools, not one.

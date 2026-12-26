@@ -36,17 +36,31 @@ internal static class Program
                 Title = "CUI Gallery — C# / WebAssembly",
                 CjkFontUrl = "fonts/GallerySansSC-Regular.otf",
                 EmojiFontUrl = "fonts/GalleryEmoji-Regular.ttf",
-                SmokeInputId = "name",
-                SmokeInputPage = 2,
-                SmokeEmojiId = "emoji",
-                SmokeEmojiPage = 10,
-                PageSelected = page =>
-                {
-                    if (_browserApp is not null)
-                    {
-                        _browserApp.Page = page;
-                    }
-                },
+                LocationChanged = Navigate,
             });
+    }
+
+    private static void Navigate(string pathAndQuery)
+    {
+        int query = pathAndQuery.IndexOf('?');
+        if (query < 0 || _browserApp is null)
+        {
+            return;
+        }
+        ReadOnlySpan<char> parameters = pathAndQuery.AsSpan(query + 1);
+        int fragment = parameters.IndexOf('#');
+        if (fragment >= 0)
+        {
+            parameters = parameters[..fragment];
+        }
+        foreach (Range pair in parameters.Split('&'))
+        {
+            ReadOnlySpan<char> value = parameters[pair];
+            if (value.StartsWith("page=") && int.TryParse(value[5..], out int page)
+                && page >= 0 && page < GalleryApp.PageCount)
+            {
+                _browserApp.Page = page;
+            }
+        }
     }
 }

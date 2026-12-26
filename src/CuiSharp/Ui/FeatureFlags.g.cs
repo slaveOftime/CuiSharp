@@ -9,29 +9,27 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class FeatureFlagsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_feature_flags_ex</summary>
+    public FeatureFlagsResult FeatureFlags(scoped UiText id, scoped Span<FeatureFlag> flags, scoped ReadOnlySpan<string> envs, FeatureFlagsOpts o = default)
     {
-        /// <summary>cui_feature_flags_ex</summary>
-        public FeatureFlagsResult FeatureFlags(UiText id, Span<FeatureFlag> flags, ReadOnlySpan<string> envs, FeatureFlagsOpts o = default)
+        Ui ui = this;
+        var __flags = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
+        for (int i = 0; i < flags.Length; i++) __flags[i] = flags[i].ToNative();
+        var __flagsSent = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
+        new Span<NativeFeatureFlag>(__flags, flags.Length).CopyTo(new Span<NativeFeatureFlag>(__flagsSent, flags.Length));
+        var __opts = o.ToNative();
+        var __result = Native.FeatureFlags(ui.Handle, Utf8.Get(id), (nint)__flags, (int)(flags.Length), UiMarshal.Strings(envs), (int)(envs.Length), in __opts);
+        if (UiMarshal.BlockChanged(__flagsSent, __flags, flags.Length))
         {
-            var __flags = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
-            for (int i = 0; i < flags.Length; i++) __flags[i] = flags[i].ToNative();
-            var __flagsSent = Utf8.AllocFrame<NativeFeatureFlag>(flags.Length);
-            new Span<NativeFeatureFlag>(__flags, flags.Length).CopyTo(new Span<NativeFeatureFlag>(__flagsSent, flags.Length));
-            var __opts = o.ToNative();
-            var __result = Native.FeatureFlags(ui.Handle, Utf8.Get(id), (nint)__flags, (int)(flags.Length), UiMarshal.Strings(envs), (int)(envs.Length), in __opts);
-            if (UiMarshal.BlockChanged(__flagsSent, __flags, flags.Length))
+            for (int i = 0; i < flags.Length; i++)
             {
-                for (int i = 0; i < flags.Length; i++)
-                {
-                    if (UiMarshal.BlockChanged(__flagsSent + i, __flags + i, 1)) flags[i] = FeatureFlag.FromNative(__flags[i]);
-                }
+                if (UiMarshal.BlockChanged(__flagsSent + i, __flags + i, 1)) flags[i] = FeatureFlag.FromNative(__flags[i]);
             }
-            WidgetRecorder.Note(ui.Handle, "FeatureFlags", id);
-            return FeatureFlagsResult.FromNative(__result);
         }
-
+        WidgetRecorder.Note(ui.Handle, "FeatureFlags", id);
+        return FeatureFlagsResult.FromNative(__result);
     }
+
 }

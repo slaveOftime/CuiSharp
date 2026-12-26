@@ -181,7 +181,7 @@ internal sealed partial class GalleryApp
         Section(ui, "Reorderable list", "Drag a row. The others make room as you go.");
         using (ui.Column(new Box { Width = Size.Fill }))
         {
-            ui.ReorderBegin("tasks", _taskOrder);
+            using ReorderScope reorder = ui.Reorder("tasks", _taskOrder);
             for (int i = 0; i < 5; i++)
             {
                 using (ui.ReorderItem(i))
@@ -191,7 +191,7 @@ internal sealed partial class GalleryApp
                     ui.Badge(TaskLabels[t], new BadgeOpts { Tone = TaskTones[t] });
                 }
             }
-            if (ui.ReorderEnd())
+            if (reorder.Finish())
             {
                 ui.Toast("Order saved");
             }

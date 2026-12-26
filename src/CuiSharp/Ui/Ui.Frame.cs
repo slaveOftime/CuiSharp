@@ -115,8 +115,9 @@ public unsafe ref partial struct Ui
     /// <example><code>
     /// using (ui.Disabled(busy)) { ui.Button("Save"); }
     /// </code></example>
-    public DisabledScope Disabled(bool disabled, DrawFn body)
+    public void Disabled(bool disabled, DrawFn body)
     {
+        ArgumentNullException.ThrowIfNull(body);
         Native.PushDisabled(Handle, (byte)(disabled ? 1 : 0));
         try
         {
@@ -127,7 +128,6 @@ public unsafe ref partial struct Ui
             Native.PopDisabled(Handle);
         }
 
-        return default;
     }
 
     /// <summary>Opens a disabled gate that <c>using</c> closes.</summary>

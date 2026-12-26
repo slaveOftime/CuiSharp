@@ -9,68 +9,72 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class EmojiUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Color emoji come from an emoji font: the system&apos;s (cui_emoji_font_load_system, which the picker calls by itself when nothing is loaded) or one the app ships. Bitmap color fonts (sbix as on macOS, CBDT as on Linux and Android) and layered ones (COLR version 0, as on Windows) are read, as is a plain outline font for one-color emoji. Sequences with skin tones, joined people and flags are looked up through the font&apos;s ligatures. Big fonts are read from the file as needed rather than loaded whole. Drawn emoji are kept in one texture and reused.</summary>
+    public bool EmojiFontLoadFile(scoped UiText path)
     {
-        /// <summary>Color emoji come from an emoji font: the system&apos;s (cui_emoji_font_load_system, which the picker calls by itself when nothing is loaded) or one the app ships. Bitmap color fonts (sbix as on macOS, CBDT as on Linux and Android) and layered ones (COLR version 0, as on Windows) are read, as is a plain outline font for one-color emoji. Sequences with skin tones, joined people and flags are looked up through the font&apos;s ligatures. Big fonts are read from the file as needed rather than loaded whole. Drawn emoji are kept in one texture and reused.</summary>
-        public bool EmojiFontLoadFile(UiText path)
-        {
-            var __result = Native.EmojiFontLoadFile(ui.Handle, Utf8.Get(path));
-            WidgetRecorder.Note(ui.Handle, "EmojiFontLoadFile", path);
-            return __result != 0;
-        }
-
-        /// <summary>cui_emoji_font_load_memory</summary>
-        public bool EmojiFontLoadMemory(ReadOnlySpan<byte> data, bool copy)
-        {
-            var __result = Native.EmojiFontLoadMemory(ui.Handle, UiMarshal.Values<byte>(data), (nuint)(data.Length), (byte)(copy ? 1 : 0));
-            return __result != 0;
-        }
-
-        /// <summary>cui_emoji_font_load_system</summary>
-        public bool EmojiFontLoadSystem()
-        {
-            var __result = Native.EmojiFontLoadSystem(ui.Handle);
-            return __result != 0;
-        }
-
-        /// <summary>the font (or platform) can draw it</summary>
-        public bool EmojiSupported(UiText utf8)
-        {
-            var __result = Native.EmojiSupported(ui.Handle, Utf8.Get(utf8), -1);
-            WidgetRecorder.Note(ui.Handle, "EmojiSupported", utf8);
-            return __result != 0;
-        }
-
-        /// <summary>cui_draw_emoji</summary>
-        public void DrawEmoji(UiText utf8, RectF r)
-        {
-            Native.DrawEmoji(ui.Handle, Utf8.Get(utf8), -1, UiMarshal.ToNative(r));
-            WidgetRecorder.Note(ui.Handle, "DrawEmoji", utf8);
-        }
-
-        /// <summary>one emoji as a component</summary>
-        public void Emoji(UiText utf8, float size)
-        {
-            Native.Emoji(ui.Handle, Utf8.Get(utf8), size);
-            WidgetRecorder.Note(ui.Handle, "Emoji", utf8);
-        }
-
-        /// <summary>Emoji picker: search, groups with tabs, recent emoji, skin tones and a preview with the name. Returns the emoji picked this frame (UTF-8, valid until the next frame) or NULL. Put it in a popover to open it from a button.</summary>
-        public string? EmojiPicker(UiText id, ref string recent, ref int tone, EmojiPickerOpts o = default)
-        {
-            var __recentSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xa3514724u, ref recent, 512);
-            int __tone = (int)(tone);
-            if (o.GroupNames is { } __groupnames && __groupnames.Length < 10)
-                throw new ArgumentException($"GroupNames needs at least {10} entries.", nameof(o));
-            var __opts = o.ToNative((nint)__recentSlot.Buffer, (nuint)__recentSlot.Capacity, (nint)(&__tone));
-            var __result = Native.EmojiPicker(ui.Handle, Utf8.Get(id), in __opts);
-            if (Ui.TextChanged(__recentSlot)) recent = Ui.DecodeText(__recentSlot);
-            tone = __tone;
-            WidgetRecorder.NoteValue(ui.Handle, "EmojiPicker", id, recent);
-            return Marshal.PtrToStringUTF8(__result);
-        }
-
+        Ui ui = this;
+        var __result = Native.EmojiFontLoadFile(ui.Handle, Utf8.Get(path));
+        WidgetRecorder.Note(ui.Handle, "EmojiFontLoadFile", path);
+        return __result != 0;
     }
+
+    /// <summary>cui_emoji_font_load_memory</summary>
+    public bool EmojiFontLoadMemory(scoped ReadOnlySpan<byte> data, bool copy)
+    {
+        Ui ui = this;
+        var __result = Native.EmojiFontLoadMemory(ui.Handle, UiMarshal.Values<byte>(data), (nuint)(data.Length), (byte)(copy ? 1 : 0));
+        return __result != 0;
+    }
+
+    /// <summary>cui_emoji_font_load_system</summary>
+    public bool EmojiFontLoadSystem()
+    {
+        Ui ui = this;
+        var __result = Native.EmojiFontLoadSystem(ui.Handle);
+        return __result != 0;
+    }
+
+    /// <summary>the font (or platform) can draw it</summary>
+    public bool EmojiSupported(scoped UiText utf8)
+    {
+        Ui ui = this;
+        var __result = Native.EmojiSupported(ui.Handle, Utf8.Get(utf8), -1);
+        WidgetRecorder.Note(ui.Handle, "EmojiSupported", utf8);
+        return __result != 0;
+    }
+
+    /// <summary>cui_draw_emoji</summary>
+    public void DrawEmoji(scoped UiText utf8, RectF r)
+    {
+        Ui ui = this;
+        Native.DrawEmoji(ui.Handle, Utf8.Get(utf8), -1, UiMarshal.ToNative(r));
+        WidgetRecorder.Note(ui.Handle, "DrawEmoji", utf8);
+    }
+
+    /// <summary>one emoji as a component</summary>
+    public void Emoji(scoped UiText utf8, float size)
+    {
+        Ui ui = this;
+        Native.Emoji(ui.Handle, Utf8.Get(utf8), size);
+        WidgetRecorder.Note(ui.Handle, "Emoji", utf8);
+    }
+
+    /// <summary>Emoji picker: search, groups with tabs, recent emoji, skin tones and a preview with the name. Returns the emoji picked this frame (UTF-8, valid until the next frame) or NULL. Put it in a popover to open it from a button.</summary>
+    public string? EmojiPicker(scoped UiText id, ref string recent, ref int tone, EmojiPickerOpts o = default)
+    {
+        Ui ui = this;
+        var __recentSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xa3514724u, ref recent, 512);
+        int __tone = (int)(tone);
+        if (o.GroupNames is { } __groupnames && __groupnames.Length < 10)
+            throw new ArgumentException($"GroupNames needs at least {10} entries.", nameof(o));
+        var __opts = o.ToNative((nint)__recentSlot.Buffer, (nuint)__recentSlot.Capacity, (nint)(&__tone));
+        var __result = Native.EmojiPicker(ui.Handle, Utf8.Get(id), in __opts);
+        if (Ui.TextChanged(__recentSlot)) recent = Ui.DecodeText(__recentSlot);
+        tone = __tone;
+        WidgetRecorder.NoteValue(ui.Handle, "EmojiPicker", id, recent);
+        return Marshal.PtrToStringUTF8(__result);
+    }
+
 }

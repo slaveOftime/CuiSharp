@@ -5,14 +5,28 @@ namespace CuiSharp;
 /// <summary>A stack-only drawing context. Do not retain it outside the current frame.</summary>
 public unsafe ref partial struct Ui
 {
-    internal readonly nint Handle;
+    private readonly nint _handle;
     private readonly UiFrameState _frame;
 
-    internal Ui(nint handle, UiFrameState frame) { Handle = handle; _frame = frame; }
+    internal readonly nint Handle
+    {
+        get
+        {
+            if (_handle == 0 || _frame is null)
+            {
+                throw new InvalidOperationException("A Ui belongs to an owning window or surface, not a default value.");
+            }
+            ObjectDisposedException.ThrowIf(_frame.Released, nameof(Ui));
+            _frame.VerifyAccess();
+            return _handle;
+        }
+    }
+
+    internal Ui(nint handle, UiFrameState frame) { _handle = handle; _frame = frame; }
     internal UiFrameState FrameState => _frame;
 
     private byte* Arena(int bytes) => Utf8.AllocFrameBytes(bytes);
-    private float* FloatBlock(ReadOnlySpan<float> values) => (float*)UiMarshal.Values<float>(values);
+    private float* FloatBlock(scoped ReadOnlySpan<float> values) => (float*)UiMarshal.Values<float>(values);
 
     internal SystemFontFallbackState SystemFontFallbacks => _frame.SystemFontFallbacks ??= new();
 
@@ -71,12 +85,25 @@ public unsafe ref partial struct Ui
 
         SemanticState state = (parsed.Focused ? SemanticState.Focused : SemanticState.None)
             | (o.ReadOnly ? SemanticState.ReadOnly : SemanticState.None);
-        WidgetRecorder.NoteValue(Handle, kind switch
+        string widgetKind = kind switch
         {
             TextFieldKind.Area => "TextArea",
             TextFieldKind.Search => "Search",
             _ => "Input",
-        }, id, value, state);
+        };
+        // A password field's text belongs to the app's `ref` and nowhere else. The node is
+        // recorded with no value at all - not a masked string - so the frame tree, a `value:`
+        // query from a test or `dotnet cui`, and the accessibility projection can neither
+        // retain the secret nor disclose its length, and the recorder holds no reference to
+        // the managed string past the frame. Native owns the field's visual presentation.
+        if (o.Password)
+        {
+            WidgetRecorder.Note(Handle, widgetKind, id, state | SemanticState.Protected);
+        }
+        else
+        {
+            WidgetRecorder.NoteValue(Handle, widgetKind, id, value, state);
+        }
         return parsed;
     }
 
@@ -249,7 +276,8 @@ public unsafe ref partial struct Ui
         WidgetRecorder.Note(Handle, line ? "LineChart" : "BarChart", id);
     }
 
-    public void DonutChart(UiText id, float[] values, string[]? labels = null, ChartOpts o = default)
+    /// <summary>Draws slices with optional labels. Labels must cover every slice when supplied.</summary>
+    public void DonutChart(scoped UiText id, scoped ReadOnlySpan<float> values, scoped ReadOnlySpan<string> labels = default, ChartOpts o = default)
     {
         // Slices are the values themselves; there is no series-vs-baseline relation a
         // normalization could mean. Fail loudly rather than draw an unnormalized donut
@@ -261,8 +289,14 @@ public unsafe ref partial struct Ui
                 nameof(o));
         }
 
-        o.Labels = labels;
+        if (!labels.IsEmpty && labels.Length < values.Length)
+        {
+            throw new ArgumentException("Labels must contain at least one entry per slice.", nameof(labels));
+        }
+        o.Labels = null;
         NativeChartOpts opts = o.ToNative();
+        opts.Labels = UiMarshal.Strings(labels);
+        opts.LabelCount = labels.Length;
         Native.DonutChart(Handle, Utf8.Get(id), (nint)FloatBlock(values), opts.Labels, values.Length, in opts);
         WidgetRecorder.Note(Handle, "DonutChart", id);
     }

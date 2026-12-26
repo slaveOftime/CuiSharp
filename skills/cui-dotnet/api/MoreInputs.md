@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `InlineEdit`
 
 ```csharp
-public int InlineEdit(UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)
+public int InlineEdit(scoped UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)
 ```
 
 Inline edit: text that turns into a field in place. Click (or Enter when focused) to edit, Enter or clicking away saves, Esc cancels. Returns CUI_CHANGED when an edit is committed.
@@ -25,7 +25,7 @@ Inline edit: text that turns into a field in place. Click (or Enter when focused
 ## `MoneyInput`
 
 ```csharp
-public bool MoneyInput(UiText id, ref double value, MoneyOpts o = default)
+public bool MoneyInput(scoped UiText id, ref double value, MoneyOpts o = default)
 ```
 
 Edit an amount only if its grouped display can represent the result.
@@ -33,7 +33,7 @@ Edit an amount only if its grouped display can represent the result.
 ## `Scrub`
 
 ```csharp
-public bool Scrub(UiText label, ref float value, float min, float max, ScrubOpts o = default)
+public bool Scrub(scoped UiText label, ref float value, float min, float max, ScrubOpts o = default)
 ```
 
 Edit a bounded scrub value and accept only a complete, finite numeric draft.
@@ -49,7 +49,7 @@ cui_shortcut_label
 ## `ShortcutRecorder`
 
 ```csharp
-public bool ShortcutRecorder(UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)
+public bool ShortcutRecorder(scoped UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)
 ```
 
 Shortcut recorder: click and press a key combination to record it. Backspace clears, Esc cancels. Returns true when the combination changed. cui_shortcut_label formats a combination ("Ctrl Shift K").

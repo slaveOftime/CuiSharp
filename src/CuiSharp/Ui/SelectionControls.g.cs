@@ -9,84 +9,89 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class SelectionControlsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_checkbox_ex</summary>
+    public bool Checkbox(scoped UiText label, ref bool value, CheckOpts o = default)
     {
-        /// <summary>cui_checkbox_ex</summary>
-        public bool Checkbox(UiText label, ref bool value, CheckOpts o = default)
-        {
-            byte __value = (byte)(value ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.Checkbox(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
-            value = __value != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "Checkbox", label, value, value ? SemanticState.Checked : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>cui_switch_ex</summary>
-        public bool Switch(UiText label, ref bool value, CheckOpts o = default)
-        {
-            byte __value = (byte)(value ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.Switch(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
-            value = __value != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "Switch", label, value, value ? SemanticState.Checked : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>cui_radio_ex</summary>
-        public bool Radio(UiText label, ref int value, int option, CheckOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Radio(ui.Handle, Utf8.Get(label), ref value, option, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Radio", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>cui_radio_group</summary>
-        public bool RadioGroup(UiText id, ReadOnlySpan<string> items, ref int index)
-        {
-            var __result = Native.RadioGroup(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index);
-            WidgetRecorder.NoteValue(ui.Handle, "RadioGroup", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>Elastic slider: the track stretches like rubber when dragged past its ends.</summary>
-        public bool Slider(UiText label, ref float value, float min, float max, SliderOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Slider(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Slider", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>Range slider with two non-crossing thumbs. Tab focuses the range, Space selects the other thumb, and the slider keys adjust the focused thumb.</summary>
-        public bool RangeSlider(UiText label, ref float lo, ref float hi, float min, float max)
-        {
-            var __result = Native.RangeSlider(ui.Handle, Utf8.Get(label), ref lo, ref hi, min, max);
-            WidgetRecorder.Note(ui.Handle, "RangeSlider", label);
-            return __result != 0;
-        }
-
-        /// <summary>cui_rating</summary>
-        public bool Rating(UiText id, ref int value, int max = 5)
-        {
-            var __result = Native.Rating(ui.Handle, Utf8.Get(id), ref value, max);
-            WidgetRecorder.NoteValue(ui.Handle, "Rating", id, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>cui_chip_ex</summary>
-        public bool Chip(UiText label, ref bool selected, ChipOpts o = default)
-        {
-            byte __selected = (byte)(selected ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.Chip(ui.Handle, Utf8.Get(label), (nint)(&__selected), in __opts);
-            selected = __selected != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "Chip", label, selected, selected ? SemanticState.Selected : SemanticState.None);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        byte __value = (byte)(value ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.Checkbox(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
+        value = __value != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "Checkbox", label, value, value ? SemanticState.Checked : SemanticState.None);
+        return __result != 0;
     }
+
+    /// <summary>cui_switch_ex</summary>
+    public bool Switch(scoped UiText label, ref bool value, CheckOpts o = default)
+    {
+        Ui ui = this;
+        byte __value = (byte)(value ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.Switch(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
+        value = __value != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "Switch", label, value, value ? SemanticState.Checked : SemanticState.None);
+        return __result != 0;
+    }
+
+    /// <summary>cui_radio_ex</summary>
+    public bool Radio(scoped UiText label, ref int value, int option, CheckOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Radio(ui.Handle, Utf8.Get(label), ref value, option, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Radio", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>cui_radio_group</summary>
+    public bool RadioGroup(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index)
+    {
+        Ui ui = this;
+        var __result = Native.RadioGroup(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index);
+        WidgetRecorder.NoteValue(ui.Handle, "RadioGroup", id, (double)index);
+        return __result != 0;
+    }
+
+    /// <summary>Elastic slider: the track stretches like rubber when dragged past its ends.</summary>
+    public bool Slider(scoped UiText label, ref float value, float min, float max, SliderOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Slider(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Slider", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>Range slider with two non-crossing thumbs. Tab focuses the range, Space selects the other thumb, and the slider keys adjust the focused thumb.</summary>
+    public bool RangeSlider(scoped UiText label, ref float lo, ref float hi, float min, float max)
+    {
+        Ui ui = this;
+        var __result = Native.RangeSlider(ui.Handle, Utf8.Get(label), ref lo, ref hi, min, max);
+        WidgetRecorder.Note(ui.Handle, "RangeSlider", label);
+        return __result != 0;
+    }
+
+    /// <summary>cui_rating</summary>
+    public bool Rating(scoped UiText id, ref int value, int max = 5)
+    {
+        Ui ui = this;
+        var __result = Native.Rating(ui.Handle, Utf8.Get(id), ref value, max);
+        WidgetRecorder.NoteValue(ui.Handle, "Rating", id, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>cui_chip_ex</summary>
+    public bool Chip(scoped UiText label, ref bool selected, ChipOpts o = default)
+    {
+        Ui ui = this;
+        byte __selected = (byte)(selected ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.Chip(ui.Handle, Utf8.Get(label), (nint)(&__selected), in __opts);
+        selected = __selected != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "Chip", label, selected, selected ? SemanticState.Selected : SemanticState.None);
+        return __result != 0;
+    }
+
 }

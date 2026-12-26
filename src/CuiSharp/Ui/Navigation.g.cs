@@ -9,58 +9,61 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class NavigationUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Scroll a newly selected tab into view once the strip and the tab have been laid out.</summary>
+    public bool Tabs(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
     {
-        /// <summary>Scroll a newly selected tab into view once the strip and the tab have been laid out.</summary>
-        public bool Tabs(UiText id, ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
-        {
-            if (o.Badges is { } __badges && __badges.Length < items.Length)
-                throw new ArgumentException($"Badges needs at least {items.Length} entries.", nameof(o));
-            if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Tabs(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            WidgetRecorder.NoteItems(ui.Handle, "Tabs", "Tab", id, items, index);
-            return __result != 0;
-        }
-
-        /// <summary>Sidebar navigation item with a gliding selection highlight shared by all items in the same group.</summary>
-        public bool NavItem(UiText label, NavOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.NavItem(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "NavItem", label);
-            return __result != 0;
-        }
-
-        /// <summary>cui_nav_section</summary>
-        public void NavSection(UiText title)
-        {
-            Native.NavSection(ui.Handle, Utf8.Get(title));
-            WidgetRecorder.Note(ui.Handle, "NavSection", title);
-        }
-
-        /// <summary>Ancestor links, which show keyboard focus. Returns the clicked index or -1.</summary>
-        public int Breadcrumb(ReadOnlySpan<string> items)
-        {
-            var __result = Native.Breadcrumb(ui.Handle, UiMarshal.Strings(items), (int)(items.Length));
-            return __result;
-        }
-
-        /// <summary>Page buttons, which show keyboard focus; page is 0 based. The compact layout is chosen from the parent&apos;s inner width.</summary>
-        public bool Pagination(UiText id, ref int page, int pageCount)
-        {
-            var __result = Native.Pagination(ui.Handle, Utf8.Get(id), ref page, pageCount);
-            WidgetRecorder.Note(ui.Handle, "Pagination", id);
-            return __result != 0;
-        }
-
-        /// <summary>Process steps; labels collapse to fit the width of their own row.</summary>
-        public void Stepper(ReadOnlySpan<string> steps, int current)
-        {
-            Native.Stepper(ui.Handle, UiMarshal.Strings(steps), (int)(steps.Length), current);
-        }
-
+        Ui ui = this;
+        if (o.Badges is { } __badges && __badges.Length < items.Length)
+            throw new ArgumentException($"Badges needs at least {items.Length} entries.", nameof(o));
+        if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Tabs(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        WidgetRecorder.NoteItems(ui.Handle, "Tabs", "Tab", id, items, index);
+        return __result != 0;
     }
+
+    /// <summary>Sidebar navigation item with a gliding selection highlight shared by all items in the same group.</summary>
+    public bool NavItem(scoped UiText label, NavOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.NavItem(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "NavItem", label);
+        return __result != 0;
+    }
+
+    /// <summary>cui_nav_section</summary>
+    public void NavSection(scoped UiText title)
+    {
+        Ui ui = this;
+        Native.NavSection(ui.Handle, Utf8.Get(title));
+        WidgetRecorder.Note(ui.Handle, "NavSection", title);
+    }
+
+    /// <summary>Ancestor links, which show keyboard focus. Returns the clicked index or -1.</summary>
+    public int Breadcrumb(scoped ReadOnlySpan<string> items)
+    {
+        Ui ui = this;
+        var __result = Native.Breadcrumb(ui.Handle, UiMarshal.Strings(items), (int)(items.Length));
+        return __result;
+    }
+
+    /// <summary>Page buttons, which show keyboard focus; page is 0 based. The compact layout is chosen from the parent&apos;s inner width.</summary>
+    public bool Pagination(scoped UiText id, ref int page, int pageCount)
+    {
+        Ui ui = this;
+        var __result = Native.Pagination(ui.Handle, Utf8.Get(id), ref page, pageCount);
+        WidgetRecorder.Note(ui.Handle, "Pagination", id);
+        return __result != 0;
+    }
+
+    /// <summary>Process steps; labels collapse to fit the width of their own row.</summary>
+    public void Stepper(scoped ReadOnlySpan<string> steps, int current)
+    {
+        Ui ui = this;
+        Native.Stepper(ui.Handle, UiMarshal.Strings(steps), (int)(steps.Length), current);
+    }
+
 }

@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `CommandPalette`
 
 ```csharp
-public int CommandPalette(ref bool open, ReadOnlySpan<Command> commands)
+public int CommandPalette(ref bool open, scoped ReadOnlySpan<Command> commands)
 ```
 
 Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;

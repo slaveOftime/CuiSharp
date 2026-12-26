@@ -10,11 +10,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="..\CuiSharp\Browser\Shared\CuiBrowserHost.cs" Link="CuiBrowserHost.cs" />
+    <Compile Include="..\CuiSharp\Browser\Shared\RenderingAliases.cs" Link="RenderingAliases.cs" />
   </ItemGroup>
 
   <ItemGroup>

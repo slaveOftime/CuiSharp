@@ -9,89 +9,97 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class FeedbackAndDisplayUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_progress_ex</summary>
+    public void Progress(float value, ProgressOpts o = default)
     {
-        /// <summary>cui_progress_ex</summary>
-        public void Progress(float value, ProgressOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Progress(ui.Handle, value, in __opts);
-        }
-
-        /// <summary>most styles are square; upload and download are 25/32 as wide as tall, transfer 50/32, bounce 40/28, scan 28/32</summary>
-        public void Spinner(float size, SpinnerOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.SpinnerEx(ui.Handle, size, in __opts);
-        }
-
-        /// <summary>cui_spinner</summary>
-        public void Spinner(float size = 16)
-        {
-            Native.Spinner(ui.Handle, size);
-        }
-
-        /// <summary>cui_skeleton</summary>
-        public void Skeleton(Size width, float height)
-        {
-            Native.Skeleton(ui.Handle, UiMarshal.ToNative(width), height);
-        }
-
-        /// <summary>Skeleton group: placeholders for content that is loading, built inside it with cui_skeleton (in rows and columns as the content will be), share one shine that passes over them together. With `dither` they are drawn in dots and a band of brighter dots travels over them, asking for 20 frames a second while on screen; reduced motion holds the band still. Groups nest.</summary>
-        public LayoutScope SkeletonGroup(SkeletonGroupOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.SkeletonGroupBegin(ui.Handle, in __opts);
-            return new LayoutScope(ui.Handle, &Native.SkeletonGroupEnd, "SkeletonGroup", null);
-        }
-
-        /// <summary>cui_badge_ex</summary>
-        public void Badge(UiText text, BadgeOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Badge(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Badge", text);
-        }
-
-        /// <summary>cui_avatar_ex</summary>
-        public void Avatar(UiText name, AvatarOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Avatar(ui.Handle, Utf8.Get(name), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Avatar", name);
-        }
-
-        /// <summary>cui_avatar_group</summary>
-        public void AvatarGroup(ReadOnlySpan<string> names, int maxVisible = 4, float size = 32)
-        {
-            Native.AvatarGroup(ui.Handle, UiMarshal.Strings(names), (int)(names.Length), maxVisible, size);
-        }
-
-        /// <summary>Empty state. Returns true when its action button is clicked.</summary>
-        public bool EmptyState(UiText title, EmptyOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.EmptyState(ui.Handle, Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "EmptyState", title);
-            return __result != 0;
-        }
-
-        /// <summary>cui_metric_ex</summary>
-        public void Metric(UiText label, UiText value, MetricOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Metric(ui.Handle, Utf8.Get(label), Utf8.Get(value), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Metric", label);
-        }
-
-        /// <summary>cui_meter</summary>
-        public void Meter(UiText label, float used, float total, UiText unit = default)
-        {
-            Native.Meter(ui.Handle, Utf8.Get(label), used, total, Utf8.Get(unit));
-            WidgetRecorder.Note(ui.Handle, "Meter", label);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Progress(ui.Handle, value, in __opts);
     }
+
+    /// <summary>most styles are square; upload and download are 25/32 as wide as tall, transfer 50/32, bounce 40/28, scan 28/32</summary>
+    public void Spinner(float size, SpinnerOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.SpinnerEx(ui.Handle, size, in __opts);
+    }
+
+    /// <summary>cui_spinner</summary>
+    public void Spinner(float size = 16)
+    {
+        Ui ui = this;
+        Native.Spinner(ui.Handle, size);
+    }
+
+    /// <summary>cui_skeleton</summary>
+    public void Skeleton(Size width, float height)
+    {
+        Ui ui = this;
+        Native.Skeleton(ui.Handle, UiMarshal.ToNative(width), height);
+    }
+
+    /// <summary>Skeleton group: placeholders for content that is loading, built inside it with cui_skeleton (in rows and columns as the content will be), share one shine that passes over them together. With `dither` they are drawn in dots and a band of brighter dots travels over them, asking for 20 frames a second while on screen; reduced motion holds the band still. Groups nest.</summary>
+    public LayoutScope SkeletonGroup(SkeletonGroupOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.SkeletonGroupBegin(ui.Handle, in __opts);
+        return new LayoutScope(ui.Handle, &Native.SkeletonGroupEnd, "SkeletonGroup", null);
+    }
+
+    /// <summary>cui_badge_ex</summary>
+    public void Badge(scoped UiText text, BadgeOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Badge(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Badge", text);
+    }
+
+    /// <summary>cui_avatar_ex</summary>
+    public void Avatar(scoped UiText name, AvatarOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Avatar(ui.Handle, Utf8.Get(name), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Avatar", name);
+    }
+
+    /// <summary>cui_avatar_group</summary>
+    public void AvatarGroup(scoped ReadOnlySpan<string> names, int maxVisible = 4, float size = 32)
+    {
+        Ui ui = this;
+        Native.AvatarGroup(ui.Handle, UiMarshal.Strings(names), (int)(names.Length), maxVisible, size);
+    }
+
+    /// <summary>Empty state. Returns true when its action button is clicked.</summary>
+    public bool EmptyState(scoped UiText title, EmptyOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.EmptyState(ui.Handle, Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "EmptyState", title);
+        return __result != 0;
+    }
+
+    /// <summary>cui_metric_ex</summary>
+    public void Metric(scoped UiText label, scoped UiText value, MetricOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Metric(ui.Handle, Utf8.Get(label), Utf8.Get(value), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Metric", label);
+    }
+
+    /// <summary>cui_meter</summary>
+    public void Meter(scoped UiText label, float used, float total, scoped UiText unit = default)
+    {
+        Ui ui = this;
+        Native.Meter(ui.Handle, Utf8.Get(label), used, total, Utf8.Get(unit));
+        WidgetRecorder.Note(ui.Handle, "Meter", label);
+    }
+
 }

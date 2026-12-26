@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Markdown`
 
 ```csharp
-public MarkdownResult Markdown(UiText id, UiText text, MarkdownOpts o = default)
+public MarkdownResult Markdown(scoped UiText id, scoped UiText text, MarkdownOpts o = default)
 ```
 
 Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy:

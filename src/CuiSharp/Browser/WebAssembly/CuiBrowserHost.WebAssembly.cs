@@ -6,7 +6,7 @@ namespace CuiSharp.Browser;
 
 // The .NET WebAssembly runtime hands JavaScript addresses into its heap; the page reads typed
 // arrays over that memory.
-public static unsafe partial class CuiBrowserHost
+internal static unsafe partial class CuiBrowserInterop
 {
     private static partial void PresentSoftwareBridge(
         byte[] pixels, int width, int height, int x, int y, int dirtyWidth, int dirtyHeight)

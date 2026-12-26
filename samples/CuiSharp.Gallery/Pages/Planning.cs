@@ -67,7 +67,8 @@ internal sealed partial class GalleryApp
         }
 
         Section(ui, "Week calendar", "Drag events to move them in 15 minute steps, or pull the bottom edge to resize.");
-        Date today = ui.DateToday(out Date now) ? now : new Date(2026, 11, 14);
+        Date now = Date.Today;
+        Date today = now.Year != 0 ? now : new Date(2026, 11, 14);
         int dayNumber = today.DayNumber;
         int monday = dayNumber - ((dayNumber + 3) % 7 + 7) % 7;
         int activated = ui.WeekCalendar("week", Date.FromDayNumber(monday), _weekEvents, new WeekOpts

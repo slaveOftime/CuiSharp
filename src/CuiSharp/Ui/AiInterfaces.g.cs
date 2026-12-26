@@ -9,135 +9,145 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class AiInterfacesUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Reasoning: a model&apos;s thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads &quot;Thought for 12s&quot; and the body folds away. Click the header to open or close it. Put text inside.</summary>
+    public OpenScope Reasoning(scoped UiText id, ReasoningOpts o = default)
     {
-        /// <summary>Reasoning: a model&apos;s thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads &quot;Thought for 12s&quot; and the body folds away. Click the header to open or close it. Put text inside.</summary>
-        public OpenScope Reasoning(UiText id, ReasoningOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ReasoningBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new OpenScope(ui.Handle, &Native.ReasoningEnd, "Reasoning", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Reasoning(UiText id, DrawFn body, ReasoningOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Reasoning(id, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>cui_tool_call_ex</summary>
-        public void ToolCall(UiText id, UiText name, ToolCallOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.ToolCall(ui.Handle, Utf8.Get(id), Utf8.Get(name), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ToolCall", id);
-        }
-
-        /// <summary>Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls.</summary>
-        public int AgentPlan(UiText id, ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)
-        {
-            var __steps = Utf8.AllocFrame<NativePlanStep>(steps.Length);
-            for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.AgentPlan(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "AgentPlan", id);
-            return __result;
-        }
-
-        /// <summary>Agent status pill: what the agent is doing right now and for how long.</summary>
-        public void AgentStatus(UiText text, AgentStatusOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.AgentStatus(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "AgentStatus", text);
-        }
-
-        /// <summary>cui_source_list</summary>
-        public int SourceList(UiText id, ReadOnlySpan<Source> sources)
-        {
-            var __sources = Utf8.AllocFrame<NativeSource>(sources.Length);
-            for (int i = 0; i < sources.Length; i++) __sources[i] = sources[i].ToNative();
-            var __result = Native.SourceList(ui.Handle, Utf8.Get(id), (nint)__sources, (int)(sources.Length));
-            WidgetRecorder.Note(ui.Handle, "SourceList", id);
-            return __result;
-        }
-
-        /// <summary>cui_citation</summary>
-        public bool Citation(int number, in Source source)
-        {
-            var __source = source.ToNative();
-            var __result = Native.Citation(ui.Handle, number, in __source);
-            return __result != 0;
-        }
-
-        /// <summary>Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.</summary>
-        public void ContextMeter(UiText id, float used, float limit, ContextOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.ContextMeter(ui.Handle, Utf8.Get(id), used, limit, in __opts);
-            WidgetRecorder.Note(ui.Handle, "ContextMeter", id);
-        }
-
-        /// <summary>cui_response_actions_ex</summary>
-        public ResponseEvents ResponseActions(UiText id, ref int vote, ResponseActionsOpts o = default)
-        {
-            int __vote = (int)(vote);
-            var __opts = o.ToNative((nint)(&__vote));
-            var __result = Native.ResponseActions(ui.Handle, Utf8.Get(id), in __opts);
-            vote = __vote;
-            WidgetRecorder.Note(ui.Handle, "ResponseActions", id);
-            return (ResponseEvents)__result;
-        }
-
-        /// <summary>Prompt suggestions: cards to start a conversation with.</summary>
-        public int PromptSuggestions(UiText id, ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativePromptSuggestion>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.PromptSuggestions(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "PromptSuggestions", id);
-            return __result;
-        }
-
-        /// <summary>Model picker: the current model on a button; a list with details opens. Enter selects the highlighted model only while the menu is open and enabled.</summary>
-        public bool ModelPicker(UiText id, ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
-        {
-            var __models = Utf8.AllocFrame<NativeModel>(models.Length);
-            for (int i = 0; i < models.Length; i++) __models[i] = models[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.ModelPicker(ui.Handle, Utf8.Get(id), (nint)__models, (int)(models.Length), ref selected, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "ModelPicker", id, (double)selected);
-            return __result != 0;
-        }
-
-        /// <summary>Draw the chat composer, its field as tall as the wrapped draft up to max_lines.</summary>
-        public ComposerEvents ChatComposer(UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcd43af79u, ref buf, (int)cap);
-            int __removed = (int)(removed);
-            int __model = (int)(model);
-            var __opts = o.ToNative((nint)(&__removed), (nint)(&__model));
-            var __result = Native.ChatComposer(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            removed = __removed;
-            model = __model;
-            WidgetRecorder.NoteValue(ui.Handle, "ChatComposer", id, buf);
-            return (ComposerEvents)__result;
-        }
-
-        /// <summary>Deprecated: use the voice session (cui_voice_session), the voice waveform (cui_voice_wave) or the composer&apos;s recorder instead. Kept so existing code builds; it gets no new features. Voice orb: a living shape for voice modes. level is the input or output loudness (0..1). Returns true when clicked.</summary>
-        public bool VoiceOrb(UiText id, VoiceState state, float level, VoiceOrbOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.VoiceOrb(ui.Handle, Utf8.Get(id), state, level, in __opts);
-            WidgetRecorder.Note(ui.Handle, "VoiceOrb", id);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ReasoningBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new OpenScope(ui.Handle, &Native.ReasoningEnd, "Reasoning", id, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Reasoning(scoped UiText id, DrawFn body, ReasoningOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Reasoning(id, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>cui_tool_call_ex</summary>
+    public void ToolCall(scoped UiText id, scoped UiText name, ToolCallOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.ToolCall(ui.Handle, Utf8.Get(id), Utf8.Get(name), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ToolCall", id);
+    }
+
+    /// <summary>Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls.</summary>
+    public int AgentPlan(scoped UiText id, scoped ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)
+    {
+        Ui ui = this;
+        var __steps = Utf8.AllocFrame<NativePlanStep>(steps.Length);
+        for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.AgentPlan(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "AgentPlan", id);
+        return __result;
+    }
+
+    /// <summary>Agent status pill: what the agent is doing right now and for how long.</summary>
+    public void AgentStatus(scoped UiText text, AgentStatusOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.AgentStatus(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "AgentStatus", text);
+    }
+
+    /// <summary>cui_source_list</summary>
+    public int SourceList(scoped UiText id, scoped ReadOnlySpan<Source> sources)
+    {
+        Ui ui = this;
+        var __sources = Utf8.AllocFrame<NativeSource>(sources.Length);
+        for (int i = 0; i < sources.Length; i++) __sources[i] = sources[i].ToNative();
+        var __result = Native.SourceList(ui.Handle, Utf8.Get(id), (nint)__sources, (int)(sources.Length));
+        WidgetRecorder.Note(ui.Handle, "SourceList", id);
+        return __result;
+    }
+
+    /// <summary>cui_citation</summary>
+    public bool Citation(int number, in Source source)
+    {
+        Ui ui = this;
+        var __source = source.ToNative();
+        var __result = Native.Citation(ui.Handle, number, in __source);
+        return __result != 0;
+    }
+
+    /// <summary>Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.</summary>
+    public void ContextMeter(scoped UiText id, float used, float limit, ContextOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.ContextMeter(ui.Handle, Utf8.Get(id), used, limit, in __opts);
+        WidgetRecorder.Note(ui.Handle, "ContextMeter", id);
+    }
+
+    /// <summary>cui_response_actions_ex</summary>
+    public ResponseEvents ResponseActions(scoped UiText id, ref int vote, ResponseActionsOpts o = default)
+    {
+        Ui ui = this;
+        int __vote = (int)(vote);
+        var __opts = o.ToNative((nint)(&__vote));
+        var __result = Native.ResponseActions(ui.Handle, Utf8.Get(id), in __opts);
+        vote = __vote;
+        WidgetRecorder.Note(ui.Handle, "ResponseActions", id);
+        return (ResponseEvents)__result;
+    }
+
+    /// <summary>Prompt suggestions: cards to start a conversation with.</summary>
+    public int PromptSuggestions(scoped UiText id, scoped ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativePromptSuggestion>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.PromptSuggestions(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "PromptSuggestions", id);
+        return __result;
+    }
+
+    /// <summary>Model picker: the current model on a button; a list with details opens. Enter selects the highlighted model only while the menu is open and enabled.</summary>
+    public bool ModelPicker(scoped UiText id, scoped ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
+    {
+        Ui ui = this;
+        var __models = Utf8.AllocFrame<NativeModel>(models.Length);
+        for (int i = 0; i < models.Length; i++) __models[i] = models[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.ModelPicker(ui.Handle, Utf8.Get(id), (nint)__models, (int)(models.Length), ref selected, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "ModelPicker", id, (double)selected);
+        return __result != 0;
+    }
+
+    /// <summary>Draw the chat composer, its field as tall as the wrapped draft up to max_lines.</summary>
+    public ComposerEvents ChatComposer(scoped UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
+    {
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcd43af79u, ref buf, (int)cap);
+        int __removed = (int)(removed);
+        int __model = (int)(model);
+        var __opts = o.ToNative((nint)(&__removed), (nint)(&__model));
+        var __result = Native.ChatComposer(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        removed = __removed;
+        model = __model;
+        WidgetRecorder.NoteValue(ui.Handle, "ChatComposer", id, buf);
+        return (ComposerEvents)__result;
+    }
+
+    /// <summary>Deprecated: use the voice session (cui_voice_session), the voice waveform (cui_voice_wave) or the composer&apos;s recorder instead. Kept so existing code builds; it gets no new features. Voice orb: a living shape for voice modes. level is the input or output loudness (0..1). Returns true when clicked.</summary>
+    public bool VoiceOrb(scoped UiText id, VoiceState state, float level, VoiceOrbOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.VoiceOrb(ui.Handle, Utf8.Get(id), state, level, in __opts);
+        WidgetRecorder.Note(ui.Handle, "VoiceOrb", id);
+        return __result != 0;
+    }
+
 }

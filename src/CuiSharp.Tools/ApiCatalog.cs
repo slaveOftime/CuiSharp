@@ -113,7 +113,8 @@ internal sealed class ApiCatalog
                         OptionalString(m, "summary", memberPath) ?? "",
                         OptionalString(m, "value", memberPath),
                         parameters,
-                        OptionalString(m, "id", memberPath)));
+                        OptionalString(m, "id", memberPath),
+                        OptionalBool(m, "static", memberPath)));
                 }
 
                 types.Add(new CatalogType(
@@ -181,6 +182,19 @@ internal sealed class ApiCatalog
         parent.TryGetProperty(name, out JsonElement value)
             ? RequireValue(value, path + "." + name, JsonValueKind.String).GetString()
             : null;
+
+    private static bool OptionalBool(JsonElement parent, string name, string path)
+    {
+        if (!parent.TryGetProperty(name, out JsonElement value))
+        {
+            return false;
+        }
+        if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw Bad(path + "." + name, "a boolean");
+        }
+        return value.GetBoolean();
+    }
 
     private static JsonElement[] RequireArray(JsonElement parent, string name, string path) =>
         [.. RequireValue(Require(parent, name, path), path + "." + name, JsonValueKind.Array).EnumerateArray()];
@@ -316,7 +330,7 @@ internal sealed class ApiCatalog
             // A hoisted extension gets its call form as an example beneath it, never in place
             // of the signature — a field rendered as `ui.Width` is neither declaration nor call.
             lines.Add($"  {member.Signature}");
-            if (member.ExtensionOn is not null)
+            if (HasUiCall(type, member))
             {
                 lines.Add($"      call: {Call(member)}");
             }
@@ -335,7 +349,7 @@ internal sealed class ApiCatalog
         List<string> lines = new();
         foreach (CatalogMember member in owner.Members.Where(m => Equal(m.Name, name) || Equal(m.SourceName ?? "", name)))
         {
-            string line = member.ExtensionOn is not null
+            string line = HasUiCall(owner, member)
                 ? $"{member.Signature}   call: {Call(member)}"
                 : member.Name == ".ctor" || member.Kind is "operator" or "conversion"
                     ? $"{owner.DisplayName}.{member.Name}  {member.Signature}"
@@ -349,6 +363,9 @@ internal sealed class ApiCatalog
 
         return lines;
     }
+
+    private static bool HasUiCall(CatalogType owner, CatalogMember member) => member.ExtensionOn is not null
+        || owner.Name == "CuiSharp.Ui" && member.Kind == "method" && !member.Static;
 
     /// <summary>How the call is typed: `ui.Button(UiText label, ButtonOpts o = default)`.</summary>
     private static string Call(CatalogMember member)
@@ -507,7 +524,7 @@ internal sealed record CatalogType(string Name, string DisplayName, string Kind,
 
 internal sealed record CatalogMember(
     string Name, string Kind, string Signature, string? ExtensionOn, string? SourceName, string Summary, string? Value,
-    IReadOnlyList<CatalogParameter> Parameters, string? Id = null);
+    IReadOnlyList<CatalogParameter> Parameters, string? Id = null, bool Static = false);
 
 internal sealed record CatalogParameter(string Name, string Type, string? Default);
 

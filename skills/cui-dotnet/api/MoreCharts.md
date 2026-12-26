@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ActivityRings`
 
 ```csharp
-public int ActivityRings(UiText id, ReadOnlySpan<VizItem> rings, RingsOpts o = default)
+public int ActivityRings(scoped UiText id, scoped ReadOnlySpan<VizItem> rings, RingsOpts o = default)
 ```
 
 Activity rings: concentric progress rings; values past 1 keep winding.
@@ -25,7 +25,7 @@ Activity rings: concentric progress rings; values past 1 keep winding.
 ## `BarList`
 
 ```csharp
-public int BarList(UiText id, ReadOnlySpan<VizItem> items, BarListOpts o = default)
+public int BarList(scoped UiText id, scoped ReadOnlySpan<VizItem> items, BarListOpts o = default)
 ```
 
 Bar list: ranked horizontal bars. Rows are keyed by label, so when the values change the bars grow and the rows slide to their new rank.
@@ -33,7 +33,7 @@ Bar list: ranked horizontal bars. Rows are keyed by label, so when the values ch
 ## `CalendarHeatmap`
 
 ```csharp
-public int CalendarHeatmap(UiText id, Date start, ReadOnlySpan<float> values, CalendarHeatmapOpts o = default)
+public int CalendarHeatmap(scoped UiText id, Date start, scoped ReadOnlySpan<float> values, CalendarHeatmapOpts o = default)
 ```
 
 Calendar heatmap: one cell per day from start, weeks as columns, in five levels, with month and weekday labels and a Less / More legend.
@@ -41,7 +41,7 @@ Calendar heatmap: one cell per day from start, weeks as columns, in five levels,
 ## `Candlestick`
 
 ```csharp
-public int Candlestick(UiText id, ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
+public int Candlestick(scoped UiText id, scoped ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
 ```
 
 Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle's values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. Returns the candle under the crosshair (pointer or keys), or -1.
@@ -49,7 +49,7 @@ Candlestick chart: open, high, low and close per period with volume under it, fo
 ## `Funnel`
 
 ```csharp
-public int Funnel(UiText id, ReadOnlySpan<VizItem> stages, FunnelOpts o = default)
+public int Funnel(scoped UiText id, scoped ReadOnlySpan<VizItem> stages, FunnelOpts o = default)
 ```
 
 Funnel: stages narrowing by value, with the conversion between them.
@@ -57,7 +57,7 @@ Funnel: stages narrowing by value, with the conversion between them.
 ## `Heatmap`
 
 ```csharp
-public int Heatmap(UiText id, ReadOnlySpan<float> values, int rows, int cols, HeatmapOpts o = default)
+public int Heatmap(scoped UiText id, scoped ReadOnlySpan<float> values, int rows, int cols, HeatmapOpts o = default)
 ```
 
 Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the empty surface to the accent, with the range and a Less / More key below.
@@ -65,7 +65,7 @@ Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the 
 ## `RadarChart`
 
 ```csharp
-public int RadarChart(UiText id, ReadOnlySpan<Series> series, ReadOnlySpan<string> axes, RadarOpts o = default)
+public int RadarChart(scoped UiText id, scoped ReadOnlySpan<Series> series, scoped ReadOnlySpan<string> axes, RadarOpts o = default)
 ```
 
 Radar chart: series over shared axes (series[i].values[axis]), light fills with crisp outlines on hairline rings. The last series shows its points, or the one nearest the pointer, with a chip of the hovered value.
@@ -73,7 +73,7 @@ Radar chart: series over shared axes (series[i].values[axis]), light fills with 
 ## `RadialGauge`
 
 ```csharp
-public void RadialGauge(UiText id, float value, float min, float max, RadialGaugeOpts o = default)
+public void RadialGauge(scoped UiText id, float value, float min, float max, RadialGaugeOpts o = default)
 ```
 
 cui_radial_gauge_ex
@@ -81,7 +81,7 @@ cui_radial_gauge_ex
 ## `Sankey`
 
 ```csharp
-public int Sankey(UiText id, ReadOnlySpan<string> nodes, ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
+public int Sankey(scoped UiText id, scoped ReadOnlySpan<string> nodes, scoped ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
 ```
 
 Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. Returns the clicked node index, node_count + the clicked input link index, or -1.
@@ -89,7 +89,7 @@ Sankey: flows between nodes; columns follow the links from the sources. Slim nod
 ## `ScatterChart`
 
 ```csharp
-public int ScatterChart(UiText id, ReadOnlySpan<ScatterSeries> series, ScatterOpts o = default)
+public int ScatterChart(scoped UiText id, scoped ReadOnlySpan<ScatterSeries> series, ScatterOpts o = default)
 ```
 
 Scatter (or bubble) chart: points per series, optional sizes.
@@ -97,7 +97,7 @@ Scatter (or bubble) chart: points per series, optional sizes.
 ## `SplitBar`
 
 ```csharp
-public int SplitBar(UiText id, ReadOnlySpan<VizItem> items, SplitBarOpts o = default)
+public int SplitBar(scoped UiText id, scoped ReadOnlySpan<VizItem> items, SplitBarOpts o = default)
 ```
 
 Split bar: one bar split into parts, with a legend of values and shares.
@@ -105,13 +105,13 @@ Split bar: one bar split into parts, with a legend of values and shares.
 ## `Treemap`
 
 ```csharp
-public int Treemap(UiText id, ReadOnlySpan<VizItem> items, TreemapOpts o = default)
+public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, TreemapOpts o = default)
 ```
 
 Same as the overload with ref selected, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.
 
 ```csharp
-public int Treemap(UiText id, ReadOnlySpan<VizItem> items, ref int selected, TreemapOpts o = default)
+public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, ref int selected, TreemapOpts o = default)
 ```
 
 cui_treemap_ex
@@ -119,7 +119,7 @@ cui_treemap_ex
 ## `Waffle`
 
 ```csharp
-public int Waffle(UiText id, ReadOnlySpan<VizItem> items, WaffleOpts o = default)
+public int Waffle(scoped UiText id, scoped ReadOnlySpan<VizItem> items, WaffleOpts o = default)
 ```
 
 Waffle: a 10 x 10 grid of squares split by share, with a legend.

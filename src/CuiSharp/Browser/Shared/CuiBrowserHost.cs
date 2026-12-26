@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -11,11 +10,18 @@ using CuiSharp.Interop;
 namespace CuiSharp.Browser;
 
 /// <summary>
-/// Runs an application's frame callback on a windowless <see cref="CuiSurface"/> and presents it
-/// to the page through the flavor's JavaScript bridge. Application code gives the callback once
-/// with <see cref="Configure"/>; the browser bootstrap calls the exported members.
+/// Configures the application's browser frame. The SDK supplies the page loop and JavaScript transport.
 /// </summary>
-public static unsafe partial class CuiBrowserHost
+public static class CuiBrowserHost
+{
+    /// <summary>Registers the application callback, disposal and options before browser startup.</summary>
+    public static void Configure(DrawFn draw, Action? dispose = null, CuiBrowserOptions? options = null) =>
+        CuiBrowserInterop.Configure(draw, dispose, options);
+}
+
+// JS exports are transport, not the managed authoring API. Internal containing types can still
+// export public methods to JavaScript in both browser flavors; no public plumbing type is shipped.
+internal static unsafe partial class CuiBrowserInterop
 {
     private static CuiSurface? _surface;
     private static DrawFn? _draw;
@@ -44,7 +50,7 @@ public static unsafe partial class CuiBrowserHost
     private static GCHandle _clipboardHandle;
 
     /// <summary>Registers the frame callback and options for the browser host.</summary>
-    public static void Configure(DrawFn draw, Action? dispose = null, CuiBrowserOptions? options = null)
+    internal static void Configure(DrawFn draw, Action? dispose = null, CuiBrowserOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(draw);
         _draw = draw;
@@ -380,19 +386,18 @@ public static unsafe partial class CuiBrowserHost
         _forcePresent = true;
     }
 
-    /// <summary>Forwards the page's requested page index to <see cref="CuiBrowserOptions.PageSelected"/>.</summary>
     [JSExport]
-    public static void SetPage(int page)
+    public static void Navigate(string pathAndQuery)
     {
-        if (_draw is not null)
+        if (!_stopped && _draw is not null)
         {
-            _options.PageSelected?.Invoke(page);
+            _options.LocationChanged?.Invoke(pathAndQuery);
         }
     }
 
     // Enabled only by ?smoke, so test geometry and values come from the real app.
     [JSExport]
-    public static double[] SmokeBounds(string id)
+    public static double[] WidgetBounds(string query)
     {
         CuiSurface? surface = _surface;
         if (surface is not { RecordWidgets: true })
@@ -400,45 +405,21 @@ public static unsafe partial class CuiBrowserHost
             return [];
         }
 
-        RectF rect = surface.Ui.RectOf(id);
+        RectF rect = SemanticNode.Build(surface.SemanticFrame).TryFind(query, out SemanticNode node) ? node.Rect : default;
         return [rect.X, rect.Y, rect.W, rect.H];
     }
 
     [JSExport]
-    public static string? SmokeInputValue() => SmokeInput().Value;
+    public static string? WidgetValue(string query) => _surface is { RecordWidgets: true } surface
+        && SemanticNode.Build(surface.SemanticFrame).TryFind(query, out SemanticNode node) ? node.Value : null;
 
-    private static SemanticWidget SmokeInput()
-    {
-        if (_surface is { RecordWidgets: true } surface)
-        {
-            foreach (SemanticWidget widget in surface.Widgets)
-            {
-                if (widget.Kind == "Input"
-                    && (string.IsNullOrEmpty(_options.SmokeInputId) || widget.Text == _options.SmokeInputId))
-                {
-                    return widget;
-                }
-            }
-        }
-
-        throw new InvalidOperationException("Smoke test could not find the configured Input widget.");
-    }
-
-    /// <summary>The browser bridge's string settings: title, font URLs and smoke-test hooks.</summary>
+    /// <summary>The browser page's application settings.</summary>
     [JSExport]
     public static string? Setting(string name) => name switch
     {
         "title" => _options.Title,
         "cjkFont" => _options.CjkFontUrl,
         "emojiFont" => _options.EmojiFontUrl,
-        "smoke.inputId" => _options.SmokeInputId,
-        "smoke.inputPage" => _options.SmokeInputPage >= 0
-            ? _options.SmokeInputPage.ToString(CultureInfo.InvariantCulture)
-            : null,
-        "smoke.emojiId" => _options.SmokeEmojiId,
-        "smoke.emojiPage" => _options.SmokeEmojiPage >= 0
-            ? _options.SmokeEmojiPage.ToString(CultureInfo.InvariantCulture)
-            : null,
         _ => null,
     };
 

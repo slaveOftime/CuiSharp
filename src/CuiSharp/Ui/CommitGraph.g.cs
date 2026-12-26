@@ -9,22 +9,20 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class CommitGraphUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Version history: the branch lanes drawn beside each commit, newest first, with its message, branch and tag names, author, date and short hash. Each commit names its parents by row (parents come later in the array), so merges and branches draw as lines between lanes. Only the rows in view are built. Up and Down move the selection; Enter or a double-click activates.</summary>
+    public CommitGraphResult CommitGraph(scoped UiText id, scoped ReadOnlySpan<Commit> commits, ref int selected, CommitGraphOpts o = default)
     {
-        /// <summary>Version history: the branch lanes drawn beside each commit, newest first, with its message, branch and tag names, author, date and short hash. Each commit names its parents by row (parents come later in the array), so merges and branches draw as lines between lanes. Only the rows in view are built. Up and Down move the selection; Enter or a double-click activates.</summary>
-        public CommitGraphResult CommitGraph(UiText id, ReadOnlySpan<Commit> commits, ref int selected, CommitGraphOpts o = default)
-        {
-            var __commits = Utf8.AllocFrame<NativeCommit>(commits.Length);
-            for (int i = 0; i < commits.Length; i++) __commits[i] = commits[i].ToNative();
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.CommitGraph(ui.Handle, Utf8.Get(id), (nint)__commits, (int)(commits.Length), in __opts);
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "CommitGraph", id, (double)selected);
-            return CommitGraphResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __commits = Utf8.AllocFrame<NativeCommit>(commits.Length);
+        for (int i = 0; i < commits.Length; i++) __commits[i] = commits[i].ToNative();
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.CommitGraph(ui.Handle, Utf8.Get(id), (nint)__commits, (int)(commits.Length), in __opts);
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "CommitGraph", id, (double)selected);
+        return CommitGraphResult.FromNative(__result);
     }
+
 }

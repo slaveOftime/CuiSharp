@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `DiffView`
 
 ```csharp
-public DiffResult DiffView(UiText id, UiText oldText, UiText newText, ref int current, DiffOpts o = default)
+public DiffResult DiffView(scoped UiText id, scoped UiText oldText, scoped UiText newText, ref int current, DiffOpts o = default)
 ```
 
 cui_diff_view_ex

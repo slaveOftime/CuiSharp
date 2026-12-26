@@ -9,96 +9,104 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class NodeEditorUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Build the editor canvas and process gestures while it is enabled.</summary>
+    public OpenScope NodeEditor(scoped UiText id, ref NodeView view, NodeEditorOpts o = default)
     {
-        /// <summary>Build the editor canvas and process gestures while it is enabled.</summary>
-        public OpenScope NodeEditor(UiText id, ref NodeView view, NodeEditorOpts o = default)
-        {
-            var __view = view.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.NodeEditorBegin(ui.Handle, Utf8.Get(id), ref __view, in __opts);
-            view = NodeView.FromNative(__view);
-            return new OpenScope(ui.Handle, &Native.NodeEditorEnd, "NodeEditor", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void NodeEditor(UiText id, ref NodeView view, DrawFn body, NodeEditorOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.NodeEditor(id, ref view, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected.</summary>
-        public OpenScope Node(int nodeId, ref float x, ref float y, UiText title, NodeOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.NodeBegin(ui.Handle, nodeId, ref x, ref y, Utf8.Get(title), in __opts);
-            return new OpenScope(ui.Handle, &Native.NodeEnd, "Node", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Node(int nodeId, ref float x, ref float y, UiText title, DrawFn body, NodeOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Node(nodeId, ref x, ref y, title, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
-        public bool NodeInput(int pinId, UiText label, PinOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.NodeInput(ui.Handle, pinId, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "NodeInput", label);
-            return __result != 0;
-        }
-
-        /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
-        public bool NodeOutput(int pinId, UiText label, PinOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.NodeOutput(ui.Handle, pinId, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "NodeOutput", label);
-            return __result != 0;
-        }
-
-        /// <summary>A row for ordinary components. They are laid out at 100% and scaled with the view, so their text is sharpest at 100% zoom and below.</summary>
-        public LayoutScope NodeContent()
-        {
-            Native.NodeContentBegin(ui.Handle);
-            return new LayoutScope(ui.Handle, &Native.NodeContentEnd, "NodeContent", null);
-        }
-
-        /// <summary>A link from an output pin to an input pin. Returns true while it is selected.</summary>
-        public bool NodeLink(int linkId, int fromPin, int toPin)
-        {
-            var __result = Native.NodeLink(ui.Handle, linkId, fromPin, toPin);
-            return __result != 0;
-        }
-
-        /// <summary>What the user did this frame, one event per call; call them after cui_node_editor_begin (and up to the end of the frame).</summary>
-        public bool NodeLinkCreated(ref int fromPin, ref int toPin)
-        {
-            var __result = Native.NodeLinkCreated(ui.Handle, ref fromPin, ref toPin);
-            return __result != 0;
-        }
-
-        /// <summary>Part of cui_node_link — A link from an output pin to an input pin. Returns true while it is selected.</summary>
-        public bool NodeLinkRemoved(ref int linkId)
-        {
-            var __result = Native.NodeLinkRemoved(ui.Handle, ref linkId);
-            return __result != 0;
-        }
-
-        /// <summary>cui_node_deleted</summary>
-        public bool NodeDeleted(ref int nodeId)
-        {
-            var __result = Native.NodeDeleted(ui.Handle, ref nodeId);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __view = view.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.NodeEditorBegin(ui.Handle, Utf8.Get(id), ref __view, in __opts);
+        view = NodeView.FromNative(__view);
+        return new OpenScope(ui.Handle, &Native.NodeEditorEnd, "NodeEditor", id, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void NodeEditor(scoped UiText id, ref NodeView view, DrawFn body, NodeEditorOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.NodeEditor(id, ref view, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected.</summary>
+    public OpenScope Node(int nodeId, ref float x, ref float y, scoped UiText title, NodeOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.NodeBegin(ui.Handle, nodeId, ref x, ref y, Utf8.Get(title), in __opts);
+        return new OpenScope(ui.Handle, &Native.NodeEnd, "Node", title, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Node(int nodeId, ref float x, ref float y, scoped UiText title, DrawFn body, NodeOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Node(nodeId, ref x, ref y, title, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
+    public bool NodeInput(int pinId, scoped UiText label, PinOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.NodeInput(ui.Handle, pinId, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "NodeInput", label);
+        return __result != 0;
+    }
+
+    /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
+    public bool NodeOutput(int pinId, scoped UiText label, PinOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.NodeOutput(ui.Handle, pinId, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "NodeOutput", label);
+        return __result != 0;
+    }
+
+    /// <summary>A row for ordinary components. They are laid out at 100% and scaled with the view, so their text is sharpest at 100% zoom and below.</summary>
+    public LayoutScope NodeContent()
+    {
+        Ui ui = this;
+        Native.NodeContentBegin(ui.Handle);
+        return new LayoutScope(ui.Handle, &Native.NodeContentEnd, "NodeContent", null);
+    }
+
+    /// <summary>A link from an output pin to an input pin. Returns true while it is selected.</summary>
+    public bool NodeLink(int linkId, int fromPin, int toPin)
+    {
+        Ui ui = this;
+        var __result = Native.NodeLink(ui.Handle, linkId, fromPin, toPin);
+        return __result != 0;
+    }
+
+    /// <summary>What the user did this frame, one event per call; call them after cui_node_editor_begin (and up to the end of the frame).</summary>
+    public bool NodeLinkCreated(ref int fromPin, ref int toPin)
+    {
+        Ui ui = this;
+        var __result = Native.NodeLinkCreated(ui.Handle, ref fromPin, ref toPin);
+        return __result != 0;
+    }
+
+    /// <summary>Part of cui_node_link — A link from an output pin to an input pin. Returns true while it is selected.</summary>
+    public bool NodeLinkRemoved(ref int linkId)
+    {
+        Ui ui = this;
+        var __result = Native.NodeLinkRemoved(ui.Handle, ref linkId);
+        return __result != 0;
+    }
+
+    /// <summary>cui_node_deleted</summary>
+    public bool NodeDeleted(ref int nodeId)
+    {
+        Ui ui = this;
+        var __result = Native.NodeDeleted(ui.Handle, ref nodeId);
+        return __result != 0;
+    }
+
 }

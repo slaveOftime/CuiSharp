@@ -9,66 +9,68 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MoreFeedbackUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Announcement banner across the top of a view. Collapses smoothly when dismissed (*open becomes false). Returns true when the action is clicked.</summary>
+    public bool Banner(scoped UiText text, ref bool open, BannerOpts o = default)
     {
-        /// <summary>Announcement banner across the top of a view. Collapses smoothly when dismissed (*open becomes false). Returns true when the action is clicked.</summary>
-        public bool Banner(UiText text, ref bool open, BannerOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.Banner(ui.Handle, Utf8.Get(text), (nint)(&__open), in __opts);
-            open = __open != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "Banner", text, open, open ? SemanticState.Expanded : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>Countdown: days, hours, minutes and seconds as tiles whose digits roll.</summary>
-        public void Countdown(UiText id, double secondsLeft, CountdownOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Countdown(ui.Handle, Utf8.Get(id), secondsLeft, in __opts);
-            WidgetRecorder.Note(ui.Handle, "Countdown", id);
-        }
-
-        /// <summary>Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step&apos;s circle toggles done. Returns the index whose action was clicked, or -1.</summary>
-        public int Checklist(UiText id, Span<CheckStep> steps, ChecklistOpts o = default)
-        {
-            var __steps = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
-            for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
-            var __stepsSent = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
-            new Span<NativeCheckStep>(__steps, steps.Length).CopyTo(new Span<NativeCheckStep>(__stepsSent, steps.Length));
-            var __opts = o.ToNative();
-            var __result = Native.Checklist(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), in __opts);
-            if (UiMarshal.BlockChanged(__stepsSent, __steps, steps.Length))
-            {
-                for (int i = 0; i < steps.Length; i++)
-                {
-                    if (UiMarshal.BlockChanged(__stepsSent + i, __steps + i, 1)) steps[i] = CheckStep.FromNative(__steps[i]);
-                }
-            }
-            WidgetRecorder.Note(ui.Handle, "Checklist", id);
-            return __result;
-        }
-
-        /// <summary>Draw the cover while leaving hit testing to other widgets when it is disabled.</summary>
-        public OpenScope Veil(UiText id, ref bool revealed, VeilOpts o = default)
-        {
-            byte __revealed = (byte)(revealed ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.VeilBegin(ui.Handle, Utf8.Get(id), (nint)(&__revealed), in __opts);
-            revealed = __revealed != 0;
-            return new OpenScope(ui.Handle, &Native.VeilEnd, "Veil", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Veil(UiText id, ref bool revealed, DrawFn body, VeilOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Veil(id, ref revealed, o);
-            if (scope) body(ui);
-        }
-
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.Banner(ui.Handle, Utf8.Get(text), (nint)(&__open), in __opts);
+        open = __open != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "Banner", text, open, open ? SemanticState.Expanded : SemanticState.None);
+        return __result != 0;
     }
+
+    /// <summary>Countdown: days, hours, minutes and seconds as tiles whose digits roll.</summary>
+    public void Countdown(scoped UiText id, double secondsLeft, CountdownOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Countdown(ui.Handle, Utf8.Get(id), secondsLeft, in __opts);
+        WidgetRecorder.Note(ui.Handle, "Countdown", id);
+    }
+
+    /// <summary>Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step&apos;s circle toggles done. Returns the index whose action was clicked, or -1.</summary>
+    public int Checklist(scoped UiText id, scoped Span<CheckStep> steps, ChecklistOpts o = default)
+    {
+        Ui ui = this;
+        var __steps = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
+        for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
+        var __stepsSent = Utf8.AllocFrame<NativeCheckStep>(steps.Length);
+        new Span<NativeCheckStep>(__steps, steps.Length).CopyTo(new Span<NativeCheckStep>(__stepsSent, steps.Length));
+        var __opts = o.ToNative();
+        var __result = Native.Checklist(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), in __opts);
+        if (UiMarshal.BlockChanged(__stepsSent, __steps, steps.Length))
+        {
+            for (int i = 0; i < steps.Length; i++)
+            {
+                if (UiMarshal.BlockChanged(__stepsSent + i, __steps + i, 1)) steps[i] = CheckStep.FromNative(__steps[i]);
+            }
+        }
+        WidgetRecorder.Note(ui.Handle, "Checklist", id);
+        return __result;
+    }
+
+    /// <summary>Draw the cover while leaving hit testing to other widgets when it is disabled.</summary>
+    public OpenScope Veil(scoped UiText id, ref bool revealed, VeilOpts o = default)
+    {
+        Ui ui = this;
+        byte __revealed = (byte)(revealed ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.VeilBegin(ui.Handle, Utf8.Get(id), (nint)(&__revealed), in __opts);
+        revealed = __revealed != 0;
+        return new OpenScope(ui.Handle, &Native.VeilEnd, "Veil", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Veil(scoped UiText id, ref bool revealed, DrawFn body, VeilOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Veil(id, ref revealed, o);
+        if (scope) body(ui);
+    }
+
 }

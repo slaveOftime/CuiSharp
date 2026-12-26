@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `DocTabs`
 
 ```csharp
-public DocTabsResult DocTabs(UiText id, ReadOnlySpan<DocTab> tabs, ref int selected, DocTabsOpts o = default)
+public DocTabsResult DocTabs(scoped UiText id, scoped ReadOnlySpan<DocTab> tabs, ref int selected, DocTabsOpts o = default)
 ```
 
 Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: "main.c##src". The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window.
@@ -33,7 +33,7 @@ A small triangle in the corner of the previous component (at the end side) that 
 ## `MenuBar`
 
 ```csharp
-public LayoutScope MenuBar(UiText id, MenuBarOpts o = default)
+public LayoutScope MenuBar(scoped UiText id, MenuBarOpts o = default)
 ```
 
 Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu's mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise).
@@ -41,13 +41,13 @@ Menu bar: File / Edit / View along the top of a window. Each menu holds the usua
 ## `MenuBarMenu`
 
 ```csharp
-public OpenScope MenuBarMenu(UiText label, MenuBarMenuOpts o = default)
+public OpenScope MenuBarMenu(scoped UiText label, MenuBarMenuOpts o = default)
 ```
 
 One menu of the bar. Returns true while its items should be built; call cui_menu_bar_menu_end only then.
 
 ```csharp
-public void MenuBarMenu(UiText label, DrawFn body, MenuBarMenuOpts o = default)
+public void MenuBarMenu(scoped UiText label, DrawFn body, MenuBarMenuOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -55,7 +55,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `StatusBar`
 
 ```csharp
-public LayoutScope StatusBar(UiText id, StatusBarOpts o = default)
+public LayoutScope StatusBar(scoped UiText id, StatusBarOpts o = default)
 ```
 
 Status bar: a thin bar along the bottom of a window, with a hairline on top and no fill of its own (put it in a box with the background you want). Items go left to right; cui_status_bar_spacer sends the rest to the right edge.
@@ -63,7 +63,7 @@ Status bar: a thin bar along the bottom of a window, with a hairline on top and 
 ## `StatusBarItem`
 
 ```csharp
-public bool StatusBarItem(UiText label, StatusItemOpts o = default)
+public bool StatusBarItem(scoped UiText label, StatusItemOpts o = default)
 ```
 
 A small clickable item ("Ln 12, Col 4", "UTF-8"). Returns true when clicked.
@@ -87,7 +87,7 @@ cui_status_bar_spacer
 ## `StatusBarText`
 
 ```csharp
-public void StatusBarText(UiText text, StatusItemOpts o = default)
+public void StatusBarText(scoped UiText text, StatusItemOpts o = default)
 ```
 
 A message; `tone` colors its icon.
@@ -95,7 +95,7 @@ A message; `tone` colors its icon.
 ## `Toolbar`
 
 ```csharp
-public LayoutScope Toolbar(UiText id, ToolbarOpts o = default)
+public LayoutScope Toolbar(scoped UiText id, ToolbarOpts o = default)
 ```
 
 Toolbar: a row of compact icon buttons, toggles, separators and small text buttons. Icon only buttons show their tooltip as their name. Items that do not fit collapse, from the end, into a "more" menu; an item chosen there returns true on the next frame. Tab moves through the items.
@@ -103,7 +103,7 @@ Toolbar: a row of compact icon buttons, toggles, separators and small text butto
 ## `ToolbarButton`
 
 ```csharp
-public bool ToolbarButton(UiText icon, ref bool toggle, ToolOpts o = default)
+public bool ToolbarButton(scoped UiText icon, ref bool toggle, ToolOpts o = default)
 ```
 
 cui_toolbar_button_ex
@@ -111,7 +111,7 @@ cui_toolbar_button_ex
 ## `ToolbarCycle`
 
 ```csharp
-public bool ToolbarCycle(UiText id, ReadOnlySpan<string> items, ref int index, ref bool toggle, ToolOpts o = default)
+public bool ToolbarCycle(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, ref bool toggle, ToolOpts o = default)
 ```
 
 A small picker that steps through its choices on each click ("1x", "2x", "4x"). Returns true when *index changed.
@@ -127,7 +127,7 @@ A group of items: a raised well in the grouped style, set apart by separators in
 ## `ToolbarPrimary`
 
 ```csharp
-public bool ToolbarPrimary(UiText icon, ref bool toggle, ToolOpts o = default)
+public bool ToolbarPrimary(scoped UiText icon, ref bool toggle, ToolOpts o = default)
 ```
 
 The main action at the end of a grouped toolbar: a larger button filled with the text color.
@@ -135,7 +135,7 @@ The main action at the end of a grouped toolbar: a larger button filled with the
 ## `ToolbarRadio`
 
 ```csharp
-public bool ToolbarRadio(UiText id, ReadOnlySpan<string> icons, ref int index, ToolbarRadioOpts o = default)
+public bool ToolbarRadio(scoped UiText id, scoped ReadOnlySpan<string> icons, ref int index, ToolbarRadioOpts o = default)
 ```
 
 An inset set of icons of which one is on, like a segmented control. Left and Right move the choice. Returns true when *index changed. In the overflow menu each icon is an item named by its label.

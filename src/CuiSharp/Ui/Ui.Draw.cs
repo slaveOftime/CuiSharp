@@ -188,7 +188,7 @@ public unsafe ref partial struct Ui
     public bool IsFocusVisible(uint id) => Native.FocusVisible(Handle, id) != 0;
 
     /// <summary>
-    /// Reads the strokes drawn on a <see cref="CaptureUiExtensions.SignaturePad"/>: copies up to
+    /// Reads the strokes drawn on a <see cref="SignaturePad"/>: copies up to
     /// <paramref name="points"/>'s length of <c>(X, Y)</c> points and up to
     /// <paramref name="strokeEnds"/>'s length of stroke ends (<c>strokeEnds[i]</c> is one past the
     /// last point of stroke <c>i</c>), sets <paramref name="strokeCount"/> to the total number of
@@ -267,7 +267,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A stable <c>cui_id</c> for a string, for <c>Animate</c> and <c>State</c> callers.</summary>
-    public uint MakeId(UiText id) => Native.MakeId(Handle, Utf8.Get(id));
+    public uint MakeId(scoped UiText id) => Native.MakeId(Handle, Utf8.Get(id));
 
     /// <summary>Moves a value toward <paramref name="target"/> with a spring, keyed by id.</summary>
     public float Animate(UiText id, float target) => Native.Animate(Handle, MakeId(id), target);

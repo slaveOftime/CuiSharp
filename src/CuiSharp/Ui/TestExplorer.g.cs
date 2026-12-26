@@ -9,20 +9,18 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class TestExplorerUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Test results as a tree: suites fold, each test shows its status and time, and a failure shows its message under it. A suite&apos;s status sums up its tests. The toolbar runs everything, counts results and filters by status and by name. Hover a row for its run button. Only the rows in view are built. Up and Down move, Left and Right fold, Enter activates. Items are in tree order with their depth; the statuses are the pipeline&apos;s.</summary>
+    public TestExplorerResult TestExplorer(scoped UiText id, scoped ReadOnlySpan<TestItem> items, TestExplorerOpts o = default)
     {
-        /// <summary>Test results as a tree: suites fold, each test shows its status and time, and a failure shows its message under it. A suite&apos;s status sums up its tests. The toolbar runs everything, counts results and filters by status and by name. Hover a row for its run button. Only the rows in view are built. Up and Down move, Left and Right fold, Enter activates. Items are in tree order with their depth; the statuses are the pipeline&apos;s.</summary>
-        public TestExplorerResult TestExplorer(UiText id, ReadOnlySpan<TestItem> items, TestExplorerOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeTestItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.TestExplorer(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "TestExplorer", id);
-            return TestExplorerResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeTestItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.TestExplorer(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "TestExplorer", id);
+        return TestExplorerResult.FromNative(__result);
     }
+
 }

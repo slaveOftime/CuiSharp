@@ -9,190 +9,208 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DataDisplayUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Accordion / disclosure. Content animates its height.</summary>
+    public OpenScope Accordion(scoped UiText title, ref bool open)
     {
-        /// <summary>Accordion / disclosure. Content animates its height.</summary>
-        public OpenScope Accordion(UiText title, ref bool open)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __result = Native.AccordionBegin(ui.Handle, Utf8.Get(title), (nint)(&__open));
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.AccordionEnd, "Accordion", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Accordion(UiText title, ref bool open, DrawFn body)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Accordion(title, ref open);
-            if (scope) body(ui);
-        }
-
-        /// <summary>cui_tree_begin</summary>
-        public OpenScope Tree(UiText label, ref bool open, TreeOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.TreeBegin(ui.Handle, Utf8.Get(label), (nint)(&__open), in __opts);
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.TreeEnd, "Tree", label, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Tree(UiText label, ref bool open, DrawFn body, TreeOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Tree(label, ref open, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>the node created by the last cui_tree_begin was clicked</summary>
-        public bool TreeClicked()
-        {
-            var __result = Native.TreeClicked(ui.Handle);
-            return __result != 0;
-        }
-
-        /// <summary>List item: a selectable row with optional icon, subtitle and trailing text.</summary>
-        public bool ListItem(UiText title, ListItemOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ListItem(ui.Handle, Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ListItem", title);
-            return __result != 0;
-        }
-
-        /// <summary>Virtual list: only the visible rows are built, so lists with a million rows stay fast. Fills first/last with the visible range for this row count.</summary>
-        public LayoutScope VirtualList(UiText id, int count, float rowHeight, Size height, out int first, out int last)
-        {
-            int __first = 0;
-            int __last = 0;
-            Native.VirtualListBegin(ui.Handle, Utf8.Get(id), count, rowHeight, UiMarshal.ToNative(height), ref __first, ref __last);
-            first = __first;
-            last = __last;
-            return new LayoutScope(ui.Handle, &Native.VirtualListEnd, "VirtualList", id, deriveNamedId: true);
-        }
-
-        /// <summary>Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.</summary>
-        public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
-        {
-            var __columns = Utf8.AllocFrame<NativeTableColumn>(columns.Length);
-            for (int i = 0; i < columns.Length; i++) __columns[i] = columns[i].ToNative();
-            var __sort = sort.ToNative();
-            var __opts = o.ToNative((nint)(&__sort));
-            var __result = Native.TableBegin(ui.Handle, Utf8.Get(id), (nint)__columns, (int)(columns.Length), in __opts);
-            sort = TableSort.FromNative(__sort);
-            return new OpenScope(ui.Handle, &Native.TableEnd, "Table", id, __result != 0);
-        }
-
-        /// <summary>Same as the overload with ref sort, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
-        public OpenScope Table(UiText id, ReadOnlySpan<TableColumn> columns, TableOpts o = default)
-        {
-            var __columns = Utf8.AllocFrame<NativeTableColumn>(columns.Length);
-            for (int i = 0; i < columns.Length; i++) __columns[i] = columns[i].ToNative();
-            var __opts = o.ToNative(0);
-            var __result = Native.TableBegin(ui.Handle, Utf8.Get(id), (nint)__columns, (int)(columns.Length), in __opts);
-            return new OpenScope(ui.Handle, &Native.TableEnd, "Table", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Table(UiText id, ReadOnlySpan<TableColumn> columns, ref TableSort sort, DrawFn body, TableOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Table(id, columns, ref sort, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Begin a row. Returns true when the row is clicked.</summary>
-        public bool TableRow(bool selected)
-        {
-            var __result = Native.TableRow(ui.Handle, (byte)(selected ? 1 : 0));
-            return __result != 0;
-        }
-
-        /// <summary>Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
-        public void TableRevealRow(int row)
-        {
-            Native.TableRevealRow(ui.Handle, row);
-        }
-
-        /// <summary>A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.</summary>
-        public bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.TableGroupRow(ui.Handle, (nint)(&__open), in __opts);
-            open = __open != 0;
-            return __result != 0;
-        }
-
-        /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
-        public void TableCell()
-        {
-            Native.TableCell(ui.Handle);
-        }
-
-        /// <summary>Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.</summary>
-        public void TableCellText(UiText text)
-        {
-            Native.TableCellText(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "TableCellText", text);
-        }
-
-        /// <summary>cui_sparkline</summary>
-        public void Sparkline(ReadOnlySpan<float> values, Size width, float height, Color color)
-        {
-            Native.Sparkline(ui.Handle, UiMarshal.Values<float>(values), (int)(values.Length), UiMarshal.ToNative(width), height, UiMarshal.ToNative(color));
-        }
-
-        /// <summary>cui_gauge</summary>
-        public void Gauge(UiText label, float value, float size = 130)
-        {
-            Native.Gauge(ui.Handle, Utf8.Get(label), value, size);
-            WidgetRecorder.Note(ui.Handle, "Gauge", label);
-        }
-
-        /// <summary>Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ in color and in the density of their dots, so it still reads in grayscale, in print and without telling hues apart. One dot of space parts the parts, and the rest of `total` is free space in the track color. Hovering a part, or its legend entry, steps the others back and shows its name, value and share above the bar; the keyboard does the same with Left and Right. Returns the part shown, or -1.</summary>
-        public int PatternMeter(UiText id, ReadOnlySpan<MeterPart> parts, PatternMeterOpts o = default)
-        {
-            var __parts = Utf8.AllocFrame<NativeMeterPart>(parts.Length);
-            for (int i = 0; i < parts.Length; i++) __parts[i] = parts[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.PatternMeter(ui.Handle, Utf8.Get(id), (nint)__parts, (int)(parts.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "PatternMeter", id);
-            return __result;
-        }
-
-        /// <summary>cui_image_ex</summary>
-        public void Image(ulong tex, ImageOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Image(ui.Handle, (nuint)(tex), in __opts);
-        }
-
-        /// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.</summary>
-        public bool ImageViewer(UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
-        {
-            var __view = view.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.ImageViewer(ui.Handle, Utf8.Get(id), (nuint)(tex), imageW, imageH, ref __view, in __opts);
-            view = ImageView.FromNative(__view);
-            WidgetRecorder.Note(ui.Handle, "ImageViewer", id);
-            return __result != 0;
-        }
-
-        /// <summary>Returns true when the crop changed.</summary>
-        public bool Cropper(UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)
-        {
-            var __crop = UiMarshal.ToNative(crop);
-            var __opts = o.ToNative();
-            var __result = Native.Cropper(ui.Handle, Utf8.Get(id), (nuint)(tex), imageW, imageH, ref __crop, in __opts);
-            crop = UiMarshal.FromNative(__crop);
-            WidgetRecorder.Note(ui.Handle, "Cropper", id);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __result = Native.AccordionBegin(ui.Handle, Utf8.Get(title), (nint)(&__open));
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.AccordionEnd, "Accordion", title, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Accordion(scoped UiText title, ref bool open, DrawFn body)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Accordion(title, ref open);
+        if (scope) body(ui);
+    }
+
+    /// <summary>cui_tree_begin</summary>
+    public OpenScope Tree(scoped UiText label, ref bool open, TreeOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.TreeBegin(ui.Handle, Utf8.Get(label), (nint)(&__open), in __opts);
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.TreeEnd, "Tree", label, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Tree(scoped UiText label, ref bool open, DrawFn body, TreeOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Tree(label, ref open, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>the node created by the last cui_tree_begin was clicked</summary>
+    public bool TreeClicked()
+    {
+        Ui ui = this;
+        var __result = Native.TreeClicked(ui.Handle);
+        return __result != 0;
+    }
+
+    /// <summary>List item: a selectable row with optional icon, subtitle and trailing text.</summary>
+    public bool ListItem(scoped UiText title, ListItemOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ListItem(ui.Handle, Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ListItem", title);
+        return __result != 0;
+    }
+
+    /// <summary>Virtual list: only the visible rows are built, so lists with a million rows stay fast. Fills first/last with the visible range for this row count.</summary>
+    public LayoutScope VirtualList(scoped UiText id, int count, float rowHeight, Size height, out int first, out int last)
+    {
+        Ui ui = this;
+        int __first = 0;
+        int __last = 0;
+        Native.VirtualListBegin(ui.Handle, Utf8.Get(id), count, rowHeight, UiMarshal.ToNative(height), ref __first, ref __last);
+        first = __first;
+        last = __last;
+        return new LayoutScope(ui.Handle, &Native.VirtualListEnd, "VirtualList", id, deriveNamedId: true);
+    }
+
+    /// <summary>Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.</summary>
+    public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
+    {
+        Ui ui = this;
+        var __columns = Utf8.AllocFrame<NativeTableColumn>(columns.Length);
+        for (int i = 0; i < columns.Length; i++) __columns[i] = columns[i].ToNative();
+        var __sort = sort.ToNative();
+        var __opts = o.ToNative((nint)(&__sort));
+        var __result = Native.TableBegin(ui.Handle, Utf8.Get(id), (nint)__columns, (int)(columns.Length), in __opts);
+        sort = TableSort.FromNative(__sort);
+        return new OpenScope(ui.Handle, &Native.TableEnd, "Table", id, __result != 0);
+    }
+
+    /// <summary>Same as the overload with ref sort, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, TableOpts o = default)
+    {
+        Ui ui = this;
+        var __columns = Utf8.AllocFrame<NativeTableColumn>(columns.Length);
+        for (int i = 0; i < columns.Length; i++) __columns[i] = columns[i].ToNative();
+        var __opts = o.ToNative(0);
+        var __result = Native.TableBegin(ui.Handle, Utf8.Get(id), (nint)__columns, (int)(columns.Length), in __opts);
+        return new OpenScope(ui.Handle, &Native.TableEnd, "Table", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, ref TableSort sort, DrawFn body, TableOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Table(id, columns, ref sort, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Begin a row. Returns true when the row is clicked.</summary>
+    public bool TableRow(bool selected)
+    {
+        Ui ui = this;
+        var __result = Native.TableRow(ui.Handle, (byte)(selected ? 1 : 0));
+        return __result != 0;
+    }
+
+    /// <summary>Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
+    public void TableRevealRow(int row)
+    {
+        Ui ui = this;
+        Native.TableRevealRow(ui.Handle, row);
+    }
+
+    /// <summary>A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.</summary>
+    public bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.TableGroupRow(ui.Handle, (nint)(&__open), in __opts);
+        open = __open != 0;
+        return __result != 0;
+    }
+
+    /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
+    public void TableCell()
+    {
+        Ui ui = this;
+        Native.TableCell(ui.Handle);
+    }
+
+    /// <summary>Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.</summary>
+    public void TableCellText(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.TableCellText(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "TableCellText", text);
+    }
+
+    /// <summary>cui_sparkline</summary>
+    public void Sparkline(scoped ReadOnlySpan<float> values, Size width, float height, Color color)
+    {
+        Ui ui = this;
+        Native.Sparkline(ui.Handle, UiMarshal.Values<float>(values), (int)(values.Length), UiMarshal.ToNative(width), height, UiMarshal.ToNative(color));
+    }
+
+    /// <summary>cui_gauge</summary>
+    public void Gauge(scoped UiText label, float value, float size = 130)
+    {
+        Ui ui = this;
+        Native.Gauge(ui.Handle, Utf8.Get(label), value, size);
+        WidgetRecorder.Note(ui.Handle, "Gauge", label);
+    }
+
+    /// <summary>Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ in color and in the density of their dots, so it still reads in grayscale, in print and without telling hues apart. One dot of space parts the parts, and the rest of `total` is free space in the track color. Hovering a part, or its legend entry, steps the others back and shows its name, value and share above the bar; the keyboard does the same with Left and Right. Returns the part shown, or -1.</summary>
+    public int PatternMeter(scoped UiText id, scoped ReadOnlySpan<MeterPart> parts, PatternMeterOpts o = default)
+    {
+        Ui ui = this;
+        var __parts = Utf8.AllocFrame<NativeMeterPart>(parts.Length);
+        for (int i = 0; i < parts.Length; i++) __parts[i] = parts[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.PatternMeter(ui.Handle, Utf8.Get(id), (nint)__parts, (int)(parts.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "PatternMeter", id);
+        return __result;
+    }
+
+    /// <summary>cui_image_ex</summary>
+    public void Image(ulong tex, ImageOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Image(ui.Handle, (nuint)(tex), in __opts);
+    }
+
+    /// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.</summary>
+    public bool ImageViewer(scoped UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
+    {
+        Ui ui = this;
+        var __view = view.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.ImageViewer(ui.Handle, Utf8.Get(id), (nuint)(tex), imageW, imageH, ref __view, in __opts);
+        view = ImageView.FromNative(__view);
+        WidgetRecorder.Note(ui.Handle, "ImageViewer", id);
+        return __result != 0;
+    }
+
+    /// <summary>Returns true when the crop changed.</summary>
+    public bool Cropper(scoped UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)
+    {
+        Ui ui = this;
+        var __crop = UiMarshal.ToNative(crop);
+        var __opts = o.ToNative();
+        var __result = Native.Cropper(ui.Handle, Utf8.Get(id), (nuint)(tex), imageW, imageH, ref __crop, in __opts);
+        crop = UiMarshal.FromNative(__crop);
+        WidgetRecorder.Note(ui.Handle, "Cropper", id);
+        return __result != 0;
+    }
+
 }

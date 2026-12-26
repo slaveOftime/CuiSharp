@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Alert`
 
 ```csharp
-public bool Alert(UiText title, AlertOpts o = default)
+public bool Alert(scoped UiText title, AlertOpts o = default)
 ```
 
 Inline alert. Returns false once dismissed (when dismissible).
@@ -25,13 +25,13 @@ Inline alert. Returns false once dismissed (when dismissible).
 ## `Dialog`
 
 ```csharp
-public OpenScope Dialog(UiText title, ref bool open, DialogOpts o = default)
+public OpenScope Dialog(scoped UiText title, ref bool open, DialogOpts o = default)
 ```
 
 Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.
 
 ```csharp
-public void Dialog(UiText title, ref bool open, DrawFn body, DialogOpts o = default)
+public void Dialog(scoped UiText title, ref bool open, DrawFn body, DialogOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -47,13 +47,13 @@ A right-aligned row for dialog actions.
 ## `Sheet`
 
 ```csharp
-public OpenScope Sheet(UiText title, ref bool open, SheetOpts o = default)
+public OpenScope Sheet(scoped UiText title, ref bool open, SheetOpts o = default)
 ```
 
 cui_sheet_begin
 
 ```csharp
-public void Sheet(UiText title, ref bool open, DrawFn body, SheetOpts o = default)
+public void Sheet(scoped UiText title, ref bool open, DrawFn body, SheetOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -61,7 +61,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `Toast`
 
 ```csharp
-public int Toast(UiText title, ToastOpts o = default)
+public int Toast(scoped UiText title, ToastOpts o = default)
 ```
 
 Queue a toast. Returns a handle; cui_toast_action_clicked(handle) tells whether its action button was pressed before the toast started closing.

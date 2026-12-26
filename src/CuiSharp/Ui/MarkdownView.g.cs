@@ -9,18 +9,16 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MarkdownViewUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy:</summary>
+    public MarkdownResult Markdown(scoped UiText id, scoped UiText text, MarkdownOpts o = default)
     {
-        /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy:</summary>
-        public MarkdownResult Markdown(UiText id, UiText text, MarkdownOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Markdown(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Markdown", id);
-            return MarkdownResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Markdown(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Markdown", id);
+        return MarkdownResult.FromNative(__result);
     }
+
 }

@@ -9,93 +9,100 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class TreeTableAndPathBarUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>The next row in view: returns its node, or -1 when done. Then build its cells: cui_tree_table_name first, then cui_data_grid_cell(_text).</summary>
+    public int TreeTableRow()
     {
-        /// <summary>The next row in view: returns its node, or -1 when done. Then build its cells: cui_tree_table_name first, then cui_data_grid_cell(_text).</summary>
-        public int TreeTableRow()
-        {
-            var __result = Native.TreeTableRow(ui.Handle);
-            return __result;
-        }
-
-        /// <summary>The first cell: indentation, guides, the chevron, an icon and the name (cut short with a tooltip of the whole name when it does not fit).</summary>
-        public void TreeTableName(UiText label, UiText icon)
-        {
-            Native.TreeTableName(ui.Handle, Utf8.Get(label), Utf8.Get(icon));
-            WidgetRecorder.Note(ui.Handle, "TreeTableName", label);
-        }
-
-        /// <summary>depth of the current row, 0 at the top</summary>
-        public int TreeTableDepth()
-        {
-            var __result = Native.TreeTableDepth(ui.Handle);
-            return __result;
-        }
-
-        /// <summary>The context menu of table `id` (after cui_tree_table_end): true while it is open, with the node it was opened for in *node; fill it with cui_menu_item and friends, then call cui_tree_table_menu_end.</summary>
-        public OpenScope TreeTableMenu(UiText id, ref int node)
-        {
-            var __result = Native.TreeTableMenuBegin(ui.Handle, Utf8.Get(id), ref node);
-            return new OpenScope(ui.Handle, &Native.TreeTableMenuEnd, "TreeTableMenu", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void TreeTableMenu(UiText id, ref int node, DrawFn body)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.TreeTableMenu(id, ref node);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Path bar: a breadcrumb for file and scene paths. Segments are clickable, the last one is the current place. Middle segments that do not fit collapse into a &quot;...&quot; menu. With .menus, the chevron after segment k opens a menu you fill with the children of segment k (cui_path_bar_menu_begin). Click the empty part (or the current segment), or press Ctrl+L, to type a path: Enter submits it, Esc or clicking away cancels.</summary>
-        public PathBarResult PathBar(UiText id, ReadOnlySpan<string> segments, PathBarOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PathBar(ui.Handle, Utf8.Get(id), UiMarshal.Strings(segments), (int)(segments.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "PathBar", id);
-            return PathBarResult.FromNative(__result);
-        }
-
-        /// <summary>True while the menu of separator *segment is showing: build menu items for the children of that segment, then call cui_path_bar_menu_end.</summary>
-        public OpenScope PathBarMenu(UiText id, ref int segment)
-        {
-            var __result = Native.PathBarMenuBegin(ui.Handle, Utf8.Get(id), ref segment);
-            return new OpenScope(ui.Handle, &Native.PathBarMenuEnd, "PathBarMenu", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void PathBarMenu(UiText id, ref int segment, DrawFn body)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.PathBarMenu(id, ref segment);
-            if (scope) body(ui);
-        }
-
-        /// <summary>path: the folder shown, yours; the browser writes it as you move around.</summary>
-        public FileBrowserResult FileBrowser(UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)
-        {
-            var __pathSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x017edd89u, ref path, (int)pathCap);
-            var __opts = o.ToNative();
-            var __result = Native.FileBrowser(ui.Handle, Utf8.Get(id), (nint)__pathSlot.Buffer, (nuint)__pathSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__pathSlot)) path = Ui.DecodeText(__pathSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "FileBrowser", id, path);
-            return FileBrowserResult.FromNative(__result);
-        }
-
-        /// <summary>True once, with the chosen path in out, when the dialog is confirmed; *open turns false then, or on Cancel and Esc.</summary>
-        public bool FilePicker(UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __outSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcf7c3288u, ref @out, (int)outCap);
-            var __opts = o.ToNative();
-            var __result = Native.FilePicker(ui.Handle, Utf8.Get(id), (nint)(&__open), (nint)__outSlot.Buffer, (nuint)__outSlot.Capacity, in __opts);
-            open = __open != 0;
-            if (Ui.TextChanged(__outSlot)) @out = Ui.DecodeText(__outSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "FilePicker", id, @out, open ? SemanticState.Expanded : SemanticState.None);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __result = Native.TreeTableRow(ui.Handle);
+        return __result;
     }
+
+    /// <summary>The first cell: indentation, guides, the chevron, an icon and the name (cut short with a tooltip of the whole name when it does not fit).</summary>
+    public void TreeTableName(scoped UiText label, scoped UiText icon)
+    {
+        Ui ui = this;
+        Native.TreeTableName(ui.Handle, Utf8.Get(label), Utf8.Get(icon));
+        WidgetRecorder.Note(ui.Handle, "TreeTableName", label);
+    }
+
+    /// <summary>depth of the current row, 0 at the top</summary>
+    public int TreeTableDepth()
+    {
+        Ui ui = this;
+        var __result = Native.TreeTableDepth(ui.Handle);
+        return __result;
+    }
+
+    /// <summary>The context menu of table `id` (after cui_tree_table_end): true while it is open, with the node it was opened for in *node; fill it with cui_menu_item and friends, then call cui_tree_table_menu_end.</summary>
+    public OpenScope TreeTableMenu(scoped UiText id, ref int node)
+    {
+        Ui ui = this;
+        var __result = Native.TreeTableMenuBegin(ui.Handle, Utf8.Get(id), ref node);
+        return new OpenScope(ui.Handle, &Native.TreeTableMenuEnd, "TreeTableMenu", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void TreeTableMenu(scoped UiText id, ref int node, DrawFn body)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.TreeTableMenu(id, ref node);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Path bar: a breadcrumb for file and scene paths. Segments are clickable, the last one is the current place. Middle segments that do not fit collapse into a &quot;...&quot; menu. With .menus, the chevron after segment k opens a menu you fill with the children of segment k (cui_path_bar_menu_begin). Click the empty part (or the current segment), or press Ctrl+L, to type a path: Enter submits it, Esc or clicking away cancels.</summary>
+    public PathBarResult PathBar(scoped UiText id, scoped ReadOnlySpan<string> segments, PathBarOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PathBar(ui.Handle, Utf8.Get(id), UiMarshal.Strings(segments), (int)(segments.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "PathBar", id);
+        return PathBarResult.FromNative(__result);
+    }
+
+    /// <summary>True while the menu of separator *segment is showing: build menu items for the children of that segment, then call cui_path_bar_menu_end.</summary>
+    public OpenScope PathBarMenu(scoped UiText id, ref int segment)
+    {
+        Ui ui = this;
+        var __result = Native.PathBarMenuBegin(ui.Handle, Utf8.Get(id), ref segment);
+        return new OpenScope(ui.Handle, &Native.PathBarMenuEnd, "PathBarMenu", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void PathBarMenu(scoped UiText id, ref int segment, DrawFn body)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.PathBarMenu(id, ref segment);
+        if (scope) body(ui);
+    }
+
+    /// <summary>path: the folder shown, yours; the browser writes it as you move around.</summary>
+    public FileBrowserResult FileBrowser(scoped UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)
+    {
+        Ui ui = this;
+        var __pathSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x017edd89u, ref path, (int)pathCap);
+        var __opts = o.ToNative();
+        var __result = Native.FileBrowser(ui.Handle, Utf8.Get(id), (nint)__pathSlot.Buffer, (nuint)__pathSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__pathSlot)) path = Ui.DecodeText(__pathSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "FileBrowser", id, path);
+        return FileBrowserResult.FromNative(__result);
+    }
+
+    /// <summary>True once, with the chosen path in out, when the dialog is confirmed; *open turns false then, or on Cancel and Esc.</summary>
+    public bool FilePicker(scoped UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __outSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcf7c3288u, ref @out, (int)outCap);
+        var __opts = o.ToNative();
+        var __result = Native.FilePicker(ui.Handle, Utf8.Get(id), (nint)(&__open), (nint)__outSlot.Buffer, (nuint)__outSlot.Capacity, in __opts);
+        open = __open != 0;
+        if (Ui.TextChanged(__outSlot)) @out = Ui.DecodeText(__outSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "FilePicker", id, @out, open ? SemanticState.Expanded : SemanticState.None);
+        return __result != 0;
+    }
+
 }

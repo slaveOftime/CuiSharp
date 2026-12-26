@@ -9,57 +9,59 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MoreInputsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Inline edit: text that turns into a field in place. Click (or Enter when focused) to edit, Enter or clicking away saves, Esc cancels. Returns CUI_CHANGED when an edit is committed.</summary>
+    public int InlineEdit(scoped UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)
     {
-        /// <summary>Inline edit: text that turns into a field in place. Click (or Enter when focused) to edit, Enter or clicking away saves, Esc cancels. Returns CUI_CHANGED when an edit is committed.</summary>
-        public int InlineEdit(UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x7d0ae244u, ref buf, (int)cap);
-            var __opts = o.ToNative();
-            var __result = Native.InlineEdit(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "InlineEdit", id, buf);
-            return __result;
-        }
-
-        /// <summary>Edit a bounded scrub value and accept only a complete, finite numeric draft.</summary>
-        public bool Scrub(UiText label, ref float value, float min, float max, ScrubOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Scrub(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Scrub", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>Edit an amount only if its grouped display can represent the result.</summary>
-        public bool MoneyInput(UiText id, ref double value, MoneyOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.MoneyInput(ui.Handle, Utf8.Get(id), ref value, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "MoneyInput", id, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>Shortcut recorder: click and press a key combination to record it. Backspace clears, Esc cancels. Returns true when the combination changed. cui_shortcut_label formats a combination (&quot;Ctrl Shift K&quot;).</summary>
-        public bool ShortcutRecorder(UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)
-        {
-            var __combo = combo.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.ShortcutRecorder(ui.Handle, Utf8.Get(id), ref __combo, in __opts);
-            combo = KeyCombo.FromNative(__combo);
-            WidgetRecorder.Note(ui.Handle, "ShortcutRecorder", id);
-            return __result != 0;
-        }
-
-        /// <summary>cui_shortcut_label</summary>
-        public string? ShortcutLabel(KeyCombo combo)
-        {
-            var __combo = combo.ToNative();
-            var __result = Native.ShortcutLabel(ui.Handle, __combo);
-            return Marshal.PtrToStringUTF8(__result);
-        }
-
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x7d0ae244u, ref buf, (int)cap);
+        var __opts = o.ToNative();
+        var __result = Native.InlineEdit(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "InlineEdit", id, buf);
+        return __result;
     }
+
+    /// <summary>Edit a bounded scrub value and accept only a complete, finite numeric draft.</summary>
+    public bool Scrub(scoped UiText label, ref float value, float min, float max, ScrubOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Scrub(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Scrub", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>Edit an amount only if its grouped display can represent the result.</summary>
+    public bool MoneyInput(scoped UiText id, ref double value, MoneyOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.MoneyInput(ui.Handle, Utf8.Get(id), ref value, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "MoneyInput", id, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>Shortcut recorder: click and press a key combination to record it. Backspace clears, Esc cancels. Returns true when the combination changed. cui_shortcut_label formats a combination (&quot;Ctrl Shift K&quot;).</summary>
+    public bool ShortcutRecorder(scoped UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)
+    {
+        Ui ui = this;
+        var __combo = combo.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.ShortcutRecorder(ui.Handle, Utf8.Get(id), ref __combo, in __opts);
+        combo = KeyCombo.FromNative(__combo);
+        WidgetRecorder.Note(ui.Handle, "ShortcutRecorder", id);
+        return __result != 0;
+    }
+
+    /// <summary>cui_shortcut_label</summary>
+    public string? ShortcutLabel(KeyCombo combo)
+    {
+        Ui ui = this;
+        var __combo = combo.ToNative();
+        var __result = Native.ShortcutLabel(ui.Handle, __combo);
+        return Marshal.PtrToStringUTF8(__result);
+    }
+
 }

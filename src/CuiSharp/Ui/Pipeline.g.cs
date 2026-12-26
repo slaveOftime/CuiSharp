@@ -9,22 +9,20 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class PipelineUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_pipeline_ex</summary>
+    public PipelineResult Pipeline(scoped UiText id, scoped ReadOnlySpan<string> stages, scoped ReadOnlySpan<PipelineJob> jobs, ref int selected, PipelineOpts o = default)
     {
-        /// <summary>cui_pipeline_ex</summary>
-        public PipelineResult Pipeline(UiText id, ReadOnlySpan<string> stages, ReadOnlySpan<PipelineJob> jobs, ref int selected, PipelineOpts o = default)
-        {
-            var __jobs = Utf8.AllocFrame<NativePipelineJob>(jobs.Length);
-            for (int i = 0; i < jobs.Length; i++) __jobs[i] = jobs[i].ToNative();
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.Pipeline(ui.Handle, Utf8.Get(id), UiMarshal.Strings(stages), (int)(stages.Length), (nint)__jobs, (int)(jobs.Length), in __opts);
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "Pipeline", id, (double)selected);
-            return PipelineResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __jobs = Utf8.AllocFrame<NativePipelineJob>(jobs.Length);
+        for (int i = 0; i < jobs.Length; i++) __jobs[i] = jobs[i].ToNative();
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.Pipeline(ui.Handle, Utf8.Get(id), UiMarshal.Strings(stages), (int)(stages.Length), (nint)__jobs, (int)(jobs.Length), in __opts);
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "Pipeline", id, (double)selected);
+        return PipelineResult.FromNative(__result);
     }
+
 }

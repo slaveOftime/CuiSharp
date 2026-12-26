@@ -86,6 +86,7 @@ try {
         'bindings/coverage.txt'
         'src/CuiSharp/Interop/Native.g.cs'
         'src/CuiSharp/Interop/Structs.g.cs'
+        'src/CuiSharp/Rendering/DrawTypes.g.cs'
         'src/CuiSharp/Interop/Enums.g.cs'
         'src/CuiSharp/Interop/Constants.g.cs'
         'src/CuiSharp/Icons.g.cs'
@@ -151,6 +152,12 @@ try {
     Write-Host 'export-api: build the core for the catalog'
     & dotnet build (Join-Path $root 'src/CuiSharp/CuiSharp.csproj') -c Release -warnaserror
     if ($LASTEXITCODE -ne 0) { throw 'core build for the API catalog failed' }
+
+    Write-Host 'export-api: build testing and browser reference contracts'
+    foreach ($project in 'CuiSharp.Testing', 'CuiSharp.Browser.Api') {
+        & dotnet build (Join-Path $root "src/$project/$project.csproj") -c Release -warnaserror
+        if ($LASTEXITCODE -ne 0) { throw "$project build for the API catalog failed" }
+    }
 
     if ($NoDiff) {
         Write-Host 'export-api: --check'

@@ -9,127 +9,139 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MenusAndPopoversUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Popover anchored to the previous component. Toggle it with cui_popover_toggle / cui_popover_open.</summary>
+    public OpenScope Popover(scoped UiText id, PopoverOpts o = default)
     {
-        /// <summary>Popover anchored to the previous component. Toggle it with cui_popover_toggle / cui_popover_open.</summary>
-        public OpenScope Popover(UiText id, PopoverOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PopoverBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new OpenScope(ui.Handle, &Native.PopoverEnd, "Popover", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Popover(UiText id, DrawFn body, PopoverOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Popover(id, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and &quot;what&apos;s new&quot;. The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. What happened this frame: one of CUI_TOUR_*.</summary>
-        public TourAction Tour(UiText id, ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
-        {
-            var __steps = Utf8.AllocFrame<NativeTourStep>(steps.Length);
-            for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Tour(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), ref step, in __opts);
-            WidgetRecorder.Note(ui.Handle, "Tour", id);
-            return (TourAction)__result;
-        }
-
-        /// <summary>Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.</summary>
-        public void PopoverOpen(UiText id)
-        {
-            Native.PopoverOpen(ui.Handle, Utf8.Get(id));
-            WidgetRecorder.Note(ui.Handle, "PopoverOpen", id);
-        }
-
-        /// <summary>cui_popover_close</summary>
-        public void PopoverClose(UiText id)
-        {
-            Native.PopoverClose(ui.Handle, Utf8.Get(id));
-            WidgetRecorder.Note(ui.Handle, "PopoverClose", id);
-        }
-
-        /// <summary>Opens the popover named id if it is closed and closes it if it is open.</summary>
-        public void PopoverToggle(UiText id)
-        {
-            Native.PopoverToggle(ui.Handle, Utf8.Get(id));
-            WidgetRecorder.Note(ui.Handle, "PopoverToggle", id);
-        }
-
-        /// <summary>Whether the popover named id is open.</summary>
-        public bool PopoverIsOpen(UiText id)
-        {
-            var __result = Native.PopoverIsOpen(ui.Handle, Utf8.Get(id));
-            WidgetRecorder.Note(ui.Handle, "PopoverIsOpen", id);
-            return __result != 0;
-        }
-
-        /// <summary>Dropdown menu: a button that opens a menu. Items return true when chosen.</summary>
-        public OpenScope Menu(UiText label, MenuOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __enabled = WidgetRecorder.IsEnabled(ui.Handle);
-            var __result = Native.MenuBegin(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.NoteTrigger(ui.Handle, "MenuButton", label, __enabled, __result != 0);
-            return new OpenScope(ui.Handle, &Native.MenuEnd, "Menu", label, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Menu(UiText label, DrawFn body, MenuOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Menu(label, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Context menu: opens on right click over the previous component.</summary>
-        public OpenScope ContextMenu(UiText id)
-        {
-            var __result = Native.ContextMenuBegin(ui.Handle, Utf8.Get(id));
-            return new OpenScope(ui.Handle, &Native.ContextMenuEnd, "ContextMenu", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void ContextMenu(UiText id, DrawFn body)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.ContextMenu(id);
-            if (scope) body(ui);
-        }
-
-        /// <summary>cui_menu_item_ex</summary>
-        public bool MenuItem(UiText label, MenuItemOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.MenuItem(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "MenuItem", label);
-            return __result != 0;
-        }
-
-        /// <summary>cui_menu_separator</summary>
-        public void MenuSeparator()
-        {
-            Native.MenuSeparator(ui.Handle);
-        }
-
-        /// <summary>cui_menu_label</summary>
-        public void MenuLabel(UiText text)
-        {
-            Native.MenuLabel(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "MenuLabel", text);
-        }
-
-        /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.</summary>
-        public void Tooltip(UiText text)
-        {
-            Native.Tooltip(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Tooltip", text);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PopoverBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new OpenScope(ui.Handle, &Native.PopoverEnd, "Popover", id, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Popover(scoped UiText id, DrawFn body, PopoverOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Popover(id, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and &quot;what&apos;s new&quot;. The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. What happened this frame: one of CUI_TOUR_*.</summary>
+    public TourAction Tour(scoped UiText id, scoped ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
+    {
+        Ui ui = this;
+        var __steps = Utf8.AllocFrame<NativeTourStep>(steps.Length);
+        for (int i = 0; i < steps.Length; i++) __steps[i] = steps[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Tour(ui.Handle, Utf8.Get(id), (nint)__steps, (int)(steps.Length), ref step, in __opts);
+        WidgetRecorder.Note(ui.Handle, "Tour", id);
+        return (TourAction)__result;
+    }
+
+    /// <summary>Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.</summary>
+    public void PopoverOpen(scoped UiText id)
+    {
+        Ui ui = this;
+        Native.PopoverOpen(ui.Handle, Utf8.Get(id));
+        WidgetRecorder.Note(ui.Handle, "PopoverOpen", id);
+    }
+
+    /// <summary>cui_popover_close</summary>
+    public void PopoverClose(scoped UiText id)
+    {
+        Ui ui = this;
+        Native.PopoverClose(ui.Handle, Utf8.Get(id));
+        WidgetRecorder.Note(ui.Handle, "PopoverClose", id);
+    }
+
+    /// <summary>Opens the popover named id if it is closed and closes it if it is open.</summary>
+    public void PopoverToggle(scoped UiText id)
+    {
+        Ui ui = this;
+        Native.PopoverToggle(ui.Handle, Utf8.Get(id));
+        WidgetRecorder.Note(ui.Handle, "PopoverToggle", id);
+    }
+
+    /// <summary>Whether the popover named id is open.</summary>
+    public bool PopoverIsOpen(scoped UiText id)
+    {
+        Ui ui = this;
+        var __result = Native.PopoverIsOpen(ui.Handle, Utf8.Get(id));
+        WidgetRecorder.Note(ui.Handle, "PopoverIsOpen", id);
+        return __result != 0;
+    }
+
+    /// <summary>Dropdown menu: a button that opens a menu. Items return true when chosen.</summary>
+    public OpenScope Menu(scoped UiText label, MenuOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __enabled = WidgetRecorder.IsEnabled(ui.Handle);
+        var __result = Native.MenuBegin(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.NoteTrigger(ui.Handle, "MenuButton", label, __enabled, __result != 0);
+        return new OpenScope(ui.Handle, &Native.MenuEnd, "Menu", label, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Menu(scoped UiText label, DrawFn body, MenuOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Menu(label, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Context menu: opens on right click over the previous component.</summary>
+    public OpenScope ContextMenu(scoped UiText id)
+    {
+        Ui ui = this;
+        var __result = Native.ContextMenuBegin(ui.Handle, Utf8.Get(id));
+        return new OpenScope(ui.Handle, &Native.ContextMenuEnd, "ContextMenu", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void ContextMenu(scoped UiText id, DrawFn body)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.ContextMenu(id);
+        if (scope) body(ui);
+    }
+
+    /// <summary>cui_menu_item_ex</summary>
+    public bool MenuItem(scoped UiText label, MenuItemOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.MenuItem(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "MenuItem", label);
+        return __result != 0;
+    }
+
+    /// <summary>cui_menu_separator</summary>
+    public void MenuSeparator()
+    {
+        Ui ui = this;
+        Native.MenuSeparator(ui.Handle);
+    }
+
+    /// <summary>cui_menu_label</summary>
+    public void MenuLabel(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.MenuLabel(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "MenuLabel", text);
+    }
+
+    /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.</summary>
+    public void Tooltip(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.Tooltip(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Tooltip", text);
+    }
+
 }

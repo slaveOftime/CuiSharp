@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `CardStack`
 
 ```csharp
-public int CardStack(UiText id, int count, DrawFn body, CardStackOpts o = default)
+public int CardStack(scoped UiText id, int count, DrawFn body, CardStackOpts o = default)
 ```
 
 Card stack: a deck where the top card can be flicked away left or right. Build `count` cards; card 0 is the top. end returns -1 or 1 on the frame the top card leaves (to the left or right), else 0. The end call reports which card in the stack is active, or -1, so the body overload returns it.
@@ -33,13 +33,13 @@ cui_card_stack_item_begin
 ## `Carousel`
 
 ```csharp
-public OpenScope Carousel(UiText id, int count, ref int index, CarouselOpts o = default)
+public OpenScope Carousel(scoped UiText id, int count, ref int index, CarouselOpts o = default)
 ```
 
 Carousel: slides that you swipe, drag, scroll or page with the arrows and dots. Build every slide between begin and end: cui_carousel(ui, "tour", 4, &index, .height = 220) { for (int k = 0; k < 4; k++) cui_carousel_slide(ui) { ... } }
 
 ```csharp
-public void Carousel(UiText id, int count, ref int index, DrawFn body, CarouselOpts o = default)
+public void Carousel(scoped UiText id, int count, ref int index, DrawFn body, CarouselOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -55,7 +55,7 @@ cui_carousel_slide_begin
 ## `Counter`
 
 ```csharp
-public void Counter(UiText id, double value, CounterOpts o = default)
+public void Counter(scoped UiText id, double value, CounterOpts o = default)
 ```
 
 Odometer: a number whose digits roll to their new values.
@@ -63,7 +63,7 @@ Odometer: a number whose digits roll to their new values.
 ## `ImageCompare`
 
 ```csharp
-public bool ImageCompare(UiText id, ulong before, ulong after, ref float pos, CompareOpts o = default)
+public bool ImageCompare(scoped UiText id, ulong before, ulong after, ref float pos, CompareOpts o = default)
 ```
 
 Before and after: drag the divider to compare two images. *pos is 0..1.
@@ -71,7 +71,7 @@ Before and after: drag the divider to compare two images. *pos is 0..1.
 ## `Ticker`
 
 ```csharp
-public void Ticker(UiText id, ReadOnlySpan<TickerItem> items, TickerOpts o = default)
+public void Ticker(scoped UiText id, scoped ReadOnlySpan<TickerItem> items, TickerOpts o = default)
 ```
 
 Ticker: items that scroll by continuously, pausing on hover.

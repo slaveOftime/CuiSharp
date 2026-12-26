@@ -9,33 +9,31 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class KeyValueEditorUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_kv_editor_ex</summary>
+    public bool KvEditor(scoped UiText id, scoped Span<KeyValue> pairs, ref int count, KvEditorOpts o = default)
     {
-        /// <summary>cui_kv_editor_ex</summary>
-        public bool KvEditor(UiText id, Span<KeyValue> pairs, ref int count, KvEditorOpts o = default)
+        Ui ui = this;
+        var __pairs = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
+        for (int i = 0; i < pairs.Length; i++) __pairs[i] = pairs[i].ToNative();
+        int __pairsCount = count;
+        var __pairsSent = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
+        new Span<NativeKvPair>(__pairs, pairs.Length).CopyTo(new Span<NativeKvPair>(__pairsSent, pairs.Length));
+        int __pairsSentCount = __pairsCount;
+        var __opts = o.ToNative();
+        var __result = Native.KvEditor(ui.Handle, Utf8.Get(id), (nint)__pairs, ref __pairsCount, (int)(pairs.Length), in __opts);
+        int __pairsLive = Math.Clamp(__pairsCount, 0, pairs.Length);
+        if (__pairsLive > __pairsSentCount || UiMarshal.BlockChanged(__pairsSent, __pairs, __pairsLive))
         {
-            var __pairs = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
-            for (int i = 0; i < pairs.Length; i++) __pairs[i] = pairs[i].ToNative();
-            int __pairsCount = count;
-            var __pairsSent = Utf8.AllocFrame<NativeKvPair>(pairs.Length);
-            new Span<NativeKvPair>(__pairs, pairs.Length).CopyTo(new Span<NativeKvPair>(__pairsSent, pairs.Length));
-            int __pairsSentCount = __pairsCount;
-            var __opts = o.ToNative();
-            var __result = Native.KvEditor(ui.Handle, Utf8.Get(id), (nint)__pairs, ref __pairsCount, (int)(pairs.Length), in __opts);
-            int __pairsLive = Math.Clamp(__pairsCount, 0, pairs.Length);
-            if (__pairsLive > __pairsSentCount || UiMarshal.BlockChanged(__pairsSent, __pairs, __pairsLive))
+            for (int i = 0; i < __pairsLive; i++)
             {
-                for (int i = 0; i < __pairsLive; i++)
-                {
-                    if (i >= __pairsSentCount || UiMarshal.BlockChanged(__pairsSent + i, __pairs + i, 1)) pairs[i] = KeyValue.FromNative(__pairs[i]);
-                }
+                if (i >= __pairsSentCount || UiMarshal.BlockChanged(__pairsSent + i, __pairs + i, 1)) pairs[i] = KeyValue.FromNative(__pairs[i]);
             }
-            count = __pairsCount;
-            WidgetRecorder.Note(ui.Handle, "KvEditor", id);
-            return __result != 0;
         }
-
+        count = __pairsCount;
+        WidgetRecorder.Note(ui.Handle, "KvEditor", id);
+        return __result != 0;
     }
+
 }

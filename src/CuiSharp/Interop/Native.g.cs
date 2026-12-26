@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 namespace CuiSharp.Interop;
 
 /// <summary>Raw P/Invoke for cui.dll: one method per CUI_API function.</summary>
-public static unsafe partial class Native
+internal static unsafe partial class Native
 {
     /// <summary>cui_create</summary>
     [LibraryImport("cui", EntryPoint = "cui_create")]

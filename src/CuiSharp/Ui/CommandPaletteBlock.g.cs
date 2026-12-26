@@ -9,27 +9,26 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class CommandPaletteBlockUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;</summary>
+    public int CommandPalette(ref bool open, scoped ReadOnlySpan<Command> commands)
     {
-        /// <summary>Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;</summary>
-        public int CommandPalette(ref bool open, ReadOnlySpan<Command> commands)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __commands = Utf8.AllocFrame<NativeCommand>(commands.Length);
-            for (int i = 0; i < commands.Length; i++) __commands[i] = commands[i].ToNative();
-            var __result = Native.CommandPalette(ui.Handle, (nint)(&__open), (nint)__commands, (int)(commands.Length));
-            open = __open != 0;
-            return __result;
-        }
-
-        /// <summary>The text typed into the palette&apos;s search field, or &quot;&quot; while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette&apos;s own and changes with its next call.</summary>
-        public string? CommandPaletteQuery()
-        {
-            var __result = Native.CommandPaletteQuery(ui.Handle);
-            return Marshal.PtrToStringUTF8(__result);
-        }
-
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __commands = Utf8.AllocFrame<NativeCommand>(commands.Length);
+        for (int i = 0; i < commands.Length; i++) __commands[i] = commands[i].ToNative();
+        var __result = Native.CommandPalette(ui.Handle, (nint)(&__open), (nint)__commands, (int)(commands.Length));
+        open = __open != 0;
+        return __result;
     }
+
+    /// <summary>The text typed into the palette&apos;s search field, or &quot;&quot; while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette&apos;s own and changes with its next call.</summary>
+    public string? CommandPaletteQuery()
+    {
+        Ui ui = this;
+        var __result = Native.CommandPaletteQuery(ui.Handle);
+        return Marshal.PtrToStringUTF8(__result);
+    }
+
 }

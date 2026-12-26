@@ -60,6 +60,21 @@ Documentation docs = Documentation.Load(xmlPath);
 InitAccessors inits = InitAccessors.Load(assemblyPath);
 NullableModopts modopts = NullableModopts.Load(assemblyPath);
 Catalog catalog = Catalog.Build(assembly, docs, inits, modopts);
+// Testing and consumer-compiled browser sources are managed contracts too. Build their reference
+// assemblies before export; the installed tool still reads only this embedded data, never assemblies.
+foreach (string project in new[] { "CuiSharp.Testing", "CuiSharp.Browser.Api" })
+{
+    string path = Path.Combine(root, "src", project, "bin", "Release", "net10.0", project + ".dll");
+    if (!File.Exists(path))
+    {
+        throw new InvalidOperationException($"build src/{project} -c Release before exporting the complete API");
+    }
+    Assembly extra = Assembly.LoadFrom(path);
+    Catalog additional = Catalog.Build(extra, Documentation.Load(Path.ChangeExtension(path, ".xml")),
+        InitAccessors.Load(path), NullableModopts.Load(path));
+    catalog.Types.AddRange(additional.Types);
+}
+catalog.Types.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
 string json = Catalog.Render(catalog, assembly);
 
 // The pages quote the same member summaries the catalog carries, so they are rendered here and
@@ -817,7 +832,7 @@ internal sealed class CatalogType
     private static IEnumerable<CatalogMember> MembersOf(Type type, Documentation docs, HashSet<int>? forwardedTokens = null, InitAccessors? inits = null, NullableModopts? modopts = null)
     {
         modopts ??= NullableModopts.Empty;
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         // Identity for "already hoisted onto the type it extends" is the method's metadata
         // token. Name plus parameter types would collide between a forwarding overload and an
@@ -831,27 +846,42 @@ internal sealed class CatalogType
                      .Where(m => (!m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal)) && !m.Name.Contains('$') && !skip.Contains(m.MetadataToken))
                      .OrderBy(m => m.Name, StringComparer.Ordinal))
         {
-            yield return CatalogMember.ForMethod(m, docs, null, modopts);
+            if (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly)
+            {
+                yield return CatalogMember.ForMethod(m, docs, null, modopts);
+            }
         }
 
         foreach (ConstructorInfo c in type.GetConstructors(flags).OrderBy(c => c.GetParameters().Length))
         {
-            yield return CatalogMember.ForCtor(c, docs, modopts);
+            if (c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly)
+            {
+                yield return CatalogMember.ForCtor(c, docs, modopts);
+            }
         }
 
         foreach (PropertyInfo p in type.GetProperties(flags).OrderBy(p => p.Name, StringComparer.Ordinal))
         {
-            yield return CatalogMember.ForProperty(p, docs, inits ?? InitAccessors.Empty, modopts);
+            if (new[] { p.GetMethod, p.SetMethod }.Any(m => m is not null && (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly)))
+            {
+                yield return CatalogMember.ForProperty(p, docs, inits ?? InitAccessors.Empty, modopts);
+            }
         }
 
         foreach (FieldInfo f in type.GetFields(flags).Where(f => !f.IsSpecialName).OrderBy(f => f.Name, StringComparer.Ordinal))
         {
-            yield return CatalogMember.ForField(f, docs, modopts);
+            if (f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly)
+            {
+                yield return CatalogMember.ForField(f, docs, modopts);
+            }
         }
 
         foreach (EventInfo e in type.GetEvents(flags).OrderBy(e => e.Name, StringComparer.Ordinal))
         {
-            yield return CatalogMember.ForEvent(e, docs);
+            if (e.AddMethod is { } add && (add.IsPublic || add.IsFamily || add.IsFamilyOrAssembly))
+            {
+                yield return CatalogMember.ForEvent(e, docs);
+            }
         }
     }
 
@@ -997,8 +1027,7 @@ internal sealed class CatalogMember
     /// <summary>A parameter as identity: modifier, type, name, and its actual default.</summary>
     internal static string ParameterIdentity(ParameterInfo p)
     {
-        string modifier = p.IsOut ? "out " : p.IsIn ? "in " : p.ParameterType.IsByRef ? "ref " : "";
-        string type = modifier + SignatureNames.Annotated(p, null);
+        string type = SignatureNames.Modifier(p) + SignatureNames.Annotated(p, null);
         return p.HasDefaultValue ? $"{type} {p.Name} = {SignatureNames.Default(p)}" : $"{type} {p.Name}";
     }
 
@@ -1008,8 +1037,18 @@ internal sealed class CatalogMember
     /// extension member is shown as the instance call it is used as, so it carries no `static`.
     /// </summary>
     private static string MethodSignature(MethodInfo m, string name, List<CatalogParameter> parameters, bool isExtension, HashSet<Type>? returns)
-        => $"{(m.IsStatic && !isExtension ? "static " : "")}{SignatureNames.Annotated(m.ReturnParameter, returns)} " +
+        => $"{Access(m)}{(m.IsPublic ? "" : Dispatch(m))}{(m.IsStatic && !isExtension ? "static " : "")}{SignatureNames.Annotated(m.ReturnParameter, returns)} " +
            $"{SignatureNames.Identifier(name)}{GenericParameterList(m)}({SignatureNames.Parameters(parameters)}){Constraints(m)}";
+
+    private static bool Visible(MethodBase? method) => method is not null
+        && (method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly);
+
+    private static string Access(MethodBase method) => method.IsPublic ? ""
+        : method.IsFamilyOrAssembly ? "protected internal " : "protected ";
+
+    private static string Dispatch(MethodInfo method) => method.IsAbstract ? "abstract "
+        : method.GetBaseDefinition() != method ? (method.IsFinal ? "sealed override " : "override ")
+        : method.IsVirtual ? "virtual " : "";
 
     /// <summary>A conversion names its result once — `implicit operator Size(float points)`.</summary>
     private static string OperatorSignature(MethodInfo m, List<CatalogParameter> parameters)
@@ -1110,7 +1149,7 @@ internal sealed class CatalogMember
             parameters.Add(CatalogParameter.For(all[i], modopts.AnnotatedTypes(c, i)));
         }
         // the constructor of KeyFn<T> reads as KeyFn<T>(...), not as KeyFn`1(...)
-        string signature = $"{SignatureNames.Name(c.DeclaringType!)}({SignatureNames.Parameters(parameters)})";
+        string signature = $"{Access(c)}{SignatureNames.Name(c.DeclaringType!)}({SignatureNames.Parameters(parameters)})";
         return new CatalogMember
         {
             Name = ".ctor",
@@ -1130,10 +1169,11 @@ internal sealed class CatalogMember
         // the assembly's metadata signature (InitAccessors). Rendering init as `set` would
         // invite the after-construction assignment the declaration forbids.
         bool isInit = inits.IsInit(p.DeclaringType!, p.Name);
-        string access = (p.GetMethod?.IsPublic == true ? "get; " : "")
-            + (p.SetMethod?.IsPublic == true ? (isInit ? "init; " : "set; ") : "");
+        string access = (Visible(p.GetMethod) ? "get; " : "")
+            + (Visible(p.SetMethod) ? (isInit ? "init; " : "set; ") : "");
         HashSet<Type>? generics = p.GetMethod is null ? null : modopts.AnnotatedTypes(p.GetMethod, -1);
-        string signature = $"{(p.GetMethod?.IsStatic == true ? "static " : "")}{SignatureNames.Annotated(p, generics)} {SignatureNames.Identifier(p.Name)} {{ {access.TrimEnd()} }}";
+        MethodInfo accessor = Visible(p.GetMethod) ? p.GetMethod! : p.SetMethod!;
+        string signature = $"{Access(accessor)}{(accessor.IsPublic ? "" : Dispatch(accessor))}{(accessor.IsStatic ? "static " : "")}{SignatureNames.Annotated(p, generics)} {SignatureNames.Identifier(p.Name)} {{ {access.TrimEnd()} }}";
         return new CatalogMember
         {
             Name = p.Name,
@@ -1145,7 +1185,7 @@ internal sealed class CatalogMember
             // re-derive from reflection, and the rendered `{ get; init; }` is pinned behaviourally.
             Id = IdOf("property", p.Name, p.GetMethod?.IsStatic == true, 0,
                 SignatureNames.Annotated(p, null), "",
-                (p.GetMethod?.IsPublic == true ? "get;" : "") + (p.SetMethod?.IsPublic == true ? "set;" : ""))
+                (Visible(p.GetMethod) ? "get;" : "") + (Visible(p.SetMethod) ? "set;" : ""))
                 + "|" + Bind(signature, [], null),
         };
     }
@@ -1160,9 +1200,10 @@ internal sealed class CatalogMember
             string s => s,
             _ => Convert.ToString(raw, CultureInfo.InvariantCulture),
         };
+        string visibility = f.IsPublic ? "public" : f.IsFamilyOrAssembly ? "protected internal" : "protected";
         string signature = constant
-            ? $"public const {SignatureNames.Name(f.FieldType)} {SignatureNames.Identifier(f.Name)} = {SignatureNames.Literal(raw)}"
-            : $"public {(f.IsStatic ? "static " : "")}{(f.IsInitOnly ? "readonly " : "")}{SignatureNames.Annotated(f, modopts.AnnotatedFieldTypes(f))} {SignatureNames.Identifier(f.Name)}";
+            ? $"{visibility} const {SignatureNames.Name(f.FieldType)} {SignatureNames.Identifier(f.Name)} = {SignatureNames.Literal(raw)}"
+            : $"{visibility} {(f.IsStatic ? "static " : "")}{(f.IsInitOnly ? "readonly " : "")}{SignatureNames.Annotated(f, modopts.AnnotatedFieldTypes(f))} {SignatureNames.Identifier(f.Name)}";
         return new CatalogMember
         {
             Name = f.Name,
@@ -1256,11 +1297,10 @@ internal sealed class CatalogParameter
     {
         // Order matters: `in` and `out` parameters are by-ref too, and testing that first
         // rendered every generated `in opts` as `ref opts`.
-        string modifier = p.IsOut ? "out " : p.IsIn ? "in " : p.ParameterType.IsByRef ? "ref " : "";
         return new CatalogParameter
         {
             Name = p.Name ?? "?",
-            Type = modifier + SignatureNames.Annotated(p, genericNullable),
+            Type = SignatureNames.Modifier(p) + SignatureNames.Annotated(p, genericNullable),
             Default = p.HasDefaultValue ? SignatureNames.Default(p) : null,
         };
     }
@@ -1341,6 +1381,14 @@ internal static class SignatureNames
     }
 
     public static string Return(MethodInfo m) => Name(m.ReturnType);
+
+    public static string Modifier(ParameterInfo parameter)
+    {
+        bool scoped = parameter.GetCustomAttributesData().Any(a =>
+            a.AttributeType.FullName == "System.Runtime.CompilerServices.ScopedRefAttribute");
+        return (scoped ? "scoped " : "") + (parameter.IsOut ? "out "
+            : parameter.IsIn ? "in " : parameter.ParameterType.IsByRef ? "ref " : "");
+    }
 
     private static readonly NullabilityInfoContext Nulls = new();
 

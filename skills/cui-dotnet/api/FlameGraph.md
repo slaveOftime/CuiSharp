@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `FlameGraph`
 
 ```csharp
-public FlameResult FlameGraph(UiText id, ReadOnlySpan<FlameSpan> spans, ref FlameView view, ref int selected, FlameOpts o = default)
+public FlameResult FlameGraph(scoped UiText id, scoped ReadOnlySpan<FlameSpan> spans, ref FlameView view, ref int selected, FlameOpts o = default)
 ```
 
 selected: index into spans, -1 for none (may be NULL).

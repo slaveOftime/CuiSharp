@@ -463,7 +463,7 @@ async function runSmoke() {
       return;
     }
 
-    const [x, y, width, height] = host.SmokeBounds(inputId);
+    const [x, y, width, height] = host.WidgetBounds(`Input ${JSON.stringify(inputId)}`);
     check(width > 0 && height > 0, 'the smoke input field has no layout bounds');
     const rect = canvas.getBoundingClientRect();
     const pointer = { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0,
@@ -480,7 +480,7 @@ async function runSmoke() {
     await selectAll();
     input('insertText', 'Browser Input');
     await frame();
-    check(host.SmokeInputValue() === 'Browser Input', 'ordinary input did not replace the field value');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'ordinary input did not replace the field value');
 
     // Copy/paste goes through CUI's clipboard hooks and the browser paste event.
     await selectAll();
@@ -492,38 +492,38 @@ async function runSmoke() {
     await selectAll();
     input('insertText', 'replaced');
     await frame();
-    check(host.SmokeInputValue() === 'replaced', 'the field did not accept replacement text');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'replaced', 'the field did not accept replacement text');
     await selectAll();
     paste(null);
     await frame();
-    check(host.SmokeInputValue() === 'Browser Input', 'copy/paste did not round-trip the field value');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'copy/paste did not round-trip the field value');
     await selectAll();
     paste('Pasted from the clipboard');
     await frame();
-    check(host.SmokeInputValue() === 'Pasted from the clipboard', 'a system paste did not replace the field value');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Pasted from the clipboard', 'a system paste did not replace the field value');
 
     await selectAll();
     input('insertText', 'Browser Input');
     await frame();
-    check(host.SmokeInputValue() === 'Browser Input', 'the field did not return to its IME test value');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'the field did not return to its IME test value');
 
     await selectAll();
     keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
     input('insertCompositionText', 'zhong', true);
     key('keydown', 'Backspace', { isComposing: true });
     await frame();
-    check(host.SmokeInputValue() === 'Browser Input', 'IME preedit or its key leaked into the field');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'IME preedit or its key leaked into the field');
     keyboardSink.dispatchEvent(new CompositionEvent('compositionend', { data: '中文' }));
     if (settings.cjkFont) check(await cjkFont, 'Chinese font fallback did not load');
     await frame();
-    check(host.SmokeInputValue() === '中文', 'IME commit was lost or duplicated');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文', 'IME commit was lost or duplicated');
     check(hasTextInk(x, y, height), 'the committed Chinese text did not paint');
 
     await selectAll();
     input('insertText', '🙂');
     if (settings.emojiFont) check(await emojiFont, 'emoji text fallback did not load');
     await frame();
-    check(host.SmokeInputValue() === '🙂', 'the text field did not retain the emoji');
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '🙂', 'the text field did not retain the emoji');
     check(hasTextInk(x, y, height), 'the emoji in the text field did not paint');
 
     const emojiId = settings['smoke.emojiId'];
@@ -533,12 +533,12 @@ async function runSmoke() {
     }
 
     const emojiPage = parseInt(settings['smoke.emojiPage'] ?? '', 10);
-    if (Number.isInteger(emojiPage)) host.SetPage(emojiPage);
+    if (Number.isInteger(emojiPage)) host.Navigate(`?page=${emojiPage}`);
     host.PointerMove(rect.width - 8, rect.height / 2); // scroll the page, not the terminal or the log
     await frame();
     let colorPixels = 0;
     for (let i = 0; i < 18 && colorPixels < 20; i++) {
-      const [left, top, w, h] = host.SmokeBounds(emojiId);
+      const [left, top, w, h] = host.WidgetBounds(emojiId);
       const topVisible = Math.max(0, top);
       const visibleHeight = Math.min(rect.height, top + h) - topVisible;
       if (w > 0 && visibleHeight > 20) {
@@ -594,10 +594,11 @@ export async function start(exports) {
       title: host.Setting('title'),
       cjkFont: host.Setting('cjkFont'),
       emojiFont: host.Setting('emojiFont'),
-      'smoke.inputId': host.Setting('smoke.inputId'),
-      'smoke.inputPage': host.Setting('smoke.inputPage'),
-      'smoke.emojiId': host.Setting('smoke.emojiId'),
-      'smoke.emojiPage': host.Setting('smoke.emojiPage'),
+      // The app-owned page declares its test fixture. None of these are managed options.
+      'smoke.inputId': document.documentElement.dataset.cuiSmokeInputId,
+      'smoke.inputPage': document.documentElement.dataset.cuiSmokeInputPage,
+      'smoke.emojiId': document.documentElement.dataset.cuiSmokeEmojiId,
+      'smoke.emojiPage': document.documentElement.dataset.cuiSmokeEmojiPage,
     };
     if (settings.title) document.title = settings.title;
     // What the smoke test reads pixels with. It must not call getContext itself: on a canvas
@@ -608,10 +609,11 @@ export async function start(exports) {
     }
 
     const inputPage = parseInt(settings['smoke.inputPage'] ?? '', 10);
-    const requestedPage = smoke
-      ? (Number.isInteger(inputPage) ? inputPage : 0)
-      : Number(query.get('page'));
-    if (Number.isInteger(requestedPage)) host.SetPage(requestedPage);
+    if (smoke && Number.isInteger(inputPage)) host.Navigate(`?page=${inputPage}`);
+    else host.Navigate(location.pathname + location.search + location.hash);
+    const navigate = () => host.Navigate(location.pathname + location.search + location.hash);
+    window.addEventListener('popstate', navigate);
+    window.addEventListener('hashchange', navigate);
 
     // Keep the browser's pan/zoom gestures off the canvas even if a custom page stylesheet
     // omits the rule; the touch handlers below translate vertical drags to CUI scrolling.

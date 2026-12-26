@@ -9,101 +9,108 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class PickersUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>One or two months side by side; click a start and an end.</summary>
+    public bool RangeCalendar(scoped UiText id, ref DateRange range, int months)
     {
-        /// <summary>One or two months side by side; click a start and an end.</summary>
-        public bool RangeCalendar(UiText id, ref DateRange range, int months)
-        {
-            var __range = range.ToNative();
-            var __result = Native.RangeCalendar(ui.Handle, Utf8.Get(id), ref __range, months);
-            range = DateRange.FromNative(__range);
-            WidgetRecorder.Note(ui.Handle, "RangeCalendar", id);
-            return __result != 0;
-        }
-
-        /// <summary>cui_date_range_picker_ex</summary>
-        public bool DateRangePicker(UiText id, ref DateRange range, DateRangeOpts o = default)
-        {
-            var __range = range.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.DateRangePicker(ui.Handle, Utf8.Get(id), ref __range, in __opts);
-            range = DateRange.FromNative(__range);
-            WidgetRecorder.Note(ui.Handle, "DateRangePicker", id);
-            return __result != 0;
-        }
-
-        /// <summary>Time picker: a field that opens hour and minute columns. hour is 0..23.</summary>
-        public bool TimePicker(UiText id, ref int hour, ref int minute, TimeOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.TimePicker(ui.Handle, Utf8.Get(id), ref hour, ref minute, in __opts);
-            WidgetRecorder.Note(ui.Handle, "TimePicker", id);
-            return __result != 0;
-        }
-
-        /// <summary>Build a wheel picker, apply input routed to its drum, and draw its focus ring with its rows.</summary>
-        public bool WheelPicker(UiText id, ReadOnlySpan<string> items, ref int index, WheelOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.WheelPicker(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "WheelPicker", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>Time dial: a clock face. Drag the hand to set hours, then minutes.</summary>
-        public bool TimeDial(UiText id, ref int hour, ref int minute, float size)
-        {
-            var __result = Native.TimeDial(ui.Handle, Utf8.Get(id), ref hour, ref minute, size);
-            WidgetRecorder.Note(ui.Handle, "TimeDial", id);
-            return __result != 0;
-        }
-
-        /// <summary>Build a ruler slider: it takes vertical wheel input before the enclosing view and keeps every rounded value in range.</summary>
-        public bool RulerSlider(UiText label, ref float value, float min, float max, RulerOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.RulerSlider(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "RulerSlider", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>Range slider over a histogram of the data it filters.</summary>
-        public bool HistogramSlider(UiText label, ReadOnlySpan<float> bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.HistogramSlider(ui.Handle, Utf8.Get(label), UiMarshal.Values<float>(bins), (int)(bins.Length), ref lo, ref hi, min, max, in __opts);
-            WidgetRecorder.Note(ui.Handle, "HistogramSlider", label);
-            return __result != 0;
-        }
-
-        /// <summary>Knob, fader and level meter: the controls of audio, synth and mixer panels.</summary>
-        public bool Knob(UiText id, ref float value, float min, float max, KnobOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Knob(ui.Handle, Utf8.Get(id), ref value, min, max, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Knob", id, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>cui_fader_ex</summary>
-        public bool Fader(UiText id, ref float value, float min, float max, FaderOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Fader(ui.Handle, Utf8.Get(id), ref value, min, max, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Fader", id, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>Returns true when the clip light was clicked to clear it.</summary>
-        public bool LevelMeter(UiText id, ReadOnlySpan<float> levels, LevelMeterOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.LevelMeter(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(levels), (int)(levels.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "LevelMeter", id);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __range = range.ToNative();
+        var __result = Native.RangeCalendar(ui.Handle, Utf8.Get(id), ref __range, months);
+        range = DateRange.FromNative(__range);
+        WidgetRecorder.Note(ui.Handle, "RangeCalendar", id);
+        return __result != 0;
     }
+
+    /// <summary>cui_date_range_picker_ex</summary>
+    public bool DateRangePicker(scoped UiText id, ref DateRange range, DateRangeOpts o = default)
+    {
+        Ui ui = this;
+        var __range = range.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.DateRangePicker(ui.Handle, Utf8.Get(id), ref __range, in __opts);
+        range = DateRange.FromNative(__range);
+        WidgetRecorder.Note(ui.Handle, "DateRangePicker", id);
+        return __result != 0;
+    }
+
+    /// <summary>Time picker: a field that opens hour and minute columns. hour is 0..23.</summary>
+    public bool TimePicker(scoped UiText id, ref int hour, ref int minute, TimeOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.TimePicker(ui.Handle, Utf8.Get(id), ref hour, ref minute, in __opts);
+        WidgetRecorder.Note(ui.Handle, "TimePicker", id);
+        return __result != 0;
+    }
+
+    /// <summary>Build a wheel picker, apply input routed to its drum, and draw its focus ring with its rows.</summary>
+    public bool WheelPicker(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, WheelOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.WheelPicker(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "WheelPicker", id, (double)index);
+        return __result != 0;
+    }
+
+    /// <summary>Time dial: a clock face. Drag the hand to set hours, then minutes.</summary>
+    public bool TimeDial(scoped UiText id, ref int hour, ref int minute, float size)
+    {
+        Ui ui = this;
+        var __result = Native.TimeDial(ui.Handle, Utf8.Get(id), ref hour, ref minute, size);
+        WidgetRecorder.Note(ui.Handle, "TimeDial", id);
+        return __result != 0;
+    }
+
+    /// <summary>Build a ruler slider: it takes vertical wheel input before the enclosing view and keeps every rounded value in range.</summary>
+    public bool RulerSlider(scoped UiText label, ref float value, float min, float max, RulerOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.RulerSlider(ui.Handle, Utf8.Get(label), ref value, min, max, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "RulerSlider", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>Range slider over a histogram of the data it filters.</summary>
+    public bool HistogramSlider(scoped UiText label, scoped ReadOnlySpan<float> bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.HistogramSlider(ui.Handle, Utf8.Get(label), UiMarshal.Values<float>(bins), (int)(bins.Length), ref lo, ref hi, min, max, in __opts);
+        WidgetRecorder.Note(ui.Handle, "HistogramSlider", label);
+        return __result != 0;
+    }
+
+    /// <summary>Knob, fader and level meter: the controls of audio, synth and mixer panels.</summary>
+    public bool Knob(scoped UiText id, ref float value, float min, float max, KnobOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Knob(ui.Handle, Utf8.Get(id), ref value, min, max, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Knob", id, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>cui_fader_ex</summary>
+    public bool Fader(scoped UiText id, ref float value, float min, float max, FaderOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Fader(ui.Handle, Utf8.Get(id), ref value, min, max, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Fader", id, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>Returns true when the clip light was clicked to clear it.</summary>
+    public bool LevelMeter(scoped UiText id, scoped ReadOnlySpan<float> levels, LevelMeterOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.LevelMeter(ui.Handle, Utf8.Get(id), UiMarshal.Values<float>(levels), (int)(levels.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "LevelMeter", id);
+        return __result != 0;
+    }
+
 }

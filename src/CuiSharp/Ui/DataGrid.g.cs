@@ -9,57 +9,60 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DataGridUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>true when the row was clicked</summary>
+    public bool DataGridRow(int row)
     {
-        /// <summary>true when the row was clicked</summary>
-        public bool DataGridRow(int row)
-        {
-            var __result = Native.DataGridRow(ui.Handle, row);
-            return __result != 0;
-        }
-
-        /// <summary>next cell; put components inside</summary>
-        public void DataGridCell()
-        {
-            Native.DataGridCell(ui.Handle);
-        }
-
-        /// <summary>cui_data_grid_cell_text</summary>
-        public void DataGridCellText(UiText text)
-        {
-            Native.DataGridCellText(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "DataGridCellText", text);
-        }
-
-        /// <summary>Editable text cell: double click (or Enter on the cursor row) to edit, Enter or clicking away commits, Esc reverts. True when committed.</summary>
-        public bool DataGridCellEdit(ref string buf, int cap)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(buf)) ^ 0x8d22cccbu, ref buf, (int)cap);
-            var __result = Native.DataGridCellEdit(ui.Handle, (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            return __result != 0;
-        }
-
-        /// <summary>The same editable text, inside the current cell (after an avatar, say).</summary>
-        public bool DataGridEdit(ref string buf, int cap)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(buf)) ^ 0x05b0b400u, ref buf, (int)cap);
-            var __result = Native.DataGridEdit(ui.Handle, (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            return __result != 0;
-        }
-
-        /// <summary>Tree cell: indentation, a disclosure chevron and a label, for tree tables (use it in a table or grid cell). Returns true when *open toggled.</summary>
-        public bool TreeCell(UiText label, int depth, bool hasChildren, ref bool open, UiText icon)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __result = Native.TreeCell(ui.Handle, Utf8.Get(label), depth, (byte)(hasChildren ? 1 : 0), (nint)(&__open), Utf8.Get(icon));
-            open = __open != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "TreeCell", label, open, open ? SemanticState.Expanded : SemanticState.None);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __result = Native.DataGridRow(ui.Handle, row);
+        return __result != 0;
     }
+
+    /// <summary>next cell; put components inside</summary>
+    public void DataGridCell()
+    {
+        Ui ui = this;
+        Native.DataGridCell(ui.Handle);
+    }
+
+    /// <summary>cui_data_grid_cell_text</summary>
+    public void DataGridCellText(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.DataGridCellText(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "DataGridCellText", text);
+    }
+
+    /// <summary>Editable text cell: double click (or Enter on the cursor row) to edit, Enter or clicking away commits, Esc reverts. True when committed.</summary>
+    public bool DataGridCellEdit(ref string buf, int cap)
+    {
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(buf)) ^ 0x8d22cccbu, ref buf, (int)cap);
+        var __result = Native.DataGridCellEdit(ui.Handle, (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        return __result != 0;
+    }
+
+    /// <summary>The same editable text, inside the current cell (after an avatar, say).</summary>
+    public bool DataGridEdit(ref string buf, int cap)
+    {
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(buf)) ^ 0x05b0b400u, ref buf, (int)cap);
+        var __result = Native.DataGridEdit(ui.Handle, (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        return __result != 0;
+    }
+
+    /// <summary>Tree cell: indentation, a disclosure chevron and a label, for tree tables (use it in a table or grid cell). Returns true when *open toggled.</summary>
+    public bool TreeCell(scoped UiText label, int depth, bool hasChildren, ref bool open, scoped UiText icon)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __result = Native.TreeCell(ui.Handle, Utf8.Get(label), depth, (byte)(hasChildren ? 1 : 0), (nint)(&__open), Utf8.Get(icon));
+        open = __open != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "TreeCell", label, open, open ? SemanticState.Expanded : SemanticState.None);
+        return __result != 0;
+    }
+
 }

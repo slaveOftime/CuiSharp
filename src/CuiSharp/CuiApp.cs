@@ -217,10 +217,10 @@ public sealed unsafe class CuiApp : IDisposable
     public CuiWindow Window => _window;
 
     /// <summary>Queues a theme change for the next <see cref="Frame"/>.</summary>
-    public void SetTheme(Theme theme) { _theme = theme; _themeDirty = true; }
+    public void SetTheme(Theme theme) { _frame.VerifyAccess(); _theme = theme; _themeDirty = true; }
 
     /// <summary>Queues an accent change for the next <see cref="Frame"/>.</summary>
-    public void SetAccent(Accent accent) { _accent = accent; _accentDirty = true; }
+    public void SetAccent(Accent accent) { _frame.VerifyAccess(); _accent = accent; _accentDirty = true; }
 
     /// <summary>
     /// Starts or stops following the OS light/dark setting. Starting supersedes a pending
@@ -229,6 +229,7 @@ public sealed unsafe class CuiApp : IDisposable
     /// </summary>
     public void SetFollowSystemTheme(bool follow)
     {
+        _frame.VerifyAccess();
         if (follow)
         {
             _themeDirty = false;
@@ -372,6 +373,7 @@ public sealed unsafe class CuiApp : IDisposable
             return false;
         }
 
+        _frame.VerifyAccess();
         // Schedule what the caller's last draw asked for before entering the native wait.
         if (_inFrame)
         {
@@ -432,6 +434,7 @@ public sealed unsafe class CuiApp : IDisposable
     {
         if (_handle != 0)
         {
+            _frame.VerifyAccess();
             Native.AppQuit(_handle);
         }
     }
@@ -471,6 +474,7 @@ public sealed unsafe class CuiApp : IDisposable
             return false;
         }
 
+        _frame.VerifyAccess();
         // CUI checks the last completed frame before painting the current one. On the first
         // frame or after a resize, that check can accept a buffer smaller than what it writes.
         if (_inFrame)
@@ -839,6 +843,7 @@ public sealed unsafe class CuiApp : IDisposable
             return;
         }
 
+        _frame.VerifyAccess();
         _frame.CloseWork();
         if (_inFrame)
         {

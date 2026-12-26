@@ -9,28 +9,27 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class SchedulePickerUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>A cron schedule edited the friendly way: every N minutes, hourly at a minute, daily at a time, weekly on chosen days, monthly on a day, or a custom expression. It reads and writes `cron` (five fields: minute hour day month weekday) and shows what it means and when it runs next. Weekday and month names come from cui_set_strings.</summary>
+    public ScheduleResult SchedulePicker(scoped UiText id, ref string cron, int cap = 128, ScheduleOpts o = default)
     {
-        /// <summary>A cron schedule edited the friendly way: every N minutes, hourly at a minute, daily at a time, weekly on chosen days, monthly on a day, or a custom expression. It reads and writes `cron` (five fields: minute hour day month weekday) and shows what it means and when it runs next. Weekday and month names come from cui_set_strings.</summary>
-        public ScheduleResult SchedulePicker(UiText id, ref string cron, int cap = 128, ScheduleOpts o = default)
-        {
-            var __cronSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcce7694du, ref cron, (int)cap);
-            var __opts = o.ToNative();
-            var __result = Native.SchedulePicker(ui.Handle, Utf8.Get(id), (nint)__cronSlot.Buffer, (nuint)__cronSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__cronSlot)) cron = Ui.DecodeText(__cronSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "SchedulePicker", id, cron);
-            return ScheduleResult.FromNative(__result);
-        }
-
-        /// <summary>&quot;Every weekday at 09:30&quot;, in frame memory; NULL when invalid.</summary>
-        public string? CronDescribe(UiText cron)
-        {
-            var __result = Native.CronDescribe(ui.Handle, Utf8.Get(cron));
-            WidgetRecorder.Note(ui.Handle, "CronDescribe", cron);
-            return Marshal.PtrToStringUTF8(__result);
-        }
-
+        Ui ui = this;
+        var __cronSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0xcce7694du, ref cron, (int)cap);
+        var __opts = o.ToNative();
+        var __result = Native.SchedulePicker(ui.Handle, Utf8.Get(id), (nint)__cronSlot.Buffer, (nuint)__cronSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__cronSlot)) cron = Ui.DecodeText(__cronSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "SchedulePicker", id, cron);
+        return ScheduleResult.FromNative(__result);
     }
+
+    /// <summary>&quot;Every weekday at 09:30&quot;, in frame memory; NULL when invalid.</summary>
+    public string? CronDescribe(scoped UiText cron)
+    {
+        Ui ui = this;
+        var __result = Native.CronDescribe(ui.Handle, Utf8.Get(cron));
+        WidgetRecorder.Note(ui.Handle, "CronDescribe", cron);
+        return Marshal.PtrToStringUTF8(__result);
+    }
+
 }

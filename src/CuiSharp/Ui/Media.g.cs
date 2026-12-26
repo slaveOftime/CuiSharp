@@ -9,85 +9,90 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MediaUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Carousel: slides that you swipe, drag, scroll or page with the arrows and dots. Build every slide between begin and end: cui_carousel(ui, &quot;tour&quot;, 4, &amp;index, .height = 220) { for (int k = 0; k &lt; 4; k++) cui_carousel_slide(ui) { ... } }</summary>
+    public OpenScope Carousel(scoped UiText id, int count, ref int index, CarouselOpts o = default)
     {
-        /// <summary>Carousel: slides that you swipe, drag, scroll or page with the arrows and dots. Build every slide between begin and end: cui_carousel(ui, &quot;tour&quot;, 4, &amp;index, .height = 220) { for (int k = 0; k &lt; 4; k++) cui_carousel_slide(ui) { ... } }</summary>
-        public OpenScope Carousel(UiText id, int count, ref int index, CarouselOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.CarouselBegin(ui.Handle, Utf8.Get(id), count, ref index, in __opts);
-            return new OpenScope(ui.Handle, &Native.CarouselEnd, "Carousel", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Carousel(UiText id, int count, ref int index, DrawFn body, CarouselOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Carousel(id, count, ref index, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>cui_carousel_slide_begin</summary>
-        public LayoutScope CarouselSlide()
-        {
-            Native.CarouselSlideBegin(ui.Handle);
-            return new LayoutScope(ui.Handle, &Native.CarouselSlideEnd, "CarouselSlide", null);
-        }
-
-        /// <summary>Before and after: drag the divider to compare two images. *pos is 0..1.</summary>
-        public bool ImageCompare(UiText id, ulong before, ulong after, ref float pos, CompareOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ImageCompare(ui.Handle, Utf8.Get(id), (nuint)(before), (nuint)(after), ref pos, in __opts);
-            WidgetRecorder.Note(ui.Handle, "ImageCompare", id);
-            return __result != 0;
-        }
-
-        /// <summary>Card stack: a deck where the top card can be flicked away left or right. Build `count` cards; card 0 is the top. end returns -1 or 1 on the frame the top card leaves (to the left or right), else 0. The end call reports which card in the stack is active, or -1, so the body overload returns it.</summary>
-        public int CardStack(UiText id, int count, DrawFn body, CardStackOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            var __opts = o.ToNative();
-            int __scopeResult = default;
-            Native.CardStackBegin(ui.Handle, Utf8.Get(id), count, in __opts);
-            try
-            {
-                body(ui);
-            }
-            finally
-            {
-                var __reported = Native.CardStackEnd(ui.Handle);
-                __scopeResult = __reported;
-            }
-            return __scopeResult;
-        }
-
-        /// <summary>cui_card_stack_item_begin</summary>
-        public LayoutScope CardStackItem(int depth)
-        {
-            Native.CardStackItemBegin(ui.Handle, depth);
-            return new LayoutScope(ui.Handle, &Native.CardStackItemEnd, "CardStackItem", null);
-        }
-
-        /// <summary>Odometer: a number whose digits roll to their new values.</summary>
-        public void Counter(UiText id, double value, CounterOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Counter(ui.Handle, Utf8.Get(id), value, in __opts);
-            WidgetRecorder.Note(ui.Handle, "Counter", id);
-        }
-
-        /// <summary>Ticker: items that scroll by continuously, pausing on hover.</summary>
-        public void Ticker(UiText id, ReadOnlySpan<TickerItem> items, TickerOpts o = default)
-        {
-            var __items = Utf8.AllocFrame<NativeTickerItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __opts = o.ToNative();
-            Native.Ticker(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Ticker", id);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.CarouselBegin(ui.Handle, Utf8.Get(id), count, ref index, in __opts);
+        return new OpenScope(ui.Handle, &Native.CarouselEnd, "Carousel", id, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Carousel(scoped UiText id, int count, ref int index, DrawFn body, CarouselOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Carousel(id, count, ref index, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>cui_carousel_slide_begin</summary>
+    public LayoutScope CarouselSlide()
+    {
+        Ui ui = this;
+        Native.CarouselSlideBegin(ui.Handle);
+        return new LayoutScope(ui.Handle, &Native.CarouselSlideEnd, "CarouselSlide", null);
+    }
+
+    /// <summary>Before and after: drag the divider to compare two images. *pos is 0..1.</summary>
+    public bool ImageCompare(scoped UiText id, ulong before, ulong after, ref float pos, CompareOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ImageCompare(ui.Handle, Utf8.Get(id), (nuint)(before), (nuint)(after), ref pos, in __opts);
+        WidgetRecorder.Note(ui.Handle, "ImageCompare", id);
+        return __result != 0;
+    }
+
+    /// <summary>Card stack: a deck where the top card can be flicked away left or right. Build `count` cards; card 0 is the top. end returns -1 or 1 on the frame the top card leaves (to the left or right), else 0. The end call reports which card in the stack is active, or -1, so the body overload returns it.</summary>
+    public int CardStack(scoped UiText id, int count, DrawFn body, CardStackOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        var __opts = o.ToNative();
+        int __scopeResult = default;
+        Native.CardStackBegin(ui.Handle, Utf8.Get(id), count, in __opts);
+        try
+        {
+            body(ui);
+        }
+        finally
+        {
+            var __reported = Native.CardStackEnd(ui.Handle);
+            __scopeResult = __reported;
+        }
+        return __scopeResult;
+    }
+
+    /// <summary>cui_card_stack_item_begin</summary>
+    public LayoutScope CardStackItem(int depth)
+    {
+        Ui ui = this;
+        Native.CardStackItemBegin(ui.Handle, depth);
+        return new LayoutScope(ui.Handle, &Native.CardStackItemEnd, "CardStackItem", null);
+    }
+
+    /// <summary>Odometer: a number whose digits roll to their new values.</summary>
+    public void Counter(scoped UiText id, double value, CounterOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Counter(ui.Handle, Utf8.Get(id), value, in __opts);
+        WidgetRecorder.Note(ui.Handle, "Counter", id);
+    }
+
+    /// <summary>Ticker: items that scroll by continuously, pausing on hover.</summary>
+    public void Ticker(scoped UiText id, scoped ReadOnlySpan<TickerItem> items, TickerOpts o = default)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeTickerItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __opts = o.ToNative();
+        Native.Ticker(ui.Handle, Utf8.Get(id), (nint)__items, (int)(items.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Ticker", id);
+    }
+
 }

@@ -9,67 +9,72 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class TextUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_text_ex</summary>
+    public void Text(scoped UiText text, TextOpts o = default)
     {
-        /// <summary>cui_text_ex</summary>
-        public void Text(UiText text, TextOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Text(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Text", text);
-        }
-
-        /// <summary>1..4</summary>
-        public void Heading(UiText text, int level = 2)
-        {
-            Native.Heading(ui.Handle, Utf8.Get(text), level);
-            WidgetRecorder.Note(ui.Handle, "Heading", text);
-        }
-
-        /// <summary>medium weight</summary>
-        public void Label(UiText text)
-        {
-            Native.Label(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Label", text);
-        }
-
-        /// <summary>secondary color</summary>
-        public void Secondary(UiText text)
-        {
-            Native.Secondary(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Secondary", text);
-        }
-
-        /// <summary>small, muted</summary>
-        public void Muted(UiText text)
-        {
-            Native.Muted(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Muted", text);
-        }
-
-        /// <summary>inline code</summary>
-        public void Code(UiText text)
-        {
-            Native.Code(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Code", text);
-        }
-
-        /// <summary>keyboard keycap, e.g. &quot;Ctrl K&quot;</summary>
-        public void Kbd(UiText keys)
-        {
-            Native.Kbd(ui.Handle, Utf8.Get(keys));
-            WidgetRecorder.Note(ui.Handle, "Kbd", keys);
-        }
-
-        /// <summary>cui_link</summary>
-        public bool Link(UiText text)
-        {
-            var __result = Native.Link(ui.Handle, Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "Link", text);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Text(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Text", text);
     }
+
+    /// <summary>1..4</summary>
+    public void Heading(scoped UiText text, int level = 2)
+    {
+        Ui ui = this;
+        Native.Heading(ui.Handle, Utf8.Get(text), level);
+        WidgetRecorder.Note(ui.Handle, "Heading", text);
+    }
+
+    /// <summary>medium weight</summary>
+    public void Label(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.Label(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Label", text);
+    }
+
+    /// <summary>secondary color</summary>
+    public void Secondary(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.Secondary(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Secondary", text);
+    }
+
+    /// <summary>small, muted</summary>
+    public void Muted(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.Muted(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Muted", text);
+    }
+
+    /// <summary>inline code</summary>
+    public void Code(scoped UiText text)
+    {
+        Ui ui = this;
+        Native.Code(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Code", text);
+    }
+
+    /// <summary>keyboard keycap, e.g. &quot;Ctrl K&quot;</summary>
+    public void Kbd(scoped UiText keys)
+    {
+        Ui ui = this;
+        Native.Kbd(ui.Handle, Utf8.Get(keys));
+        WidgetRecorder.Note(ui.Handle, "Kbd", keys);
+    }
+
+    /// <summary>cui_link</summary>
+    public bool Link(scoped UiText text)
+    {
+        Ui ui = this;
+        var __result = Native.Link(ui.Handle, Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "Link", text);
+        return __result != 0;
+    }
+
 }

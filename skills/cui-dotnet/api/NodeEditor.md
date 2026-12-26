@@ -17,13 +17,13 @@ protected override void Draw(Ui ui)
 ## `Node`
 
 ```csharp
-public OpenScope Node(int nodeId, ref float x, ref float y, UiText title, NodeOpts o = default)
+public OpenScope Node(int nodeId, ref float x, ref float y, scoped UiText title, NodeOpts o = default)
 ```
 
 A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected.
 
 ```csharp
-public void Node(int nodeId, ref float x, ref float y, UiText title, DrawFn body, NodeOpts o = default)
+public void Node(int nodeId, ref float x, ref float y, scoped UiText title, DrawFn body, NodeOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -47,13 +47,13 @@ cui_node_deleted
 ## `NodeEditor`
 
 ```csharp
-public OpenScope NodeEditor(UiText id, ref NodeView view, NodeEditorOpts o = default)
+public OpenScope NodeEditor(scoped UiText id, ref NodeView view, NodeEditorOpts o = default)
 ```
 
 Build the editor canvas and process gestures while it is enabled.
 
 ```csharp
-public void NodeEditor(UiText id, ref NodeView view, DrawFn body, NodeEditorOpts o = default)
+public void NodeEditor(scoped UiText id, ref NodeView view, DrawFn body, NodeEditorOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -61,7 +61,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `NodeInput`
 
 ```csharp
-public bool NodeInput(int pinId, UiText label, PinOpts o = default)
+public bool NodeInput(int pinId, scoped UiText label, PinOpts o = default)
 ```
 
 A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.
@@ -93,7 +93,7 @@ Part of cui_node_link — A link from an output pin to an input pin. Returns tru
 ## `NodeOutput`
 
 ```csharp
-public bool NodeOutput(int pinId, UiText label, PinOpts o = default)
+public bool NodeOutput(int pinId, scoped UiText label, PinOpts o = default)
 ```
 
 A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.

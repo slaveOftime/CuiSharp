@@ -9,37 +9,37 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class ButtonsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_button_ex</summary>
+    public bool Button(scoped UiText label, ButtonOpts o = default)
     {
-        /// <summary>cui_button_ex</summary>
-        public bool Button(UiText label, ButtonOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Button(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Button", label, o.Disabled || o.Loading);
-            return __result != 0;
-        }
-
-        /// <summary>Square/round button with only an icon. Give it a tooltip so it has a name.</summary>
-        public bool IconButton(UiText icon, ButtonOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.IconButton(ui.Handle, Utf8.Get(icon), in __opts);
-            WidgetRecorder.Note(ui.Handle, "IconButton", string.IsNullOrEmpty(o.Tooltip) ? icon : (UiText)o.Tooltip, o.Disabled || o.Loading);
-            return __result != 0;
-        }
-
-        /// <summary>Segmented control: a row of options with a gliding highlight.</summary>
-        public bool Segmented(UiText id, ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)
-        {
-            if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Segmented(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            WidgetRecorder.NoteItems(ui.Handle, "Segmented", "Segment", id, items, index);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Button(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Button", label, o.Disabled || o.Loading);
+        return __result != 0;
     }
+
+    /// <summary>Square/round button with only an icon. Give it a tooltip so it has a name.</summary>
+    public bool IconButton(scoped UiText icon, ButtonOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.IconButton(ui.Handle, Utf8.Get(icon), in __opts);
+        WidgetRecorder.Note(ui.Handle, "IconButton", string.IsNullOrEmpty(o.Tooltip) ? icon : (UiText)o.Tooltip, o.Disabled || o.Loading);
+        return __result != 0;
+    }
+
+    /// <summary>Segmented control: a row of options with a gliding highlight.</summary>
+    public bool Segmented(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)
+    {
+        Ui ui = this;
+        if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Segmented(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        WidgetRecorder.NoteItems(ui.Handle, "Segmented", "Segment", id, items, index);
+        return __result != 0;
+    }
+
 }

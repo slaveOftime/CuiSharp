@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ConfirmPopover`
 
 ```csharp
-public bool ConfirmPopover(UiText id, ConfirmPopoverOpts o = default)
+public bool ConfirmPopover(scoped UiText id, ConfirmPopoverOpts o = default)
 ```
 
 Require a fresh Enter when an activation opens the question in this frame.
@@ -25,13 +25,13 @@ Require a fresh Enter when an activation opens the question in this frame.
 ## `ExpandableCard`
 
 ```csharp
-public OpenScope ExpandableCard(UiText title, ref bool open, ExpandableCardOpts o = default)
+public OpenScope ExpandableCard(scoped UiText title, ref bool open, ExpandableCardOpts o = default)
 ```
 
 Expandable card: a card whose header opens a body with a height spring.
 
 ```csharp
-public void ExpandableCard(UiText title, ref bool open, DrawFn body, ExpandableCardOpts o = default)
+public void ExpandableCard(scoped UiText title, ref bool open, DrawFn body, ExpandableCardOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -39,7 +39,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `ExpandableText`
 
 ```csharp
-public bool ExpandableText(UiText id, UiText text, ExpandableTextOpts o = default)
+public bool ExpandableText(scoped UiText id, scoped UiText text, ExpandableTextOpts o = default)
 ```
 
 Draw expandable text with a toggle that keeps its identity when its label changes.
@@ -47,13 +47,13 @@ Draw expandable text with a toggle that keeps its identity when its label change
 ## `HoverCard`
 
 ```csharp
-public OpenScope HoverCard(UiText id, HoverCardOpts o = default)
+public OpenScope HoverCard(scoped UiText id, HoverCardOpts o = default)
 ```
 
 Keep a dismissed card closed until the pointer leaves its anchor.
 
 ```csharp
-public void HoverCard(UiText id, DrawFn body, HoverCardOpts o = default)
+public void HoverCard(scoped UiText id, DrawFn body, HoverCardOpts o = default)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -61,7 +61,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `Toc`
 
 ```csharp
-public int Toc(UiText scrollId, ReadOnlySpan<TocItem> items)
+public int Toc(scoped UiText scrollId, scoped ReadOnlySpan<TocItem> items)
 ```
 
 Table of contents for a scroll area: highlights the section in view on a progress rail, and scrolls to a section when clicked. Put cui_toc_anchor(ui, "anchor") at each heading inside the scroll area, and call cui_toc in the same scope as the scroll area. Returns the active index.
@@ -69,7 +69,7 @@ Table of contents for a scroll area: highlights the section in view on a progres
 ## `TocAnchor`
 
 ```csharp
-public void TocAnchor(UiText anchor)
+public void TocAnchor(scoped UiText anchor)
 ```
 
 cui_toc_anchor

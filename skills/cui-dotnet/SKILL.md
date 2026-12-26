@@ -251,7 +251,10 @@ ui.Text("Saved"u8);
 ui.Text($"Clicked {count,6:D3} times");
 ```
 
-Never keep a `UiText` for the next frame. There is no `Textf` method.
+Never keep a `UiText` for the next frame. A default or destroyed `Ui` is not a drawing context.
+Windows, surfaces and native UI state are accessed on their owning thread; publish background data
+through an operation. `RequestClose` is the explicitly thread-safe window request. There is no
+`Textf` method.
 
 ## Containers are `using` scopes
 
@@ -483,6 +486,11 @@ Outside a frame there is no theme to resolve against, so keep tokens opaque and 
 
 ## State goes in `ref`
 
+Password inputs and OTP fields remain in the semantic tree, marked `protected`, but expose no
+recorded value—not even a mask or its length. The app still receives edits through its `ref string`.
+`Date.Today` reads today's local date without a Ui; `Date` converts to/from `DateOnly` for model data.
+
+
 ```csharp
 bool notifications = true;
 float volume = 64;
@@ -543,6 +551,19 @@ Input record arrays (`QueryField.Choices`, `ApiEndpoint.Params`, `UptimeService.
 `StackFrame.Source`, `FilterField.Options`) need no companion count: their native counts always
 follow the current array length (null and empty mean zero). Counts on output records remain data.
 
+### Reorderable lists
+
+```csharp
+using var list = ui.Reorder("tasks", order);
+for (int position = 0; position < order.Length; position++)
+    using (ui.ReorderItem(position)) ui.Text(tasks[order[position]].Title);
+if (list.Finish()) SaveOrder();
+```
+
+`using` closes on every path; `Finish` reports the move once for that handle. Native commits moves
+when the list opens, so `order` is updated before its rows draw. Nested lists finish in reverse
+order; closed copies cannot close a later list. Do not retain a scope across frames.
+
 ## Containers that may be closed
 
 Menus, popovers, dialogs, sheets, tables, trees and accordions return `OpenScope`. Guard the body
@@ -602,8 +623,8 @@ internal static class MyControls
 ui.Spark(Monthly.Revenue);
 ```
 
-A paint delegate cannot capture a `ReadOnlySpan`, so a control that needs values on a later frame
-copies them into the frame arena (`Utf8.AllocFrame<T>`) or takes an array. Check the built-in first:
+A paint delegate cannot capture a `ReadOnlySpan`, so pass caller-owned arrays to custom painters
+and cache the delegate instead of allocating a closure per frame. The framework's arena is private. Check the built-in first:
 `ui.Sparkline(values, width, height, color)`, `ui.Gauge`, `ui.Candlestick`, `ui.Knob` and friends
 cover most of it.
 
@@ -889,6 +910,10 @@ PingFang or Noto Sans CJK, in that probe order — as a fallback of the text rol
 already draws those glyphs. A headless run honours the `CuiAppOptions` switch too, so the frame a
 tool screenshots is the frame the window draws. The face takes 17 to 20 MB and reading it adds up to
 about 10 ms to startup, so it is off by default; when the system has no such face, nothing is loaded.
+
+`ui.LoadFont(ReadOnlySpan<byte>)` always gives native an owned copy. The former `copy: false`
+overload was unsafe because native could borrow frame-arena memory beyond its lifetime; it was
+removed. The path overload remains, and system-font helpers keep their private mappings alive.
 
 The opt-in composes with the search above; it does not conflict with it. Three things to know when
 both are on. The native face takes one of each role's four fallback slots (two on Display and Mono,

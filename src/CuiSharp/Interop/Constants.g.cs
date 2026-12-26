@@ -30,3 +30,12 @@ internal static class CuiFlags
     internal const int CUI_SHADE_SOLID = 4;
     internal const int CUI_SHADE_DITHER = 5;
 }
+
+// Native array bounds are not selectable enum values in the managed API.
+internal static class NativeLimits
+{
+    internal const int TokenCount = 35;
+    internal const int AccentCount = 8;
+    internal const int KeyCount = 74;
+    internal const int CursorCount = 7;
+}

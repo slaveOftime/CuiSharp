@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Problems`
 
 ```csharp
-public ProblemsResult Problems(UiText id, ReadOnlySpan<ProblemItem> diags, ProblemsOpts o = default)
+public ProblemsResult Problems(scoped UiText id, scoped ReadOnlySpan<ProblemItem> diags, ProblemsOpts o = default)
 ```
 
 cui_problems_ex

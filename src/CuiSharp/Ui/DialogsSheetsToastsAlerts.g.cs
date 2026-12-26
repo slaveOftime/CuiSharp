@@ -9,83 +9,89 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DialogsSheetsToastsAlertsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.</summary>
+    public OpenScope Dialog(scoped UiText title, ref bool open, DialogOpts o = default)
     {
-        /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.</summary>
-        public OpenScope Dialog(UiText title, ref bool open, DialogOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.DialogBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.DialogEnd, "Dialog", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Dialog(UiText title, ref bool open, DrawFn body, DialogOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Dialog(title, ref open, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>A right-aligned row for dialog actions.</summary>
-        public LayoutScope DialogFooter()
-        {
-            Native.DialogFooterBegin(ui.Handle);
-            return new LayoutScope(ui.Handle, &Native.DialogFooterEnd, "DialogFooter", null);
-        }
-
-        /// <summary>cui_sheet_begin</summary>
-        public OpenScope Sheet(UiText title, ref bool open, SheetOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.SheetBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.SheetEnd, "Sheet", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Sheet(UiText title, ref bool open, DrawFn body, SheetOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Sheet(title, ref open, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Queue a toast. Returns a handle; cui_toast_action_clicked(handle) tells whether its action button was pressed before the toast started closing.</summary>
-        public int Toast(UiText title, ToastOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Toast(ui.Handle, Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Toast", title);
-            return __result;
-        }
-
-        /// <summary>cui_toast_action_clicked</summary>
-        public bool ToastActionClicked(int handle)
-        {
-            var __result = Native.ToastActionClicked(ui.Handle, handle);
-            return __result != 0;
-        }
-
-        /// <summary>cui_toast_dismiss</summary>
-        public void ToastDismiss(int handle)
-        {
-            Native.ToastDismiss(ui.Handle, handle);
-        }
-
-        /// <summary>Inline alert. Returns false once dismissed (when dismissible).</summary>
-        public bool Alert(UiText title, AlertOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Alert(ui.Handle, Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Alert", title);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.DialogBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.DialogEnd, "Dialog", title, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Dialog(scoped UiText title, ref bool open, DrawFn body, DialogOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Dialog(title, ref open, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>A right-aligned row for dialog actions.</summary>
+    public LayoutScope DialogFooter()
+    {
+        Ui ui = this;
+        Native.DialogFooterBegin(ui.Handle);
+        return new LayoutScope(ui.Handle, &Native.DialogFooterEnd, "DialogFooter", null);
+    }
+
+    /// <summary>cui_sheet_begin</summary>
+    public OpenScope Sheet(scoped UiText title, ref bool open, SheetOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.SheetBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.SheetEnd, "Sheet", title, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Sheet(scoped UiText title, ref bool open, DrawFn body, SheetOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Sheet(title, ref open, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Queue a toast. Returns a handle; cui_toast_action_clicked(handle) tells whether its action button was pressed before the toast started closing.</summary>
+    public int Toast(scoped UiText title, ToastOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Toast(ui.Handle, Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Toast", title);
+        return __result;
+    }
+
+    /// <summary>cui_toast_action_clicked</summary>
+    public bool ToastActionClicked(int handle)
+    {
+        Ui ui = this;
+        var __result = Native.ToastActionClicked(ui.Handle, handle);
+        return __result != 0;
+    }
+
+    /// <summary>cui_toast_dismiss</summary>
+    public void ToastDismiss(int handle)
+    {
+        Ui ui = this;
+        Native.ToastDismiss(ui.Handle, handle);
+    }
+
+    /// <summary>Inline alert. Returns false once dismissed (when dismissible).</summary>
+    public bool Alert(scoped UiText title, AlertOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Alert(ui.Handle, Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Alert", title);
+        return __result != 0;
+    }
+
 }

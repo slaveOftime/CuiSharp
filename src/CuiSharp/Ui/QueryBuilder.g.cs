@@ -9,35 +9,33 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class QueryBuilderUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Read-only and disabled builders preserve the input rules and count.</summary>
+    public bool QueryBuilder(scoped UiText id, scoped ReadOnlySpan<QueryField> fields, scoped Span<QueryNode> nodes, ref int count, QueryOpts o = default)
     {
-        /// <summary>Read-only and disabled builders preserve the input rules and count.</summary>
-        public bool QueryBuilder(UiText id, ReadOnlySpan<QueryField> fields, Span<QueryNode> nodes, ref int count, QueryOpts o = default)
+        Ui ui = this;
+        var __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
+        for (int i = 0; i < fields.Length; i++) __fields[i] = fields[i].ToNative();
+        var __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
+        for (int i = 0; i < nodes.Length; i++) __nodes[i] = nodes[i].ToNative();
+        int __nodesCount = count;
+        var __nodesSent = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
+        new Span<NativeQueryNode>(__nodes, nodes.Length).CopyTo(new Span<NativeQueryNode>(__nodesSent, nodes.Length));
+        int __nodesSentCount = __nodesCount;
+        var __opts = o.ToNative();
+        var __result = Native.QueryBuilder(ui.Handle, Utf8.Get(id), (nint)__fields, (int)(fields.Length), (nint)__nodes, ref __nodesCount, (int)(nodes.Length), in __opts);
+        int __nodesLive = Math.Clamp(__nodesCount, 0, nodes.Length);
+        if (__nodesLive > __nodesSentCount || UiMarshal.BlockChanged(__nodesSent, __nodes, __nodesLive))
         {
-            var __fields = Utf8.AllocFrame<NativeQueryField>(fields.Length);
-            for (int i = 0; i < fields.Length; i++) __fields[i] = fields[i].ToNative();
-            var __nodes = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
-            for (int i = 0; i < nodes.Length; i++) __nodes[i] = nodes[i].ToNative();
-            int __nodesCount = count;
-            var __nodesSent = Utf8.AllocFrame<NativeQueryNode>(nodes.Length);
-            new Span<NativeQueryNode>(__nodes, nodes.Length).CopyTo(new Span<NativeQueryNode>(__nodesSent, nodes.Length));
-            int __nodesSentCount = __nodesCount;
-            var __opts = o.ToNative();
-            var __result = Native.QueryBuilder(ui.Handle, Utf8.Get(id), (nint)__fields, (int)(fields.Length), (nint)__nodes, ref __nodesCount, (int)(nodes.Length), in __opts);
-            int __nodesLive = Math.Clamp(__nodesCount, 0, nodes.Length);
-            if (__nodesLive > __nodesSentCount || UiMarshal.BlockChanged(__nodesSent, __nodes, __nodesLive))
+            for (int i = 0; i < __nodesLive; i++)
             {
-                for (int i = 0; i < __nodesLive; i++)
-                {
-                    if (i >= __nodesSentCount || UiMarshal.BlockChanged(__nodesSent + i, __nodes + i, 1)) nodes[i] = QueryNode.FromNative(__nodes[i]);
-                }
+                if (i >= __nodesSentCount || UiMarshal.BlockChanged(__nodesSent + i, __nodes + i, 1)) nodes[i] = QueryNode.FromNative(__nodes[i]);
             }
-            count = __nodesCount;
-            WidgetRecorder.Note(ui.Handle, "QueryBuilder", id);
-            return __result != 0;
         }
-
+        count = __nodesCount;
+        WidgetRecorder.Note(ui.Handle, "QueryBuilder", id);
+        return __result != 0;
     }
+
 }

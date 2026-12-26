@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `FeatureFlags`
 
 ```csharp
-public FeatureFlagsResult FeatureFlags(UiText id, Span<FeatureFlag> flags, ReadOnlySpan<string> envs, FeatureFlagsOpts o = default)
+public FeatureFlagsResult FeatureFlags(scoped UiText id, scoped Span<FeatureFlag> flags, scoped ReadOnlySpan<string> envs, FeatureFlagsOpts o = default)
 ```
 
 cui_feature_flags_ex

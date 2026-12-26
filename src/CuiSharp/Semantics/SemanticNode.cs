@@ -540,8 +540,10 @@ public sealed class SemanticNode
         return null;
     }
 
-    internal static SemanticNode Build(IReadOnlyList<SemanticWidget> entries)
+    /// <summary>Builds a frame tree from a completed semantic recording, for queries or accessibility projection.</summary>
+    public static SemanticNode Build(IReadOnlyList<SemanticWidget> entries)
     {
+        ArgumentNullException.ThrowIfNull(entries);
         SemanticNode root = new("Frame", "", default, 0, null) { IsContainer = true };
         // A named container is a node; everything else attaches to the nearest named container
         // that encloses it. Unnamed containers were never recorded, so their children hang off

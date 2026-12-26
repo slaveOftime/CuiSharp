@@ -2,7 +2,7 @@ namespace CuiSharp.Browser;
 
 // The browser bridge partial methods are implemented by Browser/WebAssembly or Browser/NetWasm
 // when an app compiles the host. This reference-only assembly only needs them to compile.
-public static unsafe partial class CuiBrowserHost
+internal static unsafe partial class CuiBrowserInterop
 {
     private static partial void PresentSoftwareBridge(
         byte[] pixels, int width, int height, int x, int y, int dirtyWidth, int dirtyHeight)

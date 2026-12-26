@@ -9,20 +9,18 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class ProblemsPanelUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_problems_ex</summary>
+    public ProblemsResult Problems(scoped UiText id, scoped ReadOnlySpan<ProblemItem> diags, ProblemsOpts o = default)
     {
-        /// <summary>cui_problems_ex</summary>
-        public ProblemsResult Problems(UiText id, ReadOnlySpan<ProblemItem> diags, ProblemsOpts o = default)
-        {
-            var __diags = Utf8.AllocFrame<NativeDiagnostic>(diags.Length);
-            for (int i = 0; i < diags.Length; i++) __diags[i] = diags[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.Problems(ui.Handle, Utf8.Get(id), (nint)__diags, (int)(diags.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Problems", id);
-            return ProblemsResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __diags = Utf8.AllocFrame<NativeDiagnostic>(diags.Length);
+        for (int i = 0; i < diags.Length; i++) __diags[i] = diags[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.Problems(ui.Handle, Utf8.Get(id), (nint)__diags, (int)(diags.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Problems", id);
+        return ProblemsResult.FromNative(__result);
     }
+
 }

@@ -9,78 +9,83 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DisclosureUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Keep a dismissed card closed until the pointer leaves its anchor.</summary>
+    public OpenScope HoverCard(scoped UiText id, HoverCardOpts o = default)
     {
-        /// <summary>Keep a dismissed card closed until the pointer leaves its anchor.</summary>
-        public OpenScope HoverCard(UiText id, HoverCardOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.HoverCardBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new OpenScope(ui.Handle, &Native.HoverCardEnd, "HoverCard", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void HoverCard(UiText id, DrawFn body, HoverCardOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.HoverCard(id, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Require a fresh Enter when an activation opens the question in this frame.</summary>
-        public bool ConfirmPopover(UiText id, ConfirmPopoverOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ConfirmPopover(ui.Handle, Utf8.Get(id), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ConfirmPopover", id);
-            return __result != 0;
-        }
-
-        /// <summary>Draw expandable text with a toggle that keeps its identity when its label changes.</summary>
-        public bool ExpandableText(UiText id, UiText text, ExpandableTextOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ExpandableText(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ExpandableText", id);
-            return __result != 0;
-        }
-
-        /// <summary>Expandable card: a card whose header opens a body with a height spring.</summary>
-        public OpenScope ExpandableCard(UiText title, ref bool open, ExpandableCardOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.ExpandableCardBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.ExpandableCardEnd, "ExpandableCard", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void ExpandableCard(UiText title, ref bool open, DrawFn body, ExpandableCardOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.ExpandableCard(title, ref open, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Table of contents for a scroll area: highlights the section in view on a progress rail, and scrolls to a section when clicked. Put cui_toc_anchor(ui, &quot;anchor&quot;) at each heading inside the scroll area, and call cui_toc in the same scope as the scroll area. Returns the active index.</summary>
-        public int Toc(UiText scrollId, ReadOnlySpan<TocItem> items)
-        {
-            var __items = Utf8.AllocFrame<NativeTocItem>(items.Length);
-            for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
-            var __result = Native.Toc(ui.Handle, Utf8.Get(scrollId), (nint)__items, (int)(items.Length));
-            WidgetRecorder.Note(ui.Handle, "Toc", scrollId);
-            return __result;
-        }
-
-        /// <summary>cui_toc_anchor</summary>
-        public void TocAnchor(UiText anchor)
-        {
-            Native.TocAnchor(ui.Handle, Utf8.Get(anchor));
-            WidgetRecorder.Note(ui.Handle, "TocAnchor", anchor);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.HoverCardBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new OpenScope(ui.Handle, &Native.HoverCardEnd, "HoverCard", id, __result != 0);
     }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void HoverCard(scoped UiText id, DrawFn body, HoverCardOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.HoverCard(id, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Require a fresh Enter when an activation opens the question in this frame.</summary>
+    public bool ConfirmPopover(scoped UiText id, ConfirmPopoverOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ConfirmPopover(ui.Handle, Utf8.Get(id), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ConfirmPopover", id);
+        return __result != 0;
+    }
+
+    /// <summary>Draw expandable text with a toggle that keeps its identity when its label changes.</summary>
+    public bool ExpandableText(scoped UiText id, scoped UiText text, ExpandableTextOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ExpandableText(ui.Handle, Utf8.Get(id), Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ExpandableText", id);
+        return __result != 0;
+    }
+
+    /// <summary>Expandable card: a card whose header opens a body with a height spring.</summary>
+    public OpenScope ExpandableCard(scoped UiText title, ref bool open, ExpandableCardOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.ExpandableCardBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.ExpandableCardEnd, "ExpandableCard", title, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void ExpandableCard(scoped UiText title, ref bool open, DrawFn body, ExpandableCardOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.ExpandableCard(title, ref open, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Table of contents for a scroll area: highlights the section in view on a progress rail, and scrolls to a section when clicked. Put cui_toc_anchor(ui, &quot;anchor&quot;) at each heading inside the scroll area, and call cui_toc in the same scope as the scroll area. Returns the active index.</summary>
+    public int Toc(scoped UiText scrollId, scoped ReadOnlySpan<TocItem> items)
+    {
+        Ui ui = this;
+        var __items = Utf8.AllocFrame<NativeTocItem>(items.Length);
+        for (int i = 0; i < items.Length; i++) __items[i] = items[i].ToNative();
+        var __result = Native.Toc(ui.Handle, Utf8.Get(scrollId), (nint)__items, (int)(items.Length));
+        WidgetRecorder.Note(ui.Handle, "Toc", scrollId);
+        return __result;
+    }
+
+    /// <summary>cui_toc_anchor</summary>
+    public void TocAnchor(scoped UiText anchor)
+    {
+        Ui ui = this;
+        Native.TocAnchor(ui.Handle, Utf8.Get(anchor));
+        WidgetRecorder.Note(ui.Handle, "TocAnchor", anchor);
+    }
+
 }

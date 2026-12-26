@@ -9,91 +9,96 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class InstrumentsDotMatrixChartEventTrackReadoutDotMatrixDisplayUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Event track: moments on a time axis, as dots you drag along it. A click on an empty spot adds an event there and a double-click on one removes it. You own the array: the track keeps it sorted, edits it in place and never grows it past `capacity`.</summary>
+    public EventTrackResult EventTrack(scoped UiText id, scoped Span<double> times, ref int count, double min, double max, ref int selected, EventTrackOpts o = default)
     {
-        /// <summary>Event track: moments on a time axis, as dots you drag along it. A click on an empty spot adds an event there and a double-click on one removes it. You own the array: the track keeps it sorted, edits it in place and never grows it past `capacity`.</summary>
-        public EventTrackResult EventTrack(UiText id, Span<double> times, ref int count, double min, double max, ref int selected, EventTrackOpts o = default)
-        {
-            var __times = Utf8.AllocFrame<double>(times.Length);
-            times.CopyTo(new Span<double>(__times, times.Length));
-            int __timesCount = count;
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            o.BindCallbacks(ui.FrameState, ref __opts);
-            var __result = Native.EventTrack(ui.Handle, Utf8.Get(id), (nint)__times, ref __timesCount, (int)(times.Length), min, max, in __opts);
-            new Span<double>(__times, Math.Min(__timesCount, times.Length)).CopyTo(times);
-            count = __timesCount;
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "EventTrack", id, (double)selected);
-            return EventTrackResult.FromNative(__result);
-        }
-
-        /// <summary>Readout: one figure as an instrument shows it. A small label, the value in the monospaced font with its unit, and a muted line of context under it.</summary>
-        public void Readout(UiText label, UiText value, ReadoutOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.Readout(ui.Handle, Utf8.Get(label), Utf8.Get(value), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Readout", label);
-        }
-
-        /// <summary>Dot-matrix display: text drawn with a 5 by 7 dot font, for clocks, counters and status lines. Printable ASCII, the degree sign and the middle dot have glyphs; anything else is a box. Unlit dots show dimly unless `no_dim` is set. In a box narrower than the text, the dots shrink to fit, or with `marquee` the text scrolls.</summary>
-        public void DotDisplay(UiText text, DotDisplayOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.DotDisplay(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "DotDisplay", text);
-        }
-
-        /// <summary>Returns CUI_FORMAT_* flags.</summary>
-        public FormatEvents FormatBar(UiText id, ref TextFormat format, FormatBarOpts o = default)
-        {
-            var __format = format.ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.FormatBar(ui.Handle, Utf8.Get(id), ref __format, in __opts);
-            format = TextFormat.FromNative(__format);
-            WidgetRecorder.Note(ui.Handle, "FormatBar", id);
-            return (FormatEvents)__result;
-        }
-
-        /// <summary>cui_live_cursors_ex</summary>
-        public void LiveCursors(UiText id, ReadOnlySpan<LiveUser> users, ref NodeView nodeview, LiveCursorsOpts o = default)
-        {
-            var __users = Utf8.AllocFrame<NativeLiveUser>(users.Length);
-            for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
-            var __nodeview = nodeview.ToNative();
-            var __opts = o.ToNative((nint)(&__nodeview));
-            Native.LiveCursors(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), in __opts);
-            nodeview = NodeView.FromNative(__nodeview);
-            WidgetRecorder.Note(ui.Handle, "LiveCursors", id);
-        }
-
-        /// <summary>Presence pill: who is here, as overlapping avatars in their colors. Whoever is speaking gets a ring, and the pill shows moving level bars and their name.</summary>
-        public void PresencePill(UiText id, ReadOnlySpan<LiveUser> users, PresencePillOpts o = default)
-        {
-            var __users = Utf8.AllocFrame<NativeLiveUser>(users.Length);
-            for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
-            var __opts = o.ToNative();
-            Native.PresencePill(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), in __opts);
-            WidgetRecorder.Note(ui.Handle, "PresencePill", id);
-        }
-
-        /// <summary>Selection ring: a ring in someone&apos;s color around the previous component, for &quot;this item is selected by Kate&quot;, with an optional name flag on its corner.</summary>
-        public void SelectionRing(Color color, SelectionRingOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.SelectionRing(ui.Handle, UiMarshal.ToNative(color), in __opts);
-        }
-
-        /// <summary>Result card: a picture with rounded corners, an optional status chip in the top corner, and a title and caption on a soft fade at the bottom, for a render, an export or a generated image. Put its actions under it in a floating toolbar (cui_toolbar with CUI_TOOLBAR_FLOATING, cycle pickers for choices like 2x or PNG). The picture fills the card and is cropped to it. The card is focusable; a click, Enter or Space returns true (open it large).</summary>
-        public bool ResultCard(UiText id, ulong image, UiText title, ResultCardOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.ResultCard(ui.Handle, Utf8.Get(id), (nuint)(image), Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "ResultCard", id);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __times = Utf8.AllocFrame<double>(times.Length);
+        times.CopyTo(new Span<double>(__times, times.Length));
+        int __timesCount = count;
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        o.BindCallbacks(ui.FrameState, ref __opts);
+        var __result = Native.EventTrack(ui.Handle, Utf8.Get(id), (nint)__times, ref __timesCount, (int)(times.Length), min, max, in __opts);
+        new Span<double>(__times, Math.Min(__timesCount, times.Length)).CopyTo(times);
+        count = __timesCount;
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "EventTrack", id, (double)selected);
+        return EventTrackResult.FromNative(__result);
     }
+
+    /// <summary>Readout: one figure as an instrument shows it. A small label, the value in the monospaced font with its unit, and a muted line of context under it.</summary>
+    public void Readout(scoped UiText label, scoped UiText value, ReadoutOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.Readout(ui.Handle, Utf8.Get(label), Utf8.Get(value), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Readout", label);
+    }
+
+    /// <summary>Dot-matrix display: text drawn with a 5 by 7 dot font, for clocks, counters and status lines. Printable ASCII, the degree sign and the middle dot have glyphs; anything else is a box. Unlit dots show dimly unless `no_dim` is set. In a box narrower than the text, the dots shrink to fit, or with `marquee` the text scrolls.</summary>
+    public void DotDisplay(scoped UiText text, DotDisplayOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.DotDisplay(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "DotDisplay", text);
+    }
+
+    /// <summary>Returns CUI_FORMAT_* flags.</summary>
+    public FormatEvents FormatBar(scoped UiText id, ref TextFormat format, FormatBarOpts o = default)
+    {
+        Ui ui = this;
+        var __format = format.ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.FormatBar(ui.Handle, Utf8.Get(id), ref __format, in __opts);
+        format = TextFormat.FromNative(__format);
+        WidgetRecorder.Note(ui.Handle, "FormatBar", id);
+        return (FormatEvents)__result;
+    }
+
+    /// <summary>cui_live_cursors_ex</summary>
+    public void LiveCursors(scoped UiText id, scoped ReadOnlySpan<LiveUser> users, ref NodeView nodeview, LiveCursorsOpts o = default)
+    {
+        Ui ui = this;
+        var __users = Utf8.AllocFrame<NativeLiveUser>(users.Length);
+        for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
+        var __nodeview = nodeview.ToNative();
+        var __opts = o.ToNative((nint)(&__nodeview));
+        Native.LiveCursors(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), in __opts);
+        nodeview = NodeView.FromNative(__nodeview);
+        WidgetRecorder.Note(ui.Handle, "LiveCursors", id);
+    }
+
+    /// <summary>Presence pill: who is here, as overlapping avatars in their colors. Whoever is speaking gets a ring, and the pill shows moving level bars and their name.</summary>
+    public void PresencePill(scoped UiText id, scoped ReadOnlySpan<LiveUser> users, PresencePillOpts o = default)
+    {
+        Ui ui = this;
+        var __users = Utf8.AllocFrame<NativeLiveUser>(users.Length);
+        for (int i = 0; i < users.Length; i++) __users[i] = users[i].ToNative();
+        var __opts = o.ToNative();
+        Native.PresencePill(ui.Handle, Utf8.Get(id), (nint)__users, (int)(users.Length), in __opts);
+        WidgetRecorder.Note(ui.Handle, "PresencePill", id);
+    }
+
+    /// <summary>Selection ring: a ring in someone&apos;s color around the previous component, for &quot;this item is selected by Kate&quot;, with an optional name flag on its corner.</summary>
+    public void SelectionRing(Color color, SelectionRingOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.SelectionRing(ui.Handle, UiMarshal.ToNative(color), in __opts);
+    }
+
+    /// <summary>Result card: a picture with rounded corners, an optional status chip in the top corner, and a title and caption on a soft fade at the bottom, for a render, an export or a generated image. Put its actions under it in a floating toolbar (cui_toolbar with CUI_TOOLBAR_FLOATING, cycle pickers for choices like 2x or PNG). The picture fills the card and is cropped to it. The card is focusable; a click, Enter or Space returns true (open it large).</summary>
+    public bool ResultCard(scoped UiText id, ulong image, scoped UiText title, ResultCardOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.ResultCard(ui.Handle, Utf8.Get(id), (nuint)(image), Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "ResultCard", id);
+        return __result != 0;
+    }
+
 }

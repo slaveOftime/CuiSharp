@@ -9,44 +9,45 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class CaptureUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i).</summary>
+    public bool SignaturePad(scoped UiText id, SignatureOpts o = default)
     {
-        /// <summary>Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i).</summary>
-        public bool SignaturePad(UiText id, SignatureOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.SignaturePad(ui.Handle, Utf8.Get(id), in __opts);
-            WidgetRecorder.Note(ui.Handle, "SignaturePad", id);
-            return __result != 0;
-        }
-
-        /// <summary>cui_signature_clear</summary>
-        public void SignatureClear(UiText id)
-        {
-            Native.SignatureClear(ui.Handle, Utf8.Get(id));
-            WidgetRecorder.Note(ui.Handle, "SignatureClear", id);
-        }
-
-        /// <summary>Build a dropzone and show drag feedback only while it can accept a drop.</summary>
-        public int Dropzone(UiText id, DropzoneOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.Dropzone(ui.Handle, Utf8.Get(id), in __opts);
-            WidgetRecorder.Note(ui.Handle, "Dropzone", id);
-            return __result;
-        }
-
-        /// <summary>Avatar upload: a round avatar that takes a dropped image, with a camera badge on hover. Returns 1 when *image changed, -1 when clicked (browse), 0 otherwise. A dropped image is loaded with cui_image_load.</summary>
-        public int AvatarUpload(UiText id, UiText name, ref ulong image, float size)
-        {
-            nuint __image = (nuint)image;
-            var __result = Native.AvatarUpload(ui.Handle, Utf8.Get(id), Utf8.Get(name), ref __image, size);
-            image = __image;
-            WidgetRecorder.Note(ui.Handle, "AvatarUpload", id);
-            return __result;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.SignaturePad(ui.Handle, Utf8.Get(id), in __opts);
+        WidgetRecorder.Note(ui.Handle, "SignaturePad", id);
+        return __result != 0;
     }
+
+    /// <summary>cui_signature_clear</summary>
+    public void SignatureClear(scoped UiText id)
+    {
+        Ui ui = this;
+        Native.SignatureClear(ui.Handle, Utf8.Get(id));
+        WidgetRecorder.Note(ui.Handle, "SignatureClear", id);
+    }
+
+    /// <summary>Build a dropzone and show drag feedback only while it can accept a drop.</summary>
+    public int Dropzone(scoped UiText id, DropzoneOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.Dropzone(ui.Handle, Utf8.Get(id), in __opts);
+        WidgetRecorder.Note(ui.Handle, "Dropzone", id);
+        return __result;
+    }
+
+    /// <summary>Avatar upload: a round avatar that takes a dropped image, with a camera badge on hover. Returns 1 when *image changed, -1 when clicked (browse), 0 otherwise. A dropped image is loaded with cui_image_load.</summary>
+    public int AvatarUpload(scoped UiText id, scoped UiText name, ref ulong image, float size)
+    {
+        Ui ui = this;
+        nuint __image = (nuint)image;
+        var __result = Native.AvatarUpload(ui.Handle, Utf8.Get(id), Utf8.Get(name), ref __image, size);
+        image = __image;
+        WidgetRecorder.Note(ui.Handle, "AvatarUpload", id);
+        return __result;
+    }
+
 }

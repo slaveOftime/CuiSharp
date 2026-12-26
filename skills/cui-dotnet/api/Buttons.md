@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Button`
 
 ```csharp
-public bool Button(UiText label, ButtonOpts o = default)
+public bool Button(scoped UiText label, ButtonOpts o = default)
 ```
 
 cui_button_ex
@@ -25,7 +25,7 @@ cui_button_ex
 ## `IconButton`
 
 ```csharp
-public bool IconButton(UiText icon, ButtonOpts o = default)
+public bool IconButton(scoped UiText icon, ButtonOpts o = default)
 ```
 
 Square/round button with only an icon. Give it a tooltip so it has a name.
@@ -33,13 +33,13 @@ Square/round button with only an icon. Give it a tooltip so it has a name.
 ## `Segmented`
 
 ```csharp
-public bool Segmented(UiText id, ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)
+public bool Segmented(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)
 ```
 
 Segmented control: a row of options with a gliding highlight.
 
 ```csharp
-public int? Segmented(UiText id, ReadOnlySpan<string> items, int value, SegmentedOpts o = default)
+public int? Segmented(scoped UiText id, scoped ReadOnlySpan<string> items, int value, SegmentedOpts o = default)
 ```
 
 Returns the chosen index on a change, otherwise null.

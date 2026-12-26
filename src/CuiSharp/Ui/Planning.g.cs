@@ -9,118 +9,123 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class PlanningUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_kanban_begin The card was dropped into another column, and the move is written into the out parameter.</summary>
+    public bool Kanban(scoped UiText id, out KanbanMove kanbanmove, DrawFn body)
     {
-        /// <summary>cui_kanban_begin The card was dropped into another column, and the move is written into the out parameter.</summary>
-        public bool Kanban(UiText id, out KanbanMove kanbanmove, DrawFn body)
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        bool __scopeResult = default;
+        Native.KanbanBegin(ui.Handle, Utf8.Get(id));
+        try
         {
-            ArgumentNullException.ThrowIfNull(body);
-            bool __scopeResult = default;
-            Native.KanbanBegin(ui.Handle, Utf8.Get(id));
-            try
-            {
-                body(ui);
-            }
-            finally
-            {
-                var __outRecord = default(NativeKanbanMove);
-                bool __reported = Native.KanbanEnd(ui.Handle, ref __outRecord) != 0;
-                kanbanmove = KanbanMove.FromNative(__outRecord);
-                __scopeResult = __reported;
-            }
-            return __scopeResult;
+            body(ui);
         }
-
-        /// <summary>true: &quot;+&quot; clicked</summary>
-        public LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o = default)
+        finally
         {
-            var __opts = o.ToNative();
-            var __result = Native.KanbanColumnBegin(ui.Handle, Utf8.Get(title), cardCount, in __opts);
-            return new LayoutScope(ui.Handle, &Native.KanbanColumnEnd, "KanbanColumn", title);
+            var __outRecord = default(NativeKanbanMove);
+            bool __reported = Native.KanbanEnd(ui.Handle, ref __outRecord) != 0;
+            kanbanmove = KanbanMove.FromNative(__outRecord);
+            __scopeResult = __reported;
         }
-
-        /// <summary>Always opens the container; clicked reports its interaction result.</summary>
-        public LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o, out bool clicked)
-        {
-            var __opts = o.ToNative();
-            clicked = Native.KanbanColumnBegin(ui.Handle, Utf8.Get(title), cardCount, in __opts) != 0;
-            return new LayoutScope(ui.Handle, &Native.KanbanColumnEnd, "KanbanColumn", title);
-        }
-
-        /// <summary>true when clicked</summary>
-        public LayoutScope KanbanCard(int cardId)
-        {
-            var __result = Native.KanbanCardBegin(ui.Handle, cardId);
-            return new LayoutScope(ui.Handle, &Native.KanbanCardEnd, "KanbanCard", null);
-        }
-
-        /// <summary>Always opens the container; clicked reports its interaction result.</summary>
-        public LayoutScope KanbanCard(int cardId, out bool clicked)
-        {
-            clicked = Native.KanbanCardBegin(ui.Handle, cardId) != 0;
-            return new LayoutScope(ui.Handle, &Native.KanbanCardEnd, "KanbanCard", null);
-        }
-
-        /// <summary>Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. Returns the activated event index or -1. Read-only events still activate. Pointer activation requires staying within the drag threshold through release. A drag ends when the event list shrinks, the calendar is disabled or `read_only` changes; moving the event again takes a new press.</summary>
-        public int WeekCalendar(UiText id, Date weekStart, Span<CalendarEvent> events, WeekOpts o = default)
-        {
-            var __events = Utf8.AllocFrame<NativeCalEvent>(events.Length);
-            for (int i = 0; i < events.Length; i++) __events[i] = events[i].ToNative();
-            var __eventsSent = Utf8.AllocFrame<NativeCalEvent>(events.Length);
-            new Span<NativeCalEvent>(__events, events.Length).CopyTo(new Span<NativeCalEvent>(__eventsSent, events.Length));
-            var __opts = o.ToNative();
-            var __result = Native.WeekCalendar(ui.Handle, Utf8.Get(id), UiMarshal.ToNative(weekStart), (nint)__events, (int)(events.Length), in __opts);
-            if (UiMarshal.BlockChanged(__eventsSent, __events, events.Length))
-            {
-                for (int i = 0; i < events.Length; i++)
-                {
-                    if (UiMarshal.BlockChanged(__eventsSent + i, __events + i, 1)) events[i] = CalendarEvent.FromNative(__events[i]);
-                }
-            }
-            WidgetRecorder.Note(ui.Handle, "WeekCalendar", id);
-            return __result;
-        }
-
-        /// <summary>Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says &quot;+N more&quot; and opens a list of them. On a narrow screen the cells show colored dots and the selected day&apos;s events are listed under the grid.</summary>
-        public MonthResult MonthCalendar(UiText id, ref Date month, ReadOnlySpan<MonthEvent> events, ref Date selected, MonthOpts o = default)
-        {
-            var __month = UiMarshal.ToNative(month);
-            var __events = Utf8.AllocFrame<NativeMonthEvent>(events.Length);
-            for (int i = 0; i < events.Length; i++) __events[i] = events[i].ToNative();
-            NativeDate __selected = UiMarshal.ToNative(selected);
-            if (o.MonthNames is { } __monthnames && __monthnames.Length < 12)
-                throw new ArgumentException($"MonthNames needs at least {12} entries.", nameof(o));
-            if (o.DayNames is { } __daynames && __daynames.Length < 7)
-                throw new ArgumentException($"DayNames needs at least {7} entries.", nameof(o));
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.MonthCalendar(ui.Handle, Utf8.Get(id), ref __month, (nint)__events, (int)(events.Length), in __opts);
-            month = UiMarshal.FromNative(__month);
-            selected = UiMarshal.FromNative(__selected);
-            WidgetRecorder.Note(ui.Handle, "MonthCalendar", id);
-            return MonthResult.FromNative(__result);
-        }
-
-        /// <summary>Returns the activated task index or -1. Read-only tasks still activate. A drag ends when the task list shrinks, the chart is disabled or `read_only` changes; moving the bar again takes a new press.</summary>
-        public int Gantt(UiText id, Span<GanttTask> tasks, Date origin, int days, GanttOpts o = default)
-        {
-            var __tasks = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
-            for (int i = 0; i < tasks.Length; i++) __tasks[i] = tasks[i].ToNative();
-            var __tasksSent = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
-            new Span<NativeGanttTask>(__tasks, tasks.Length).CopyTo(new Span<NativeGanttTask>(__tasksSent, tasks.Length));
-            var __opts = o.ToNative();
-            var __result = Native.Gantt(ui.Handle, Utf8.Get(id), (nint)__tasks, (int)(tasks.Length), UiMarshal.ToNative(origin), days, in __opts);
-            if (UiMarshal.BlockChanged(__tasksSent, __tasks, tasks.Length))
-            {
-                for (int i = 0; i < tasks.Length; i++)
-                {
-                    if (UiMarshal.BlockChanged(__tasksSent + i, __tasks + i, 1)) tasks[i] = GanttTask.FromNative(__tasks[i]);
-                }
-            }
-            WidgetRecorder.Note(ui.Handle, "Gantt", id);
-            return __result;
-        }
-
+        return __scopeResult;
     }
+
+    /// <summary>true: &quot;+&quot; clicked</summary>
+    public LayoutScope KanbanColumn(scoped UiText title, int cardCount, KanbanColumnOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.KanbanColumnBegin(ui.Handle, Utf8.Get(title), cardCount, in __opts);
+        return new LayoutScope(ui.Handle, &Native.KanbanColumnEnd, "KanbanColumn", title);
+    }
+
+    /// <summary>Always opens the container; clicked reports its interaction result.</summary>
+    public LayoutScope KanbanColumn(scoped UiText title, int cardCount, KanbanColumnOpts o, out bool clicked)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        clicked = Native.KanbanColumnBegin(ui.Handle, Utf8.Get(title), cardCount, in __opts) != 0;
+        return new LayoutScope(ui.Handle, &Native.KanbanColumnEnd, "KanbanColumn", title);
+    }
+
+    /// <summary>true when clicked</summary>
+    public LayoutScope KanbanCard(int cardId)
+    {
+        Ui ui = this;
+        var __result = Native.KanbanCardBegin(ui.Handle, cardId);
+        return new LayoutScope(ui.Handle, &Native.KanbanCardEnd, "KanbanCard", null);
+    }
+
+    /// <summary>Always opens the container; clicked reports its interaction result.</summary>
+    public LayoutScope KanbanCard(int cardId, out bool clicked)
+    {
+        Ui ui = this;
+        clicked = Native.KanbanCardBegin(ui.Handle, cardId) != 0;
+        return new LayoutScope(ui.Handle, &Native.KanbanCardEnd, "KanbanCard", null);
+    }
+
+    /// <summary>Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. Returns the activated event index or -1. Read-only events still activate. Pointer activation requires staying within the drag threshold through release. A drag ends when the event list shrinks, the calendar is disabled or `read_only` changes; moving the event again takes a new press.</summary>
+    public int WeekCalendar(scoped UiText id, Date weekStart, scoped Span<CalendarEvent> events, WeekOpts o = default)
+    {
+        Ui ui = this;
+        var __events = Utf8.AllocFrame<NativeCalEvent>(events.Length);
+        for (int i = 0; i < events.Length; i++) __events[i] = events[i].ToNative();
+        var __eventsSent = Utf8.AllocFrame<NativeCalEvent>(events.Length);
+        new Span<NativeCalEvent>(__events, events.Length).CopyTo(new Span<NativeCalEvent>(__eventsSent, events.Length));
+        var __opts = o.ToNative();
+        var __result = Native.WeekCalendar(ui.Handle, Utf8.Get(id), UiMarshal.ToNative(weekStart), (nint)__events, (int)(events.Length), in __opts);
+        if (UiMarshal.BlockChanged(__eventsSent, __events, events.Length))
+        {
+            for (int i = 0; i < events.Length; i++)
+            {
+                if (UiMarshal.BlockChanged(__eventsSent + i, __events + i, 1)) events[i] = CalendarEvent.FromNative(__events[i]);
+            }
+        }
+        WidgetRecorder.Note(ui.Handle, "WeekCalendar", id);
+        return __result;
+    }
+
+    /// <summary>Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says &quot;+N more&quot; and opens a list of them. On a narrow screen the cells show colored dots and the selected day&apos;s events are listed under the grid.</summary>
+    public MonthResult MonthCalendar(scoped UiText id, ref Date month, scoped ReadOnlySpan<MonthEvent> events, ref Date selected, MonthOpts o = default)
+    {
+        Ui ui = this;
+        var __month = UiMarshal.ToNative(month);
+        var __events = Utf8.AllocFrame<NativeMonthEvent>(events.Length);
+        for (int i = 0; i < events.Length; i++) __events[i] = events[i].ToNative();
+        NativeDate __selected = UiMarshal.ToNative(selected);
+        if (o.MonthNames is { } __monthnames && __monthnames.Length < 12)
+            throw new ArgumentException($"MonthNames needs at least {12} entries.", nameof(o));
+        if (o.DayNames is { } __daynames && __daynames.Length < 7)
+            throw new ArgumentException($"DayNames needs at least {7} entries.", nameof(o));
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.MonthCalendar(ui.Handle, Utf8.Get(id), ref __month, (nint)__events, (int)(events.Length), in __opts);
+        month = UiMarshal.FromNative(__month);
+        selected = UiMarshal.FromNative(__selected);
+        WidgetRecorder.Note(ui.Handle, "MonthCalendar", id);
+        return MonthResult.FromNative(__result);
+    }
+
+    /// <summary>Returns the activated task index or -1. Read-only tasks still activate. A drag ends when the task list shrinks, the chart is disabled or `read_only` changes; moving the bar again takes a new press.</summary>
+    public int Gantt(scoped UiText id, scoped Span<GanttTask> tasks, Date origin, int days, GanttOpts o = default)
+    {
+        Ui ui = this;
+        var __tasks = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
+        for (int i = 0; i < tasks.Length; i++) __tasks[i] = tasks[i].ToNative();
+        var __tasksSent = Utf8.AllocFrame<NativeGanttTask>(tasks.Length);
+        new Span<NativeGanttTask>(__tasks, tasks.Length).CopyTo(new Span<NativeGanttTask>(__tasksSent, tasks.Length));
+        var __opts = o.ToNative();
+        var __result = Native.Gantt(ui.Handle, Utf8.Get(id), (nint)__tasks, (int)(tasks.Length), UiMarshal.ToNative(origin), days, in __opts);
+        if (UiMarshal.BlockChanged(__tasksSent, __tasks, tasks.Length))
+        {
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                if (UiMarshal.BlockChanged(__tasksSent + i, __tasks + i, 1)) tasks[i] = GanttTask.FromNative(__tasks[i]);
+            }
+        }
+        WidgetRecorder.Note(ui.Handle, "Gantt", id);
+        return __result;
+    }
+
 }

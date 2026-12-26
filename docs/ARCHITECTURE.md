@@ -29,13 +29,14 @@ Settled. Reopening one is a design change, not a refactor.
 | D16 | **The managed host owns the native app lifetime; close decisions happen at a frame boundary.** `CuiApp.Run` uses create, set-live-frame, frame and destroy instead of the opaque native run helper. CUI still owns presentation, input waits and modal resize frames. Native close interception delivers caption, keyboard and CUI title-bar requests on every backend; `WindowLifecycle` invokes `Closing` on the frame thread and calls quit only if allowed. `RequestClose` queues a managed request and wakes the owner, so a worker never touches a context. The final placement is captured before destroy, and `Closed` runs once after teardown. `Quit` and disposal bypass the veto. Exceptions from draw/close callbacks are contained at the reverse P/Invoke boundary and rethrown after cleanup. `WindowPlacementStore` then owns the parts that are policy rather than platform — the settle save, the atomic write, the rebase onto a monitor that moved, the clamp back onto a work area — because every app that saved a window had written a slightly different version of them (issue 47). Monitors are managed P/Invoke on Windows and *unknown* elsewhere: `Monitors` answers an empty list and the placement is passed through, rather than a guessed identity on a backend where CUI publishes none (issue 51). `CuiWindow` borrows the owned app pointer on every backend, returns CUI's native handles, and is invalidated after destruction. No lookup or current-app fallback is needed. A placement's position and size keep the units CUI gives them, documented rather than silently converted, because a wrong scale is a window in the wrong place at 125% DPI (issue 50). |
 | D17 | **Custom-drawn content reports itself into the same tree, and a tool's question is scoped to one app.** A canvas records one node, so the regions an app draws inside it are invisible to a query, a click and an accessibility adapter unless it says where they are: `ui.HitRegion` records the rectangle the app computed — a fact rather than a layout guess — the role and the state, and answers the gesture it saw. `Clicked` is a press released on the region and `Dragging` belongs to the region the press began in, so dragging an event across a week does not press every cell it passes; a `ui.Disabled` scope takes neither. The label and the id stay in the frame arena until the tree is built, so a canvas that reports fifty regions still draws in 0 B. Where CUI lays a header out under an id it never publishes as `last_id` (an accordion's, an expandable card's), the recorder derives that id the way native does, because a node whose id nobody can read is a node no tool can click — which was the bug. Background work is process-wide but every question about it is about one window or surface, so `ops`, `wait-idle`, `faults --operations` and `IsIdle` answer for the host that started the work, and a timestamp is set only by the thing it names: `LastRestart` by a restart that really superseded a run, `LastCancel` by a run that was really abandoned (issues 52-57). |
 | D18 | **CUI chooses its Linux window backend when it is compiled, so a package that serves both display servers ships both builds, and the app names the one it wants.** The X11 library cannot open a Wayland surface — the Wayland build links no Xlib at all — and XWayland is what makes the X11 pair run on most Wayland desktops, not on a session where it is off, and never with the compositor's own fractional scale or decorations. `native/build-native.sh` therefore builds `libcui-wayland.{so,a}` beside the X11 pair, inside the same glibc-2.31 image and through the same floor check, and `CuiSharpBackend` (`auto` \| `x11` \| `wayland`) decides which pair reaches an app's output and which archive an AOT publish links, because a statically linked executable can only hold one. The Wayland pair is packed outside `runtimes/` — NuGet copies that folder into every app, and a second 2 MB library in every Linux output is not what "unused" should cost — and takes the X11 library's place wherever the app loads it — beside the executable for one RID, in place under `runtimes/<rid>/native/` for a portable build, the path `deps.json` already names — under its `libcui` name, with the X11 asset removed from the copy lists rather than left to win or lose by order. Runtime selection was rejected: `[DllImport("cui")]` is one name the loader resolves, a resolver would hide the choice from NativeAOT's static linking (D7), and a framework that guessed the session would ship the wrong library to one of the two. |
-| D19 | **Browser support ships with the package, and one project selects its target flavor through the package's MSBuild SDK.** `src/CuiSharp/Browser/` holds the shared frame host, default page assets and the two JavaScript bridges (pointer/`HEAPU8` for .NET WebAssembly, `Span<byte>` views for NetWasm). `CuiSharp.Browser.targets` compiles the host and the matching bridge into a browser app, links the wasm32 archive, and publishes the assets automatically; the boundary source is compiled by the consumer's browser SDK because .NET WebAssembly rejects `Span` JSImport signatures and NetWasm needs them. Target selection lives in `src/CuiSharp/Sdk/Sdk.props` and `Sdk/Sdk.targets`: an app names `<Project Sdk="CuiSharp/<version>">` or `#:sdk CuiSharp@<version>`, so MSBuild picks the flavor before evaluation from `CuiTarget` (`desktop` by default, `netwasm`, or `wasm`) on the command line; desktop RIDs stay on `-r`. The SDK adds the package reference itself; no template carries targeting files. The in-repo gallery imports the same SDK files directly so it builds against the source project. Targeting also carries desktop RID/NativeAOT defaults and selects `*.Browser.cs`/`*.Desktop.cs` files, so the repository keeps one gallery project and no per-runtime samples. |
+| D19 | **Browser support ships with the package, and one project selects its target flavor through the package's MSBuild SDK.** `src/CuiSharp/Browser/` holds the shared frame host, default page assets and the two JavaScript bridges (pointer/`HEAPU8` for .NET WebAssembly, `Span<byte>` views for NetWasm). `CuiSharp.Browser.targets` compiles the host and the matching bridge into a browser app, links the wasm32 archive, and publishes the assets automatically; the boundary source is compiled by the consumer's browser SDK because .NET WebAssembly rejects `Span` JSImport signatures and NetWasm needs them. Target selection lives in `src/CuiSharp/Sdk/Sdk.props` and `Sdk/Sdk.targets`: an app names `<Project Sdk="CuiSharp/<version>">` or `#:sdk CuiSharp@<version>`, so MSBuild picks the flavor before evaluation from `CuiTarget` (`desktop` by default, `netwasm`, or `wasm`) on the command line; desktop RIDs stay on `-r`. The SDK adds the package reference itself; no template carries targeting files. The in-repo gallery imports the same SDK files directly so it builds against the source project. Targeting also carries desktop RID/NativeAOT defaults and selects `*.Browser.cs`/`*.Desktop.cs` files, so the repository keeps one gallery project and no per-runtime samples. CuiBrowserHost exposes application Configure only; internal JS exports own transport. LocationChanged carries path/query/fragment for app routing, and the gallery owns its test fixture in its index page rather than package options. |
 
 ## Layout
 
 ```
 src/CuiSharp/                 the library (package: CuiSharp)
-  Interop/                    generated P/Invoke, structs, enums, constants + hand-written glue
+  Interop/                    private generated P/Invoke, widget/context records and hand-written glue
+  Rendering/                  the eight public advanced renderer/platform ABI records
   Ui/                         Ui, options, scopes, drawing, text, hand-written controls
     *.g.cs                    generated wrappers - never edited
   Runtime/                    frame state, text-field pool, native-callback bridge, feature switches
@@ -65,13 +66,14 @@ native/CUI/include/cui/*.h
   -> tools/bindgen.cs  (libclang from NuGet; struct layout queried per RID)
   -> bindings/api.json              functions, structs, enums, constants, icons, doc comments, sizes/offsets
   -> + bindings/overrides.json       the only hand-written input: exceptions, each with a "why"
-  -> Interop/Native.g.cs            [LibraryImport] per C function
-     Interop/Structs.g.cs           blittable structs (bool -> byte, pointers -> nint)
+  -> Interop/Native.g.cs            private [LibraryImport] per C function
+     Rendering/DrawTypes.g.cs       public renderer/host ABI selected in overrides, no native context API
+     Interop/Structs.g.cs           private blittable widget/context structs (bool -> byte, pointers -> nint)
      Interop/Enums.g.cs             enums, shared C prefixes removed
      Interop/Constants.g.cs         anonymous-enum values
      Ui/Options.g.cs                friendly option structs + allocation-free ToNative()
-     Ui/<Section>.g.cs              one `extension(Ui ui)` block per header section; a
-                                    container's wrapper carries its own end function
+     Ui/<Section>.g.cs              direct members of partial Ui, grouped per header section;
+                                    copied text/span inputs are scoped, and each scope carries its end function
      Ui/Records.g.cs                array item types (Choice, TableColumn, ...)
      Icons.g.cs                     embedded glyphs
      Tests/Abi.g.cs                 sizeof and every field offset, asserted
@@ -178,7 +180,16 @@ Forwarding managed fields or stack locals at begin would leave native with dangl
 - `UiText` accepts `string`, `ReadOnlySpan<byte>` and interpolated strings; the handler formats
   with `IUtf8SpanFormattable` straight into the frame arena, grows on demand, never truncates, and
   allocates nothing per frame.
-- One overload per widget. No `Textf`, no separate `u8` methods.
+- One authoring model per widget. No `Textf`, no separate `u8` methods. Framework members live
+  directly on Ui; custom application controls can still use extension blocks.
+- Ui values cannot call native after their host was released or from another thread. A default Ui
+  is not a context. Surface viewport/scale/buffer sizes are validated, and a changed viewport needs
+  a completed frame before rendering.
+- Password/OTP semantic nodes carry Protected state and no value. Recording must not retain a
+  sensitive string or expose its length; the application still owns the real editable state.
+- Reorder uses an arena order copy and writes native begin-time moves back before rows draw.
+  ReorderScope Finish/Dispose closes once; handle identity, depth and native frame reject copies
+  closing a later list, out-of-order closes and cross-frame access.
 - `ui.Id(key)` / `ui.Keyed(items, key)` push an id scope; a widget id inside a loop must come from
   the item, which is what `CUI004` enforces.
 - Text inputs: `ref string` plus a per-id pooled buffer; encode only when the managed string
@@ -321,6 +332,8 @@ array whose pin has expired. Axis labels write whole UTF-8 scalars into CUI's bo
 `axisLabels` generates the pairing and binding call without moving the widget out of bindgen.
 Callback failures report to the headless surface or stderr and return a safe value.
 The sort comparator and persistent state disposer retain their separate keyed registrations.
+A public LoadFont span always gives native an owned copy; the previous false-copy option could
+borrow arena memory beyond its lifetime. Private mapped system-font paths retain their own owner.
 
 ## Semantics (recording, tree, query)
 

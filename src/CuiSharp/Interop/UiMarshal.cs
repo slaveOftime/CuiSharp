@@ -45,7 +45,7 @@ internal static unsafe class UiMarshal
             .SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(live, count)));
 
     internal static Interop.NativeSize ToNative(Size value) => new() { Kind = value.Kind, Value = value.Value };
-    internal static Interop.NativeColor ToNative(Color value) => new() { R = value.R, G = value.G, B = value.B, A = value.A };
+    internal static NativeColor ToNative(Color value) => new() { R = value.R, G = value.G, B = value.B, A = value.A };
 
     /// <summary>
     /// Colors as native entries: `Color` and `cui_color` are different structs, so an array of them
@@ -58,7 +58,7 @@ internal static unsafe class UiMarshal
             return 0;
         }
 
-        Interop.NativeColor* target = Utf8.AllocFrame<Interop.NativeColor>(values.Length);
+        NativeColor* target = Utf8.AllocFrame<NativeColor>(values.Length);
         for (int i = 0; i < values.Length; i++)
         {
             target[i] = ToNative(values[i]);
@@ -67,11 +67,11 @@ internal static unsafe class UiMarshal
         return (nint)target;
     }
     internal static Interop.NativeDate ToNative(Date value) => new() { Year = value.Year, Month = value.Month, Day = value.Day };
-    internal static Interop.NativeRect ToNative(RectF value) => new() { X = value.X, Y = value.Y, W = value.W, H = value.H };
+    internal static NativeRect ToNative(RectF value) => new() { X = value.X, Y = value.Y, W = value.W, H = value.H };
     internal static Date FromNative(Interop.NativeDate value) => new(value.Year, value.Month, value.Day);
-    internal static Color FromNative(Interop.NativeColor value) => new(value.R, value.G, value.B, value.A);
+    internal static Color FromNative(NativeColor value) => new(value.R, value.G, value.B, value.A);
     internal static Size FromNative(Interop.NativeSize value) => Size.FromParts(value.Kind, value.Value);
-    internal static RectF FromNative(Interop.NativeRect value) => new(value.X, value.Y, value.W, value.H);
+    internal static RectF FromNative(NativeRect value) => new(value.X, value.Y, value.W, value.H);
 
     /// <summary>
     /// Writes up to <paramref name="capacity"/> values into a fixed C array, zeroing
@@ -109,7 +109,7 @@ internal static unsafe class UiMarshal
     }
 
     /// <summary>Copies native colors back into the caller's span, up to its length.</summary>
-    internal static void ReadColors(Interop.NativeColor* source, Span<Color> destination)
+    internal static void ReadColors(NativeColor* source, Span<Color> destination)
     {
         for (int i = 0; i < destination.Length; i++)
         {

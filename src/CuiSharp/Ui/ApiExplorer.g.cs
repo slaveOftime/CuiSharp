@@ -9,22 +9,20 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class ApiExplorerUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_api_explorer_ex</summary>
+    public ApiExplorerResult ApiExplorer(scoped UiText id, scoped ReadOnlySpan<ApiEndpoint> endpoints, ref int selected, ApiExplorerOpts o = default)
     {
-        /// <summary>cui_api_explorer_ex</summary>
-        public ApiExplorerResult ApiExplorer(UiText id, ReadOnlySpan<ApiEndpoint> endpoints, ref int selected, ApiExplorerOpts o = default)
-        {
-            var __endpoints = Utf8.AllocFrame<NativeApiEndpoint>(endpoints.Length);
-            for (int i = 0; i < endpoints.Length; i++) __endpoints[i] = endpoints[i].ToNative();
-            int __selected = (int)(selected);
-            var __opts = o.ToNative((nint)(&__selected));
-            var __result = Native.ApiExplorer(ui.Handle, Utf8.Get(id), (nint)__endpoints, (int)(endpoints.Length), in __opts);
-            selected = __selected;
-            WidgetRecorder.NoteValue(ui.Handle, "ApiExplorer", id, (double)selected);
-            return ApiExplorerResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __endpoints = Utf8.AllocFrame<NativeApiEndpoint>(endpoints.Length);
+        for (int i = 0; i < endpoints.Length; i++) __endpoints[i] = endpoints[i].ToNative();
+        int __selected = (int)(selected);
+        var __opts = o.ToNative((nint)(&__selected));
+        var __result = Native.ApiExplorer(ui.Handle, Utf8.Get(id), (nint)__endpoints, (int)(endpoints.Length), in __opts);
+        selected = __selected;
+        WidgetRecorder.NoteValue(ui.Handle, "ApiExplorer", id, (double)selected);
+        return ApiExplorerResult.FromNative(__result);
     }
+
 }

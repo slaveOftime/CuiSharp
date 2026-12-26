@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `ApiExplorer`
 
 ```csharp
-public ApiExplorerResult ApiExplorer(UiText id, ReadOnlySpan<ApiEndpoint> endpoints, ref int selected, ApiExplorerOpts o = default)
+public ApiExplorerResult ApiExplorer(scoped UiText id, scoped ReadOnlySpan<ApiEndpoint> endpoints, ref int selected, ApiExplorerOpts o = default)
 ```
 
 cui_api_explorer_ex

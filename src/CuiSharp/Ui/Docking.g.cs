@@ -9,148 +9,160 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class DockingUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Dockspace: an IDE style workspace that lays out your panels in a tree of resizable splits whose leaves hold one or more panels as document tabs. Submit every panel each frame between cui_dockspace_begin and cui_dockspace_end; the dockspace decides where it goes, and a panel&apos;s content is built only while its tab is the one showing:</summary>
+    public LayoutScope Dockspace(scoped UiText id, DockspaceOpts o = default)
     {
-        /// <summary>Dockspace: an IDE style workspace that lays out your panels in a tree of resizable splits whose leaves hold one or more panels as document tabs. Submit every panel each frame between cui_dockspace_begin and cui_dockspace_end; the dockspace decides where it goes, and a panel&apos;s content is built only while its tab is the one showing:</summary>
-        public LayoutScope Dockspace(UiText id, DockspaceOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.DockspaceBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.DockspaceEnd, "Dockspace", id);
-        }
-
-        /// <summary>Returns true while the panel&apos;s content should be built; then call cui_dock_panel_end.</summary>
-        public OpenScope DockPanel(UiText title, ref bool open, DockPanelOpts o = default)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.DockPanelBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
-            open = __open != 0;
-            return new OpenScope(ui.Handle, &Native.DockPanelEnd, "DockPanel", title, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void DockPanel(UiText title, ref bool open, DrawFn body, DockPanelOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.DockPanel(title, ref open, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Saved layout: one line, e.g. dock1 h0.22([*Scene tree,Assets],v0.7([*Viewport],[*Log,-Console])) h splits side by side and v stacks, the number is the first child&apos;s share, [..] is a leaf&apos;s tabs in order, * the selected tab, - a closed panel; a backslash escapes , [ ] ( ) and itself in names. cui_dock_save returns the full length (as snprintf does) and writes what fits, or 0 when there is no layout. cui_dock_load replaces the layout (and sets each panel&apos;s *open from it on its next frame); names it does not know yet are kept for when they appear. Malformed text returns false and changes nothing.</summary>
-        public ulong DockSave(UiText id, ref string buf, int cap)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x2cbb8a35u, ref buf, (int)cap);
-            var __result = Native.DockSave(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "DockSave", id, buf);
-            return __result;
-        }
-
-        /// <summary>cui_dock_load</summary>
-        public bool DockLoad(UiText id, UiText text)
-        {
-            var __result = Native.DockLoad(ui.Handle, Utf8.Get(id), Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "DockLoad", id);
-            return __result != 0;
-        }
-
-        /// <summary>Property inspector: labelled rows in folding groups, a label column on the left (drag the line between the columns to resize it) and an editor on the right. Every row returns true when its value changed. Groups end at the next group or at cui_inspector_end.</summary>
-        public OpenScope Inspector(UiText id, InspectorOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.InspectorBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new OpenScope(ui.Handle, &Native.InspectorEnd, "Inspector", id, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void Inspector(UiText id, DrawFn body, InspectorOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.Inspector(id, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>A folding group header. Build its rows only when this returns true (it stays true while the group animates closed). open may be NULL for a plain section that does not fold.</summary>
-        public bool InspectorGroup(UiText title, ref bool open)
-        {
-            byte __open = (byte)(open ? 1 : 0);
-            var __result = Native.InspectorGroup(ui.Handle, Utf8.Get(title), (nint)(&__open));
-            open = __open != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "InspectorGroup", title, open, open ? SemanticState.Expanded : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>cui_prop_float_ex</summary>
-        public bool PropFloat(UiText label, ref float value, PropOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PropFloat(ui.Handle, Utf8.Get(label), ref value, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "PropFloat", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>cui_prop_int_ex</summary>
-        public bool PropInt(UiText label, ref int value, PropOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PropInt(ui.Handle, Utf8.Get(label), ref value, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "PropInt", label, (double)value);
-            return __result != 0;
-        }
-
-        /// <summary>cui_prop_text_ex</summary>
-        public bool PropText(UiText label, ref string buf, int cap, PropOpts o = default)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(label)) ^ 0xf27edb79u, ref buf, (int)cap);
-            var __opts = o.ToNative();
-            var __result = Native.PropText(ui.Handle, Utf8.Get(label), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "PropText", label, buf);
-            return __result != 0;
-        }
-
-        /// <summary>cui_prop_bool_ex</summary>
-        public bool PropBool(UiText label, ref bool value, PropOpts o = default)
-        {
-            byte __value = (byte)(value ? 1 : 0);
-            var __opts = o.ToNative();
-            var __result = Native.PropBool(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
-            value = __value != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "PropBool", label, value, value ? SemanticState.Checked : SemanticState.None);
-            return __result != 0;
-        }
-
-        /// <summary>cui_prop_enum_ex</summary>
-        public bool PropEnum(UiText label, ReadOnlySpan<string> items, ref int index, PropOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PropEnum(ui.Handle, Utf8.Get(label), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "PropEnum", label, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>A swatch and hex value that opens the color picker.</summary>
-        public bool PropColor(UiText label, ref Color value, PropOpts o = default)
-        {
-            var __value = UiMarshal.ToNative(value);
-            var __opts = o.ToNative();
-            var __result = Native.PropColor(ui.Handle, Utf8.Get(label), ref __value, in __opts);
-            value = UiMarshal.FromNative(__value);
-            WidgetRecorder.Note(ui.Handle, "PropColor", label);
-            return __result != 0;
-        }
-
-        /// <summary>Compact X, Y (Z, W) scrub fields side by side; value holds 2, 3 or 4 floats.</summary>
-        public bool PropVec(UiText label, ref float value, int components, PropOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.PropVec(ui.Handle, Utf8.Get(label), ref value, components, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "PropVec", label, (double)value);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.DockspaceBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.DockspaceEnd, "Dockspace", id);
     }
+
+    /// <summary>Returns true while the panel&apos;s content should be built; then call cui_dock_panel_end.</summary>
+    public OpenScope DockPanel(scoped UiText title, ref bool open, DockPanelOpts o = default)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.DockPanelBegin(ui.Handle, Utf8.Get(title), (nint)(&__open), in __opts);
+        open = __open != 0;
+        return new OpenScope(ui.Handle, &Native.DockPanelEnd, "DockPanel", title, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void DockPanel(scoped UiText title, ref bool open, DrawFn body, DockPanelOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.DockPanel(title, ref open, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Saved layout: one line, e.g. dock1 h0.22([*Scene tree,Assets],v0.7([*Viewport],[*Log,-Console])) h splits side by side and v stacks, the number is the first child&apos;s share, [..] is a leaf&apos;s tabs in order, * the selected tab, - a closed panel; a backslash escapes , [ ] ( ) and itself in names. cui_dock_save returns the full length (as snprintf does) and writes what fits, or 0 when there is no layout. cui_dock_load replaces the layout (and sets each panel&apos;s *open from it on its next frame); names it does not know yet are kept for when they appear. Malformed text returns false and changes nothing.</summary>
+    public ulong DockSave(scoped UiText id, ref string buf, int cap)
+    {
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x2cbb8a35u, ref buf, (int)cap);
+        var __result = Native.DockSave(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "DockSave", id, buf);
+        return __result;
+    }
+
+    /// <summary>cui_dock_load</summary>
+    public bool DockLoad(scoped UiText id, scoped UiText text)
+    {
+        Ui ui = this;
+        var __result = Native.DockLoad(ui.Handle, Utf8.Get(id), Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "DockLoad", id);
+        return __result != 0;
+    }
+
+    /// <summary>Property inspector: labelled rows in folding groups, a label column on the left (drag the line between the columns to resize it) and an editor on the right. Every row returns true when its value changed. Groups end at the next group or at cui_inspector_end.</summary>
+    public OpenScope Inspector(scoped UiText id, InspectorOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.InspectorBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new OpenScope(ui.Handle, &Native.InspectorEnd, "Inspector", id, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void Inspector(scoped UiText id, DrawFn body, InspectorOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.Inspector(id, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>A folding group header. Build its rows only when this returns true (it stays true while the group animates closed). open may be NULL for a plain section that does not fold.</summary>
+    public bool InspectorGroup(scoped UiText title, ref bool open)
+    {
+        Ui ui = this;
+        byte __open = (byte)(open ? 1 : 0);
+        var __result = Native.InspectorGroup(ui.Handle, Utf8.Get(title), (nint)(&__open));
+        open = __open != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "InspectorGroup", title, open, open ? SemanticState.Expanded : SemanticState.None);
+        return __result != 0;
+    }
+
+    /// <summary>cui_prop_float_ex</summary>
+    public bool PropFloat(scoped UiText label, ref float value, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PropFloat(ui.Handle, Utf8.Get(label), ref value, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "PropFloat", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>cui_prop_int_ex</summary>
+    public bool PropInt(scoped UiText label, ref int value, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PropInt(ui.Handle, Utf8.Get(label), ref value, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "PropInt", label, (double)value);
+        return __result != 0;
+    }
+
+    /// <summary>cui_prop_text_ex</summary>
+    public bool PropText(scoped UiText label, ref string buf, int cap, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(label)) ^ 0xf27edb79u, ref buf, (int)cap);
+        var __opts = o.ToNative();
+        var __result = Native.PropText(ui.Handle, Utf8.Get(label), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "PropText", label, buf);
+        return __result != 0;
+    }
+
+    /// <summary>cui_prop_bool_ex</summary>
+    public bool PropBool(scoped UiText label, ref bool value, PropOpts o = default)
+    {
+        Ui ui = this;
+        byte __value = (byte)(value ? 1 : 0);
+        var __opts = o.ToNative();
+        var __result = Native.PropBool(ui.Handle, Utf8.Get(label), (nint)(&__value), in __opts);
+        value = __value != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "PropBool", label, value, value ? SemanticState.Checked : SemanticState.None);
+        return __result != 0;
+    }
+
+    /// <summary>cui_prop_enum_ex</summary>
+    public bool PropEnum(scoped UiText label, scoped ReadOnlySpan<string> items, ref int index, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PropEnum(ui.Handle, Utf8.Get(label), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "PropEnum", label, (double)index);
+        return __result != 0;
+    }
+
+    /// <summary>A swatch and hex value that opens the color picker.</summary>
+    public bool PropColor(scoped UiText label, ref Color value, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __value = UiMarshal.ToNative(value);
+        var __opts = o.ToNative();
+        var __result = Native.PropColor(ui.Handle, Utf8.Get(label), ref __value, in __opts);
+        value = UiMarshal.FromNative(__value);
+        WidgetRecorder.Note(ui.Handle, "PropColor", label);
+        return __result != 0;
+    }
+
+    /// <summary>Compact X, Y (Z, W) scrub fields side by side; value holds 2, 3 or 4 floats.</summary>
+    public bool PropVec(scoped UiText label, ref float value, int components, PropOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.PropVec(ui.Handle, Utf8.Get(label), ref value, components, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "PropVec", label, (double)value);
+        return __result != 0;
+    }
+
 }

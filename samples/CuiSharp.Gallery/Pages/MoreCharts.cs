@@ -110,7 +110,8 @@ internal sealed partial class GalleryApp
         Section(ui, "Calendar heatmap", "A year of activity, one square a day.");
         using (ui.Card(new Card { Pad = 18 }))
         {
-            Date start = ui.DateToday(out Date today0) ? today0.AddDays(-363) : new Date(2025, 11, 17);
+            Date today0 = Date.Today;
+            Date start = today0.Year != 0 ? today0.AddDays(-363) : new Date(2025, 11, 17);
             ui.CalendarHeatmap("activity", start, _activityDays, new CalendarHeatmapOpts { Unit = "contributions" });
         }
 
@@ -256,7 +257,8 @@ internal sealed partial class GalleryApp
         }
 
         int seed = 7;
-        int todayNumber = ui.DateToday(out Date today) ? today.DayNumber : 739645;
+        Date today = Date.Today;
+        int todayNumber = today.Year != 0 ? today.DayNumber : 739645;
         for (int k = 0; k < 364; k++)
         {
             seed = ((seed * 1103515245) + 12345) & int.MaxValue;

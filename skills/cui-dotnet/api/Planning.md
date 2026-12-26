@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Gantt`
 
 ```csharp
-public int Gantt(UiText id, Span<GanttTask> tasks, Date origin, int days, GanttOpts o = default)
+public int Gantt(scoped UiText id, scoped Span<GanttTask> tasks, Date origin, int days, GanttOpts o = default)
 ```
 
 Returns the activated task index or -1. Read-only tasks still activate. A drag ends when the task list shrinks, the chart is disabled or `read_only` changes; moving the bar again takes a new press.
@@ -25,7 +25,7 @@ Returns the activated task index or -1. Read-only tasks still activate. A drag e
 ## `Kanban`
 
 ```csharp
-public bool Kanban(UiText id, out KanbanMove kanbanmove, DrawFn body)
+public bool Kanban(scoped UiText id, out KanbanMove kanbanmove, DrawFn body)
 ```
 
 cui_kanban_begin The card was dropped into another column, and the move is written into the out parameter.
@@ -47,13 +47,13 @@ Always opens the container; clicked reports its interaction result.
 ## `KanbanColumn`
 
 ```csharp
-public LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o = default)
+public LayoutScope KanbanColumn(scoped UiText title, int cardCount, KanbanColumnOpts o = default)
 ```
 
 true: "+" clicked
 
 ```csharp
-public LayoutScope KanbanColumn(UiText title, int cardCount, KanbanColumnOpts o, out bool clicked)
+public LayoutScope KanbanColumn(scoped UiText title, int cardCount, KanbanColumnOpts o, out bool clicked)
 ```
 
 Always opens the container; clicked reports its interaction result.
@@ -61,7 +61,7 @@ Always opens the container; clicked reports its interaction result.
 ## `MonthCalendar`
 
 ```csharp
-public MonthResult MonthCalendar(UiText id, ref Date month, ReadOnlySpan<MonthEvent> events, ref Date selected, MonthOpts o = default)
+public MonthResult MonthCalendar(scoped UiText id, ref Date month, scoped ReadOnlySpan<MonthEvent> events, ref Date selected, MonthOpts o = default)
 ```
 
 Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says "+N more" and opens a list of them. On a narrow screen the cells show colored dots and the selected day's events are listed under the grid.
@@ -69,7 +69,7 @@ Month calendar: a month grid with events. All-day and multi-day events are bars 
 ## `WeekCalendar`
 
 ```csharp
-public int WeekCalendar(UiText id, Date weekStart, Span<CalendarEvent> events, WeekOpts o = default)
+public int WeekCalendar(scoped UiText id, Date weekStart, scoped Span<CalendarEvent> events, WeekOpts o = default)
 ```
 
 Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. Returns the activated event index or -1. Read-only events still activate. Pointer activation requires staying within the drag threshold through release. A drag ends when the event list shrinks, the calendar is disabled or `read_only` changes; moving the event again takes a new press.

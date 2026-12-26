@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Avatar`
 
 ```csharp
-public void Avatar(UiText name, AvatarOpts o = default)
+public void Avatar(scoped UiText name, AvatarOpts o = default)
 ```
 
 cui_avatar_ex
@@ -25,7 +25,7 @@ cui_avatar_ex
 ## `AvatarGroup`
 
 ```csharp
-public void AvatarGroup(ReadOnlySpan<string> names, int maxVisible = 4, float size = 32f)
+public void AvatarGroup(scoped ReadOnlySpan<string> names, int maxVisible = 4, float size = 32f)
 ```
 
 cui_avatar_group
@@ -33,7 +33,7 @@ cui_avatar_group
 ## `Badge`
 
 ```csharp
-public void Badge(UiText text, BadgeOpts o = default)
+public void Badge(scoped UiText text, BadgeOpts o = default)
 ```
 
 cui_badge_ex
@@ -41,7 +41,7 @@ cui_badge_ex
 ## `EmptyState`
 
 ```csharp
-public bool EmptyState(UiText title, EmptyOpts o = default)
+public bool EmptyState(scoped UiText title, EmptyOpts o = default)
 ```
 
 Empty state. Returns true when its action button is clicked.
@@ -49,7 +49,7 @@ Empty state. Returns true when its action button is clicked.
 ## `Meter`
 
 ```csharp
-public void Meter(UiText label, float used, float total, UiText unit = default)
+public void Meter(scoped UiText label, float used, float total, scoped UiText unit = default)
 ```
 
 cui_meter
@@ -57,7 +57,7 @@ cui_meter
 ## `Metric`
 
 ```csharp
-public void Metric(UiText label, UiText value, MetricOpts o = default)
+public void Metric(scoped UiText label, scoped UiText value, MetricOpts o = default)
 ```
 
 cui_metric_ex

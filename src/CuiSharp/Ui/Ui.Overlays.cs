@@ -30,13 +30,6 @@ public unsafe ref partial struct Ui
         Native.Icon(Handle, Utf8.Get(icon), size,
             UiMarshal.ToNative(color.IsToken || color.A != 0 ? color : Color.Foreground));
 
-    public bool DateToday(out Date value)
-    {
-        NativeDate d = Native.DateToday();
-        value = new Date(d.Year, d.Month, d.Day);
-        return d.Year != 0;
-    }
-
     /// <summary>
     /// Pushes a string id for the widgets drawn inside the scope. It is also their automation id:
     /// <c>using (ui.Id("row:42")) ui.Button("Delete")</c> makes <c>id:row:42</c> find that button.
@@ -116,44 +109,25 @@ public unsafe ref partial struct Ui
         return new KeyedScope<T>(Handle, items, key);
     }
 
-    // cui_reorder_begin keeps the order pointer until reorder_end, which is
-    // past the P/Invoke pin. The frame arena copy is stable for the frame and
-    // the managed array is rewritten when the list closes.
-    public void ReorderBegin(UiText id, int[] order)
+    /// <summary>Opens a reorderable list. Finish reports a move; using closes it on every path.</summary>
+    /// <remarks>
+    /// CUI retains the order pointer through the body, so native borrows an arena copy, never the
+    /// caller's span. Moves are committed in begin and written back before rows are drawn.
+    /// </remarks>
+    public ReorderScope Reorder(scoped UiText id, scoped Span<int> order)
     {
         int* storage = Utf8.AllocFrame<int>(Math.Max(1, order.Length));
-        for (int i = 0; i < order.Length; i++)
-        {
-            storage[i] = order[i];
-        }
-
-        _frame.ReorderOrder = order;
-        _frame.ReorderStorage = storage;
+        order.CopyTo(new Span<int>(storage, order.Length));
+        uint nativeId = MakeId(id);
         Native.ReorderBegin(Handle, Utf8.Get(id), ref *storage, order.Length);
+        new ReadOnlySpan<int>(storage, order.Length).CopyTo(order);
+        return new ReorderScope(Handle, _frame, id, nativeId);
     }
 
     public LayoutScope ReorderItem(int position)
     {
         Native.ReorderItemBegin(Handle, position);
         return new LayoutScope(Handle, &Native.ReorderItemEnd, "ReorderItem");
-    }
-
-    public bool ReorderEnd()
-    {
-        bool changed = Native.ReorderEnd(Handle) != 0;
-        int[]? order = _frame.ReorderOrder;
-        int* storage = _frame.ReorderStorage;
-        if (order is not null && storage is not null)
-        {
-            for (int i = 0; i < order.Length; i++)
-            {
-                order[i] = storage[i];
-            }
-        }
-
-        _frame.ReorderOrder = null;
-        _frame.ReorderStorage = null;
-        return changed;
     }
 
     /// <summary>Comma-separated tags in one field; enter or comma adds, backspace removes.</summary>
@@ -183,7 +157,7 @@ public unsafe ref partial struct Ui
             value = TextFieldPool.Decode(slot);
         }
 
-        WidgetRecorder.NoteValue(Handle, "OtpInput", id, value);
+        WidgetRecorder.Note(Handle, "OtpInput", id, SemanticState.Protected);
         return changed;
     }
 }

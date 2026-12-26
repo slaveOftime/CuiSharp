@@ -9,159 +9,174 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class AppChromeMenuBarToolbarStatusBarDocumentTabsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise).</summary>
+    public LayoutScope MenuBar(scoped UiText id, MenuBarOpts o = default)
     {
-        /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise).</summary>
-        public LayoutScope MenuBar(UiText id, MenuBarOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.MenuBarBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.MenuBarEnd, "MenuBar", id);
-        }
-
-        /// <summary>One menu of the bar. Returns true while its items should be built; call cui_menu_bar_menu_end only then.</summary>
-        public OpenScope MenuBarMenu(UiText label, MenuBarMenuOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.MenuBarMenuBegin(ui.Handle, Utf8.Get(label), in __opts);
-            return new OpenScope(ui.Handle, &Native.MenuBarMenuEnd, "MenuBarMenu", label, __result != 0);
-        }
-
-        /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
-        public void MenuBarMenu(UiText label, DrawFn body, MenuBarMenuOpts o = default)
-        {
-            ArgumentNullException.ThrowIfNull(body);
-            using var scope = ui.MenuBarMenu(label, o);
-            if (scope) body(ui);
-        }
-
-        /// <summary>Toolbar: a row of compact icon buttons, toggles, separators and small text buttons. Icon only buttons show their tooltip as their name. Items that do not fit collapse, from the end, into a &quot;more&quot; menu; an item chosen there returns true on the next frame. Tab moves through the items.</summary>
-        public LayoutScope Toolbar(UiText id, ToolbarOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.ToolbarBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.ToolbarEnd, "Toolbar", id);
-        }
-
-        /// <summary>cui_toolbar_button_ex</summary>
-        public bool ToolbarButton(UiText icon, ref bool toggle, ToolOpts o = default)
-        {
-            byte __toggle = (byte)(toggle ? 1 : 0);
-            var __opts = o.ToNative((nint)(&__toggle));
-            var __result = Native.ToolbarButton(ui.Handle, Utf8.Get(icon), in __opts);
-            toggle = __toggle != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "ToolbarButton", icon, toggle);
-            return __result != 0;
-        }
-
-        /// <summary>cui_toolbar_separator</summary>
-        public void ToolbarSeparator()
-        {
-            Native.ToolbarSeparator(ui.Handle);
-        }
-
-        /// <summary>pushes the following items to the right</summary>
-        public void ToolbarSpacer()
-        {
-            Native.ToolbarSpacer(ui.Handle);
-        }
-
-        /// <summary>A group of items: a raised well in the grouped style, set apart by separators in the others.</summary>
-        public LayoutScope ToolbarGroup()
-        {
-            Native.ToolbarGroupBegin(ui.Handle);
-            return new LayoutScope(ui.Handle, &Native.ToolbarGroupEnd, "ToolbarGroup", null);
-        }
-
-        /// <summary>An inset set of icons of which one is on, like a segmented control. Left and Right move the choice. Returns true when *index changed. In the overflow menu each icon is an item named by its label.</summary>
-        public bool ToolbarRadio(UiText id, ReadOnlySpan<string> icons, ref int index, ToolbarRadioOpts o = default)
-        {
-            if (o.Labels is { } __labels && __labels.Length < icons.Length)
-                throw new ArgumentException($"Labels needs at least {icons.Length} entries.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.ToolbarRadio(ui.Handle, Utf8.Get(id), UiMarshal.Strings(icons), (int)(icons.Length), ref index, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "ToolbarRadio", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>The main action at the end of a grouped toolbar: a larger button filled with the text color.</summary>
-        public bool ToolbarPrimary(UiText icon, ref bool toggle, ToolOpts o = default)
-        {
-            byte __toggle = (byte)(toggle ? 1 : 0);
-            var __opts = o.ToNative((nint)(&__toggle));
-            var __result = Native.ToolbarPrimary(ui.Handle, Utf8.Get(icon), in __opts);
-            toggle = __toggle != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "ToolbarPrimary", icon, toggle);
-            return __result != 0;
-        }
-
-        /// <summary>A small picker that steps through its choices on each click (&quot;1x&quot;, &quot;2x&quot;, &quot;4x&quot;). Returns true when *index changed.</summary>
-        public bool ToolbarCycle(UiText id, ReadOnlySpan<string> items, ref int index, ref bool toggle, ToolOpts o = default)
-        {
-            byte __toggle = (byte)(toggle ? 1 : 0);
-            var __opts = o.ToNative((nint)(&__toggle));
-            var __result = Native.ToolbarCycle(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            toggle = __toggle != 0;
-            WidgetRecorder.NoteValue(ui.Handle, "ToolbarCycle", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>A small triangle in the corner of the previous component (at the end side) that says it opens a flyout or a menu. Any button can take it.</summary>
-        public void FlyoutMark()
-        {
-            Native.FlyoutMark(ui.Handle);
-        }
-
-        /// <summary>Status bar: a thin bar along the bottom of a window, with a hairline on top and no fill of its own (put it in a box with the background you want). Items go left to right; cui_status_bar_spacer sends the rest to the right edge.</summary>
-        public LayoutScope StatusBar(UiText id, StatusBarOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.StatusBarBegin(ui.Handle, Utf8.Get(id), in __opts);
-            return new LayoutScope(ui.Handle, &Native.StatusBarEnd, "StatusBar", id);
-        }
-
-        /// <summary>cui_status_bar_spacer</summary>
-        public void StatusBarSpacer()
-        {
-            Native.StatusBarSpacer(ui.Handle);
-        }
-
-        /// <summary>A message; `tone` colors its icon.</summary>
-        public void StatusBarText(UiText text, StatusItemOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.StatusBarText(ui.Handle, Utf8.Get(text), in __opts);
-            WidgetRecorder.Note(ui.Handle, "StatusBarText", text);
-        }
-
-        /// <summary>A small clickable item (&quot;Ln 12, Col 4&quot;, &quot;UTF-8&quot;). Returns true when clicked.</summary>
-        public bool StatusBarItem(UiText label, StatusItemOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.StatusBarItem(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "StatusBarItem", label);
-            return __result != 0;
-        }
-
-        /// <summary>A small progress bar with an optional label. value is 0..1.</summary>
-        public void StatusBarProgress(float value, StatusProgressOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.StatusBarProgress(ui.Handle, value, in __opts);
-        }
-
-        /// <summary>Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: &quot;main.c##src&quot;. The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window.</summary>
-        public DocTabsResult DocTabs(UiText id, ReadOnlySpan<DocTab> tabs, ref int selected, DocTabsOpts o = default)
-        {
-            var __tabs = Utf8.AllocFrame<NativeDocTab>(tabs.Length);
-            for (int i = 0; i < tabs.Length; i++) __tabs[i] = tabs[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.DocTabs(ui.Handle, Utf8.Get(id), (nint)__tabs, (int)(tabs.Length), ref selected, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "DocTabs", id, (double)selected);
-            return DocTabsResult.FromNative(__result);
-        }
-
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.MenuBarBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.MenuBarEnd, "MenuBar", id);
     }
+
+    /// <summary>One menu of the bar. Returns true while its items should be built; call cui_menu_bar_menu_end only then.</summary>
+    public OpenScope MenuBarMenu(scoped UiText label, MenuBarMenuOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.MenuBarMenuBegin(ui.Handle, Utf8.Get(label), in __opts);
+        return new OpenScope(ui.Handle, &Native.MenuBarMenuEnd, "MenuBarMenu", label, __result != 0);
+    }
+
+    /// <summary>Draws the body only when the container opens, and closes it on exceptions.</summary>
+    public void MenuBarMenu(scoped UiText label, DrawFn body, MenuBarMenuOpts o = default)
+    {
+        Ui ui = this;
+        ArgumentNullException.ThrowIfNull(body);
+        using var scope = ui.MenuBarMenu(label, o);
+        if (scope) body(ui);
+    }
+
+    /// <summary>Toolbar: a row of compact icon buttons, toggles, separators and small text buttons. Icon only buttons show their tooltip as their name. Items that do not fit collapse, from the end, into a &quot;more&quot; menu; an item chosen there returns true on the next frame. Tab moves through the items.</summary>
+    public LayoutScope Toolbar(scoped UiText id, ToolbarOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.ToolbarBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.ToolbarEnd, "Toolbar", id);
+    }
+
+    /// <summary>cui_toolbar_button_ex</summary>
+    public bool ToolbarButton(scoped UiText icon, ref bool toggle, ToolOpts o = default)
+    {
+        Ui ui = this;
+        byte __toggle = (byte)(toggle ? 1 : 0);
+        var __opts = o.ToNative((nint)(&__toggle));
+        var __result = Native.ToolbarButton(ui.Handle, Utf8.Get(icon), in __opts);
+        toggle = __toggle != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "ToolbarButton", icon, toggle);
+        return __result != 0;
+    }
+
+    /// <summary>cui_toolbar_separator</summary>
+    public void ToolbarSeparator()
+    {
+        Ui ui = this;
+        Native.ToolbarSeparator(ui.Handle);
+    }
+
+    /// <summary>pushes the following items to the right</summary>
+    public void ToolbarSpacer()
+    {
+        Ui ui = this;
+        Native.ToolbarSpacer(ui.Handle);
+    }
+
+    /// <summary>A group of items: a raised well in the grouped style, set apart by separators in the others.</summary>
+    public LayoutScope ToolbarGroup()
+    {
+        Ui ui = this;
+        Native.ToolbarGroupBegin(ui.Handle);
+        return new LayoutScope(ui.Handle, &Native.ToolbarGroupEnd, "ToolbarGroup", null);
+    }
+
+    /// <summary>An inset set of icons of which one is on, like a segmented control. Left and Right move the choice. Returns true when *index changed. In the overflow menu each icon is an item named by its label.</summary>
+    public bool ToolbarRadio(scoped UiText id, scoped ReadOnlySpan<string> icons, ref int index, ToolbarRadioOpts o = default)
+    {
+        Ui ui = this;
+        if (o.Labels is { } __labels && __labels.Length < icons.Length)
+            throw new ArgumentException($"Labels needs at least {icons.Length} entries.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.ToolbarRadio(ui.Handle, Utf8.Get(id), UiMarshal.Strings(icons), (int)(icons.Length), ref index, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "ToolbarRadio", id, (double)index);
+        return __result != 0;
+    }
+
+    /// <summary>The main action at the end of a grouped toolbar: a larger button filled with the text color.</summary>
+    public bool ToolbarPrimary(scoped UiText icon, ref bool toggle, ToolOpts o = default)
+    {
+        Ui ui = this;
+        byte __toggle = (byte)(toggle ? 1 : 0);
+        var __opts = o.ToNative((nint)(&__toggle));
+        var __result = Native.ToolbarPrimary(ui.Handle, Utf8.Get(icon), in __opts);
+        toggle = __toggle != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "ToolbarPrimary", icon, toggle);
+        return __result != 0;
+    }
+
+    /// <summary>A small picker that steps through its choices on each click (&quot;1x&quot;, &quot;2x&quot;, &quot;4x&quot;). Returns true when *index changed.</summary>
+    public bool ToolbarCycle(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, ref bool toggle, ToolOpts o = default)
+    {
+        Ui ui = this;
+        byte __toggle = (byte)(toggle ? 1 : 0);
+        var __opts = o.ToNative((nint)(&__toggle));
+        var __result = Native.ToolbarCycle(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        toggle = __toggle != 0;
+        WidgetRecorder.NoteValue(ui.Handle, "ToolbarCycle", id, (double)index);
+        return __result != 0;
+    }
+
+    /// <summary>A small triangle in the corner of the previous component (at the end side) that says it opens a flyout or a menu. Any button can take it.</summary>
+    public void FlyoutMark()
+    {
+        Ui ui = this;
+        Native.FlyoutMark(ui.Handle);
+    }
+
+    /// <summary>Status bar: a thin bar along the bottom of a window, with a hairline on top and no fill of its own (put it in a box with the background you want). Items go left to right; cui_status_bar_spacer sends the rest to the right edge.</summary>
+    public LayoutScope StatusBar(scoped UiText id, StatusBarOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.StatusBarBegin(ui.Handle, Utf8.Get(id), in __opts);
+        return new LayoutScope(ui.Handle, &Native.StatusBarEnd, "StatusBar", id);
+    }
+
+    /// <summary>cui_status_bar_spacer</summary>
+    public void StatusBarSpacer()
+    {
+        Ui ui = this;
+        Native.StatusBarSpacer(ui.Handle);
+    }
+
+    /// <summary>A message; `tone` colors its icon.</summary>
+    public void StatusBarText(scoped UiText text, StatusItemOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.StatusBarText(ui.Handle, Utf8.Get(text), in __opts);
+        WidgetRecorder.Note(ui.Handle, "StatusBarText", text);
+    }
+
+    /// <summary>A small clickable item (&quot;Ln 12, Col 4&quot;, &quot;UTF-8&quot;). Returns true when clicked.</summary>
+    public bool StatusBarItem(scoped UiText label, StatusItemOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.StatusBarItem(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "StatusBarItem", label);
+        return __result != 0;
+    }
+
+    /// <summary>A small progress bar with an optional label. value is 0..1.</summary>
+    public void StatusBarProgress(float value, StatusProgressOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.StatusBarProgress(ui.Handle, value, in __opts);
+    }
+
+    /// <summary>Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: &quot;main.c##src&quot;. The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window.</summary>
+    public DocTabsResult DocTabs(scoped UiText id, scoped ReadOnlySpan<DocTab> tabs, ref int selected, DocTabsOpts o = default)
+    {
+        Ui ui = this;
+        var __tabs = Utf8.AllocFrame<NativeDocTab>(tabs.Length);
+        for (int i = 0; i < tabs.Length; i++) __tabs[i] = tabs[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.DocTabs(ui.Handle, Utf8.Get(id), (nint)__tabs, (int)(tabs.Length), ref selected, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "DocTabs", id, (double)selected);
+        return DocTabsResult.FromNative(__result);
+    }
+
 }

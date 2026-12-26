@@ -10,6 +10,22 @@
     "cui_http_method": "HttpVerb",
     "cui_window_backdrop": "Backdrop"
   },
+  "rendererStructs": {
+    "cui_color": { "name": "RenderColor", "why": "Blittable RGBA channels in draw data; theme-token Color remains the managed authoring type." },
+    "cui_rect": { "name": "RenderRect", "why": "Blittable clipping rectangle in the renderer ABI, not an application layout value." },
+    "cui_renderer_iface": { "name": "RendererCallbacks", "why": "The advanced host owns these unmanaged texture callbacks and user data until surface destruction." },
+    "cui_platform_iface": { "name": "PlatformCallbacks", "why": "A custom host installs this unmanaged platform table and owns its callbacks through replacement or disposal." },
+    "cui_vertex": { "name": "Vertex", "why": "The native vertex format custom renderers consume; borrowed draw memory is valid through the completed frame only." },
+    "cui_draw_cmd": { "name": "DrawCommand", "why": "A native index range, clip and texture read by custom renderers from borrowed frame memory." },
+    "cui_scroll_blit": { "name": "ScrollBlit", "why": "Optional damaged-scroll hints for advanced incremental renderers; never application state." },
+    "cui_draw_data": { "name": "DrawData", "why": "The advanced renderer boundary exposes this frame's geometry, commands and atlas, not the native context or widget ABI." }
+  },
+  "internalEnumMembers": {
+    "CUI_TOKEN_COUNT": { "why": "A native palette array bound, not a selectable theme token." },
+    "CUI_ACCENT_COUNT": { "why": "A native palette array bound, not a selectable accent." },
+    "CUI_KEY_COUNT": { "why": "A native input array bound, not a key the app can press." },
+    "CUI_CURSOR_COUNT": { "why": "A native cursor table bound, not a cursor the app can request." }
+  },
   "memberRenames": {
     "CUI_RENDERER_OPENGL": "OpenGL"
   },
@@ -414,16 +430,16 @@
       "why": "ui.DestroyImage (Ui/Ui.Images.cs): releases a texture handle; 0 is ignored so a field clears in one step."
     },
     "cui_reorder_begin": {
-      "why": "Native code keeps the order array until reorder_end; the manual wrapper owns a stable frame-arena copy and writes the managed array back on ReorderEnd."
+      "why": "Ui.Reorder (Ui/Ui.Overlays.cs) owns a stable frame-arena copy. Native commits moves in begin, so the caller's span is updated before rows draw."
     },
     "cui_reorder_item_begin": {
-      "why": "Reorder keeps a per-list build state until reorder_end, so the manual wrapper keeps the scope and write-back in one place."
+      "why": "Ui.ReorderItem (Ui/Ui.Overlays.cs) opens an item scope within Ui.Reorder; using calls the native item end."
     },
     "cui_reorder_end": {
-      "why": "Reorder end returns whether the order changed and writes the managed array back; kept with the manual reorder wrapper."
+      "why": "ReorderScope.Finish/Dispose (Ui/ReorderScope.cs) close exactly once, report a move and reject out-of-order or stale handles."
     },
     "cui_date_today": {
-      "why": "Returns a native cui_date without a context; DateToday() lives with the manual date helpers."
+      "why": "Date.Today (Interop/Types.cs) returns the native local calendar date without requiring a Ui frame."
     },
     "cui_set_theme": {
       "why": "The `ui.Theme` setter (Ui.Frame.cs) sits next to `ui.Accent` and `ui.ToggleTheme`; the rest of the Theme section stays excluded."

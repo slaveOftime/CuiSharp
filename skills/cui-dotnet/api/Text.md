@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Code`
 
 ```csharp
-public void Code(UiText text)
+public void Code(scoped UiText text)
 ```
 
 inline code
@@ -25,7 +25,7 @@ inline code
 ## `Heading`
 
 ```csharp
-public void Heading(UiText text, int level = 2)
+public void Heading(scoped UiText text, int level = 2)
 ```
 
 1..4
@@ -33,7 +33,7 @@ public void Heading(UiText text, int level = 2)
 ## `Kbd`
 
 ```csharp
-public void Kbd(UiText keys)
+public void Kbd(scoped UiText keys)
 ```
 
 keyboard keycap, e.g. "Ctrl K"
@@ -41,7 +41,7 @@ keyboard keycap, e.g. "Ctrl K"
 ## `Label`
 
 ```csharp
-public void Label(UiText text)
+public void Label(scoped UiText text)
 ```
 
 medium weight
@@ -49,7 +49,7 @@ medium weight
 ## `Link`
 
 ```csharp
-public bool Link(UiText text)
+public bool Link(scoped UiText text)
 ```
 
 cui_link
@@ -57,7 +57,7 @@ cui_link
 ## `Muted`
 
 ```csharp
-public void Muted(UiText text)
+public void Muted(scoped UiText text)
 ```
 
 small, muted
@@ -65,7 +65,7 @@ small, muted
 ## `Secondary`
 
 ```csharp
-public void Secondary(UiText text)
+public void Secondary(scoped UiText text)
 ```
 
 secondary color
@@ -73,7 +73,7 @@ secondary color
 ## `Text`
 
 ```csharp
-public void Text(UiText text, TextOpts o = default)
+public void Text(scoped UiText text, TextOpts o = default)
 ```
 
 cui_text_ex

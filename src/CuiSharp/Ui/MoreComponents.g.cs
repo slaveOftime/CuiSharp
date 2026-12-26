@@ -9,67 +9,71 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class MoreComponentsUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Radio cards: larger selectable cards for choices that need a description (plans, templates).</summary>
+    public bool RadioCards(scoped UiText id, scoped ReadOnlySpan<Choice> choices, ref int index, RadioCardsOpts o = default)
     {
-        /// <summary>Radio cards: larger selectable cards for choices that need a description (plans, templates).</summary>
-        public bool RadioCards(UiText id, ReadOnlySpan<Choice> choices, ref int index, RadioCardsOpts o = default)
-        {
-            var __choices = Utf8.AllocFrame<NativeChoice>(choices.Length);
-            for (int i = 0; i < choices.Length; i++) __choices[i] = choices[i].ToNative();
-            var __opts = o.ToNative();
-            var __result = Native.RadioCards(ui.Handle, Utf8.Get(id), (nint)__choices, (int)(choices.Length), ref index, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "RadioCards", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>Connected buttons. Put buttons between begin and end.</summary>
-        public LayoutScope ButtonGroup()
-        {
-            Native.ButtonGroupBegin(ui.Handle);
-            return new LayoutScope(ui.Handle, &Native.ButtonGroupEnd, "ButtonGroup", null);
-        }
-
-        /// <summary>Icon button that copies text to the clipboard and confirms with a check. Keyboard focus stays on the button when the check appears or disappears.</summary>
-        public bool CopyButton(UiText id, UiText text)
-        {
-            var __result = Native.CopyButton(ui.Handle, Utf8.Get(id), Utf8.Get(text));
-            WidgetRecorder.Note(ui.Handle, "CopyButton", id);
-            return __result != 0;
-        }
-
-        /// <summary>Hold to confirm: a destructive action that fills while held and fires when full. Returns true once.</summary>
-        public bool HoldButton(UiText label, HoldOpts o = default)
-        {
-            var __opts = o.ToNative();
-            var __result = Native.HoldButton(ui.Handle, Utf8.Get(label), in __opts);
-            WidgetRecorder.Note(ui.Handle, "HoldButton", label);
-            return __result != 0;
-        }
-
-        /// <summary>Password strength meter (0 weak .. 4 strong). Returns the score.</summary>
-        public int PasswordStrength(UiText password)
-        {
-            var __result = Native.PasswordStrength(ui.Handle, Utf8.Get(password));
-            WidgetRecorder.Note(ui.Handle, "PasswordStrength", password);
-            return __result;
-        }
-
-        /// <summary>cui_timeline_item_ex</summary>
-        public void TimelineItem(UiText title, TimelineOpts o = default)
-        {
-            var __opts = o.ToNative();
-            Native.TimelineItem(ui.Handle, Utf8.Get(title), in __opts);
-            WidgetRecorder.Note(ui.Handle, "TimelineItem", title);
-        }
-
-        /// <summary>Circular progress with the value in the middle.</summary>
-        public void ProgressRing(UiText label, float value, float size = 104)
-        {
-            Native.ProgressRing(ui.Handle, Utf8.Get(label), value, size);
-            WidgetRecorder.Note(ui.Handle, "ProgressRing", label);
-        }
-
+        Ui ui = this;
+        var __choices = Utf8.AllocFrame<NativeChoice>(choices.Length);
+        for (int i = 0; i < choices.Length; i++) __choices[i] = choices[i].ToNative();
+        var __opts = o.ToNative();
+        var __result = Native.RadioCards(ui.Handle, Utf8.Get(id), (nint)__choices, (int)(choices.Length), ref index, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "RadioCards", id, (double)index);
+        return __result != 0;
     }
+
+    /// <summary>Connected buttons. Put buttons between begin and end.</summary>
+    public LayoutScope ButtonGroup()
+    {
+        Ui ui = this;
+        Native.ButtonGroupBegin(ui.Handle);
+        return new LayoutScope(ui.Handle, &Native.ButtonGroupEnd, "ButtonGroup", null);
+    }
+
+    /// <summary>Icon button that copies text to the clipboard and confirms with a check. Keyboard focus stays on the button when the check appears or disappears.</summary>
+    public bool CopyButton(scoped UiText id, scoped UiText text)
+    {
+        Ui ui = this;
+        var __result = Native.CopyButton(ui.Handle, Utf8.Get(id), Utf8.Get(text));
+        WidgetRecorder.Note(ui.Handle, "CopyButton", id);
+        return __result != 0;
+    }
+
+    /// <summary>Hold to confirm: a destructive action that fills while held and fires when full. Returns true once.</summary>
+    public bool HoldButton(scoped UiText label, HoldOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        var __result = Native.HoldButton(ui.Handle, Utf8.Get(label), in __opts);
+        WidgetRecorder.Note(ui.Handle, "HoldButton", label);
+        return __result != 0;
+    }
+
+    /// <summary>Password strength meter (0 weak .. 4 strong). Returns the score.</summary>
+    public int PasswordStrength(scoped UiText password)
+    {
+        Ui ui = this;
+        var __result = Native.PasswordStrength(ui.Handle, Utf8.Get(password));
+        WidgetRecorder.Note(ui.Handle, "PasswordStrength", password);
+        return __result;
+    }
+
+    /// <summary>cui_timeline_item_ex</summary>
+    public void TimelineItem(scoped UiText title, TimelineOpts o = default)
+    {
+        Ui ui = this;
+        var __opts = o.ToNative();
+        Native.TimelineItem(ui.Handle, Utf8.Get(title), in __opts);
+        WidgetRecorder.Note(ui.Handle, "TimelineItem", title);
+    }
+
+    /// <summary>Circular progress with the value in the middle.</summary>
+    public void ProgressRing(scoped UiText label, float value, float size = 104)
+    {
+        Ui ui = this;
+        Native.ProgressRing(ui.Handle, Utf8.Get(label), value, size);
+        WidgetRecorder.Note(ui.Handle, "ProgressRing", label);
+    }
+
 }

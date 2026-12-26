@@ -11,8 +11,8 @@ try {
   runtime.setModuleImports('cui.browser', browser);
   await runtime.runMain();
   const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
-  const host = exports.CuiSharp.Browser.CuiBrowserHost;
-  if (!host) throw new Error('the app did not export CuiSharp.Browser.CuiBrowserHost');
+  const host = exports.CuiSharp.Browser.CuiBrowserInterop;
+  if (!host) throw new Error('the app did not export CuiSharp.Browser.CuiBrowserInterop');
   await start(host);
 } catch (error) {
   report(`CuiSharp browser startup failed: ${error}\n${error?.stack ?? ''}`);

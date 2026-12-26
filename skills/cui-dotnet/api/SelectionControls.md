@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Checkbox`
 
 ```csharp
-public bool Checkbox(UiText label, ref bool value, CheckOpts o = default)
+public bool Checkbox(scoped UiText label, ref bool value, CheckOpts o = default)
 ```
 
 cui_checkbox_ex
@@ -25,7 +25,7 @@ cui_checkbox_ex
 ## `Chip`
 
 ```csharp
-public bool Chip(UiText label, ref bool selected, ChipOpts o = default)
+public bool Chip(scoped UiText label, ref bool selected, ChipOpts o = default)
 ```
 
 cui_chip_ex
@@ -33,7 +33,7 @@ cui_chip_ex
 ## `Radio`
 
 ```csharp
-public bool Radio(UiText label, ref int value, int option, CheckOpts o = default)
+public bool Radio(scoped UiText label, ref int value, int option, CheckOpts o = default)
 ```
 
 cui_radio_ex
@@ -41,7 +41,7 @@ cui_radio_ex
 ## `RadioGroup`
 
 ```csharp
-public bool RadioGroup(UiText id, ReadOnlySpan<string> items, ref int index)
+public bool RadioGroup(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index)
 ```
 
 cui_radio_group
@@ -49,7 +49,7 @@ cui_radio_group
 ## `RangeSlider`
 
 ```csharp
-public bool RangeSlider(UiText label, ref float lo, ref float hi, float min, float max)
+public bool RangeSlider(scoped UiText label, ref float lo, ref float hi, float min, float max)
 ```
 
 Range slider with two non-crossing thumbs. Tab focuses the range, Space selects the other thumb, and the slider keys adjust the focused thumb.
@@ -57,7 +57,7 @@ Range slider with two non-crossing thumbs. Tab focuses the range, Space selects 
 ## `Rating`
 
 ```csharp
-public bool Rating(UiText id, ref int value, int max = 5)
+public bool Rating(scoped UiText id, ref int value, int max = 5)
 ```
 
 cui_rating
@@ -65,7 +65,7 @@ cui_rating
 ## `Slider`
 
 ```csharp
-public bool Slider(UiText label, ref float value, float min, float max, SliderOpts o = default)
+public bool Slider(scoped UiText label, ref float value, float min, float max, SliderOpts o = default)
 ```
 
 Elastic slider: the track stretches like rubber when dragged past its ends.
@@ -73,7 +73,7 @@ Elastic slider: the track stretches like rubber when dragged past its ends.
 ## `Switch`
 
 ```csharp
-public bool Switch(UiText label, ref bool value, CheckOpts o = default)
+public bool Switch(scoped UiText label, ref bool value, CheckOpts o = default)
 ```
 
 cui_switch_ex

@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `FileBrowser`
 
 ```csharp
-public FileBrowserResult FileBrowser(UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)
+public FileBrowserResult FileBrowser(scoped UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)
 ```
 
 path: the folder shown, yours; the browser writes it as you move around.
@@ -25,7 +25,7 @@ path: the folder shown, yours; the browser writes it as you move around.
 ## `FilePicker`
 
 ```csharp
-public bool FilePicker(UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)
+public bool FilePicker(scoped UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)
 ```
 
 True once, with the chosen path in out, when the dialog is confirmed; *open turns false then, or on Cancel and Esc.
@@ -33,7 +33,7 @@ True once, with the chosen path in out, when the dialog is confirmed; *open turn
 ## `PathBar`
 
 ```csharp
-public PathBarResult PathBar(UiText id, ReadOnlySpan<string> segments, PathBarOpts o = default)
+public PathBarResult PathBar(scoped UiText id, scoped ReadOnlySpan<string> segments, PathBarOpts o = default)
 ```
 
 Path bar: a breadcrumb for file and scene paths. Segments are clickable, the last one is the current place. Middle segments that do not fit collapse into a "..." menu. With .menus, the chevron after segment k opens a menu you fill with the children of segment k (cui_path_bar_menu_begin). Click the empty part (or the current segment), or press Ctrl+L, to type a path: Enter submits it, Esc or clicking away cancels.
@@ -41,13 +41,13 @@ Path bar: a breadcrumb for file and scene paths. Segments are clickable, the las
 ## `PathBarMenu`
 
 ```csharp
-public OpenScope PathBarMenu(UiText id, ref int segment)
+public OpenScope PathBarMenu(scoped UiText id, ref int segment)
 ```
 
 True while the menu of separator *segment is showing: build menu items for the children of that segment, then call cui_path_bar_menu_end.
 
 ```csharp
-public void PathBarMenu(UiText id, ref int segment, DrawFn body)
+public void PathBarMenu(scoped UiText id, ref int segment, DrawFn body)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -63,13 +63,13 @@ depth of the current row, 0 at the top
 ## `TreeTableMenu`
 
 ```csharp
-public OpenScope TreeTableMenu(UiText id, ref int node)
+public OpenScope TreeTableMenu(scoped UiText id, ref int node)
 ```
 
 The context menu of table `id` (after cui_tree_table_end): true while it is open, with the node it was opened for in *node; fill it with cui_menu_item and friends, then call cui_tree_table_menu_end.
 
 ```csharp
-public void TreeTableMenu(UiText id, ref int node, DrawFn body)
+public void TreeTableMenu(scoped UiText id, ref int node, DrawFn body)
 ```
 
 Draws the body only when the container opens, and closes it on exceptions.
@@ -77,7 +77,7 @@ Draws the body only when the container opens, and closes it on exceptions.
 ## `TreeTableName`
 
 ```csharp
-public void TreeTableName(UiText label, UiText icon)
+public void TreeTableName(scoped UiText label, scoped UiText icon)
 ```
 
 The first cell: indentation, guides, the chevron, an icon and the name (cut short with a tooltip of the whole name when it does not fit).

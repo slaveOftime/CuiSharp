@@ -1318,8 +1318,7 @@ internal static class AppOptionsCode
                 return true;
 
             case "Accent" when Enum.TryParse(EnumMember(value), ignoreCase: true, out Accent accent)
-                && accent != state.Accent
-                && accent != CuiSharp.Accent.Count:
+                && Enum.IsDefined(accent) && accent != state.Accent:
                 state.Accent = accent;
                 ui.Accent = accent;
                 return true;

@@ -9,28 +9,27 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class HttpRequestBarUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_request_bar_ex</summary>
+    public RequestBarResult RequestBar(scoped UiText id, ref HttpVerb method, ref string url, int cap = 2048, RequestBarOpts o = default)
     {
-        /// <summary>cui_request_bar_ex</summary>
-        public RequestBarResult RequestBar(UiText id, ref HttpVerb method, ref string url, int cap = 2048, RequestBarOpts o = default)
-        {
-            int __method = (int)method;
-            var __urlSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x19448d47u, ref url, (int)cap);
-            var __opts = o.ToNative();
-            var __result = Native.RequestBar(ui.Handle, Utf8.Get(id), ref __method, (nint)__urlSlot.Buffer, (nuint)__urlSlot.Capacity, in __opts);
-            method = (HttpVerb)__method;
-            if (Ui.TextChanged(__urlSlot)) url = Ui.DecodeText(__urlSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "RequestBar", id, url);
-            return RequestBarResult.FromNative(__result);
-        }
-
-        /// <summary>cui_response_status</summary>
-        public void ResponseStatus(int status, double seconds, double bytes)
-        {
-            Native.ResponseStatus(ui.Handle, status, seconds, bytes);
-        }
-
+        Ui ui = this;
+        int __method = (int)method;
+        var __urlSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x19448d47u, ref url, (int)cap);
+        var __opts = o.ToNative();
+        var __result = Native.RequestBar(ui.Handle, Utf8.Get(id), ref __method, (nint)__urlSlot.Buffer, (nuint)__urlSlot.Capacity, in __opts);
+        method = (HttpVerb)__method;
+        if (Ui.TextChanged(__urlSlot)) url = Ui.DecodeText(__urlSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "RequestBar", id, url);
+        return RequestBarResult.FromNative(__result);
     }
+
+    /// <summary>cui_response_status</summary>
+    public void ResponseStatus(int status, double seconds, double bytes)
+    {
+        Ui ui = this;
+        Native.ResponseStatus(ui.Handle, status, seconds, bytes);
+    }
+
 }

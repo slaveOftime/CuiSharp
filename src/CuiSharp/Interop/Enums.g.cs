@@ -44,7 +44,6 @@ public enum Token
     Series4 = 32,
     Series5 = 33,
     Series6 = 34,
-    Count = 35,
 }
 
 /// <summary>cui_theme_mode</summary>
@@ -65,7 +64,6 @@ public enum Accent
     Orange = 5,
     Coral = 6,
     Rose = 7,
-    Count = 8,
 }
 
 /// <summary>cui_texture_format</summary>
@@ -169,7 +167,6 @@ public enum Key
     Apostrophe = 71,
     Backslash = 72,
     Grave = 73,
-    Count = 74,
 }
 
 /// <summary>cui_mod</summary>
@@ -193,7 +190,6 @@ public enum Cursor
     ResizeNs = 4,
     Move = 5,
     NotAllowed = 6,
-    Count = 7,
 }
 
 /// <summary>Optional application-owned input capture, before legacy aggregation. Runs synchronously on the UI thread. Event and text storage are borrowed only during the callback. true consumes the event; false preserves the existing widget behavior. No UI construction or input injection is allowed inside the callback. Copy retained text. Unregister before freeing user. To replay captured input, unregister, call the existing cui_input_* entry points, then register again. Legacy replay retains existing text-size limits. The caller owns queue limits and error policy. Key events preserve each call, including repeated down and modifier-only CUI_KEY_NONE events. Text events hold no ASCII control characters: Enter, Tab, Backspace, Escape and Delete arrive as keys only. Touch events (cui_input_touch and cui_input_touch_move) also pass through this interface as CUI_INPUT_TOUCH and CUI_INPUT_TOUCH_MOVE. File drops are not intercepted by this interface.</summary>

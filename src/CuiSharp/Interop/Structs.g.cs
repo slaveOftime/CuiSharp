@@ -11,59 +11,17 @@ namespace CuiSharp.Interop;
 
 /// <summary>cui_vec2 (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVec2
+internal unsafe struct NativeVec2
 {
     /// <summary>float (offset 0)</summary>
     public float X;
     /// <summary>float (offset 4)</summary>
     public float Y;
-}
-
-/// <summary>cui_rect (16 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRect
-{
-    /// <summary>float (offset 0)</summary>
-    public float X;
-    /// <summary>float (offset 4)</summary>
-    public float Y;
-    /// <summary>float (offset 8)</summary>
-    public float W;
-    /// <summary>float (offset 12)</summary>
-    public float H;
-}
-
-/// <summary>cui_color (4 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeColor
-{
-    /// <summary>uint8_t (offset 0)</summary>
-    public byte R;
-    /// <summary>uint8_t (offset 1)</summary>
-    public byte G;
-    /// <summary>uint8_t (offset 2)</summary>
-    public byte B;
-    /// <summary>uint8_t (offset 3)</summary>
-    public byte A;
-}
-
-/// <summary>How CUI talks to a renderer. The built-in renderers fill this in for you (cui_render_gl_iface / cui_render_sw_iface). Implement it to use CUI with any graphics API. (32 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRendererIface
-{
-    /// <summary>void * (offset 0)</summary>
-    public nint User;
-    /// <summary>cui_texture (*)(void *, int, int, cui_texture_format, const void *) (offset 8)</summary>
-    public nint TextureCreate;
-    /// <summary>void (*)(void *, cui_texture, int, int, int, int, const void *, int) (offset 16)</summary>
-    public nint TextureUpdate;
-    /// <summary>void (*)(void *, cui_texture) (offset 24)</summary>
-    public nint TextureDestroy;
 }
 
 /// <summary>cui_allocator (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAllocator
+internal unsafe struct NativeAllocator
 {
     /// <summary>void *(*)(size_t, void *) (offset 0)</summary>
     public nint Alloc;
@@ -77,7 +35,7 @@ public unsafe struct NativeAllocator
 
 /// <summary>cui_ctx_desc (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCtxDesc
+internal unsafe struct NativeCtxDesc
 {
     /// <summary>required for drawing; may be set later (offset 0)</summary>
     public NativeRendererIface Renderer;
@@ -97,7 +55,7 @@ public unsafe struct NativeCtxDesc
 
 /// <summary>The state of a window that draws its own title bar with cui_title_bar, as a platform layer reports it through cui_platform_iface.window_frame. (2 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWindowFrame
+internal unsafe struct NativeWindowFrame
 {
     /// <summary>_Bool (offset 0)</summary>
     public byte Maximized;
@@ -105,31 +63,9 @@ public unsafe struct NativeWindowFrame
     public byte Resizable;
 }
 
-/// <summary>Platform services. The built-in backends set these. (64 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePlatformIface
-{
-    /// <summary>void * (offset 0)</summary>
-    public nint User;
-    /// <summary>void (*)(void *, const char *) (offset 8)</summary>
-    public nint SetClipboard;
-    /// <summary>returned string stays valid until next call (offset 16)</summary>
-    public nint GetClipboard;
-    /// <summary>void (*)(void *, cui_cursor) (offset 24)</summary>
-    public nint SetCursor;
-    /// <summary>IME candidate window position (offset 32)</summary>
-    public nint SetTextInputRect;
-    /// <summary>Optional: draws one emoji (UTF-8) into a px by px RGBA buffer (straight alpha), for when no emoji font is loaded; the browser build uses the browser&apos;s emoji. (offset 40)</summary>
-    public nint DrawEmoji;
-    /// <summary>Optional, for a window without the system&apos;s title bar, whose content draws one with cui_title_bar: writes the window&apos;s state and returns true. Without the hook, or when it returns false, the system draws the title bar and cui_title_bar has no window buttons. The platform moves the window over what cui_title_bar_hit_test calls the caption. (offset 48)</summary>
-    public nint WindowFrame;
-    /// <summary>Optional: carries out a click on one of cui_title_bar&apos;s window buttons. (offset 56)</summary>
-    public nint WindowButton;
-}
-
 /// <summary>cui_shadow (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeShadow
+internal unsafe struct NativeShadow
 {
     /// <summary>float (offset 0)</summary>
     public float Y;
@@ -143,35 +79,35 @@ public unsafe struct NativeShadow
 
 /// <summary>[35] array of NativeColor, for cui_theme.</summary>
 [InlineArray(35)]
-public struct NativeThemeColorsArray
+internal struct NativeThemeColorsArray
 {
     private NativeColor _element0;
 }
 
 /// <summary>[2] array of NativeShadow, for cui_theme.</summary>
 [InlineArray(2)]
-public struct NativeThemeShadowRestingArray
+internal struct NativeThemeShadowRestingArray
 {
     private NativeShadow _element0;
 }
 
 /// <summary>[2] array of NativeShadow, for cui_theme.</summary>
 [InlineArray(2)]
-public struct NativeThemeShadowRaisedArray
+internal struct NativeThemeShadowRaisedArray
 {
     private NativeShadow _element0;
 }
 
 /// <summary>[2] array of NativeShadow, for cui_theme.</summary>
 [InlineArray(2)]
-public struct NativeThemeShadowFloatingArray
+internal struct NativeThemeShadowFloatingArray
 {
     private NativeShadow _element0;
 }
 
 /// <summary>cui_theme (328 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTheme
+internal unsafe struct NativeTheme
 {
     /// <summary>cui_color[35] (offset 0)</summary>
     public NativeThemeColorsArray Colors;
@@ -225,42 +161,42 @@ public unsafe struct NativeTheme
 
 /// <summary>[12] array of nint, for cui_strings.</summary>
 [InlineArray(12)]
-public struct NativeStringsMonthArray
+internal struct NativeStringsMonthArray
 {
     private nint _element0;
 }
 
 /// <summary>[12] array of nint, for cui_strings.</summary>
 [InlineArray(12)]
-public struct NativeStringsMonthShortArray
+internal struct NativeStringsMonthShortArray
 {
     private nint _element0;
 }
 
 /// <summary>[7] array of nint, for cui_strings.</summary>
 [InlineArray(7)]
-public struct NativeStringsWeekdayArray
+internal struct NativeStringsWeekdayArray
 {
     private nint _element0;
 }
 
 /// <summary>[7] array of nint, for cui_strings.</summary>
 [InlineArray(7)]
-public struct NativeStringsWeekdayShortArray
+internal struct NativeStringsWeekdayShortArray
 {
     private nint _element0;
 }
 
 /// <summary>[7] array of nint, for cui_strings.</summary>
 [InlineArray(7)]
-public struct NativeStringsWeekdayMinArray
+internal struct NativeStringsWeekdayMinArray
 {
     private nint _element0;
 }
 
 /// <summary>Text the components show, for another language. CUI keeps the pointer (the table must outlive its use) and reads it every frame, so switching language is one call. An entry left NULL falls back to English, so a partial table is fine. Weeks start on Monday, as in every CUI calendar. NULL restores English. (376 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStrings
+internal unsafe struct NativeStrings
 {
     /// <summary>&quot;January&quot; ... (offset 0)</summary>
     public NativeStringsMonthArray Month;
@@ -280,7 +216,7 @@ public unsafe struct NativeStrings
 
 /// <summary>cui_text_metrics (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextMetrics
+internal unsafe struct NativeTextMetrics
 {
     /// <summary>float (offset 0)</summary>
     public float Width;
@@ -296,7 +232,7 @@ public unsafe struct NativeTextMetrics
 
 /// <summary>cui_size (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSize
+internal unsafe struct NativeSize
 {
     /// <summary>cui_size_kind (offset 0)</summary>
     public SizeKind Kind;
@@ -306,7 +242,7 @@ public unsafe struct NativeSize
 
 /// <summary>Options for every container. All fields are optional. (152 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBox
+internal unsafe struct NativeBox
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -384,7 +320,7 @@ public unsafe struct NativeBox
 
 /// <summary>Card: a bordered surface with generous padding. (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCardOpts
+internal unsafe struct NativeCardOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -422,7 +358,7 @@ public unsafe struct NativeCardOpts
 
 /// <summary>Scroll area with smooth scrolling and overlay scrollbars. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScrollOpts
+internal unsafe struct NativeScrollOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -446,7 +382,7 @@ public unsafe struct NativeScrollOpts
 
 /// <summary>Resizable split view: two panes with a draggable divider. `ratio` is the size of the first pane in 0..1. Call cui_split_next between the panes. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSplitOpts
+internal unsafe struct NativeSplitOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -464,7 +400,7 @@ public unsafe struct NativeSplitOpts
 
 /// <summary>cui_text_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextOpts
+internal unsafe struct NativeTextOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -492,7 +428,7 @@ public unsafe struct NativeTextOpts
 
 /// <summary>cui_button_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeButtonOpts
+internal unsafe struct NativeButtonOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -524,7 +460,7 @@ public unsafe struct NativeButtonOpts
 
 /// <summary>Segmented control: a row of options with a gliding highlight. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSegmentedOpts
+internal unsafe struct NativeSegmentedOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -538,7 +474,7 @@ public unsafe struct NativeSegmentedOpts
 
 /// <summary>cui_check_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCheckOpts
+internal unsafe struct NativeCheckOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -552,7 +488,7 @@ public unsafe struct NativeCheckOpts
 
 /// <summary>cui_slider_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSliderOpts
+internal unsafe struct NativeSliderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -570,7 +506,7 @@ public unsafe struct NativeSliderOpts
 
 /// <summary>cui_chip_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChipOpts
+internal unsafe struct NativeChipOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -582,7 +518,7 @@ public unsafe struct NativeChipOpts
 
 /// <summary>cui_input_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeInputOpts
+internal unsafe struct NativeInputOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -620,7 +556,7 @@ public unsafe struct NativeInputOpts
 
 /// <summary>cui_number_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNumberOpts
+internal unsafe struct NativeNumberOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -640,7 +576,7 @@ public unsafe struct NativeNumberOpts
 
 /// <summary>cui_select_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSelectOpts
+internal unsafe struct NativeSelectOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -660,7 +596,7 @@ public unsafe struct NativeSelectOpts
 
 /// <summary>cui_date (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDate
+internal unsafe struct NativeDate
 {
     /// <summary>month 1..12 (offset 0)</summary>
     public int Year;
@@ -672,7 +608,7 @@ public unsafe struct NativeDate
 
 /// <summary>cui_date_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDateOpts
+internal unsafe struct NativeDateOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -686,7 +622,7 @@ public unsafe struct NativeDateOpts
 
 /// <summary>cui_tabs_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTabsOpts
+internal unsafe struct NativeTabsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -704,7 +640,7 @@ public unsafe struct NativeTabsOpts
 
 /// <summary>Sidebar navigation item with a gliding selection highlight shared by all items in the same group. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNavOpts
+internal unsafe struct NativeNavOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -720,7 +656,7 @@ public unsafe struct NativeNavOpts
 
 /// <summary>Popover anchored to the previous component. Toggle it with cui_popover_toggle / cui_popover_open. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePopoverOpts
+internal unsafe struct NativePopoverOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -736,7 +672,7 @@ public unsafe struct NativePopoverOpts
 
 /// <summary>Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and &quot;what&apos;s new&quot;. The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTourStep
+internal unsafe struct NativeTourStep
 {
     /// <summary>the control to point at (cui_last_id after it); 0: a card in the middle (offset 0)</summary>
     public uint Target;
@@ -750,7 +686,7 @@ public unsafe struct NativeTourStep
 
 /// <summary>cui_tour_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTourOpts
+internal unsafe struct NativeTourOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -772,7 +708,7 @@ public unsafe struct NativeTourOpts
 
 /// <summary>Dropdown menu: a button that opens a menu. Items return true when chosen. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMenuOpts
+internal unsafe struct NativeMenuOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -790,7 +726,7 @@ public unsafe struct NativeMenuOpts
 
 /// <summary>cui_menu_item_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMenuItemOpts
+internal unsafe struct NativeMenuItemOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -812,7 +748,7 @@ public unsafe struct NativeMenuItemOpts
 
 /// <summary>cui_dialog_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDialogOpts
+internal unsafe struct NativeDialogOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -832,7 +768,7 @@ public unsafe struct NativeDialogOpts
 
 /// <summary>cui_sheet_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSheetOpts
+internal unsafe struct NativeSheetOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -846,7 +782,7 @@ public unsafe struct NativeSheetOpts
 
 /// <summary>cui_toast_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToastOpts
+internal unsafe struct NativeToastOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -864,7 +800,7 @@ public unsafe struct NativeToastOpts
 
 /// <summary>cui_alert_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAlertOpts
+internal unsafe struct NativeAlertOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -880,7 +816,7 @@ public unsafe struct NativeAlertOpts
 
 /// <summary>cui_progress_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeProgressOpts
+internal unsafe struct NativeProgressOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -902,7 +838,7 @@ public unsafe struct NativeProgressOpts
 
 /// <summary>cui_spinner_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSpinnerOpts
+internal unsafe struct NativeSpinnerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -916,7 +852,7 @@ public unsafe struct NativeSpinnerOpts
 
 /// <summary>Skeleton group: placeholders for content that is loading, built inside it with cui_skeleton (in rows and columns as the content will be), share one shine that passes over them together. With `dither` they are drawn in dots and a band of brighter dots travels over them, asking for 20 frames a second while on screen; reduced motion holds the band still. Groups nest. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSkeletonGroupOpts
+internal unsafe struct NativeSkeletonGroupOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -930,7 +866,7 @@ public unsafe struct NativeSkeletonGroupOpts
 
 /// <summary>cui_badge_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBadgeOpts
+internal unsafe struct NativeBadgeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -948,7 +884,7 @@ public unsafe struct NativeBadgeOpts
 
 /// <summary>cui_avatar_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAvatarOpts
+internal unsafe struct NativeAvatarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -964,7 +900,7 @@ public unsafe struct NativeAvatarOpts
 
 /// <summary>cui_empty_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeEmptyOpts
+internal unsafe struct NativeEmptyOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -978,7 +914,7 @@ public unsafe struct NativeEmptyOpts
 
 /// <summary>cui_metric_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMetricOpts
+internal unsafe struct NativeMetricOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1002,7 +938,7 @@ public unsafe struct NativeMetricOpts
 
 /// <summary>Tree view node. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTreeOpts
+internal unsafe struct NativeTreeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1016,7 +952,7 @@ public unsafe struct NativeTreeOpts
 
 /// <summary>List item: a selectable row with optional icon, subtitle and trailing text. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeListItemOpts
+internal unsafe struct NativeListItemOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1034,7 +970,7 @@ public unsafe struct NativeListItemOpts
 
 /// <summary>Table: sortable headers and selectable rows show keyboard focus. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTableColumn
+internal unsafe struct NativeTableColumn
 {
     /// <summary>text of the column&apos;s header (offset 0)</summary>
     public nint Title;
@@ -1050,7 +986,7 @@ public unsafe struct NativeTableColumn
 
 /// <summary>cui_table_sort (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTableSort
+internal unsafe struct NativeTableSort
 {
     /// <summary>int (offset 0)</summary>
     public int Column;
@@ -1060,7 +996,7 @@ public unsafe struct NativeTableSort
 
 /// <summary>cui_table_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTableOpts
+internal unsafe struct NativeTableOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1080,7 +1016,7 @@ public unsafe struct NativeTableOpts
 
 /// <summary>Inside a cui_table block: a group header row whose cells follow, as after cui_table_row. It draws a chevron at the start of its first cell, before the cells you add (the group&apos;s name, its totals). A click, Enter or Space toggles *open; Right opens and Left closes (the other way round right to left). It always takes keyboard focus, whatever `selectable` says, and is never drawn selected. It takes no row number, so cui_table_reveal_row counts only cui_table_row calls, and the stripes start again after it. Add the group&apos;s rows only while *open is true, sorted as you like. Returns true on the frame *open changes. The keys it acts on are taken: cui_key_pressed reports Left, Right, Enter and Space as not pressed after it, also when *open was already as asked. Ctrl, Alt and Super chords neither fold it nor are taken. (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTableGroupRowOpts
+internal unsafe struct NativeTableGroupRowOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1090,7 +1026,7 @@ public unsafe struct NativeTableGroupRowOpts
 
 /// <summary>Charts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSeries
+internal unsafe struct NativeSeries
 {
     /// <summary>shown in the legend and in the hover tooltip (offset 0)</summary>
     public nint Name;
@@ -1104,7 +1040,7 @@ public unsafe struct NativeSeries
 
 /// <summary>cui_chart_annotation (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChartAnnotation
+internal unsafe struct NativeChartAnnotation
 {
     /// <summary>cui_annotation_kind (offset 0)</summary>
     public AnnotationKind Kind;
@@ -1124,7 +1060,7 @@ public unsafe struct NativeChartAnnotation
 
 /// <summary>cui_chart_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChartOpts
+internal unsafe struct NativeChartOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1166,7 +1102,7 @@ public unsafe struct NativeChartOpts
 
 /// <summary>Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ in color and in the density of their dots, so it still reads in grayscale, in print and without telling hues apart. One dot of space parts the parts, and the rest of `total` is free space in the track color. Hovering a part, or its legend entry, steps the others back and shows its name, value and share above the bar; the keyboard does the same with Left and Right. Returns the part shown, or -1. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMeterPart
+internal unsafe struct NativeMeterPart
 {
     /// <summary>in the legend and the readout (offset 0)</summary>
     public nint Name;
@@ -1180,7 +1116,7 @@ public unsafe struct NativeMeterPart
 
 /// <summary>cui_pattern_meter_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePatternMeterOpts
+internal unsafe struct NativePatternMeterOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1206,7 +1142,7 @@ public unsafe struct NativePatternMeterOpts
 
 /// <summary>cui_image_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeImageOpts
+internal unsafe struct NativeImageOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1222,7 +1158,7 @@ public unsafe struct NativeImageOpts
 
 /// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeImageView
+internal unsafe struct NativeImageView
 {
     /// <summary>screen points per image pixel; 0 fits the image in the view (offset 0)</summary>
     public float Zoom;
@@ -1234,7 +1170,7 @@ public unsafe struct NativeImageView
 
 /// <summary>cui_image_viewer_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeImageViewerOpts
+internal unsafe struct NativeImageViewerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1252,7 +1188,7 @@ public unsafe struct NativeImageViewerOpts
 
 /// <summary>Cropper: a crop rectangle over a picture, in image pixels. Drag inside to move it, drag a corner or an edge to resize it; the outside dims and thirds lines show while you drag. With it focused, the arrows move the crop (Shift for 10 pixels). A zeroed crop starts as the largest centered rectangle of the aspect. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCropperOpts
+internal unsafe struct NativeCropperOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1270,7 +1206,7 @@ public unsafe struct NativeCropperOpts
 
 /// <summary>cui_command (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCommand
+internal unsafe struct NativeCommand
 {
     /// <summary>the command&apos;s text in the list; what typing in the palette searches (offset 0)</summary>
     public nint Title;
@@ -1284,7 +1220,7 @@ public unsafe struct NativeCommand
 
 /// <summary>Radio cards: larger selectable cards for choices that need a description (plans, templates). (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChoice
+internal unsafe struct NativeChoice
 {
     /// <summary>the card&apos;s heading, in medium weight; wraps when long (offset 0)</summary>
     public nint Title;
@@ -1298,7 +1234,7 @@ public unsafe struct NativeChoice
 
 /// <summary>cui_radio_cards_opts (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRadioCardsOpts
+internal unsafe struct NativeRadioCardsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1308,7 +1244,7 @@ public unsafe struct NativeRadioCardsOpts
 
 /// <summary>Tag input: tags are stored comma separated in buf. Enter or comma adds the typed tag, Backspace on an empty field removes the last one. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTagOpts
+internal unsafe struct NativeTagOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1324,7 +1260,7 @@ public unsafe struct NativeTagOpts
 
 /// <summary>Hold to confirm: a destructive action that fills while held and fires when full. Returns true once. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHoldOpts
+internal unsafe struct NativeHoldOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1338,7 +1274,7 @@ public unsafe struct NativeHoldOpts
 
 /// <summary>Activity timeline item. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineOpts
+internal unsafe struct NativeTimelineOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1356,7 +1292,7 @@ public unsafe struct NativeTimelineOpts
 
 /// <summary>Split button: a main action with a menu of related actions on the chevron. Returns 0 when the main part is clicked, 1 + i when menu item i is chosen and -1 otherwise. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSplitButtonOpts
+internal unsafe struct NativeSplitButtonOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1374,7 +1310,7 @@ public unsafe struct NativeSplitButtonOpts
 
 /// <summary>Toggle group: a row of toggles (bold, italic...). values[i] is toggled when item i is clicked; with exclusive set exactly one stays on. Labels become tooltips when icon_only is set. Left and Right move focus one item. Returns true when a value changed. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToggleGroupOpts
+internal unsafe struct NativeToggleGroupOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1390,7 +1326,7 @@ public unsafe struct NativeToggleGroupOpts
 
 /// <summary>Two step destructive button: the first click morphs it into a confirm state with a countdown, the second click confirms. Returns true once. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeConfirmOpts
+internal unsafe struct NativeConfirmOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1408,7 +1344,7 @@ public unsafe struct NativeConfirmOpts
 
 /// <summary>cui_status_button_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusButtonOpts
+internal unsafe struct NativeStatusButtonOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1428,7 +1364,7 @@ public unsafe struct NativeStatusButtonOpts
 
 /// <summary>Status spinner: a dither ring while the status is busy that resolves when the work ends: it fills to a disc in the success color with a check, or the danger color with a cross, holds it for a moment and dissolves away. It keeps its space throughout. Returns true while it shows something, so an app can stop calling it after a result. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusSpinnerOpts
+internal unsafe struct NativeStatusSpinnerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1442,7 +1378,7 @@ public unsafe struct NativeStatusSpinnerOpts
 
 /// <summary>Reactions: icon pills with counts. Clicking toggles `active` and adjusts the count. Returns the index that changed, or -1. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeReaction
+internal unsafe struct NativeReaction
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -1454,7 +1390,7 @@ public unsafe struct NativeReaction
 
 /// <summary>Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSpeedAction
+internal unsafe struct NativeSpeedAction
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -1464,7 +1400,7 @@ public unsafe struct NativeSpeedAction
 
 /// <summary>cui_speed_dial_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSpeedDialOpts
+internal unsafe struct NativeSpeedDialOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1478,7 +1414,7 @@ public unsafe struct NativeSpeedDialOpts
 
 /// <summary>User menu: an avatar, a name and a line of detail that opens a menu of account actions. Put menu items between begin and end. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeUserMenuOpts
+internal unsafe struct NativeUserMenuOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1498,7 +1434,7 @@ public unsafe struct NativeUserMenuOpts
 
 /// <summary>Swipe actions: drag a row sideways (or swipe on a trackpad) to reveal actions behind it. A long swipe triggers the first action. The row content goes between begin and end; end returns the chosen action: 0..left_count-1 for left actions, 100 + i for right actions, or -1. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSwipeAction
+internal unsafe struct NativeSwipeAction
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -1510,7 +1446,7 @@ public unsafe struct NativeSwipeAction
 
 /// <summary>A virtualized table for large data: sticky header, resizable and sortable columns, checkbox selection (click, Ctrl+click, Shift+click, Ctrl+A), keyboard navigation and editable cells. Build only the rows in [first, last): (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGridColumn
+internal unsafe struct NativeGridColumn
 {
     /// <summary>text of the column&apos;s header (offset 0)</summary>
     public nint Title;
@@ -1530,7 +1466,7 @@ public unsafe struct NativeGridColumn
 
 /// <summary>cui_grid_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGridOpts
+internal unsafe struct NativeGridOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1556,7 +1492,7 @@ public unsafe struct NativeGridOpts
 
 /// <summary>Filter bar: a search field, a chip per active filter (click it to pick values) and &quot;+ Filter&quot; to add one. selected[i] is a bit mask of the chosen options of fields[i]. Returns true when anything changed. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFilterField
+internal unsafe struct NativeFilterField
 {
     /// <summary>the field&apos;s name, on its chip and in the &quot;+ Filter&quot; menu (offset 0)</summary>
     public nint Name;
@@ -1570,7 +1506,7 @@ public unsafe struct NativeFilterField
 
 /// <summary>cui_tree_node (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTreeNode
+internal unsafe struct NativeTreeNode
 {
     /// <summary>-1 for a top level node (offset 0)</summary>
     public int Parent;
@@ -1584,7 +1520,7 @@ public unsafe struct NativeTreeNode
 
 /// <summary>cui_tree_table_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTreeTableOpts
+internal unsafe struct NativeTreeTableOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1614,7 +1550,7 @@ public unsafe struct NativeTreeTableOpts
 
 /// <summary>cui_tree_table_events (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTreeTableEvents
+internal unsafe struct NativeTreeTableEvents
 {
     /// <summary>node chosen with Enter or a double click, else -1 (offset 0)</summary>
     public int Activated;
@@ -1642,7 +1578,7 @@ public unsafe struct NativeTreeTableEvents
 
 /// <summary>Path bar: a breadcrumb for file and scene paths. Segments are clickable, the last one is the current place. Middle segments that do not fit collapse into a &quot;...&quot; menu. With .menus, the chevron after segment k opens a menu you fill with the children of segment k (cui_path_bar_menu_begin). Click the empty part (or the current segment), or press Ctrl+L, to type a path: Enter submits it, Esc or clicking away cancels. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePathBarOpts
+internal unsafe struct NativePathBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1664,7 +1600,7 @@ public unsafe struct NativePathBarOpts
 
 /// <summary>cui_path_bar_result (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePathBarResult
+internal unsafe struct NativePathBarResult
 {
     /// <summary>segment clicked (here or in the &quot;...&quot; menu), else -1 (offset 0)</summary>
     public int Clicked;
@@ -1676,7 +1612,7 @@ public unsafe struct NativePathBarResult
 
 /// <summary>File browser and file picker (an open or save dialog drawn by CUI, like the rest of the window; cui_app_file_dialog in cui_app.h opens the system&apos;s own). The browser lists a folder (name, date modified and size; folders first, any column sorts), with back, forward and up, a path bar you can type into, a filter field and a scrollable sidebar of places and native drives/volumes; the default sidebar highlights only the most specific enclosing place or volume. Double-click or Enter opens a folder or picks a file; Backspace goes up, Alt+Left and Alt+Right go back and forward, F5 reloads the folder and native sidebar, and typing a letter jumps to the next name that starts with it. A folder is read when you enter it (or reload), not every frame, and only the rows in view are built. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFileEntry
+internal unsafe struct NativeFileEntry
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Name;
@@ -1690,7 +1626,7 @@ public unsafe struct NativeFileEntry
 
 /// <summary>cui_file_browser_opts (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFileBrowserOpts
+internal unsafe struct NativeFileBrowserOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1720,7 +1656,7 @@ public unsafe struct NativeFileBrowserOpts
 
 /// <summary>cui_file_browser_result (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFileBrowserResult
+internal unsafe struct NativeFileBrowserResult
 {
     /// <summary>a file double-clicked or Entered, as a full path; valid this frame (offset 0)</summary>
     public nint Picked;
@@ -1734,7 +1670,7 @@ public unsafe struct NativeFileBrowserResult
 
 /// <summary>cui_file_picker_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFilePickerOpts
+internal unsafe struct NativeFilePickerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1760,7 +1696,7 @@ public unsafe struct NativeFilePickerOpts
 
 /// <summary>Code block with syntax highlighting (lang: &quot;c&quot;, &quot;cpp&quot;, &quot;js&quot;, &quot;ts&quot;, &quot;python&quot;, &quot;rust&quot;, &quot;go&quot;, &quot;json&quot;, &quot;shell&quot;, &quot;sql&quot;, or &quot;text&quot; for none), line numbers, a title bar and a copy button. Long lines scroll sideways. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCodeOpts
+internal unsafe struct NativeCodeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1784,7 +1720,7 @@ public unsafe struct NativeCodeOpts
 
 /// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error). (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeJsonOpts
+internal unsafe struct NativeJsonOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1800,7 +1736,7 @@ public unsafe struct NativeJsonOpts
 
 /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy: (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMarkdownOpts
+internal unsafe struct NativeMarkdownOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1822,7 +1758,7 @@ public unsafe struct NativeMarkdownOpts
 
 /// <summary>cui_markdown_result (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMarkdownResult
+internal unsafe struct NativeMarkdownResult
 {
     /// <summary>URL of the link clicked (or activated with Enter) this frame, or NULL; frame memory (offset 0)</summary>
     public nint Link;
@@ -1840,7 +1776,7 @@ public unsafe struct NativeMarkdownResult
 
 /// <summary>Code editor: editable code with the code block&apos;s highlighting, a line number gutter and a monospace grid, for shader editors, script consoles and config files. You own the text: a NUL terminated buffer and its capacity, edited in place. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextMark
+internal unsafe struct NativeTextMark
 {
     /// <summary>int (offset 0)</summary>
     public int Start;
@@ -1852,7 +1788,7 @@ public unsafe struct NativeTextMark
 
 /// <summary>cui_code_editor_opts (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCodeEditorOpts
+internal unsafe struct NativeCodeEditorOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1884,7 +1820,7 @@ public unsafe struct NativeCodeEditorOpts
 
 /// <summary>cui_code_editor_result (44 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCodeEditorResult
+internal unsafe struct NativeCodeEditorResult
 {
     /// <summary>the text changed this frame (offset 0)</summary>
     public byte Changed;
@@ -1916,7 +1852,7 @@ public unsafe struct NativeCodeEditorResult
 
 /// <summary>cui_diff_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffOpts
+internal unsafe struct NativeDiffOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -1948,7 +1884,7 @@ public unsafe struct NativeDiffOpts
 
 /// <summary>cui_diff_result (36 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffResult
+internal unsafe struct NativeDiffResult
 {
     /// <summary>lines (offset 0)</summary>
     public int Added;
@@ -1974,7 +1910,7 @@ public unsafe struct NativeDiffResult
 
 /// <summary>cui_diff_row (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffRow
+internal unsafe struct NativeDiffRow
 {
     /// <summary>cui_diff_row_kind (offset 0)</summary>
     public DiffRowKind Kind;
@@ -1990,7 +1926,7 @@ public unsafe struct NativeDiffRow
 
 /// <summary>The same diff without a view. Old lines [old_start, old_start + old_count) became new lines [new_start, new_start + new_count), 0 based; a pure insertion has old_count 0 and goes before old line old_start. Writes up to cap hunks and returns how many there are (-1 when out of memory). Lines end at &quot;\n&quot;; a &quot;\r&quot; before it is part of the line ending. Allocates with malloc. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffHunk
+internal unsafe struct NativeDiffHunk
 {
     /// <summary>int (offset 0)</summary>
     public int OldStart;
@@ -2004,7 +1940,7 @@ public unsafe struct NativeDiffHunk
 
 /// <summary>cui_diff_stats (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffStats
+internal unsafe struct NativeDiffStats
 {
     /// <summary>int (offset 0)</summary>
     public int Added;
@@ -2022,7 +1958,7 @@ public unsafe struct NativeDiffStats
 
 /// <summary>Word marks between two versions of one line, as byte ranges (a length of -1 reads up to the terminator). Returns false when the lines have too little in common for marks to help, or a line is very long (over 2000 bytes). (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiffRange
+internal unsafe struct NativeDiffRange
 {
     /// <summary>int (offset 0)</summary>
     public int Start;
@@ -2032,7 +1968,7 @@ public unsafe struct NativeDiffRange
 
 /// <summary>Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once. (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChatOpts
+internal unsafe struct NativeChatOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2058,7 +1994,7 @@ public unsafe struct NativeChatOpts
 
 /// <summary>cui_comment_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCommentOpts
+internal unsafe struct NativeCommentOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2078,7 +2014,7 @@ public unsafe struct NativeCommentOpts
 
 /// <summary>Presence: who is here now. Overlapping avatars with a colored ring each, that spread out on hover and name themselves. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePresenceUser
+internal unsafe struct NativePresenceUser
 {
     /// <summary>shown in the tooltip, and as initials when there is no avatar (offset 0)</summary>
     public nint Name;
@@ -2092,7 +2028,7 @@ public unsafe struct NativePresenceUser
 
 /// <summary>Carousel: slides that you swipe, drag, scroll or page with the arrows and dots. Build every slide between begin and end: cui_carousel(ui, &quot;tour&quot;, 4, &amp;index, .height = 220) { for (int k = 0; k &lt; 4; k++) cui_carousel_slide(ui) { ... } } (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCarouselOpts
+internal unsafe struct NativeCarouselOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2112,7 +2048,7 @@ public unsafe struct NativeCarouselOpts
 
 /// <summary>Before and after: drag the divider to compare two images. *pos is 0..1. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCompareOpts
+internal unsafe struct NativeCompareOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2130,7 +2066,7 @@ public unsafe struct NativeCompareOpts
 
 /// <summary>Card stack: a deck where the top card can be flicked away left or right. Build `count` cards; card 0 is the top. end returns -1 or 1 on the frame the top card leaves (to the left or right), else 0. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCardStackOpts
+internal unsafe struct NativeCardStackOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2144,7 +2080,7 @@ public unsafe struct NativeCardStackOpts
 
 /// <summary>Odometer: a number whose digits roll to their new values. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCounterOpts
+internal unsafe struct NativeCounterOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2162,7 +2098,7 @@ public unsafe struct NativeCounterOpts
 
 /// <summary>Ticker: items that scroll by continuously, pausing on hover. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTickerItem
+internal unsafe struct NativeTickerItem
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Label;
@@ -2176,7 +2112,7 @@ public unsafe struct NativeTickerItem
 
 /// <summary>cui_ticker_opts (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTickerOpts
+internal unsafe struct NativeTickerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2188,7 +2124,7 @@ public unsafe struct NativeTickerOpts
 
 /// <summary>Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the empty surface to the accent, with the range and a Less / More key below. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHeatmapOpts
+internal unsafe struct NativeHeatmapOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2212,7 +2148,7 @@ public unsafe struct NativeHeatmapOpts
 
 /// <summary>Calendar heatmap: one cell per day from start, weeks as columns, in five levels, with month and weekday labels and a Less / More legend. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCalendarHeatmapOpts
+internal unsafe struct NativeCalendarHeatmapOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2228,7 +2164,7 @@ public unsafe struct NativeCalendarHeatmapOpts
 
 /// <summary>Treemap: rectangles with areas proportional to their values, on neutral tiles graded by size, each with its label, value and share. The accent marks only the hovered or selected tile; an item&apos;s own `color` fills its tile instead. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVizItem
+internal unsafe struct NativeVizItem
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Label;
@@ -2240,7 +2176,7 @@ public unsafe struct NativeVizItem
 
 /// <summary>cui_treemap_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTreemapOpts
+internal unsafe struct NativeTreemapOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2256,7 +2192,7 @@ public unsafe struct NativeTreemapOpts
 
 /// <summary>Radar chart: series over shared axes (series[i].values[axis]), light fills with crisp outlines on hairline rings. The last series shows its points, or the one nearest the pointer, with a chip of the hovered value. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRadarOpts
+internal unsafe struct NativeRadarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2272,7 +2208,7 @@ public unsafe struct NativeRadarOpts
 
 /// <summary>Funnel: stages narrowing by value, with the conversion between them. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFunnelOpts
+internal unsafe struct NativeFunnelOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2288,7 +2224,7 @@ public unsafe struct NativeFunnelOpts
 
 /// <summary>Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSankeyLink
+internal unsafe struct NativeSankeyLink
 {
     /// <summary>index of the node the flow leaves (offset 0)</summary>
     public int From;
@@ -2300,7 +2236,7 @@ public unsafe struct NativeSankeyLink
 
 /// <summary>cui_sankey_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSankeyOpts
+internal unsafe struct NativeSankeyOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2318,7 +2254,7 @@ public unsafe struct NativeSankeyOpts
 
 /// <summary>Waffle: a 10 x 10 grid of squares split by share, with a legend. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWaffleOpts
+internal unsafe struct NativeWaffleOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2334,7 +2270,7 @@ public unsafe struct NativeWaffleOpts
 
 /// <summary>Split bar: one bar split into parts, with a legend of values and shares. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSplitBarOpts
+internal unsafe struct NativeSplitBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2350,7 +2286,7 @@ public unsafe struct NativeSplitBarOpts
 
 /// <summary>Bar list: ranked horizontal bars. Rows are keyed by label, so when the values change the bars grow and the rows slide to their new rank. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBarListOpts
+internal unsafe struct NativeBarListOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2368,7 +2304,7 @@ public unsafe struct NativeBarListOpts
 
 /// <summary>Activity rings: concentric progress rings; values past 1 keep winding. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRingsOpts
+internal unsafe struct NativeRingsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2386,7 +2322,7 @@ public unsafe struct NativeRingsOpts
 
 /// <summary>Scatter (or bubble) chart: points per series, optional sizes. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScatterSeries
+internal unsafe struct NativeScatterSeries
 {
     /// <summary>shown in the legend, which appears with two or more series (offset 0)</summary>
     public nint Name;
@@ -2402,7 +2338,7 @@ public unsafe struct NativeScatterSeries
 
 /// <summary>cui_scatter_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScatterOpts
+internal unsafe struct NativeScatterOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2424,7 +2360,7 @@ public unsafe struct NativeScatterOpts
 
 /// <summary>Radial gauge: one value as a large number on an arc, for dashboards (load, speed, temperature, a score against a goal). Three styles: CUI_GAUGE_SEGMENTS a ring of short segments, lit in each band&apos;s tone up to the value, with the current band&apos;s name as a chip under the label CUI_GAUGE_ARC a track and a value arc with round caps, min and max at the ends, and a marker at `target` CUI_GAUGE_RING a slim full ring from the top, with `detail` under it CUI_GAUGE_AUTO (the default) picks the segments when `bands` are given and the arc otherwise. The arc fills to new values with a spring. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGaugeBand
+internal unsafe struct NativeGaugeBand
 {
     /// <summary>the band runs from the band before (or min) up to here (offset 0)</summary>
     public float To;
@@ -2436,7 +2372,7 @@ public unsafe struct NativeGaugeBand
 
 /// <summary>cui_radial_gauge_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRadialGaugeOpts
+internal unsafe struct NativeRadialGaugeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2472,7 +2408,7 @@ public unsafe struct NativeRadialGaugeOpts
 
 /// <summary>Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle&apos;s values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCandle
+internal unsafe struct NativeCandle
 {
     /// <summary>price at the start of the period (offset 0)</summary>
     public float Open;
@@ -2488,7 +2424,7 @@ public unsafe struct NativeCandle
 
 /// <summary>cui_candlestick_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCandlestickOpts
+internal unsafe struct NativeCandlestickOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2516,7 +2452,7 @@ public unsafe struct NativeCandlestickOpts
 
 /// <summary>Motion and text effects All of these respect reduced motion: they show their final state. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextFxOpts
+internal unsafe struct NativeTextFxOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2540,7 +2476,7 @@ public unsafe struct NativeTextFxOpts
 
 /// <summary>Text painted with a gradient from one color to another; animate makes it drift. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGradientTextOpts
+internal unsafe struct NativeGradientTextOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2560,7 +2496,7 @@ public unsafe struct NativeGradientTextOpts
 
 /// <summary>Spotlight card: a soft light follows the pointer across the card and lights the nearest stretch of its border. beam sends a light around the edge. (36 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSpotlightOpts
+internal unsafe struct NativeSpotlightOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2580,7 +2516,7 @@ public unsafe struct NativeSpotlightOpts
 
 /// <summary>cui_loader_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLoaderOpts
+internal unsafe struct NativeLoaderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2594,7 +2530,7 @@ public unsafe struct NativeLoaderOpts
 
 /// <summary>Dock: a row of icons that grow as the pointer passes, with labels and a dot under the running ones. Each item returns true when clicked. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDockOpts
+internal unsafe struct NativeDockOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2606,7 +2542,7 @@ public unsafe struct NativeDockOpts
 
 /// <summary>cui_dock_item_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDockItemOpts
+internal unsafe struct NativeDockItemOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2620,7 +2556,7 @@ public unsafe struct NativeDockItemOpts
 
 /// <summary>Bottom tab bar for compact layouts, with a pill that glides to the selection. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTabBarItem
+internal unsafe struct NativeTabBarItem
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -2632,7 +2568,7 @@ public unsafe struct NativeTabBarItem
 
 /// <summary>cui_tab_bar_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTabBarOpts
+internal unsafe struct NativeTabBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2644,7 +2580,7 @@ public unsafe struct NativeTabBarOpts
 
 /// <summary>Control tile: a large toggle with an icon, a label and a state line. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTileOpts
+internal unsafe struct NativeTileOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2662,7 +2598,7 @@ public unsafe struct NativeTileOpts
 
 /// <summary>Waveform: bars from peaks (0..1). With progress, the played part is colored and clicking or dragging seeks; returns true when it did. (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWaveformOpts
+internal unsafe struct NativeWaveformOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2680,7 +2616,7 @@ public unsafe struct NativeWaveformOpts
 
 /// <summary>Now playing card: artwork, title, artist, a scrubber and transport buttons. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNowPlaying
+internal unsafe struct NativeNowPlaying
 {
     /// <summary>name of the track, in medium weight (offset 0)</summary>
     public nint Title;
@@ -2700,7 +2636,7 @@ public unsafe struct NativeNowPlaying
 
 /// <summary>cui_now_playing_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNowPlayingOpts
+internal unsafe struct NativeNowPlayingOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2712,7 +2648,7 @@ public unsafe struct NativeNowPlayingOpts
 
 /// <summary>Reasoning: a model&apos;s thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads &quot;Thought for 12s&quot; and the body folds away. Click the header to open or close it. Put text inside. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeReasoningOpts
+internal unsafe struct NativeReasoningOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2726,7 +2662,7 @@ public unsafe struct NativeReasoningOpts
 
 /// <summary>cui_tool_call_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToolCallOpts
+internal unsafe struct NativeToolCallOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2746,7 +2682,7 @@ public unsafe struct NativeToolCallOpts
 
 /// <summary>Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePlanStep
+internal unsafe struct NativePlanStep
 {
     /// <summary>the step&apos;s text; shimmers while the step is running (offset 0)</summary>
     public nint Title;
@@ -2758,7 +2694,7 @@ public unsafe struct NativePlanStep
 
 /// <summary>cui_agent_plan_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAgentPlanOpts
+internal unsafe struct NativeAgentPlanOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2768,7 +2704,7 @@ public unsafe struct NativeAgentPlanOpts
 
 /// <summary>Agent status pill: what the agent is doing right now and for how long. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAgentStatusOpts
+internal unsafe struct NativeAgentStatusOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2782,7 +2718,7 @@ public unsafe struct NativeAgentStatusOpts
 
 /// <summary>Sources: cards for the documents an answer used, and inline citations that show a card on hover. Both return true / the index when clicked. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSource
+internal unsafe struct NativeSource
 {
     /// <summary>the card&apos;s heading; `NULL` shows the URL&apos;s domain (offset 0)</summary>
     public nint Title;
@@ -2794,7 +2730,7 @@ public unsafe struct NativeSource
 
 /// <summary>Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeContextOpts
+internal unsafe struct NativeContextOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2808,7 +2744,7 @@ public unsafe struct NativeContextOpts
 
 /// <summary>cui_response_actions_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeResponseActionsOpts
+internal unsafe struct NativeResponseActionsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2824,7 +2760,7 @@ public unsafe struct NativeResponseActionsOpts
 
 /// <summary>Prompt suggestions: cards to start a conversation with. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePromptSuggestion
+internal unsafe struct NativePromptSuggestion
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -2836,7 +2772,7 @@ public unsafe struct NativePromptSuggestion
 
 /// <summary>cui_prompt_suggestions_opts (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePromptSuggestionsOpts
+internal unsafe struct NativePromptSuggestionsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2846,7 +2782,7 @@ public unsafe struct NativePromptSuggestionsOpts
 
 /// <summary>Model picker: the current model on a button; a list with details opens. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeModel
+internal unsafe struct NativeModel
 {
     /// <summary>shown on the button and as the row&apos;s heading in the list (offset 0)</summary>
     public nint Name;
@@ -2860,7 +2796,7 @@ public unsafe struct NativeModel
 
 /// <summary>cui_model_picker_opts (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeModelPickerOpts
+internal unsafe struct NativeModelPickerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2872,7 +2808,7 @@ public unsafe struct NativeModelPickerOpts
 
 /// <summary>cui_composer_opts (104 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeComposerOpts
+internal unsafe struct NativeComposerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2910,7 +2846,7 @@ public unsafe struct NativeComposerOpts
 
 /// <summary>Deprecated: use the voice session (cui_voice_session), the voice waveform (cui_voice_wave) or the composer&apos;s recorder instead. Kept so existing code builds; it gets no new features. Voice orb: a living shape for voice modes. level is the input or output loudness (0..1). Returns true when clicked. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVoiceOrbOpts
+internal unsafe struct NativeVoiceOrbOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2922,7 +2858,7 @@ public unsafe struct NativeVoiceOrbOpts
 
 /// <summary>cui_voice_wave_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVoiceWaveOpts
+internal unsafe struct NativeVoiceWaveOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2946,7 +2882,7 @@ public unsafe struct NativeVoiceWaveOpts
 
 /// <summary>Voice note: a recorded message in a bubble, with play and pause, its voice waveform as the seek bar (click or drag; the arrow keys step), the time played and the length, and a speed chip that cycles 1x, 1.5x and 2x. It plays nothing itself: you play the audio and pass the position on every frame. Returns CUI_PLAYER_TOGGLE, CUI_PLAYER_SEEK and CUI_PLAYER_SPEED. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVoiceNote
+internal unsafe struct NativeVoiceNote
 {
     /// <summary>the clip&apos;s loudness, 0..1, oldest first (resampled to fit) (offset 0)</summary>
     public nint Levels;
@@ -2964,7 +2900,7 @@ public unsafe struct NativeVoiceNote
 
 /// <summary>cui_voice_note_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVoiceNoteOpts
+internal unsafe struct NativeVoiceNoteOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -2976,7 +2912,7 @@ public unsafe struct NativeVoiceNoteOpts
 
 /// <summary>cui_voice_session_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVoiceSessionOpts
+internal unsafe struct NativeVoiceSessionOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3004,7 +2940,7 @@ public unsafe struct NativeVoiceSessionOpts
 
 /// <summary>Kanban board: columns of cards you drag between columns and within them. The board reports drops; you move the card in your data: (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKanbanMove
+internal unsafe struct NativeKanbanMove
 {
     /// <summary>the `card_id` of the card that was dropped (offset 0)</summary>
     public int Card;
@@ -3018,7 +2954,7 @@ public unsafe struct NativeKanbanMove
 
 /// <summary>cui_kanban_column_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKanbanColumnOpts
+internal unsafe struct NativeKanbanColumnOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3032,7 +2968,7 @@ public unsafe struct NativeKanbanColumnOpts
 
 /// <summary>Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCalEvent
+internal unsafe struct NativeCalEvent
 {
     /// <summary>shown on the event (offset 0)</summary>
     public nint Title;
@@ -3050,7 +2986,7 @@ public unsafe struct NativeCalEvent
 
 /// <summary>cui_week_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWeekOpts
+internal unsafe struct NativeWeekOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3070,7 +3006,7 @@ public unsafe struct NativeWeekOpts
 
 /// <summary>Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says &quot;+N more&quot; and opens a list of them. On a narrow screen the cells show colored dots and the selected day&apos;s events are listed under the grid. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMonthEvent
+internal unsafe struct NativeMonthEvent
 {
     /// <summary>shown on the event&apos;s bar, or after the time of a timed event (offset 0)</summary>
     public nint Title;
@@ -3088,7 +3024,7 @@ public unsafe struct NativeMonthEvent
 
 /// <summary>cui_month_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMonthOpts
+internal unsafe struct NativeMonthOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3110,7 +3046,7 @@ public unsafe struct NativeMonthOpts
 
 /// <summary>cui_month_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMonthResult
+internal unsafe struct NativeMonthResult
 {
     /// <summary>clicked event, or -1 (offset 0)</summary>
     public int Event;
@@ -3124,7 +3060,7 @@ public unsafe struct NativeMonthResult
 
 /// <summary>cui_gantt_task (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGanttTask
+internal unsafe struct NativeGanttTask
 {
     /// <summary>shown in the task list and, when it fits, on the bar (offset 0)</summary>
     public nint Name;
@@ -3148,7 +3084,7 @@ public unsafe struct NativeGanttTask
 
 /// <summary>cui_gantt_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGanttOpts
+internal unsafe struct NativeGanttOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3168,7 +3104,7 @@ public unsafe struct NativeGanttOpts
 
 /// <summary>Hover card: rich content that appears when the pointer rests on the previous component, and stays while the pointer is over either. Holding the left mouse button defers opening until release. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHoverCardOpts
+internal unsafe struct NativeHoverCardOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3182,7 +3118,7 @@ public unsafe struct NativeHoverCardOpts
 
 /// <summary>Confirm popover: a small question anchored to the previous component. Open it with cui_popover_open(ui, id). A new Enter press can confirm it. Returns true when confirmed. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeConfirmPopoverOpts
+internal unsafe struct NativeConfirmPopoverOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3202,7 +3138,7 @@ public unsafe struct NativeConfirmPopoverOpts
 
 /// <summary>Text clamped to a few lines with a fade and Show more / Show less. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeExpandableTextOpts
+internal unsafe struct NativeExpandableTextOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3218,7 +3154,7 @@ public unsafe struct NativeExpandableTextOpts
 
 /// <summary>Expandable card: a card whose header opens a body with a height spring. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeExpandableCardOpts
+internal unsafe struct NativeExpandableCardOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3234,7 +3170,7 @@ public unsafe struct NativeExpandableCardOpts
 
 /// <summary>Table of contents for a scroll area: highlights the section in view on a progress rail, and scrolls to a section when clicked. Put cui_toc_anchor(ui, &quot;anchor&quot;) at each heading inside the scroll area, and call cui_toc in the same scope as the scroll area. Returns the active index. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTocItem
+internal unsafe struct NativeTocItem
 {
     /// <summary>the entry&apos;s text in the list (offset 0)</summary>
     public nint Title;
@@ -3246,7 +3182,7 @@ public unsafe struct NativeTocItem
 
 /// <summary>Announcement banner across the top of a view. Collapses smoothly when dismissed (*open becomes false). Returns true when the action is clicked. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBannerOpts
+internal unsafe struct NativeBannerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3262,7 +3198,7 @@ public unsafe struct NativeBannerOpts
 
 /// <summary>Countdown: days, hours, minutes and seconds as tiles whose digits roll. (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCountdownOpts
+internal unsafe struct NativeCountdownOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3274,7 +3210,7 @@ public unsafe struct NativeCountdownOpts
 
 /// <summary>Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step&apos;s circle toggles done. Returns the index whose action was clicked, or -1. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCheckStep
+internal unsafe struct NativeCheckStep
 {
     /// <summary>the step&apos;s text; muted once the step is done (offset 0)</summary>
     public nint Title;
@@ -3288,7 +3224,7 @@ public unsafe struct NativeCheckStep
 
 /// <summary>cui_checklist_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeChecklistOpts
+internal unsafe struct NativeChecklistOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3300,7 +3236,7 @@ public unsafe struct NativeChecklistOpts
 
 /// <summary>Veil: covers what is built inside it (a picture, a secret such as an API key, a spoiler) with a slowly moving dither in muted tones that keeps its space. A click, or Enter or Space, reveals it: the veil dissolves dot by dot in about a quarter of a second, and comes back the same way when *revealed is set to false again. While covered, the content takes no clicks and no keyboard focus. Reduced motion holds the noise still and reveals at once. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVeilOpts
+internal unsafe struct NativeVeilOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3320,7 +3256,7 @@ public unsafe struct NativeVeilOpts
 
 /// <summary>Multi-select: a field with chips for the chosen items and a list with checkboxes (and search). selected[i] is true for chosen items. With search focus, plain Space edits the query. Modified Space remains available to shortcuts. Enter toggles the highlighted match. Filtering picks the first match if the highlight is invalid. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMultiSelectOpts
+internal unsafe struct NativeMultiSelectOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3340,7 +3276,7 @@ public unsafe struct NativeMultiSelectOpts
 
 /// <summary>Date ranges. A zero start means nothing is chosen. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDateRange
+internal unsafe struct NativeDateRange
 {
     /// <summary>first day of the range; a zero date means nothing is chosen (offset 0)</summary>
     public NativeDate Start;
@@ -3350,7 +3286,7 @@ public unsafe struct NativeDateRange
 
 /// <summary>cui_date_range_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDateRangeOpts
+internal unsafe struct NativeDateRangeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3366,7 +3302,7 @@ public unsafe struct NativeDateRangeOpts
 
 /// <summary>Time picker: a field that opens hour and minute columns. hour is 0..23. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimeOpts
+internal unsafe struct NativeTimeOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3382,7 +3318,7 @@ public unsafe struct NativeTimeOpts
 
 /// <summary>Wheel picker: a drum of options that you drag, scroll or arrow through. Several side by side make a date or time reel. join_left / join_right square off the selection band so wheels placed side by side share one continuous band. (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWheelOpts
+internal unsafe struct NativeWheelOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3400,7 +3336,7 @@ public unsafe struct NativeWheelOpts
 
 /// <summary>Ruler slider: a tape measure that slides under a fixed marker, with momentum and snapping to step. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRulerOpts
+internal unsafe struct NativeRulerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3420,7 +3356,7 @@ public unsafe struct NativeRulerOpts
 
 /// <summary>Range slider over a histogram of the data it filters. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHistogramOpts
+internal unsafe struct NativeHistogramOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3432,7 +3368,7 @@ public unsafe struct NativeHistogramOpts
 
 /// <summary>Knob, fader and level meter: the controls of audio, synth and mixer panels. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKnobOpts
+internal unsafe struct NativeKnobOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3462,7 +3398,7 @@ public unsafe struct NativeKnobOpts
 
 /// <summary>cui_fader_opts (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFaderOpts
+internal unsafe struct NativeFaderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3496,7 +3432,7 @@ public unsafe struct NativeFaderOpts
 
 /// <summary>Level meter: bars that jump up to each new peak and fall back at `decay` dB per second, with a peak mark that holds for `hold` seconds and a clip light that stays on until clicked. Levels are linear sample peaks (1.0 is 0 dBFS); green runs to -18 dB, amber to -6 dB, red above. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLevelMeterOpts
+internal unsafe struct NativeLevelMeterOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3522,7 +3458,7 @@ public unsafe struct NativeLevelMeterOpts
 
 /// <summary>Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i). (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSignatureOpts
+internal unsafe struct NativeSignatureOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3538,7 +3474,7 @@ public unsafe struct NativeSignatureOpts
 
 /// <summary>Dropzone: drop files from the OS, or click to browse. Returns the number of files dropped on it this frame (read them with cui_dropped_file), -1 when clicked (open a file dialog), 0 otherwise. accept filters by extension, e.g. &quot;png;jpg;pdf&quot;. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDropzoneOpts
+internal unsafe struct NativeDropzoneOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3560,7 +3496,7 @@ public unsafe struct NativeDropzoneOpts
 
 /// <summary>Inline edit: text that turns into a field in place. Click (or Enter when focused) to edit, Enter or clicking away saves, Esc cancels. Returns CUI_CHANGED when an edit is committed. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeInlineEditOpts
+internal unsafe struct NativeInlineEditOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3576,7 +3512,7 @@ public unsafe struct NativeInlineEditOpts
 
 /// <summary>Scrub field: drag sideways anywhere on it to change the value (Shift for fine steps), or click to type a number. Arrow keys step when focused. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScrubOpts
+internal unsafe struct NativeScrubOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3594,7 +3530,7 @@ public unsafe struct NativeScrubOpts
 
 /// <summary>Money field: shows the amount with thousands separators, edits as plain digits, keeps a fixed number of decimals. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMoneyOpts
+internal unsafe struct NativeMoneyOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3614,7 +3550,7 @@ public unsafe struct NativeMoneyOpts
 
 /// <summary>Shortcut recorder: click and press a key combination to record it. Backspace clears, Esc cancels. Returns true when the combination changed. cui_shortcut_label formats a combination (&quot;Ctrl Shift K&quot;). (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKeyCombo
+internal unsafe struct NativeKeyCombo
 {
     /// <summary>int (offset 0)</summary>
     public int Mods;
@@ -3624,7 +3560,7 @@ public unsafe struct NativeKeyCombo
 
 /// <summary>cui_shortcut_recorder_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeShortcutRecorderOpts
+internal unsafe struct NativeShortcutRecorderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3636,7 +3572,7 @@ public unsafe struct NativeShortcutRecorderOpts
 
 /// <summary>Node editor: nodes with input and output pins on a canvas that pans and zooms, joined by curved links. You own the nodes, pins and links; the editor moves the node positions you pass and reports what the user did: (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNodeView
+internal unsafe struct NativeNodeView
 {
     /// <summary>where the canvas origin sits, in points from the editor&apos;s left edge; panning changes it (offset 0)</summary>
     public float X;
@@ -3648,7 +3584,7 @@ public unsafe struct NativeNodeView
 
 /// <summary>cui_node_editor_opts (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNodeEditorOpts
+internal unsafe struct NativeNodeEditorOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3670,7 +3606,7 @@ public unsafe struct NativeNodeEditorOpts
 
 /// <summary>A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNodeOpts
+internal unsafe struct NativeNodeOpts
 {
     /// <summary>width default 184 (offset 0)</summary>
     public int Sentinel;
@@ -3682,7 +3618,7 @@ public unsafe struct NativeNodeOpts
 
 /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link. (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePinOpts
+internal unsafe struct NativePinOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3692,7 +3628,7 @@ public unsafe struct NativePinOpts
 
 /// <summary>cui_board_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBoardOpts
+internal unsafe struct NativeBoardOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3720,7 +3656,7 @@ public unsafe struct NativeBoardOpts
 
 /// <summary>An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBoardItemOpts
+internal unsafe struct NativeBoardItemOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3748,7 +3684,7 @@ public unsafe struct NativeBoardItemOpts
 
 /// <summary>A line between two items, drawn under them. Returns true while it is selected. (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBoardLinkOpts
+internal unsafe struct NativeBoardLinkOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3776,7 +3712,7 @@ public unsafe struct NativeBoardLinkOpts
 
 /// <summary>What a board&apos;s context menu was opened on: an item or a line (-1 when not one), and the canvas point. A right click opens it (selecting what it was on), as does Shift+F10 for the selected item or line. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBoardTarget
+internal unsafe struct NativeBoardTarget
 {
     /// <summary>the item, or -1 (offset 0)</summary>
     public int Item;
@@ -3790,7 +3726,7 @@ public unsafe struct NativeBoardTarget
 
 /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise). (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMenuBarOpts
+internal unsafe struct NativeMenuBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3800,7 +3736,7 @@ public unsafe struct NativeMenuBarOpts
 
 /// <summary>One menu of the bar. Returns true while its items should be built; call cui_menu_bar_menu_end only then. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeMenuBarMenuOpts
+internal unsafe struct NativeMenuBarMenuOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3814,7 +3750,7 @@ public unsafe struct NativeMenuBarMenuOpts
 
 /// <summary>cui_toolbar_opts (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToolbarOpts
+internal unsafe struct NativeToolbarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3826,7 +3762,7 @@ public unsafe struct NativeToolbarOpts
 
 /// <summary>cui_tool_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToolOpts
+internal unsafe struct NativeToolOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3848,7 +3784,7 @@ public unsafe struct NativeToolOpts
 
 /// <summary>An inset set of icons of which one is on, like a segmented control. Left and Right move the choice. Returns true when *index changed. In the overflow menu each icon is an item named by its label. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeToolbarRadioOpts
+internal unsafe struct NativeToolbarRadioOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3858,7 +3794,7 @@ public unsafe struct NativeToolbarRadioOpts
 
 /// <summary>Status bar: a thin bar along the bottom of a window, with a hairline on top and no fill of its own (put it in a box with the background you want). Items go left to right; cui_status_bar_spacer sends the rest to the right edge. (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusBarOpts
+internal unsafe struct NativeStatusBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3868,7 +3804,7 @@ public unsafe struct NativeStatusBarOpts
 
 /// <summary>cui_status_item_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusItemOpts
+internal unsafe struct NativeStatusItemOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3884,7 +3820,7 @@ public unsafe struct NativeStatusItemOpts
 
 /// <summary>A small progress bar with an optional label. value is 0..1. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusProgressOpts
+internal unsafe struct NativeStatusProgressOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3898,7 +3834,7 @@ public unsafe struct NativeStatusProgressOpts
 
 /// <summary>Title bar: the top row of a window that draws its own title bar (cui_app_desc.custom_title_bar), with an optional icon and title, then the app&apos;s controls, and the window buttons (minimize, maximize or restore, close) at the end. Its empty space and its title move the window, and a double click there maximizes or restores it, as on the system&apos;s title bar. The bar is 40 points high: give the controls in it CUI_SIZE_SM. Like the other bars it has no fill of its own and a hairline under it. The title and the window buttons dim while the window is in the background. Where the system draws the title bar (macOS, X11, Wayland, SDL2, GLFW, an app without custom_title_bar) it is the same bar without window buttons, so one layout serves both. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTitleBarOpts
+internal unsafe struct NativeTitleBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3914,7 +3850,7 @@ public unsafe struct NativeTitleBarOpts
 
 /// <summary>Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: &quot;main.c##src&quot;. The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDocTab
+internal unsafe struct NativeDocTab
 {
     /// <summary>the tab&apos;s text and its identity; add &quot;##key&quot; to tell two tabs with one name apart (offset 0)</summary>
     public nint Title;
@@ -3928,7 +3864,7 @@ public unsafe struct NativeDocTab
 
 /// <summary>cui_doc_tabs_opts (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDocTabsOpts
+internal unsafe struct NativeDocTabsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3942,7 +3878,7 @@ public unsafe struct NativeDocTabsOpts
 
 /// <summary>cui_doc_tabs_result (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDocTabsResult
+internal unsafe struct NativeDocTabsResult
 {
     /// <summary>selected changed (click, keys or a move) (offset 0)</summary>
     public byte Changed;
@@ -3956,7 +3892,7 @@ public unsafe struct NativeDocTabsResult
 
 /// <summary>Dockspace: an IDE style workspace that lays out your panels in a tree of resizable splits whose leaves hold one or more panels as document tabs. Submit every panel each frame between cui_dockspace_begin and cui_dockspace_end; the dockspace decides where it goes, and a panel&apos;s content is built only while its tab is the one showing: (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDockspaceOpts
+internal unsafe struct NativeDockspaceOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3976,7 +3912,7 @@ public unsafe struct NativeDockspaceOpts
 
 /// <summary>Returns true while the panel&apos;s content should be built; then call cui_dock_panel_end. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDockPanelOpts
+internal unsafe struct NativeDockPanelOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -3988,7 +3924,7 @@ public unsafe struct NativeDockPanelOpts
 
 /// <summary>Property inspector: labelled rows in folding groups, a label column on the left (drag the line between the columns to resize it) and an editor on the right. Every row returns true when its value changed. Groups end at the next group or at cui_inspector_end. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeInspectorOpts
+internal unsafe struct NativeInspectorOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4000,7 +3936,7 @@ public unsafe struct NativeInspectorOpts
 
 /// <summary>cui_prop_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePropOpts
+internal unsafe struct NativePropOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4026,7 +3962,7 @@ public unsafe struct NativePropOpts
 
 /// <summary>cui_log_line (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLogLine
+internal unsafe struct NativeLogLine
 {
     /// <summary>where the line&apos;s text starts in the buffer&apos;s `text` (offset 0)</summary>
     public uint Offset;
@@ -4040,7 +3976,7 @@ public unsafe struct NativeLogLine
 
 /// <summary>cui_log_buffer (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLogBuffer
+internal unsafe struct NativeLogBuffer
 {
     /// <summary>timestamp given to the next appended line (seconds) (offset 0)</summary>
     public double Now;
@@ -4066,7 +4002,7 @@ public unsafe struct NativeLogBuffer
 
 /// <summary>cui_log_view_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLogViewOpts
+internal unsafe struct NativeLogViewOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4084,7 +4020,7 @@ public unsafe struct NativeLogViewOpts
 
 /// <summary>Terminal: program output with ANSI colors over an input line with a prompt and history, for consoles, REPLs and build tools. Output goes into a buffer you own (appending never allocates; the oldest lines go when it is full) and is parsed as it arrives: \n starts a line, \r returns to its start (progress bars redraw in place), \t, \b, and ESC [ ... m sets colors and styles (16 colors, 256 and 24-bit; bold, dim, italic, underline, inverse). Other escape sequences are skipped. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTerminalLine
+internal unsafe struct NativeTerminalLine
 {
     /// <summary>where the line&apos;s bytes start in the buffer&apos;s `text` (offset 0)</summary>
     public uint Offset;
@@ -4096,7 +4032,7 @@ public unsafe struct NativeTerminalLine
 
 /// <summary>cui_terminal_buffer (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTerminalBuffer
+internal unsafe struct NativeTerminalBuffer
 {
     /// <summary>the bytes given to `cui_terminal_init`, holding the lines and their color sequences (offset 0)</summary>
     public nint Text;
@@ -4126,7 +4062,7 @@ public unsafe struct NativeTerminalBuffer
 
 /// <summary>cui_terminal_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTerminalOpts
+internal unsafe struct NativeTerminalOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4144,7 +4080,7 @@ public unsafe struct NativeTerminalOpts
 
 /// <summary>cui_terminal_result (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTerminalResult
+internal unsafe struct NativeTerminalResult
 {
     /// <summary>the line entered (Enter), already echoed; valid this frame (offset 0)</summary>
     public nint Command;
@@ -4154,7 +4090,7 @@ public unsafe struct NativeTerminalResult
 
 /// <summary>Emoji picker: search, groups with tabs, recent emoji, skin tones and a preview with the name. Returns the emoji picked this frame (UTF-8, valid until the next frame) or NULL. Put it in a popover to open it from a button. (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeEmojiPickerOpts
+internal unsafe struct NativeEmojiPickerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4188,7 +4124,7 @@ public unsafe struct NativeEmojiPickerOpts
 
 /// <summary>Hex viewer: offsets, bytes in hex and the same bytes as ASCII, in the code font, for binary tools, emulators and debuggers. You own the bytes (they are read during the call, never kept) and, optionally, the selection: (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHexRange
+internal unsafe struct NativeHexRange
 {
     /// <summary>size_t (offset 0)</summary>
     public nuint Offset;
@@ -4202,7 +4138,7 @@ public unsafe struct NativeHexRange
 
 /// <summary>The selected bytes. length 0 means nothing is selected; cursor is the byte the keys move from and is one end of a selection. Set it yourself to select from code. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHexSelection
+internal unsafe struct NativeHexSelection
 {
     /// <summary>offset of the first selected byte (offset 0)</summary>
     public nuint Start;
@@ -4214,7 +4150,7 @@ public unsafe struct NativeHexSelection
 
 /// <summary>cui_hex_view_opts (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHexViewOpts
+internal unsafe struct NativeHexViewOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4242,7 +4178,7 @@ public unsafe struct NativeHexViewOpts
 
 /// <summary>cui_hex_result (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHexResult
+internal unsafe struct NativeHexResult
 {
     /// <summary>after this frame (the same as *sel when you pass one) (offset 0)</summary>
     public NativeHexSelection Selection;
@@ -4262,7 +4198,7 @@ public unsafe struct NativeHexResult
 
 /// <summary>Flame graph / profiler timeline: time runs left to right, call depth top to bottom (row d holds the spans at depth d). You own the spans, the view and the selection; the component pans and zooms *view and writes *selected. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFlameSpan
+internal unsafe struct NativeFlameSpan
 {
     /// <summary>drawn in the span when it fits, and in its tooltip (offset 0)</summary>
     public nint Name;
@@ -4278,7 +4214,7 @@ public unsafe struct NativeFlameSpan
 
 /// <summary>cui_flame_view (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFlameView
+internal unsafe struct NativeFlameView
 {
     /// <summary>visible time range; end &lt;= start fits every span (offset 0)</summary>
     public double Start;
@@ -4290,7 +4226,7 @@ public unsafe struct NativeFlameView
 
 /// <summary>cui_flame_opts (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFlameOpts
+internal unsafe struct NativeFlameOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4314,7 +4250,7 @@ public unsafe struct NativeFlameOpts
 
 /// <summary>cui_flame_result (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFlameResult
+internal unsafe struct NativeFlameResult
 {
     /// <summary>selected changed (click or keys) (offset 0)</summary>
     public byte SelectionChanged;
@@ -4332,7 +4268,7 @@ public unsafe struct NativeFlameResult
 
 /// <summary>cui_curve_key (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCurveKey
+internal unsafe struct NativeCurveKey
 {
     /// <summary>position along the horizontal axis, in curve units (seconds in a timeline track) (offset 0)</summary>
     public float X;
@@ -4352,7 +4288,7 @@ public unsafe struct NativeCurveKey
 
 /// <summary>cui_curve_opts (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCurveOpts
+internal unsafe struct NativeCurveOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4388,7 +4324,7 @@ public unsafe struct NativeCurveOpts
 
 /// <summary>cui_curve_result (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCurveResult
+internal unsafe struct NativeCurveResult
 {
     /// <summary>a key moved, a handle or mode changed, or a key was added or removed (offset 0)</summary>
     public byte Changed;
@@ -4408,7 +4344,7 @@ public unsafe struct NativeCurveResult
 
 /// <summary>Gradient editor: a color ramp over a checkerboard (so alpha shows) with the stops underneath. You own the stops; the editor edits them in place and keeps them sorted by position. Drag a stop to move it (it may pass its neighbours), drag it off the ramp or press Delete to remove it (never fewer than two), click the ramp or the empty track to add a stop with the color found there. Double click a stop (or Enter on a focused one) to open the color picker; the row under the ramp shows the selected stop&apos;s color, location and opacity. Stops are focusable: Tab moves through them, Left and Right nudge (Shift for fine steps). (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGradientStop
+internal unsafe struct NativeGradientStop
 {
     /// <summary>position along the ramp, 0..1 (offset 0)</summary>
     public float Pos;
@@ -4418,7 +4354,7 @@ public unsafe struct NativeGradientStop
 
 /// <summary>cui_gradient_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGradientOpts
+internal unsafe struct NativeGradientOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4432,7 +4368,7 @@ public unsafe struct NativeGradientOpts
 
 /// <summary>cui_gradient_result (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGradientResult
+internal unsafe struct NativeGradientResult
 {
     /// <summary>a stop moved, changed color, or was added or removed (offset 0)</summary>
     public byte Changed;
@@ -4446,7 +4382,7 @@ public unsafe struct NativeGradientResult
 
 /// <summary>cui_status_tag_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStatusTagOpts
+internal unsafe struct NativeStatusTagOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4464,7 +4400,7 @@ public unsafe struct NativeStatusTagOpts
 
 /// <summary>Ratio slider: a whole split into two named parts, with a bar between them to drag. *ratio is the first part&apos;s share, 0..1. Both names and percentages stay readable: the split stops where a part would get too narrow for them. Arrows move one step (Shift: ten), Home and End go to the limits. (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRatioSliderOpts
+internal unsafe struct NativeRatioSliderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4482,7 +4418,7 @@ public unsafe struct NativeRatioSliderOpts
 
 /// <summary>cui_gradient_slider_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGradientSliderOpts
+internal unsafe struct NativeGradientSliderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4518,7 +4454,7 @@ public unsafe struct NativeGradientSliderOpts
 
 /// <summary>Step slider: a few discrete stops marked with dots; the thumb snaps to each and glides between them. Arrows move one stop, Home and End go to the ends. Returns CUI_WELL_* flags. (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStepSliderOpts
+internal unsafe struct NativeStepSliderOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4542,7 +4478,7 @@ public unsafe struct NativeStepSliderOpts
 
 /// <summary>Palette strip: a joined row of color swatches (up to 16). A click on a swatch locks or unlocks it, and the shuffle button after the row recolors the unlocked ones. The swatch under the pointer widens and shows its hex code. Tab reaches the swatches, Left and Right move between them, Space or Enter locks. Returns CUI_WELL_CHANGED when a lock or a color changed and CUI_WELL_ACTION when shuffle was pressed. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePaletteStripOpts
+internal unsafe struct NativePaletteStripOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4560,7 +4496,7 @@ public unsafe struct NativePaletteStripOpts
 
 /// <summary>Aspect ratio picker: each choice drawn as a rectangle of its own proportions with its ratio under it, and an optional dashed &quot;Custom&quot;. The value at the right of the label is the size in pixels. Tab reaches the choices, Left and Right move between them. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAspect
+internal unsafe struct NativeAspect
 {
     /// <summary>label NULL shows &quot;w:h&quot; (offset 0)</summary>
     public int W;
@@ -4572,7 +4508,7 @@ public unsafe struct NativeAspect
 
 /// <summary>cui_aspect_picker_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAspectPickerOpts
+internal unsafe struct NativeAspectPickerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4594,7 +4530,7 @@ public unsafe struct NativeAspectPickerOpts
 
 /// <summary>Option field with action: a compact segmented choice and the icon button of the action it feeds (save as png, jpg or webp, then download). Returns CUI_WELL_* flags. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeOptionActionOpts
+internal unsafe struct NativeOptionActionOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4612,7 +4548,7 @@ public unsafe struct NativeOptionActionOpts
 
 /// <summary>Seed field: a random seed in the monospaced font. The dice rolls a new one, its digits rolling into place, and the lock keeps it fixed (the dice is off while locked). Returns CUI_WELL_CHANGED when the seed or the lock changed and CUI_WELL_ACTION on a roll. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSeedFieldOpts
+internal unsafe struct NativeSeedFieldOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4628,7 +4564,7 @@ public unsafe struct NativeSeedFieldOpts
 
 /// <summary>cui_timeline_clip (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineClip
+internal unsafe struct NativeTimelineClip
 {
     /// <summary>seconds, end &gt; start (offset 0)</summary>
     public float Start;
@@ -4644,7 +4580,7 @@ public unsafe struct NativeTimelineClip
 
 /// <summary>cui_timeline_track (64 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineTrack
+internal unsafe struct NativeTimelineTrack
 {
     /// <summary>shown in the track list and in tooltips (offset 0)</summary>
     public nint Name;
@@ -4676,7 +4612,7 @@ public unsafe struct NativeTimelineTrack
 
 /// <summary>cui_timeline_view (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineView
+internal unsafe struct NativeTimelineView
 {
     /// <summary>visible time range; end &lt;= start fits the sequence (offset 0)</summary>
     public float Start;
@@ -4688,7 +4624,7 @@ public unsafe struct NativeTimelineView
 
 /// <summary>cui_timeline_editor_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineEditorOpts
+internal unsafe struct NativeTimelineEditorOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4726,7 +4662,7 @@ public unsafe struct NativeTimelineEditorOpts
 
 /// <summary>cui_timeline_editor_result (52 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimelineEditorResult
+internal unsafe struct NativeTimelineEditorResult
 {
     /// <summary>keys or clips moved, were added or removed, or a track flag changed (offset 0)</summary>
     public byte Changed;
@@ -4768,7 +4704,7 @@ public unsafe struct NativeTimelineEditorResult
 
 /// <summary>Rows of key = value pairs: HTTP headers, query parameters, environment variables. You own the array and it is edited in place. The checkbox turns a pair on or off, typing in the empty row at the end adds a pair, the x removes one. Secret values show as dots with an eye to reveal them. A key used twice, or one with a space, is marked. On a phone each key sits above its value. Returns true when anything changed. (322 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKvPair
+internal unsafe struct NativeKvPair
 {
     /// <summary>the name, e.g. &quot;Accept&quot;; edited in place (offset 0)</summary>
     public fixed sbyte Key[64];
@@ -4782,7 +4718,7 @@ public unsafe struct NativeKvPair
 
 /// <summary>cui_kv_editor_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKvEditorOpts
+internal unsafe struct NativeKvEditorOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4802,7 +4738,7 @@ public unsafe struct NativeKvEditorOpts
 
 /// <summary>cui_diagnostic (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDiagnostic
+internal unsafe struct NativeDiagnostic
 {
     /// <summary>cui_severity (offset 0)</summary>
     public Severity Severity;
@@ -4822,7 +4758,7 @@ public unsafe struct NativeDiagnostic
 
 /// <summary>cui_problems_opts (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeProblemsOpts
+internal unsafe struct NativeProblemsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4836,7 +4772,7 @@ public unsafe struct NativeProblemsOpts
 
 /// <summary>cui_problems_result (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeProblemsResult
+internal unsafe struct NativeProblemsResult
 {
     /// <summary>diagnostic selected, or -1 (offset 0)</summary>
     public int Selected;
@@ -4848,7 +4784,7 @@ public unsafe struct NativeProblemsResult
 
 /// <summary>cui_pipeline_job (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePipelineJob
+internal unsafe struct NativePipelineJob
 {
     /// <summary>shown on the job&apos;s row and in its tooltip (offset 0)</summary>
     public nint Name;
@@ -4864,7 +4800,7 @@ public unsafe struct NativePipelineJob
 
 /// <summary>cui_pipeline_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePipelineOpts
+internal unsafe struct NativePipelineOpts
 {
     /// <summary>job shown selected, set on a click (offset 0)</summary>
     public int Sentinel;
@@ -4876,7 +4812,7 @@ public unsafe struct NativePipelineOpts
 
 /// <summary>cui_pipeline_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePipelineResult
+internal unsafe struct NativePipelineResult
 {
     /// <summary>job clicked this frame (or chosen with Enter or Space), or -1 (offset 0)</summary>
     public int Clicked;
@@ -4886,7 +4822,7 @@ public unsafe struct NativePipelineResult
 
 /// <summary>cui_query_field (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeQueryField
+internal unsafe struct NativeQueryField
 {
     /// <summary>shown in the field select and in the text `cui_query_text` writes (offset 0)</summary>
     public nint Name;
@@ -4900,7 +4836,7 @@ public unsafe struct NativeQueryField
 
 /// <summary>cui_query_node (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeQueryNode
+internal unsafe struct NativeQueryNode
 {
     /// <summary>0 for the outer group (offset 0)</summary>
     public int Depth;
@@ -4918,7 +4854,7 @@ public unsafe struct NativeQueryNode
 
 /// <summary>cui_query_opts (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeQueryOpts
+internal unsafe struct NativeQueryOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4932,7 +4868,7 @@ public unsafe struct NativeQueryOpts
 
 /// <summary>A cron schedule edited the friendly way: every N minutes, hourly at a minute, daily at a time, weekly on chosen days, monthly on a day, or a custom expression. It reads and writes `cron` (five fields: minute hour day month weekday) and shows what it means and when it runs next. Weekday and month names come from cui_set_strings. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScheduleOpts
+internal unsafe struct NativeScheduleOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4948,7 +4884,7 @@ public unsafe struct NativeScheduleOpts
 
 /// <summary>cui_schedule_result (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScheduleResult
+internal unsafe struct NativeScheduleResult
 {
     /// <summary>`cron` was edited this frame (offset 0)</summary>
     public byte Changed;
@@ -4960,7 +4896,7 @@ public unsafe struct NativeScheduleResult
 
 /// <summary>A keyboard with your shortcuts on it: each bound key shows its action and the color of its category, for the modifiers chosen above it. Keys bound twice are marked as conflicts. Hover a key for every binding on it; click it to get the key (to rebind it). The keyboard keeps its own layout in a right-to-left interface and scales to the width it gets. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKeymapBinding
+internal unsafe struct NativeKeymapBinding
 {
     /// <summary>the modifiers and key the action is bound to (offset 0)</summary>
     public NativeKeyCombo Combo;
@@ -4972,7 +4908,7 @@ public unsafe struct NativeKeymapBinding
 
 /// <summary>cui_keymap_opts (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKeymapOpts
+internal unsafe struct NativeKeymapOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -4990,7 +4926,7 @@ public unsafe struct NativeKeymapOpts
 
 /// <summary>cui_keymap_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeKeymapResult
+internal unsafe struct NativeKeymapResult
 {
     /// <summary>key clicked this frame, or `CUI_KEY_NONE` (offset 0)</summary>
     public Key Clicked;
@@ -5000,7 +4936,7 @@ public unsafe struct NativeKeymapResult
 
 /// <summary>Version history: the branch lanes drawn beside each commit, newest first, with its message, branch and tag names, author, date and short hash. Each commit names its parents by row (parents come later in the array), so merges and branches draw as lines between lanes. Only the rows in view are built. Up and Down move the selection; Enter or a double-click activates. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCommit
+internal unsafe struct NativeCommit
 {
     /// <summary>the commit id; its first 7 characters are shown (offset 0)</summary>
     public nint Hash;
@@ -5018,7 +4954,7 @@ public unsafe struct NativeCommit
 
 /// <summary>cui_commit_graph_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCommitGraphOpts
+internal unsafe struct NativeCommitGraphOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5032,7 +4968,7 @@ public unsafe struct NativeCommitGraphOpts
 
 /// <summary>cui_commit_graph_result (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCommitGraphResult
+internal unsafe struct NativeCommitGraphResult
 {
     /// <summary>row clicked this frame, or -1 (offset 0)</summary>
     public int Clicked;
@@ -5044,7 +4980,7 @@ public unsafe struct NativeCommitGraphResult
 
 /// <summary>Nodes and directed edges laid out in layers (each edge points to a later layer, cycles are broken), for build targets, packages, services or call graphs. The layout is computed when the graph changes. Wheel zooms, drag pans, click selects; hovering a node lights up what it depends on and what depends on it. F fits the graph. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGraphNode
+internal unsafe struct NativeGraphNode
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Label;
@@ -5056,7 +4992,7 @@ public unsafe struct NativeGraphNode
 
 /// <summary>cui_graph_edge (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGraphEdge
+internal unsafe struct NativeGraphEdge
 {
     /// <summary>index of the node the arrow starts at (offset 0)</summary>
     public int From;
@@ -5074,7 +5010,7 @@ public unsafe struct NativeGraphEdge
 
 /// <summary>cui_graph_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGraphOpts
+internal unsafe struct NativeGraphOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5092,7 +5028,7 @@ public unsafe struct NativeGraphOpts
 
 /// <summary>cui_graph_result (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeGraphResult
+internal unsafe struct NativeGraphResult
 {
     /// <summary>node clicked this frame, or -1 (offset 0)</summary>
     public int Clicked;
@@ -5104,7 +5040,7 @@ public unsafe struct NativeGraphResult
 
 /// <summary>HTTP requests as a table with a timing bar each: queued, DNS, connect, TLS, waiting for the first byte and downloading, on one time scale with the page&apos;s DOMContentLoaded and load lines. Hover a bar for the breakdown. Narrow panels drop the type and size columns. Only the rows in view are built. Up and Down move the selection. (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeNetRequest
+internal unsafe struct NativeNetRequest
 {
     /// <summary>path or URL; the last part is shown (offset 0)</summary>
     public nint Name;
@@ -5124,7 +5060,7 @@ public unsafe struct NativeNetRequest
 
 /// <summary>cui_waterfall_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWaterfallOpts
+internal unsafe struct NativeWaterfallOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5142,7 +5078,7 @@ public unsafe struct NativeWaterfallOpts
 
 /// <summary>cui_waterfall_result (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWaterfallResult
+internal unsafe struct NativeWaterfallResult
 {
     /// <summary>request clicked this frame, or -1 (offset 0)</summary>
     public int Clicked;
@@ -5154,7 +5090,7 @@ public unsafe struct NativeWaterfallResult
 
 /// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceTrack
+internal unsafe struct NativeTraceTrack
 {
     /// <summary>the lane&apos;s name, in the column on the left (offset 0)</summary>
     public nint Name;
@@ -5164,7 +5100,7 @@ public unsafe struct NativeTraceTrack
 
 /// <summary>cui_trace_span (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceSpan
+internal unsafe struct NativeTraceSpan
 {
     /// <summary>drawn in the span when it fits, and in its tooltip (offset 0)</summary>
     public nint Name;
@@ -5182,7 +5118,7 @@ public unsafe struct NativeTraceSpan
 
 /// <summary>cui_trace_marker (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceMarker
+internal unsafe struct NativeTraceMarker
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Name;
@@ -5194,7 +5130,7 @@ public unsafe struct NativeTraceMarker
 
 /// <summary>cui_trace_link (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceLink
+internal unsafe struct NativeTraceLink
 {
     /// <summary>indices into the spans: from the end of `from` to the start of `to` (offset 0)</summary>
     public int From;
@@ -5210,7 +5146,7 @@ public unsafe struct NativeTraceLink
 
 /// <summary>cui_trace_view (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceView
+internal unsafe struct NativeTraceView
 {
     /// <summary>visible time range; end &lt;= start fits everything (offset 0)</summary>
     public double Start;
@@ -5226,7 +5162,7 @@ public unsafe struct NativeTraceView
 
 /// <summary>cui_trace_opts (88 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceOpts
+internal unsafe struct NativeTraceOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5258,7 +5194,7 @@ public unsafe struct NativeTraceOpts
 
 /// <summary>cui_trace_result (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTraceResult
+internal unsafe struct NativeTraceResult
 {
     /// <summary>`*selected` changed this frame (click or keys) (offset 0)</summary>
     public byte SelectionChanged;
@@ -5278,21 +5214,21 @@ public unsafe struct NativeTraceResult
 
 /// <summary>[24] array of sbyte, for cui_regex_match.</summary>
 [InlineArray(24)]
-public struct NativeRegexMatchGroupNameArray2
+internal struct NativeRegexMatchGroupNameArray2
 {
     private sbyte _element0;
 }
 
 /// <summary>[10] array of NativeRegexMatchGroupNameArray2, for cui_regex_match.</summary>
 [InlineArray(10)]
-public struct NativeRegexMatchGroupNameArray1
+internal struct NativeRegexMatchGroupNameArray1
 {
     private NativeRegexMatchGroupNameArray2 _element0;
 }
 
 /// <summary>cui_regex_match (332 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRegexMatch
+internal unsafe struct NativeRegexMatch
 {
     /// <summary>bytes (offset 0)</summary>
     public int Start;
@@ -5310,7 +5246,7 @@ public unsafe struct NativeRegexMatch
 
 /// <summary>A pattern field with flags over a test text: every match is highlighted in the text and its groups in their own colors, and the list below shows each match with its groups. Errors show under the pattern. Both buffers are yours and edited in place. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRegexTesterOpts
+internal unsafe struct NativeRegexTesterOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5324,7 +5260,7 @@ public unsafe struct NativeRegexTesterOpts
 
 /// <summary>cui_regex_tester_result (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRegexTesterResult
+internal unsafe struct NativeRegexTesterResult
 {
     /// <summary>the pattern is valid and matching finished in time (offset 0)</summary>
     public byte Valid;
@@ -5336,7 +5272,7 @@ public unsafe struct NativeRegexTesterResult
 
 /// <summary>Test results as a tree: suites fold, each test shows its status and time, and a failure shows its message under it. A suite&apos;s status sums up its tests. The toolbar runs everything, counts results and filters by status and by name. Hover a row for its run button. Only the rows in view are built. Up and Down move, Left and Right fold, Enter activates. Items are in tree order with their depth; the statuses are the pipeline&apos;s. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTestItem
+internal unsafe struct NativeTestItem
 {
     /// <summary>name of the suite or test; the toolbar&apos;s field filters by it (offset 0)</summary>
     public nint Name;
@@ -5352,7 +5288,7 @@ public unsafe struct NativeTestItem
 
 /// <summary>cui_test_explorer_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTestExplorerOpts
+internal unsafe struct NativeTestExplorerOpts
 {
     /// <summary>default 320 (offset 0)</summary>
     public int Sentinel;
@@ -5364,7 +5300,7 @@ public unsafe struct NativeTestExplorerOpts
 
 /// <summary>cui_test_explorer_result (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTestExplorerResult
+internal unsafe struct NativeTestExplorerResult
 {
     /// <summary>items, or -1 (offset 0)</summary>
     public int Selected;
@@ -5386,7 +5322,7 @@ public unsafe struct NativeTestExplorerResult
 
 /// <summary>An exception and its call stack: the error&apos;s type and message, then each frame&apos;s function and position. Runs of library frames fold into one row. A frame with source opens to show the lines around it, the failing line marked; the first frame of your own code starts open. A button copies the whole trace as text. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStackFrame
+internal unsafe struct NativeStackFrame
 {
     /// <summary>name of the function; `NULL` or &quot;&quot; shows as &lt;anonymous&gt; (offset 0)</summary>
     public nint Function;
@@ -5408,7 +5344,7 @@ public unsafe struct NativeStackFrame
 
 /// <summary>cui_stack_trace_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStackTraceOpts
+internal unsafe struct NativeStackTraceOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5424,7 +5360,7 @@ public unsafe struct NativeStackTraceOpts
 
 /// <summary>cui_stack_trace_result (4 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeStackTraceResult
+internal unsafe struct NativeStackTraceResult
 {
     /// <summary>frame, or -1 (offset 0)</summary>
     public int Clicked;
@@ -5432,7 +5368,7 @@ public unsafe struct NativeStackTraceResult
 
 /// <summary>cui_request_bar_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRequestBarOpts
+internal unsafe struct NativeRequestBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5446,7 +5382,7 @@ public unsafe struct NativeRequestBarOpts
 
 /// <summary>cui_request_bar_result (3 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeRequestBarResult
+internal unsafe struct NativeRequestBarResult
 {
     /// <summary>Send was pressed, or Enter in the URL: start the request (offset 0)</summary>
     public byte Send;
@@ -5458,7 +5394,7 @@ public unsafe struct NativeRequestBarResult
 
 /// <summary>A status page: each service with its current state, its uptime over the period, and one bar per day colored by availability (gray without data). Hover a bar for its day and uptime. On a narrow panel only the most recent days that fit are shown. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeUptimeService
+internal unsafe struct NativeUptimeService
 {
     /// <summary>shown above the service&apos;s bars (offset 0)</summary>
     public nint Name;
@@ -5470,7 +5406,7 @@ public unsafe struct NativeUptimeService
 
 /// <summary>cui_uptime_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeUptimeOpts
+internal unsafe struct NativeUptimeOpts
 {
     /// <summary>the date of the last value, for the tooltips (offset 0)</summary>
     public int Sentinel;
@@ -5482,7 +5418,7 @@ public unsafe struct NativeUptimeOpts
 
 /// <summary>cui_uptime_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeUptimeResult
+internal unsafe struct NativeUptimeResult
 {
     /// <summary>under the pointer, or -1 (offset 0)</summary>
     public int Service;
@@ -5492,7 +5428,7 @@ public unsafe struct NativeUptimeResult
 
 /// <summary>Event counts over time, stacked by series (log levels, status classes), as above a log search. Drag across it to select a time range, click to clear. Hover a bar for its time and counts. Times are Unix seconds. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeHistogramSeries
+internal unsafe struct NativeHistogramSeries
 {
     /// <summary>shown in the legend and in the hover tooltip (offset 0)</summary>
     public nint Name;
@@ -5504,7 +5440,7 @@ public unsafe struct NativeHistogramSeries
 
 /// <summary>cui_time_histogram_opts (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimeHistogramOpts
+internal unsafe struct NativeTimeHistogramOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5518,7 +5454,7 @@ public unsafe struct NativeTimeHistogramOpts
 
 /// <summary>cui_time_histogram_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTimeHistogramResult
+internal unsafe struct NativeTimeHistogramResult
 {
     /// <summary>`*sel_start` or `*sel_end` changed this frame (a drag, or a click that cleared it) (offset 0)</summary>
     public byte SelectionChanged;
@@ -5528,7 +5464,7 @@ public unsafe struct NativeTimeHistogramResult
 
 /// <summary>Test coverage by folder and file: the files&apos; paths make the tree, each folder sums up what it holds, and folders fold. Line coverage shows as a bar colored by thresholds, with branches and functions beside it. Click a column&apos;s title to sort. Enter or a double-click activates a file. Narrow panels show lines only. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCoverageFile
+internal unsafe struct NativeCoverageFile
 {
     /// <summary>&quot;src/core/layout.c&quot; (offset 0)</summary>
     public nint Path;
@@ -5548,7 +5484,7 @@ public unsafe struct NativeCoverageFile
 
 /// <summary>cui_coverage_opts (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCoverageOpts
+internal unsafe struct NativeCoverageOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5566,7 +5502,7 @@ public unsafe struct NativeCoverageOpts
 
 /// <summary>cui_coverage_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCoverageResult
+internal unsafe struct NativeCoverageResult
 {
     /// <summary>file opened this frame (Enter or a double-click), or -1 (offset 0)</summary>
     public int Activated;
@@ -5576,7 +5512,7 @@ public unsafe struct NativeCoverageResult
 
 /// <summary>Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit&apos;s summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials. (32 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBlameCommit
+internal unsafe struct NativeBlameCommit
 {
     /// <summary>the commit id; its first 7 characters are shown (offset 0)</summary>
     public nint Hash;
@@ -5590,7 +5526,7 @@ public unsafe struct NativeBlameCommit
 
 /// <summary>cui_blame_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBlameOpts
+internal unsafe struct NativeBlameOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5608,7 +5544,7 @@ public unsafe struct NativeBlameOpts
 
 /// <summary>cui_blame_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeBlameResult
+internal unsafe struct NativeBlameResult
 {
     /// <summary>commit whose gutter entry was clicked this frame, or -1 (offset 0)</summary>
     public int Clicked;
@@ -5618,7 +5554,7 @@ public unsafe struct NativeBlameResult
 
 /// <summary>cui_feature_flag (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFeatureFlag
+internal unsafe struct NativeFeatureFlag
 {
     /// <summary>the flag&apos;s name, in the code font; the filter field searches it (offset 0)</summary>
     public nint Key;
@@ -5632,7 +5568,7 @@ public unsafe struct NativeFeatureFlag
 
 /// <summary>cui_feature_flags_opts (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFeatureFlagsOpts
+internal unsafe struct NativeFeatureFlagsOpts
 {
     /// <summary>default fits the flags (offset 0)</summary>
     public int Sentinel;
@@ -5644,7 +5580,7 @@ public unsafe struct NativeFeatureFlagsOpts
 
 /// <summary>cui_feature_flags_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFeatureFlagsResult
+internal unsafe struct NativeFeatureFlagsResult
 {
     /// <summary>changed this frame, or -1 (offset 0)</summary>
     public int Flag;
@@ -5654,7 +5590,7 @@ public unsafe struct NativeFeatureFlagsResult
 
 /// <summary>Endpoints grouped by tag, each with its method, its path (parameters marked) and its summary; deprecated ones are struck through. A click opens an endpoint&apos;s parameters and a Try it button. A field filters by path or summary. Up and Down move, Enter opens. (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeApiParam
+internal unsafe struct NativeApiParam
 {
     /// <summary>the parameter&apos;s name, in the code font (offset 0)</summary>
     public nint Name;
@@ -5670,7 +5606,7 @@ public unsafe struct NativeApiParam
 
 /// <summary>cui_api_endpoint (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeApiEndpoint
+internal unsafe struct NativeApiEndpoint
 {
     /// <summary>&quot;GET&quot; (offset 0)</summary>
     public nint Method;
@@ -5690,7 +5626,7 @@ public unsafe struct NativeApiEndpoint
 
 /// <summary>cui_api_explorer_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeApiExplorerOpts
+internal unsafe struct NativeApiExplorerOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5704,7 +5640,7 @@ public unsafe struct NativeApiExplorerOpts
 
 /// <summary>cui_api_explorer_result (8 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeApiExplorerResult
+internal unsafe struct NativeApiExplorerResult
 {
     /// <summary>the selected endpoint, or -1 (offset 0)</summary>
     public int Selected;
@@ -5714,7 +5650,7 @@ public unsafe struct NativeApiExplorerResult
 
 /// <summary>Dot-matrix chart: values drawn as a grid of dots, lit up to each column&apos;s value and dim above it. Several series stack, each in its own band, and an `accent` series is drawn in the accent color: the item being edited, or the part that matters. The pointer, or the arrow keys once it is focused, show a readout of the value under it, and a click returns where it landed, so an app can add something there. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDotSeries
+internal unsafe struct NativeDotSeries
 {
     /// <summary>`count` values, one per sample; negative values count as 0 (offset 0)</summary>
     public nint Values;
@@ -5726,7 +5662,7 @@ public unsafe struct NativeDotSeries
 
 /// <summary>cui_dot_chart_opts (136 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDotChartOpts
+internal unsafe struct NativeDotChartOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5776,7 +5712,7 @@ public unsafe struct NativeDotChartOpts
 
 /// <summary>cui_dot_chart_result (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDotChartResult
+internal unsafe struct NativeDotChartResult
 {
     /// <summary>pointer or keyboard sample, middle on first keyboard activation, else -1 (offset 0)</summary>
     public int Hovered;
@@ -5790,7 +5726,7 @@ public unsafe struct NativeDotChartResult
 
 /// <summary>Event track: moments on a time axis, as dots you drag along it. A click on an empty spot adds an event there and a double-click on one removes it. You own the array: the track keeps it sorted, edits it in place and never grows it past `capacity`. (80 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeEventTrackOpts
+internal unsafe struct NativeEventTrackOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5820,7 +5756,7 @@ public unsafe struct NativeEventTrackOpts
 
 /// <summary>cui_event_track_result (20 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeEventTrackResult
+internal unsafe struct NativeEventTrackResult
 {
     /// <summary>an event was moved, added or removed this frame (offset 0)</summary>
     public byte Changed;
@@ -5836,7 +5772,7 @@ public unsafe struct NativeEventTrackResult
 
 /// <summary>Readout: one figure as an instrument shows it. A small label, the value in the monospaced font with its unit, and a muted line of context under it. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeReadoutOpts
+internal unsafe struct NativeReadoutOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5858,7 +5794,7 @@ public unsafe struct NativeReadoutOpts
 
 /// <summary>Dot-matrix display: text drawn with a 5 by 7 dot font, for clocks, counters and status lines. Printable ASCII, the degree sign and the middle dot have glyphs; anything else is a box. Unlit dots show dimly unless `no_dim` is set. In a box narrower than the text, the dots shrink to fit, or with `marquee` the text scrolls. (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDotDisplayOpts
+internal unsafe struct NativeDotDisplayOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5880,7 +5816,7 @@ public unsafe struct NativeDotDisplayOpts
 
 /// <summary>cui_text_format (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextFormat
+internal unsafe struct NativeTextFormat
 {
     /// <summary>the text color, as a tone so it follows the theme; CUI_TONE_NEUTRAL is the text color (offset 0)</summary>
     public Tone Color;
@@ -5902,7 +5838,7 @@ public unsafe struct NativeTextFormat
 
 /// <summary>One text style of the style menu. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeTextStyle
+internal unsafe struct NativeTextStyle
 {
     /// <summary>&quot;Header&quot; (offset 0)</summary>
     public nint Name;
@@ -5916,7 +5852,7 @@ public unsafe struct NativeTextStyle
 
 /// <summary>cui_format_bar_opts (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFormatBarOpts
+internal unsafe struct NativeFormatBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5942,7 +5878,7 @@ public unsafe struct NativeFormatBarOpts
 
 /// <summary>Live cursors: other people&apos;s pointers over the previous component (a canvas, a document, a node editor), each an arrow in their color with a name flag and an optional chat bubble. You pass where each pointer is whenever it changes; the cursors glide there, at the same speed at any frame rate. Positions are points from the component&apos;s top-left corner, or canvas points under `view` (the node editor&apos;s pan and zoom). Cursors only draw: they take no input and no focus. (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLiveUser
+internal unsafe struct NativeLiveUser
 {
     /// <summary>on the flag, and the identity that keeps a cursor gliding: keep it stable (offset 0)</summary>
     public nint Name;
@@ -5966,7 +5902,7 @@ public unsafe struct NativeLiveUser
 
 /// <summary>cui_live_cursors_opts (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeLiveCursorsOpts
+internal unsafe struct NativeLiveCursorsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5978,7 +5914,7 @@ public unsafe struct NativeLiveCursorsOpts
 
 /// <summary>Presence pill: who is here, as overlapping avatars in their colors. Whoever is speaking gets a ring, and the pill shows moving level bars and their name. (12 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativePresencePillOpts
+internal unsafe struct NativePresencePillOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -5990,7 +5926,7 @@ public unsafe struct NativePresencePillOpts
 
 /// <summary>Selection ring: a ring in someone&apos;s color around the previous component, for &quot;this item is selected by Kate&quot;, with an optional name flag on its corner. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSelectionRingOpts
+internal unsafe struct NativeSelectionRingOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -6002,7 +5938,7 @@ public unsafe struct NativeSelectionRingOpts
 
 /// <summary>Canvas controls: a floating rail of zoom controls over the previous component, at its end edge: zoom in, the zoom as a percentage (a click resets it to 100%), zoom out, fit, and toggles of your own (grid, layers). It drives a pan and zoom view, the same struct as the node editor&apos;s, so it works with a node editor as it is; zooming keeps the middle of the component in place and eases there. Zoom steps through presets (25% to 400% unless you pass your own). Tab moves through the buttons. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCanvasToggle
+internal unsafe struct NativeCanvasToggle
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -6014,7 +5950,7 @@ public unsafe struct NativeCanvasToggle
 
 /// <summary>cui_canvas_controls_opts (56 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCanvasControlsOpts
+internal unsafe struct NativeCanvasControlsOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -6036,7 +5972,7 @@ public unsafe struct NativeCanvasControlsOpts
 
 /// <summary>Result card: a picture with rounded corners, an optional status chip in the top corner, and a title and caption on a soft fade at the bottom, for a render, an export or a generated image. Put its actions under it in a floating toolbar (cui_toolbar with CUI_TOOLBAR_FLOATING, cycle pickers for choices like 2x or PNG). The picture fills the card and is cropped to it. The card is focusable; a click, Enter or Space returns true (open it large). (48 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeResultCardOpts
+internal unsafe struct NativeResultCardOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -6058,7 +5994,7 @@ public unsafe struct NativeResultCardOpts
 
 /// <summary>Selection bar: a floating bar that slides up under the previous component (a list, a table, a grid) while something in it is selected: &quot;3 selected&quot; with a clear button, then labeled actions. Esc clears the selection too. Give it the count, or your array of flags in `selected` and it counts and clears them itself. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSelectionAction
+internal unsafe struct NativeSelectionAction
 {
     /// <summary>const char * (offset 0)</summary>
     public nint Icon;
@@ -6070,7 +6006,7 @@ public unsafe struct NativeSelectionAction
 
 /// <summary>cui_selection_bar_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeSelectionBarOpts
+internal unsafe struct NativeSelectionBarOpts
 {
     /// <summary>int (offset 0)</summary>
     public int Sentinel;
@@ -6088,7 +6024,7 @@ public unsafe struct NativeSelectionBarOpts
 
 /// <summary>cui_corners (16 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCorners
+internal unsafe struct NativeCorners
 {
     /// <summary>float (offset 0)</summary>
     public float Tl;
@@ -6102,7 +6038,7 @@ public unsafe struct NativeCorners
 
 /// <summary>`rect` is where the canvas was laid out in the previous frame, in window points (zero in its first frame), and `mouse` is the pointer relative to that rectangle&apos;s top-left corner. The paint callback gets this frame&apos;s final rectangle, which differs when the canvas moved or resized; for hits kept in window coordinates, use cui_mouse_pos. (28 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCanvasResult
+internal unsafe struct NativeCanvasResult
 {
     /// <summary>cui_rect (offset 0)</summary>
     public NativeRect Rect;
@@ -6118,7 +6054,7 @@ public unsafe struct NativeCanvasResult
 
 /// <summary>A zeroed options struct gives the same behavior as cui_canvas. (2 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeCanvasOpts
+internal unsafe struct NativeCanvasOpts
 {
     /// <summary>Tab stop; with keyboard focus Enter or Space clicks it (offset 0)</summary>
     public byte Focusable;
@@ -6126,115 +6062,9 @@ public unsafe struct NativeCanvasOpts
     public byte ComponentInput;
 }
 
-/// <summary>cui_vertex (64 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeVertex
-{
-    /// <summary>position in pixels (offset 0)</summary>
-    public float X;
-    /// <summary>position in pixels (offset 4)</summary>
-    public float Y;
-    /// <summary>texture coordinate (offset 8)</summary>
-    public float U;
-    /// <summary>texture coordinate (offset 12)</summary>
-    public float V;
-    /// <summary>position relative to the shape center, pixels (offset 16)</summary>
-    public float Lx;
-    /// <summary>position relative to the shape center, pixels (offset 20)</summary>
-    public float Ly;
-    /// <summary>half size of the shape, pixels (offset 24)</summary>
-    public float Hw;
-    /// <summary>half size of the shape, pixels (offset 28)</summary>
-    public float Hh;
-    /// <summary>corner radii, pixels (offset 32)</summary>
-    public float RTl;
-    /// <summary>corner radii, pixels (offset 36)</summary>
-    public float RTr;
-    /// <summary>corner radii, pixels (offset 40)</summary>
-    public float RBr;
-    /// <summary>corner radii, pixels (offset 44)</summary>
-    public float RBl;
-    /// <summary>border width (RRECT) or blur sigma (SHADOW) (offset 48)</summary>
-    public float Border;
-    /// <summary>CUI_SHADE_* (offset 52)</summary>
-    public float Mode;
-    /// <summary>fill (offset 56)</summary>
-    public NativeColor Color;
-    /// <summary>cui_color (offset 60)</summary>
-    public NativeColor BorderColor;
-}
-
-/// <summary>cui_draw_cmd (32 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDrawCmd
-{
-    /// <summary>pixels (offset 0)</summary>
-    public NativeRect Clip;
-    /// <summary>0 = font atlas (offset 16)</summary>
-    public nuint Texture;
-    /// <summary>uint32_t (offset 24)</summary>
-    public uint IndexOffset;
-    /// <summary>uint32_t (offset 28)</summary>
-    public uint IndexCount;
-}
-
-/// <summary>Optional hint describing a vertical scroll area that moved by whole pixels since the previous frame. Valid until the next cui_begin_frame. Renderers may ignore hints and draw `commands` normally; an incremental renderer must validate the hint before shifting pixels. (36 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeScrollBlit
-{
-    /// <summary>cui_id (offset 0)</summary>
-    public uint Id;
-    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 4)</summary>
-    public int X0;
-    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 8)</summary>
-    public int Y0;
-    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 12)</summary>
-    public int X1;
-    /// <summary>half-open [x0, x1) x [y0, y1) clipped viewport, framebuffer pixels (offset 16)</summary>
-    public int Y1;
-    /// <summary>new_scroll_y - old_scroll_y in framebuffer pixels (positive shifts content up) (offset 20)</summary>
-    public int DyPx;
-    /// <summary>current vertical scroll offset in framebuffer pixels (offset 24)</summary>
-    public int ScrollYPx;
-    /// <summary>half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive) (offset 28)</summary>
-    public int CmdFirst;
-    /// <summary>half-open [cmd_first, cmd_last) range in commands (cmd_last is exclusive) (offset 32)</summary>
-    public int CmdLast;
-}
-
-/// <summary>cui_draw_data (80 bytes)</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeDrawData
-{
-    /// <summary>const cui_vertex * (offset 0)</summary>
-    public nint Vertices;
-    /// <summary>int (offset 8)</summary>
-    public int VertexCount;
-    /// <summary>const uint32_t * (offset 16)</summary>
-    public nint Indices;
-    /// <summary>int (offset 24)</summary>
-    public int IndexCount;
-    /// <summary>const cui_draw_cmd * (offset 32)</summary>
-    public nint Commands;
-    /// <summary>int (offset 40)</summary>
-    public int CommandCount;
-    /// <summary>framebuffer size (offset 44)</summary>
-    public int WidthPx;
-    /// <summary>framebuffer size (offset 48)</summary>
-    public int HeightPx;
-    /// <summary>cui_color (offset 52)</summary>
-    public NativeColor ClearColor;
-    /// <summary>cui_texture (offset 56)</summary>
-    public nuint FontAtlas;
-    /// <summary>const cui_scroll_blit * (offset 64)</summary>
-    public nint ScrollBlits;
-    /// <summary>int (offset 72)</summary>
-    public int ScrollBlitCount;
-}
-
 /// <summary>Where the window is when it is neither maximized, minimized nor fullscreen, and whether it is maximized: what an app saves when it closes (cui_app_placement) and hands back as cui_app_desc.placement to open where it was. x and y are the top-left corner of the window&apos;s content in desktop coordinates, y growing down: pixels on Windows and X11, points on macOS. Keep them only to pass back. width and height are logical points, the units of cui_app_size. state is CUI_WINDOW_NORMAL or CUI_WINDOW_MAXIMIZED; for a minimized window it is the state it comes back in, so a window closed from the taskbar reopens as it was, and for a fullscreen one the state it goes back to. (24 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeWindowPlacement
+internal unsafe struct NativeWindowPlacement
 {
     /// <summary>int (offset 0)</summary>
     public int X;
@@ -6252,7 +6082,7 @@ public unsafe struct NativeWindowPlacement
 
 /// <summary>cui_app_desc (72 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeAppDesc
+internal unsafe struct NativeAppDesc
 {
     /// <summary>default &quot;CUI&quot; (offset 0)</summary>
     public nint Title;
@@ -6294,7 +6124,7 @@ public unsafe struct NativeAppDesc
 
 /// <summary>cui_file_dialog_opts (40 bytes)</summary>
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NativeFileDialogOpts
+internal unsafe struct NativeFileDialogOpts
 {
     /// <summary>cui_file_dialog_kind (offset 0)</summary>
     public FileDialogKind Kind;

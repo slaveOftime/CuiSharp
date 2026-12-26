@@ -17,7 +17,7 @@ protected override void Draw(Ui ui)
 ## `Uptime`
 
 ```csharp
-public UptimeResult Uptime(UiText id, ReadOnlySpan<UptimeService> services, UptimeOpts o = default)
+public UptimeResult Uptime(scoped UiText id, scoped ReadOnlySpan<UptimeService> services, UptimeOpts o = default)
 ```
 
 A status page: each service with its current state, its uptime over the period, and one bar per day colored by availability (gray without data). Hover a bar for its day and uptime. On a narrow panel only the most recent days that fit are shown.

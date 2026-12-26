@@ -9,50 +9,51 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class SelectComboboxDatePickerUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>Enter opens the list or picks the highlighted item. A searchable select returns focus to its trigger when its list closes.</summary>
+    public bool Select(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SelectOpts o = default)
     {
-        /// <summary>Enter opens the list or picks the highlighted item. A searchable select returns focus to its trigger when its list closes.</summary>
-        public bool Select(UiText id, ReadOnlySpan<string> items, ref int index, SelectOpts o = default)
-        {
-            if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
-            var __opts = o.ToNative();
-            var __result = Native.Select(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
-            WidgetRecorder.NoteValue(ui.Handle, "Select", id, (double)index);
-            return __result != 0;
-        }
-
-        /// <summary>cui_calendar</summary>
-        public bool Calendar(UiText id, ref Date value)
-        {
-            var __value = UiMarshal.ToNative(value);
-            var __result = Native.Calendar(ui.Handle, Utf8.Get(id), ref __value);
-            value = UiMarshal.FromNative(__value);
-            WidgetRecorder.Note(ui.Handle, "Calendar", id);
-            return __result != 0;
-        }
-
-        /// <summary>Draw the date trigger with a focus ring when reached by keyboard.</summary>
-        public bool DatePicker(UiText id, ref Date value, DateOpts o = default)
-        {
-            var __value = UiMarshal.ToNative(value);
-            var __opts = o.ToNative();
-            var __result = Native.DatePicker(ui.Handle, Utf8.Get(id), ref __value, in __opts);
-            value = UiMarshal.FromNative(__value);
-            WidgetRecorder.Note(ui.Handle, "DatePicker", id);
-            return __result != 0;
-        }
-
-        /// <summary>Draw the color trigger and reconcile its HSV controls with the caller&apos;s RGB.</summary>
-        public bool ColorPicker(UiText id, ref Color value)
-        {
-            var __value = UiMarshal.ToNative(value);
-            var __result = Native.ColorPicker(ui.Handle, Utf8.Get(id), ref __value);
-            value = UiMarshal.FromNative(__value);
-            WidgetRecorder.Note(ui.Handle, "ColorPicker", id);
-            return __result != 0;
-        }
-
+        Ui ui = this;
+        if (o.Icons is { } __icons && __icons.Length < items.Length) throw new ArgumentException("Icons must contain at least one entry per item.", nameof(o));
+        var __opts = o.ToNative();
+        var __result = Native.Select(ui.Handle, Utf8.Get(id), UiMarshal.Strings(items), (int)(items.Length), ref index, in __opts);
+        WidgetRecorder.NoteValue(ui.Handle, "Select", id, (double)index);
+        return __result != 0;
     }
+
+    /// <summary>cui_calendar</summary>
+    public bool Calendar(scoped UiText id, ref Date value)
+    {
+        Ui ui = this;
+        var __value = UiMarshal.ToNative(value);
+        var __result = Native.Calendar(ui.Handle, Utf8.Get(id), ref __value);
+        value = UiMarshal.FromNative(__value);
+        WidgetRecorder.Note(ui.Handle, "Calendar", id);
+        return __result != 0;
+    }
+
+    /// <summary>Draw the date trigger with a focus ring when reached by keyboard.</summary>
+    public bool DatePicker(scoped UiText id, ref Date value, DateOpts o = default)
+    {
+        Ui ui = this;
+        var __value = UiMarshal.ToNative(value);
+        var __opts = o.ToNative();
+        var __result = Native.DatePicker(ui.Handle, Utf8.Get(id), ref __value, in __opts);
+        value = UiMarshal.FromNative(__value);
+        WidgetRecorder.Note(ui.Handle, "DatePicker", id);
+        return __result != 0;
+    }
+
+    /// <summary>Draw the color trigger and reconcile its HSV controls with the caller&apos;s RGB.</summary>
+    public bool ColorPicker(scoped UiText id, ref Color value)
+    {
+        Ui ui = this;
+        var __value = UiMarshal.ToNative(value);
+        var __result = Native.ColorPicker(ui.Handle, Utf8.Get(id), ref __value);
+        value = UiMarshal.FromNative(__value);
+        WidgetRecorder.Note(ui.Handle, "ColorPicker", id);
+        return __result != 0;
+    }
+
 }

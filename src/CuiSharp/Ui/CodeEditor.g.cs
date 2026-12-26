@@ -9,41 +9,42 @@ using CuiSharp.Interop;
 
 namespace CuiSharp;
 
-public static unsafe class CodeEditorUiExtensions
+public unsafe ref partial struct Ui
 {
-    extension(Ui ui)
+    /// <summary>cui_code_editor_ex</summary>
+    public CodeEditorResult CodeEditor(scoped UiText id, ref string buf, int cap, CodeEditorOpts o = default)
     {
-        /// <summary>cui_code_editor_ex</summary>
-        public CodeEditorResult CodeEditor(UiText id, ref string buf, int cap, CodeEditorOpts o = default)
-        {
-            var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x5d0e8dcbu, ref buf, (int)cap);
-            var __opts = o.ToNative();
-            var __result = Native.CodeEditor(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
-            if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
-            WidgetRecorder.NoteValue(ui.Handle, "CodeEditor", id, buf);
-            return CodeEditorResult.FromNative(__result);
-        }
-
-        /// <summary>On the editor&apos;s next frame: put the caret at a line and column (1 based), focus the editor and scroll there. Call from the same id scope.</summary>
-        public void CodeEditorGoto(UiText id, int line, int column)
-        {
-            Native.CodeEditorGoto(ui.Handle, Utf8.Get(id), line, column);
-            WidgetRecorder.Note(ui.Handle, "CodeEditorGoto", id);
-        }
-
-        /// <summary>On the next frame: select bytes anchor..cursor, focus and scroll there.</summary>
-        public void CodeEditorSelect(UiText id, int anchor, int cursor)
-        {
-            Native.CodeEditorSelect(ui.Handle, Utf8.Get(id), anchor, cursor);
-            WidgetRecorder.Note(ui.Handle, "CodeEditorSelect", id);
-        }
-
-        /// <summary>Opens the find bar with query and selects the next match (NULL closes).</summary>
-        public void CodeEditorFind(UiText id, UiText query)
-        {
-            Native.CodeEditorFind(ui.Handle, Utf8.Get(id), Utf8.Get(query));
-            WidgetRecorder.Note(ui.Handle, "CodeEditorFind", id);
-        }
-
+        Ui ui = this;
+        var __bufSlot = ui.RentText(Native.MakeId(ui.Handle, Utf8.Get(id)) ^ 0x5d0e8dcbu, ref buf, (int)cap);
+        var __opts = o.ToNative();
+        var __result = Native.CodeEditor(ui.Handle, Utf8.Get(id), (nint)__bufSlot.Buffer, (nuint)__bufSlot.Capacity, in __opts);
+        if (Ui.TextChanged(__bufSlot)) buf = Ui.DecodeText(__bufSlot);
+        WidgetRecorder.NoteValue(ui.Handle, "CodeEditor", id, buf);
+        return CodeEditorResult.FromNative(__result);
     }
+
+    /// <summary>On the editor&apos;s next frame: put the caret at a line and column (1 based), focus the editor and scroll there. Call from the same id scope.</summary>
+    public void CodeEditorGoto(scoped UiText id, int line, int column)
+    {
+        Ui ui = this;
+        Native.CodeEditorGoto(ui.Handle, Utf8.Get(id), line, column);
+        WidgetRecorder.Note(ui.Handle, "CodeEditorGoto", id);
+    }
+
+    /// <summary>On the next frame: select bytes anchor..cursor, focus and scroll there.</summary>
+    public void CodeEditorSelect(scoped UiText id, int anchor, int cursor)
+    {
+        Ui ui = this;
+        Native.CodeEditorSelect(ui.Handle, Utf8.Get(id), anchor, cursor);
+        WidgetRecorder.Note(ui.Handle, "CodeEditorSelect", id);
+    }
+
+    /// <summary>Opens the find bar with query and selects the next match (NULL closes).</summary>
+    public void CodeEditorFind(scoped UiText id, scoped UiText query)
+    {
+        Ui ui = this;
+        Native.CodeEditorFind(ui.Handle, Utf8.Get(id), Utf8.Get(query));
+        WidgetRecorder.Note(ui.Handle, "CodeEditorFind", id);
+    }
+
 }
