@@ -36,6 +36,10 @@ public static unsafe partial class CuiBrowserHost
     {
     }
 
+    private static partial void SetBackgroundBridge(int rgb)
+    {
+    }
+
     private static partial void FailBridge(string message)
     {
     }

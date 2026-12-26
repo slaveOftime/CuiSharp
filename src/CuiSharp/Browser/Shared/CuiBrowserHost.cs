@@ -28,6 +28,9 @@ public static unsafe partial class CuiBrowserHost
     private static bool _stopped;
     private static bool _gpu;
     private static string? _failure;
+    private static int _presentedBackground = -1;
+    private static nint _drawData;
+    private static uint _touchScrollTarget;
 
     // The caret CUI reported this frame, in points. Written by the platform hook during
     // EndFrame's paint and handed to the page once the frame is done, so the hidden textarea
@@ -60,6 +63,9 @@ public static unsafe partial class CuiBrowserHost
         _stopped = false;
         _lastTimestamp = 0;
         _forcePresent = true;
+        _presentedBackground = -1;
+        _drawData = 0;
+        _touchScrollTarget = 0;
         ClearClipboardCache();
 
         _gpu = useGpu;
@@ -75,6 +81,7 @@ public static unsafe partial class CuiBrowserHost
             DrawEmoji = GetDrawEmojiThunkPointer(),
         });
         _surface.RecordWidgets = recordWidgets;
+        _drawData = _surface.GetDrawData();
         if (!useGpu)
         {
             // Incremental rasterization is a software-renderer feature: the GL path redraws the
@@ -143,6 +150,16 @@ public static unsafe partial class CuiBrowserHost
     [LibraryImport("cui", EntryPoint = "cui_browser_caret_hook")]
     private static partial nint GetCaretHook();
 
+    // Browser-only touch scroll helpers in browser_platform.c: they lock the scroll area
+    // under the first touch, move it in pixels and report whether it can move further.
+    // Float coordinates cross as bit patterns to stay on the integer interp-to-native
+    // trampolines .NET WebAssembly already generates (new float signatures are not added).
+    [LibraryImport("cui", EntryPoint = "cui_browser_touch_scroll_begin")]
+    private static partial int BrowserTouchScrollBegin(nint drawData, int xBits, int yBits, int dxBits, int dyBits);
+
+    [LibraryImport("cui", EntryPoint = "cui_browser_touch_scroll_move")]
+    private static partial int BrowserTouchScrollMove(nint drawData, int target, int dxBits, int dyBits);
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TextInputRectThunk(float x, float y, float height) => _caret = (x, y, height);
 
@@ -207,6 +224,7 @@ public static unsafe partial class CuiBrowserHost
             draw(surface.Ui);
             surface.EndFrame();
             PublishCaret();
+            PublishBackground();
 
             if (_gpu)
             {
@@ -269,6 +287,26 @@ public static unsafe partial class CuiBrowserHost
             data->CommandCount,
             clear.R | (clear.G << 8) | (clear.B << 16),
             (int)data->FontAtlas);
+    }
+
+    /// <summary>Keeps the page surround and browser chrome on the color CUI clears the frame with.</summary>
+    private static unsafe void PublishBackground()
+    {
+        NativeDrawData* data = (NativeDrawData*)_drawData;
+        if (data is null)
+        {
+            return;
+        }
+
+        NativeColor clear = data->ClearColor;
+        int rgb = clear.R | (clear.G << 8) | (clear.B << 16);
+        if (rgb == _presentedBackground)
+        {
+            return;
+        }
+
+        _presentedBackground = rgb;
+        SetBackgroundBridge(rgb);
     }
 
     /// <summary>Hands the page this frame's caret, once, and only when it moved or a field lost focus.</summary>
@@ -421,6 +459,54 @@ public static unsafe partial class CuiBrowserHost
     [JSExport]
     public static void Scroll(float dy, float dx) => _surface?.Scroll(dy, dx);
 
+    /// <summary>
+    /// Locks the scroll area under a touch point for a finger gesture moving by
+    /// <paramref name="dx"/>, <paramref name="dy"/> pixels. Returns 1 when a scroll area took the
+    /// gesture and 0 otherwise.
+    /// </summary>
+    [JSExport]
+    public static int TouchScrollBegin(float x, float y, float dx, float dy)
+    {
+        CuiSurface? surface = _surface;
+        if (_stopped || surface is null || _drawData == 0)
+        {
+            _touchScrollTarget = 0;
+            return 0;
+        }
+
+        _touchScrollTarget = unchecked((uint)BrowserTouchScrollBegin(
+            _drawData,
+            BitConverter.SingleToInt32Bits(x),
+            BitConverter.SingleToInt32Bits(y),
+            BitConverter.SingleToInt32Bits(dx),
+            BitConverter.SingleToInt32Bits(dy)));
+        return _touchScrollTarget != 0 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Moves the locked touch scroll area by a finger delta in pixels and returns 1 while it can
+    /// still move further in that direction; 0 at the edge lets inertia stop instead of waking
+    /// frames against a clamp.
+    /// </summary>
+    [JSExport]
+    public static int TouchScrollMove(float dx, float dy)
+    {
+        if (_stopped || _surface is null || _touchScrollTarget == 0 || _drawData == 0)
+        {
+            return 0;
+        }
+
+        return BrowserTouchScrollMove(
+            _drawData,
+            unchecked((int)_touchScrollTarget),
+            BitConverter.SingleToInt32Bits(dx),
+            BitConverter.SingleToInt32Bits(dy)) != 0 ? 1 : 0;
+    }
+
+    /// <summary>Ends a touch scroll gesture and releases the locked scroll area.</summary>
+    [JSExport]
+    public static void TouchScrollEnd() => _touchScrollTarget = 0;
+
     [JSExport]
     public static void Focus(bool focused) => _surface?.Focus(focused);
 
@@ -460,6 +546,8 @@ public static unsafe partial class CuiBrowserHost
         _draw = null;
         _surface?.Dispose();
         _surface = null;
+        _drawData = 0;
+        _touchScrollTarget = 0;
         TextureFormats.Clear();
         _pixels = null;
         ClearClipboardCache();
@@ -539,6 +627,8 @@ public static unsafe partial class CuiBrowserHost
     private static partial void SetTextInputRectBridge(float x, float y, float height, bool focused);
 
     private static partial void SetClipboardBridge(string text);
+
+    private static partial void SetBackgroundBridge(int rgb);
 
     private static partial void FailBridge(string message);
 }

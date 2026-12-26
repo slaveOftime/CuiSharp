@@ -157,14 +157,17 @@ project. Browser builds compile `*.Browser.cs` and skip `*.Desktop.cs`, and the 
 so startup code does not need `CUISHARP_BROWSER` preprocessor blocks.
 
 Put app-owned static files in `wwwroot/`; both browser flavors publish that folder at the site
-root. On a touch screen, taps click and vertical drags scroll; a quick vertical swipe keeps
-scrolling with momentum until it slows to rest, and horizontal drags stay with controls
-such as sliders and knobs. Losing window focus or hiding the page drops an in-flight touch
-or fling, coalesced pointer samples keep drags and velocity smooth, and the page asks the
-browser to resize content for the soft keyboard. Copy and paste use the browser clipboard:
-copied text, paste events and CUI's clipboard hooks work in text fields, editors and copy
-buttons, and `navigator.clipboard` requires HTTPS or `localhost` for other applications to
-see the copied text. The common MSBuild knobs are:
+root. On a touch screen, taps click and vertical drags scroll the view under the finger; a quick
+swipe keeps scrolling with momentum until it slows to rest or reaches an edge. A horizontal drag
+scrolls a scroll area that can move sideways (a table on a phone, for example) and otherwise stays
+with controls such as sliders and knobs. The scroll area under the touch is locked for the whole
+gesture, losing window focus or hiding the page drops an in-flight touch or fling, coalesced
+pointer samples keep drags and velocity smooth, and the page asks the browser to resize content
+for the soft keyboard (falling back to the visual viewport on browsers that overlay it). The
+safe-area surround and `theme-color` follow the app's cleared background. Copy and paste use the
+browser clipboard: copied text, paste events and CUI's clipboard hooks work in text fields,
+editors and copy buttons, and `navigator.clipboard` requires HTTPS or `localhost` for other
+applications to see the copied text. The common MSBuild knobs are:
 
 | Property | Effect |
 |---|---|
