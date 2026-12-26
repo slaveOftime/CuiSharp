@@ -205,6 +205,15 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             def point(x: float, y: float) -> list[dict]:
                 return [{"x": x, "y": y, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}]
 
+            def swipe(x: float, y: float) -> None:
+                touch("touchStart", point(x, y))
+                time.sleep(0.06)
+                for i in range(1, 7):
+                    touch("touchMove", point(x, y - 30 * i))
+                    time.sleep(0.025)
+                time.sleep(0.02)
+                touch("touchEnd", [])
+
             def overview_bounds():
                 return json.loads(evaluate_json("""
                 (async () => {
@@ -251,14 +260,7 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             rect, before = state["rect"], state["bounds"]
             x1 = rect["left"] + before[0] + before[2] / 2
             y1 = rect["top"] + before[1] + before[3] / 2
-            touch("touchStart", point(x1, y1))
-            time.sleep(0.06)
-            steps = 6
-            for i in range(1, steps + 1):
-                touch("touchMove", point(x1, y1 - 30 * i))
-                time.sleep(0.025)
-            time.sleep(0.02)
-            touch("touchEnd", [])
+            swipe(x1, y1)
             time.sleep(0.3)
             released = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
             time.sleep(0.55)
@@ -288,6 +290,20 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                 raise RuntimeError(f"the touch fling did not slow to rest: after={after} last={last}")
             if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
                 raise RuntimeError("a touch swipe starting on a button clicked it instead of scrolling")
+
+            # Losing window focus has to stop a coasting view instead of resuming it later.
+            state = overview_bounds()
+            rect, before = state["rect"], state["bounds"]
+            x1 = rect["left"] + before[0] + before[2] / 2
+            y1 = rect["top"] + before[1] + before[3] / 2
+            swipe(x1, y1)
+            evaluate_json("window.dispatchEvent(new Event('blur')); true")
+            time.sleep(0.3)
+            focused = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            time.sleep(0.55)
+            left = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            if abs(left[1] - focused[1]) > 4:
+                raise RuntimeError(f"a touch fling kept moving after window blur: focused={focused} left={left}")
             return True
 
         send("Runtime.enable")

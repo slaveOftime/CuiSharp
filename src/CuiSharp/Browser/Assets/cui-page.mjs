@@ -681,11 +681,14 @@ export async function start(exports) {
       flingFrame = requestAnimationFrame(flingStep);
       return true;
     }
+    // event.timeStamp uses the performance.now() origin in current engines and epoch ms in older
+    // ones; subtract the origin so both clocks feed the same velocity window as rAF.
+    const timeOrigin = typeof performance.timeOrigin === 'number'
+      ? performance.timeOrigin
+      : Date.now() - performance.now();
     function eventTime(event) {
-      // Browsers with an epoch-based timeStamp still report the input time in ms; newer ones
-      // use the performance.now() time origin. Normalize so sample windows use one clock.
       const time = event.timeStamp;
-      return time > 1e12 ? performance.now() : time;
+      return time > 1e12 ? time - timeOrigin : time;
     }
     function addTouchSample(samples, y, time) {
       samples.push({ t: time, y });
@@ -704,6 +707,23 @@ export async function start(exports) {
     function cancelTouchPress() {
       host.PointerLeave();
       for (let button = 0; button < 3; button++) host.PointerUp(button);
+    }
+    function cancelTouchState() {
+      stopFling();
+      touch = null;
+      if (pendingScroll) {
+        cancelAnimationFrame(pendingScroll);
+        pendingScroll = 0;
+      }
+      pendingScrollState = null;
+      if (hoverClear) {
+        cancelAnimationFrame(hoverClear);
+        hoverClear = 0;
+      }
+    }
+    function cancelTouchGesture() {
+      cancelTouchState();
+      cancelTouchPress();
     }
     // Keep the pointer over the control for the frame that reports the click or release,
     // then clear hover: a finger does not hover after it lifts. A fling stays inside the
@@ -765,9 +785,26 @@ export async function start(exports) {
         host.PointerMove(x, y);
       }
     }
+    function moveTouchEvent(event) {
+      // At a high touch report rate several moves arrive coalesced into one pointermove; use
+      // each sample so drags stay smooth and the fling velocity sees the real input cadence.
+      if (typeof event.getCoalescedEvents === 'function') {
+        const coalesced = event.getCoalescedEvents();
+        if (coalesced.length) {
+          for (const sample of coalesced) moveTouch(sample);
+          const last = coalesced[coalesced.length - 1];
+          if (last.clientX !== event.clientX || last.clientY !== event.clientY
+              || last.timeStamp !== event.timeStamp) {
+            moveTouch(event);
+          }
+          return;
+        }
+      }
+      moveTouch(event);
+    }
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') {
-        if (touch?.id === event.pointerId) moveTouch(event);
+        if (touch?.id === event.pointerId) moveTouchEvent(event);
         return;
       }
       movePointer(event);
@@ -840,21 +877,18 @@ export async function start(exports) {
       if (event.pointerType !== 'mouse') clearHoverAfterRelease();
     });
     canvas.addEventListener('pointercancel', event => {
-      if (event.pointerType === 'touch') {
-        if (touch?.id !== event.pointerId) return;
-        touch = null;
-        if (pendingScroll) {
-          cancelAnimationFrame(pendingScroll);
-          pendingScroll = 0;
-        }
-        pendingScrollState = null;
+      if (event.pointerType === 'touch' && touch?.id !== event.pointerId) {
+        stopFling();   // a cancelled touch after release must not leave a fling coasting
+        return;
       }
-      stopFling();
-      if (hoverClear) {
-        cancelAnimationFrame(hoverClear);
-        hoverClear = 0;
+      cancelTouchGesture();
+    });
+    canvas.addEventListener('lostpointercapture', event => {
+      // Capture can be lost before pointerup/pointercancel (window switch, browser gesture);
+      // a normal release has already cleared touch when this fires.
+      if (touch?.id === event.pointerId) {
+        cancelTouchGesture();
       }
-      cancelTouchPress();
     });
     canvas.addEventListener('pointerleave', event => {
       // Touch has no hover and its leave follows pointerup; a pen's leave does the same on a tap.
@@ -927,7 +961,15 @@ export async function start(exports) {
         pasteText(text || clipboardText);
       });
     }
-    window.addEventListener('blur', loseFocus);
+    window.addEventListener('blur', () => {
+      // Switching apps, pulling down system UI or moving focus away ends the touch gesture
+      // and any fling instead of resuming it or leaving the first finger owning the canvas.
+      cancelTouchGesture();
+      loseFocus();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelTouchGesture();
+    });
     window.addEventListener('focus', () => {
       if (ownsKeyboard(document.activeElement)) host.Focus(true);
       placeIme();
@@ -966,7 +1008,10 @@ export async function start(exports) {
         event.preventDefault();
       }
     });
-    window.addEventListener('pagehide', () => host?.Shutdown(), { once: true });
+    window.addEventListener('pagehide', () => {
+      cancelTouchState();
+      host?.Shutdown();
+    }, { once: true });
 
     if (smoke) status.style.display = 'none';
     else status.remove();
