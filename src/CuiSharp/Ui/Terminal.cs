@@ -27,7 +27,9 @@ namespace CuiSharp;
 /// </example>
 public sealed unsafe class Terminal : IDisposable
 {
-    private NativeTerminalBuffer _buffer;
+    // Native retains the descriptor itself until deferred painting, not only its text/line blocks.
+    // A ref to a managed field is pinned only for the P/Invoke; give the descriptor stable storage too.
+    private NativeTerminalBuffer* _buffer;
     private NativeTerminalLine* _lines;
     private byte* _text;
 
@@ -38,9 +40,18 @@ public sealed unsafe class Terminal : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxLines, 2);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxChars, 64);
-        _text = (byte*)NativeMemory.Alloc((nuint)maxChars);
-        _lines = (NativeTerminalLine*)NativeMemory.Alloc((nuint)maxLines, (nuint)sizeof(NativeTerminalLine));
-        Native.TerminalInit(ref _buffer, (nint)_text, (nuint)maxChars, (nint)_lines, maxLines);
+        try
+        {
+            _buffer = (NativeTerminalBuffer*)NativeMemory.AllocZeroed((nuint)sizeof(NativeTerminalBuffer));
+            _text = (byte*)NativeMemory.Alloc((nuint)maxChars);
+            _lines = (NativeTerminalLine*)NativeMemory.Alloc((nuint)maxLines, (nuint)sizeof(NativeTerminalLine));
+            Native.TerminalInit(ref *_buffer, (nint)_text, (nuint)maxChars, (nint)_lines, maxLines);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     /// <summary>Appends UTF-8 text, interpreting \n, \r, \t, \b and ANSI SGR colours.</summary>
@@ -54,7 +65,7 @@ public sealed unsafe class Terminal : IDisposable
         ObjectDisposedException.ThrowIf(_text == null, this);
         fixed (byte* p = utf8)
         {
-            Native.TerminalWrite(ref _buffer, (nint)p, utf8.Length);
+            Native.TerminalWrite(ref *_buffer, (nint)p, utf8.Length);
         }
     }
 
@@ -80,14 +91,14 @@ public sealed unsafe class Terminal : IDisposable
     public void Clear()
     {
         ObjectDisposedException.ThrowIf(_text == null, this);
-        Native.TerminalClear(ref _buffer);
+        Native.TerminalClear(ref *_buffer);
     }
 
     /// <summary>Lines currently in the scrollback, including the one being written.</summary>
-    public int LineCount => _text == null ? 0 : _buffer.Count;
+    public int LineCount => _text == null ? 0 : _buffer->Count;
 
     /// <summary>Lines ever started, so a caller can tell an empty terminal from a scrolled one.</summary>
-    public ulong TotalLines => _text == null ? 0 : _buffer.Total;
+    public ulong TotalLines => _text == null ? 0 : _buffer->Total;
 
     /// <summary>Draws the terminal and reports what the user typed or interrupted.</summary>
     /// <remarks>
@@ -97,17 +108,17 @@ public sealed unsafe class Terminal : IDisposable
     internal TerminalResult Draw(nint ui, nint id, in NativeTerminalOpts opts)
     {
         ObjectDisposedException.ThrowIf(_text == null, this);
-        return TerminalResult.FromNative(Native.Terminal(ui, id, ref _buffer, in opts));
+        return TerminalResult.FromNative(Native.Terminal(ui, id, ref *_buffer, in opts));
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        ObjectDisposedException.ThrowIf(_text == null, this);
+        NativeMemory.Free(_buffer);
         NativeMemory.Free(_text);
         NativeMemory.Free(_lines);
+        _buffer = null;
         _text = null;
         _lines = null;
-        _buffer = default;
     }
 }

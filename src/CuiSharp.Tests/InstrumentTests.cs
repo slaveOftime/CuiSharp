@@ -26,11 +26,6 @@ public class InstrumentTests
     [Fact]
     public void TheInstrumentsDrawAndReportNothingWhenNobodyTouchedThem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         // Out of order on purpose: the track keeps its events sorted, so this is also the
         // input to the ordering test below.
@@ -59,11 +54,6 @@ public class InstrumentTests
     [Fact]
     public void TheEventTrackSortsAndClampsTheEventsItWasGiven()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         // 40 is off the end of the 6..30 axis and 12.25 comes before 8. Native does both
         // before it draws anything, and reports neither as a change, so the wrapper has to
@@ -81,11 +71,6 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartSpreadsTheSamplesOverTheSampleCountItWasGiven()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The number of samples is the call's: half as many over the same axis spreads them
         // twice as far apart, so the two frames cannot match. A wrapper that derived the
         // count from the series instead would draw both identically. A series shorter than
@@ -132,11 +117,6 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartWritesItsXLabelsWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A label function that writes a constant glyph must change what the axis shows:
         // if the pointer or the user data were misbound, native would fall back to the
         // "%g" numbers and the two renders would come out identical.
@@ -155,11 +135,6 @@ public class InstrumentTests
     [Fact]
     public void TheDotChartWritesItsReadoutValueWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The readout exists only under the pointer, so park it over the plot first; the
         // captured invocations prove native called the managed delegate through the bridge.
         List<double> calls = new();
@@ -183,11 +158,6 @@ public class InstrumentTests
     [Fact]
     public void TheEventTrackWritesItsAxisLabelsWithTheFrameCallbackBridge()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         double[] times = new[] { 8.0, 11.0, 12.25 };
         int count = 3, selected = -1;
         byte[] plain = null!, labeled = null!;

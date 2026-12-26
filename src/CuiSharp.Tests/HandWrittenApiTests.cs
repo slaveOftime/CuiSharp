@@ -13,11 +13,6 @@ public class HandWrittenApiTests
     [Fact]
     public void DrawingPrimitivesMeasureAndDisabledDraw()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         TextMetrics metrics = default;
@@ -150,11 +145,6 @@ public class HandWrittenApiTests
     [Fact]
     public void LogBufferKeepsLinesAndDrawsItsView()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using LogBuffer log = new(maxLines: 50, maxChars: 4096);
         log.Now = 12.5;
         log.AppendLine("first");
@@ -184,11 +174,6 @@ public class HandWrittenApiTests
     [Fact]
     public void EditableHexViewWritesIntoTheCallersSpan()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] bytes = new byte[64];
         for (int i = 0; i < bytes.Length; i++)
@@ -218,11 +203,6 @@ public class HandWrittenApiTests
     [Fact]
     public void SurfaceInputDrivesAClickAndTyping()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(400, 300);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int clicks = 0;
@@ -265,11 +245,6 @@ public class HandWrittenApiTests
     [Fact]
     public void DirectoryListingReturnsEntriesAndAMissingFolderIsEmpty()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A directory this test owns, so the result cannot race with other programs.
         string folder = Path.Combine(Path.GetTempPath(), "cuisharp-fs-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(folder, "inner"));

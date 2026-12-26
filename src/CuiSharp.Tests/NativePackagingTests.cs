@@ -617,6 +617,8 @@ public sealed class NativePackagingTests
                   <packageSources>
                     <clear />
                     <add key="fixture" value="{feed}" />
+                    <!-- SDK reference packs are genuine framework inputs, not part of the fake UI package. -->
+                    <add key="framework" value="https://api.nuget.org/v3/index.json" />
                   </packageSources>
                 </configuration>
                 """);

@@ -11,11 +11,6 @@ public class StateDisposerTests
     [Fact]
     public void TheDisposerRunsWhenTheContextGoesAway()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         int freed = 0;
         CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
@@ -43,11 +38,6 @@ public class StateDisposerTests
     [Fact]
     public void TwoIdsKeepSeparateStateAndDisposers()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         int freedA = 0, freedB = 0;
         CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];

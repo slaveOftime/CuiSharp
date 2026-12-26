@@ -64,11 +64,6 @@ public class SemanticTreeTests
     [Fact]
     public void ControlsNestTheWayTheAppDrewThem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
         string tree = app.Print();
@@ -87,11 +82,6 @@ public class SemanticTreeTests
     [Fact]
     public void ACardIsFoundByItsIdAndItsControlsByPath()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
         SemanticNode editor = app.Tree.Find("editor");
@@ -132,11 +122,6 @@ public class SemanticTreeTests
     [Fact]
     public void ADialogsControlsAreInsideTheDialog()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Confirm(), 600, 400);
 
         // A dialog is opened by its title, not by an option: the title is the node's name.
@@ -150,11 +135,6 @@ public class SemanticTreeTests
     [Fact]
     public void AContainerWithNoNameDoesNotInventANode()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new AnonymousColumns(), 400, 200);
 
         // Two unnamed columns and one button: the tree says exactly that much.
@@ -166,11 +146,6 @@ public class SemanticTreeTests
     [Fact]
     public void FindingSomethingThatIsNotTherePrintsTheTree()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Editor(), 600, 400);
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => app.Tree.Find("Export"));
@@ -181,11 +156,6 @@ public class SemanticTreeTests
     [Fact]
     public void TheTreeOfAFrameDescribesThatFrameOnly()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         bool draws = true;
         using TestApp app = TestApp.Start(ui =>
         {
@@ -229,11 +199,6 @@ public class SemanticTreeTests
     [Fact]
     public void AControlDrawnAfterAClosedTableIsNotInsideIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new CardThenTable(), 400, 260);
 
         SemanticNode heading = app.Tree.Find("After the table");
@@ -271,11 +236,6 @@ public class SemanticTreeTests
     [Fact]
     public void AGroupRowFoldsItsRowsFromTheKeyboard()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         GroupedTable page = new();
         using TestApp app = TestApp.Start(page, 400, 260);
 
@@ -321,11 +281,6 @@ public class SemanticTreeTests
     [Fact]
     public void TheItemsOfATabStripAreControlsOfTheirOwn()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TabsAndSegments page = new();
         using TestApp app = TestApp.Start(page, 500, 220);
 
@@ -353,11 +308,6 @@ public class SemanticTreeTests
     [Fact]
     public void ClickingASegmentSwitchesWhatTheAppDraws()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TabsAndSegments page = new();
         using TestApp app = TestApp.Start(page, 500, 220);
 
@@ -409,11 +359,6 @@ public class SemanticTreeTests
     [Fact]
     public void AMenusTriggerIsAControlWhileTheMenuIsClosed()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new EffectPicker(), 420, 220);
 
         // Closed, the frame still names the button that opens the menu - and shows nothing else,
@@ -437,11 +382,6 @@ public class SemanticTreeTests
     [Fact]
     public void ClickingAMenusTriggerOpensItsItemsAndAnItemPicks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         EffectPicker page = new();
         using TestApp app = TestApp.Start(page, 420, 220);
 
@@ -471,11 +411,6 @@ public class SemanticTreeTests
     [Fact]
     public void TwoMenusWithTheSameItemLabelKeepTheirOwnItemIdentitiesAndTriggerStates()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         int fileDuplicates = 0, editDuplicates = 0;
         using TestApp app = TestApp.Start(ui =>
         {
@@ -551,11 +486,6 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedBoxReportsItsOwnRectNotTheLastWidgets()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new NamedBoxes(), 400, 300);
 
         SemanticNode before = app.Tree.Find("Before");
@@ -577,11 +507,6 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedBoxFirstInTheFrameHasARealRectToo()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(ui =>
         {
             using (ui.Box(new() { Id = "first", Width = Size.Fill, Height = Size.Px(50), Pad = 8 }))
@@ -600,11 +525,6 @@ public class SemanticTreeTests
     [Fact]
     public void ANamedRowAndANamedCardReportTheirOwnRectToo()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(ui =>
         {
             ui.Button("Before");
@@ -642,11 +562,6 @@ public class SemanticTreeTests
     [Fact]
     public void BothCardOverloadsRecordTheSameIdentityAndTheClickedOneReportsIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         SemanticNode plain = null!;
         using (TestApp app = TestApp.Start(ui =>
         {
@@ -710,11 +625,6 @@ public class SemanticTreeTests
     [Fact]
     public void TheSameContainerNameInTwoIdScopesRecordsTwoNativeIds()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         uint scoped = 0;
         using TestApp app = TestApp.Start(ui =>
         {
@@ -747,11 +657,6 @@ public class SemanticTreeTests
     [Fact]
     public void DerivedScopeIdsSurviveUnicodeInterpolatedAndHiddenNames()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         uint unicode = 0, hidden = 0;
         string name = $"布局 {1}";
         using TestApp app = TestApp.Start(ui =>
@@ -970,11 +875,6 @@ public class SemanticTreeTests
     [Fact]
     public void RecordingAFrameCostsTheDrawNothing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(420, 260);
         surface.RecordWidgets = true;
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];

@@ -91,8 +91,8 @@ return CuiApp.Run(new() { Title = "Hello", Width = 420, Height = 300 }, ui =>
 });
 ```
 
-- **A frame is a pure function of your fields.** No control tree, no data binding, no invalidation: conditional UI is an `if`, a list is a `for`.
-- **`Ui` and every container scope are `ref struct`.** The compiler rejects storing them in fields, capturing them in lambdas, or holding them across `await`. Nothing outlives the frame, so nothing goes stale.
+- **A frame reads and edits your fields.** No retained managed control tree, no data binding, no invalidation: conditional UI is an `if`, a list is a `for`.
+- **`Ui` and every container scope are `ref struct`.** The compiler rejects heap fields and lambda capture. Do not retain them across frames or `await`; native state belongs to its host's thread.
 - **String interpolation is zero-allocation.** `ui.Text("Saved")`, `ui.Text("Saved"u8)`, and `ui.Text($"Clicked {clicks,6:D3}")` share one overload; interpolation formats straight into the frame arena.
 
 ## Size and speed
@@ -129,14 +129,14 @@ Containers are `using` scopes; interactive widgets mutate your state by `ref` an
 using (ui.Column(new() { Pad = 16, Gap = 8 }))          // vertical stack
 using (ui.Row(new() { Gap = 8 }))                       // horizontal row
 using (ui.Card(new() { Id = "editor", Width = Size.Fill }))
-using var dialog = ui.Dialog("confirm", ref open);        // renders body only when open
 {
-    ui.Input("draft", ref draft, new() { AutoFocus = true });
-    ui.Select("tone", Tones, ref tone);
-    ui.Checkbox("Pinned", ref pinned);
-    if (ui.Button("Save"))
+    using var dialog = ui.Dialog("confirm", ref open);
+    if (dialog.Open)                                  // draw the body only when open
     {
-        Save();
+        ui.Input("draft", ref draft, new() { AutoFocus = true });
+        ui.Select("tone", Tones, ref tone);
+        ui.Checkbox("Pinned", ref pinned);
+        if (ui.Button("Save")) Save();
     }
 }
 ```
@@ -150,6 +150,9 @@ using var dialog = ui.Dialog("confirm", ref open);        // renders body only w
 Group state and frame logic into a `Component`. Compose children with `ui.Component(child)`:
 
 ```csharp
+using CuiSharp;
+using CuiSharp.Hosting;
+
 sealed class CounterPage : Component
 {
     private int _clicks;
@@ -169,22 +172,41 @@ For background work, use `Mutation` for a single result or `Progressive<T>` for 
 
 ### Custom controls
 
-Custom controls are `static` extension blocks on `Ui` — no base class, no registration, no allocation:
+Custom controls can be `static` extension blocks on `Ui`. Cache paint delegates on an owner and
+use reusable arrays: spans cannot be captured by a deferred painter. This allocates the owner and
+delegate once, not on each frame:
 
 ```csharp
+using CuiSharp;
+using CuiSharp.Hosting;
+
 internal static class MyControls
 {
     extension(Ui ui)
     {
-        public void Spark(ReadOnlySpan<float> values) =>
-            ui.Canvas("spark", Size.Fill, Size.Px(60), (paint, box) =>
-            {
-                for (int i = 1; i < values.Length; i++)
-                {
-                    paint.DrawLine(box.X + i - 1, box.Y + values[i - 1],
-                                   box.X + i, box.Y + values[i], 1.5f, Color.Accent);
-                }
-            });
+        public void Spark(PaintFn paint) =>
+            ui.Canvas("spark", Size.Fill, Size.Px(60), paint);
+    }
+}
+
+sealed class SparkPage : Component
+{
+    private readonly float[] _values;
+    private readonly PaintFn _paint;
+
+    public SparkPage(float[] values)
+    {
+        _values = values;
+        _paint = Paint;
+    }
+
+    protected override void Draw(Ui ui) => ui.Spark(_paint);
+
+    private void Paint(Ui paint, RectF box)
+    {
+        for (int i = 1; i < _values.Length; i++)
+            paint.DrawLine(box.X + i - 1, box.Y + _values[i - 1],
+                           box.X + i, box.Y + _values[i], 1.5f, Color.Accent);
     }
 }
 ```
@@ -210,7 +232,8 @@ Roslyn analyzers and IDE code fixes ship inside the `CuiSharp` package to catch 
 Run any component headlessly in milliseconds — find controls by role or label, click, type, and assert on state or rendered pixels:
 
 ```csharp
-using var app = TestApp.Start(new TodoPage(service), 800, 600);
+var page = new TodoPage(service);
+using var app = TestApp.Start(page, 800, 600);
 app.FindButton("Add").Click();
 app.Type("Milk");
 

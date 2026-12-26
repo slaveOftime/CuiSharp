@@ -44,14 +44,9 @@ public class MonitorsTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void APointOnNoDisplayHasNoAnswerUnlessTheClosestOneIsAskedFor()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Assert.Null(Monitors.ForPoint(-32000, -32000, nearest: false));
         Assert.NotNull(Monitors.ForPoint(-32000, -32000));
     }

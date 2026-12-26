@@ -111,29 +111,17 @@ public class GalleryPageTests
         app.AssertSteadyStateAllocatesNothing();
         Assert.Empty(app.Faults);
     }
-}
 
-public class PickersProbe
-{
     [Fact]
-    public void Probe()
+    public void TheDarkPickersPageKeepsItsControlsAfterSettling()
     {
         using GalleryApp gallery = new()
         { Page = 15 };
         using TestApp app = TestApp.Start(gallery.Frame, 1240, 820, theme: Theme.Dark);
-        for (int i = 0; i < 5; i++)
-        {
-            app.Frame();
-        }
-
-        string early = string.Join(" | ", app.Faults.Take(5));
-        for (int i = 0; i < 30; i++)
-        {
-            app.Frame();
-        }
+        app.Frame(35);
 
         WidgetTarget heading = app.Find("Heading", "Multi-select");
-        Assert.True(app.Faults.Count == 0, $"early=[{early}] all=[{string.Join(" | ", app.Faults.Take(8))}]");
+        Assert.Empty(app.Faults);
         Assert.True(heading.Rect.W > 0, "the pickers page vanished in the dark theme");
     }
 }

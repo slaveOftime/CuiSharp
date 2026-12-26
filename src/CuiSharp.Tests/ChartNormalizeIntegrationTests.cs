@@ -7,16 +7,9 @@ namespace CuiSharp.Tests;
 /// </summary>
 public class ChartNormalizeIntegrationTests
 {
-    private static bool NeedsNative => OperatingSystem.IsWindows();
-
     [Fact]
     public void NormalizedSeriesDrawsPixelIdenticalToTheSameSeriesNormalizedByHand()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // [200,250,300,400] rebased to its first value is [100,125,150,200] exactly;
         // the two charts occupy equal boxes in one frame, so identical pixels is the
         // strongest statement that Index100 introduced no arithmetic or placement drift.
@@ -31,11 +24,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void PercentOnAFixedRangeDrawsPixelIdenticalToItsHandNormalizedTwin()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // The same fixed y range is interpreted in normalized units on both charts,
         // because Min/Max reach native untouched: that is the documented contract, and
         // pixel identity over a clamped range is what proves it.
@@ -63,11 +51,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void EachSeriesScalesAgainstItsOwnBaseline()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // A $0.06T cap and a $5.1T cap on one chart: rebased independently, both are
         // [100,150], so the normalized pair must draw exactly like the hand-normalized
         // pair - same shapes, same palette, one y axis.
@@ -90,11 +73,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void TheBaselineComesFromTheCountWindowNotTheWholeArray()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(640, 240);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -114,11 +92,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ACountWindowDrawsItsOwnNormalizedWindow()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // [0,100,125] against its baseline 100 is [0,100,125]: three points, identity.
         // The twin draws those three raw; a whole-array (four-point) normalization could
         // not match it pixel for pixel.
@@ -133,11 +106,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ANaNNTheDecimatorWouldHaveHiddenStillFailsTheFrame()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
 
         // One NaN among a thousand samples, with MaxPoints 8: the min/max pairs drop it
@@ -165,11 +133,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void AResultBeyondTheFloatRangeFailsTheFrame()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
 
         float[] source = [1e-30f, float.MaxValue];
@@ -185,11 +148,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void AnUnknownModeFailsTheFrameEvenOnAnEmptySeries()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
 
         // The enum is int-backed and arrives through an option struct; an unset or future
@@ -208,11 +166,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void NormalizingALiveFeedStillAllocatesNothingPerFrame()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -260,11 +213,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void FiveSamplesAtAnOddMaxPointsOfFiveDrawTheirTrueValues()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // count == MaxPoints takes the pass-through path, which once reserved only
         // RequiredCapacity(maxPoints / 2) = 4 floats and then copied 5, scribbling the
         // arena neighbor and reading garbage as the fifth value. A pass-through must
@@ -279,11 +227,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void FiveSeriesSamplesAtAnOddMaxPointsOfFiveDrawTheirTrueValues()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // The Series[] path shared the reservation bug; the same parity claim through
         // the multi-series marshalling the app writes most.
         Series[] samples = new Series[] { new() { Values = [100f, 140f, 120f, 180f, 160f] } };
@@ -296,11 +239,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ADecimatedFeedDrawsIdenticallyToTheSameFeedRebasedByHand()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         // Three thousand samples into a 64-point budget: the decimator keeps a min/max
         // pair per bucket and the scale then runs over those retained points only, while
         // the twin hands over samples that are already in index units. The multipliers
@@ -347,11 +285,6 @@ public class ChartNormalizeIntegrationTests
     [Fact]
     public void ADonutRefusesANormalizeItWouldSilentlyIgnore()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 

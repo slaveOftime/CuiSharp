@@ -42,6 +42,17 @@ internal sealed class WindowsFactAttribute : DesktopFactAttribute
     }
 }
 
+internal sealed class WindowsTheoryAttribute : TheoryAttribute
+{
+    public WindowsTheoryAttribute()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip = "Requires Win32 platform services.";
+        }
+    }
+}
+
 internal sealed class X11FactAttribute : DesktopFactAttribute
 {
     public X11FactAttribute()

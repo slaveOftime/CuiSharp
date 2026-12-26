@@ -20,11 +20,6 @@ public class NewComponentTests
     [Fact]
     public void AudioControlsDrawAndReportEdits()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         float gain = 3f;
         float pan = -0.5f;
@@ -60,11 +55,6 @@ public class NewComponentTests
     [Fact]
     public void AShortLabelArrayIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -85,11 +75,6 @@ public class NewComponentTests
     [Fact]
     public void CandlestickMonthCalendarAndTourDraw()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         Date month = new(2026, 11, 1);
         Date day = new(2026, 11, 14);
@@ -134,11 +119,6 @@ public class NewComponentTests
     [Fact]
     public void TerminalKeepsItsScrollbackAndCostsNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using Terminal terminal = new(maxLines: 40, maxChars: 4096);
         Assert.Equal(1, terminal.LineCount);
 
@@ -193,11 +173,6 @@ public class NewComponentTests
     [Fact]
     public void ImageViewerCropperAndEmojiPickerDraw()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         ImageView view = new()
         { Zoom = 0, Cx = 0, Cy = 0 };
@@ -225,11 +200,6 @@ public class NewComponentTests
     [Fact]
     public void FileBrowserAndPickerWriteThePathBack()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         string path = Path.GetTempPath();
         string picked = "";

@@ -564,11 +564,6 @@ public class ToolArgumentTests
     [Fact]
     public void TheToolWaitsForReadinessBeforeItLetsTheCommandThrough()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The whole chain, not the parser: build a real app, start it headless, pass the gate,
         // then run the command. The probe draws "loading" until its third frame, so a png that
         // exists afterwards is a png that was taken after readiness, not merely one that parsed.
@@ -815,11 +810,6 @@ public class ToolArgumentTests
     [Fact]
     public void TheFixtureCarriesItsNativePayloadIntoAnyWorkingDirectory()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The probe must run wherever the tool happens to stand. A cui.dll inherited from the
         // launcher's current directory lets an in-process run pass while the same app fails on
         // a user's machine, so the tool runs here as a real process from a scratch directory

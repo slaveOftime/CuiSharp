@@ -19,11 +19,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void ADraggedWeekEventComesBackInTheCallersSpan()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         const string untouchedTitle = "Review\0caller-only suffix";
@@ -81,11 +76,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void ADraggedGanttBarComesBackInTheCallersTasks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         GanttTask[] tasks = [new("Research", "Maya", 0, 5, 0.2f, Tone.Teal, -1)];
@@ -132,11 +122,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void ClickingAChecklistCircleMarksTheStepDone()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         CheckStep[] steps =
         [
             new("Create your workspace", "Pick a name and invite your team.", "Create"),
@@ -157,11 +142,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void FoldingATraceLaneComesBackInTheCallersTracks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TraceTrack[] tracks = [new("main"), new("worker")];
         TraceSpan[] spans = [new("request", 0, 0.6, 0, 0), new("router", 0.02, 0.1, 0, 1)];
         TraceViewState view = new(0);
@@ -184,11 +164,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void ANewlyLiveQueryRootComesBackEvenWhenItsBytesAlreadyMatch()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The unused slot encodes exactly the empty root that native creates. An empty managed
         // string and a null both encode to an empty buffer; copy-back decodes that buffer as null.
         QueryNode[] nodes = [new(0, Group: true, Value: "")];
@@ -205,11 +180,6 @@ public class InOutArrayWriteBackTests
     [Fact]
     public void AnIdleFrameOverEveryInOutArrayAllocatesNothing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(720, 520);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         Date week = new(2026, 11, 14);

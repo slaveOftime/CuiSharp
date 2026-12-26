@@ -47,11 +47,6 @@ public class GeneratedRecordTests
     [Fact]
     public void ARecordArrayDrawsEveryItem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(560, 320);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         VizItem[] items =
@@ -78,11 +73,6 @@ public class GeneratedRecordTests
     [Fact]
     public void ATypedResultIsConvertedNotReturnedAsNativeMemory()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(640, 320);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         PathBarResult result = default;

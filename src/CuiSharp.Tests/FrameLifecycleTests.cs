@@ -10,8 +10,6 @@ namespace CuiSharp.Tests;
 /// </summary>
 public class FrameLifecycleTests
 {
-    private static bool NeedsNative => OperatingSystem.IsWindows();
-
     [Fact]
     public void AFrameWithNoContextReadsNoPointerAndReportsNoGesture()
     {
@@ -32,11 +30,6 @@ public class FrameLifecycleTests
     [Fact]
     public void HeadlessFramesDoNotGrowTheArenaOrThePainterList()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int painted = 0;
@@ -77,11 +70,6 @@ public class FrameLifecycleTests
     [Fact]
     public void HeadlessFramesAllocateNothingPerFrameInSteadyState()
     {
-        if (!NeedsNative)
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 

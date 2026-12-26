@@ -36,11 +36,6 @@ public class DisclosureSemanticsTests
     [Fact]
     public void AClosedDisclosureExistsWithoutAnExpandedBit()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Disclosures(), 480, 320);
 
         SemanticNode parent = app.Find("Accordion", "Parent").Node;
@@ -55,11 +50,6 @@ public class DisclosureSemanticsTests
     [Fact]
     public void AnOpenDisclosureReportsItselfExpanded()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Disclosures page = new() { ParentOpen = true, CardOpen = true };
         using TestApp app = TestApp.Start(page, 480, 320);
 
@@ -70,11 +60,6 @@ public class DisclosureSemanticsTests
     [Fact]
     public void AClosedChildDoesNotClearItsOpenParent()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Disclosures page = new() { ParentOpen = true, ChildOpen = false };
         using TestApp app = TestApp.Start(page, 480, 320);
 
@@ -85,11 +70,6 @@ public class DisclosureSemanticsTests
     [Fact]
     public void AnOpenChildKeepsItsOwnExpandedBit()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Disclosures page = new() { ParentOpen = true, ChildOpen = true };
         using TestApp app = TestApp.Start(page, 480, 320);
 
@@ -100,11 +80,6 @@ public class DisclosureSemanticsTests
     [Fact]
     public void AClosedDisclosureIsRecordedWhereItSitsAndOpensWhenClicked()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Disclosures page = new();
         using TestApp app = TestApp.Start(page, 480, 320);
         // A rectangle is read from the layout of the frame before, so one more frame is what

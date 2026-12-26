@@ -11,11 +11,6 @@ public class TextInputIntegrationTests
     [InlineData("Search")]
     public void NativeEditsRoundTripThroughThePooledString(string widget)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         string value = "";
 

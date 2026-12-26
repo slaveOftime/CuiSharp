@@ -61,11 +61,6 @@ public class ThemeStyleTests
     [Fact]
     public void TheDefaultsAreTheOnesCuiShips()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Snapshot tokens = default;
         using CuiSurface surface = CuiSurface.Create(600, 400);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
@@ -96,11 +91,6 @@ public class ThemeStyleTests
     [Fact]
     public void AControlHeightTokenSizesThatControlAndNoOther()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The default first, so the change below is a change rather than a coincidence.
         using (TestApp app = TestApp.Start(new Tokens(), 600, 400))
         {
@@ -118,11 +108,6 @@ public class ThemeStyleTests
     [Fact]
     public void ABodyTextTokenResizesTheTextAControlDraws()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A button is its label plus its padding, so its width is the body text's width.
         float baseline;
         using (TestApp app = TestApp.Start(new Tokens(), 600, 400))
@@ -143,11 +128,6 @@ public class ThemeStyleTests
     [Fact]
     public void AFontScaleReachesTextWithoutASizeChangingInTheApp()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         float baseline;
         using (TestApp app = TestApp.Start(new Tokens(), 600, 400))
         {
@@ -167,11 +147,6 @@ public class ThemeStyleTests
     [Fact]
     public void AssigningATokenRepaintsEveryUseOfIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A brand accent no CUI theme ships: if the frame paints it, the token wrote through.
         Color brand = new(0x12, 0x34, 0x56);
 
@@ -216,11 +191,6 @@ public class ThemeStyleTests
     [Fact]
     public void AToneColourReachesTheWidgetThatDrawsWithIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A solid badge fills its background with the tone it was given, so the palette field is the
         // only thing between the assignment and the pixels.
         Color brand = new(0x00, 0x8b, 0x8b);
@@ -255,11 +225,6 @@ public class ThemeStyleTests
     [Fact]
     public void AnOutOfRangeTokenHeadingOrElevationIsRefused()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Exception? badToken = null, badLevel = null, badElevation = null, badLayer = null;
         using CuiSurface surface = CuiSurface.Create(200, 100);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
@@ -283,11 +248,6 @@ public class ThemeStyleTests
     [Fact]
     public void AThemeSwitchKeepsWhatTheAppOwns()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         float radius = 0, scale = 0, control = 0;
         Theme mode = Theme.Light;
 
@@ -330,11 +290,6 @@ public class ThemeStyleTests
     [Fact]
     public void ReadingAndAssigningTheStyleAllocatesNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Tokens { ControlMd = 40, FontScale = 1.1f, TextBody = 14 }, 600, 400);
         app.Frame(4);   // let the layout and the first frame's pools settle
 

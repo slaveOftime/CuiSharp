@@ -13,11 +13,6 @@ public class HeadlessSurfaceTests
     [Fact]
     public void DrawsPixelsWithoutAWindow()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;   // needs cui.dll
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -37,11 +32,6 @@ public class HeadlessSurfaceTests
     [Fact]
     public void EmptyUiProducesNoCommands()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 100);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         surface.Draw(_ => { }, pixels);
@@ -53,11 +43,6 @@ public class HeadlessSurfaceTests
     [Fact]
     public unsafe void AWindowlessHostCanReplaceAndClearItsPlatformCallbacks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         byte first = 0, second = 0;
         using CuiSurface surface = CuiSurface.Create(100, 100);
         NativePlatformIface platform = new()
@@ -86,11 +71,6 @@ public class HeadlessSurfaceTests
     [Fact]
     public void WidgetsCanBeDrawnAndMeasuredWithoutAHost()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(240, 120);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 

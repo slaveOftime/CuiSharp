@@ -42,7 +42,8 @@ public enum RendererKind
 /// surface.BeginFrame();
 /// using (surface.Ui.Column(new Box { Pad = 16 })) surface.Ui.Heading("Hi", 2);
 /// surface.EndFrame();
-/// Assert.StartsWith("P6", surface.RenderToPngHeader());  // or inspect pixels
+/// byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
+/// surface.Render(pixels); // inspect RGBA bytes, or use CuiSharp.Testing to save a PNG
 /// </code>
 /// </example>
 public sealed unsafe partial class CuiSurface : IDisposable

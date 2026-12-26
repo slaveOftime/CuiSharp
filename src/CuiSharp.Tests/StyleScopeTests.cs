@@ -10,11 +10,6 @@ public class StyleScopeTests
     [Fact]
     public void OnlyTheWidgetsInsideTheBlockAreRestyled()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(240, 240);
 
         void Frame()
@@ -47,11 +42,6 @@ public class StyleScopeTests
     [Fact]
     public void ATokenTheBlockChangedPaintsOnlyInsideIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A colour no theme ships: a pixel carrying it can only have come from the scoped assignment.
         Color brand = new(0x12, 0x34, 0x56);
 
@@ -86,11 +76,6 @@ public class StyleScopeTests
     [Fact]
     public void ANestedBlockStartsFromTheOuterTokensAndRestoresThem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         float innerRadius = 0, innerControl = 0, outerRadius = 0, outerControl = 0, seenInside = 0, after = 0;
         float restoredControl = 0;
         float outerHeading = 0, innerHeading = 0;
@@ -144,11 +129,6 @@ public class StyleScopeTests
     [Fact]
     public void WritingAnOuterBlockWhileAnInnerOneIsOpenIsRefused()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Exception? refused = null;
         float afterRefusal = 0, afterInner = 0;
 
@@ -187,11 +167,6 @@ public class StyleScopeTests
     [Fact]
     public void ClosingAScopeOutOfOrderIsRefusedAndCanBeRetried()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Exception? refused = null;
         float after = 0;
 
@@ -227,11 +202,6 @@ public class StyleScopeTests
     [Fact]
     public void ABlockThatThrowsStillPutsTheTokensBack()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         float radius = 0;
 
         using CuiSurface surface = CuiSurface.Create(200, 120);
@@ -260,11 +230,6 @@ public class StyleScopeTests
     [Fact]
     public void ABorrowedStyleCostsNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 120);
 
         void Frame()
@@ -304,11 +269,6 @@ public class StyleScopeTests
     [Fact]
     public void AClosedScopeCannotAccessOrCloseTheNextScopeAtTheSameDepth()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -339,11 +299,6 @@ public class StyleScopeTests
     [Fact]
     public void EndingTheFrameRestoresUnclosedOverridesBeforePaintAndInvalidatesTheirHandles()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -373,11 +328,6 @@ public class StyleScopeTests
     [Fact]
     public void AnOverrideCannotOpenBetweenFramesOrDuringPaint()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 120);
         Assert.Throws<InvalidOperationException>(() =>
         {
@@ -401,11 +351,6 @@ public class StyleScopeTests
     [Fact]
     public void AThemeSwitchCannotCaptureTemporaryTokensIntoTheNextFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(200, 120);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -434,11 +379,6 @@ public class StyleScopeTests
     [Fact]
     public void ATokenReadWhilePaintingSeesTheAppTokensNotTheBlocks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // CUI resolves some tokens when it paints — a focus ring, a shadow, an underline — and paint
         // runs at the end of the frame, after the block closed. Pinning that here is what keeps the
         // docs from promising a scope it cannot keep.

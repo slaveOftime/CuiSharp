@@ -128,14 +128,9 @@ public class HostingTests
         Assert.Null(UiFrameState.Drawing);
     }
 
-    [Fact]
+    [DesktopFact]
     public void ACuiAppFrameAppliesFinishedWork()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiApp? app = CuiApp.Create(new CuiAppOptions
         {
             Title = "HostFrame",
@@ -156,14 +151,9 @@ public class HostingTests
         Assert.Equal(7, applied);
     }
 
-    [Fact]
+    [DesktopFact]
     public void ACuiAppRunAppliesFinishedWork()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         int applied = 0;
         bool started = false;
         CuiWindow? window = null;
@@ -201,14 +191,9 @@ public class HostingTests
         Assert.Equal(7, applied);
     }
 
-    [Fact]
+    [DesktopFact]
     public void AThrottledWorkerWakesItsWindowsNextDrawOnCompletion()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         CuiWindow? window = null;
         int timedOut = 0;
         bool started = false;

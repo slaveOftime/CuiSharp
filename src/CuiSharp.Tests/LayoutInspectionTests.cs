@@ -51,11 +51,6 @@ public class LayoutInspectionTests
     [Fact]
     public void EveryLayoutViewStartsWithItsWarning()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         string[] lines = LayoutLines(app);
@@ -69,11 +64,6 @@ public class LayoutInspectionTests
     [Fact]
     public void ScrolledAndVirtualizedNodesReportTheirExtentAsUnknown()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         string scroll = Assert.Single(LayoutLines(app), l => l.Contains("Scroll \"area\"", StringComparison.Ordinal));
@@ -91,11 +81,6 @@ public class LayoutInspectionTests
     [Fact]
     public void ATextOnlyWidgetHasNoVerifiedRect()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
 
         // A heading after an action widget records under the button's id, so its rect is
@@ -108,11 +93,6 @@ public class LayoutInspectionTests
     [Fact]
     public void ObservedBoundsAreTheUnionOfTheVerifiedRectsAndSaySo()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A page small enough for the union to be hand-checked: two buttons in a named box.
         using TestApp app = TestApp.Start(ui =>
         {
@@ -138,11 +118,6 @@ public class LayoutInspectionTests
     [Fact]
     public void TheTreeAndItsRankingAreNotRewrittenByTheLayoutView()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A frame whose heading repeats the button's label: the page is as ambiguous as the
         // ranking rule was built for.
         using TestApp app = TestApp.Start(ui =>
@@ -179,11 +154,6 @@ public class LayoutInspectionTests
     [Fact]
     public void RecordingOnAndOffDrawTheIdenticalFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(400, 300);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         byte[] captured = new byte[pixels.Length];
@@ -228,11 +198,6 @@ public class LayoutInspectionTests
     [Fact]
     public void TheSameInputOnSurfacesWatchedAndUnwatchedEndsIdentical()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         AButton watchedPage = new();
         AButton plainPage = new();
         using TestApp watched = TestApp.Start(watchedPage, 400, 300);
@@ -286,11 +251,6 @@ public class LayoutInspectionTests
     [Fact]
     public void TheHeadlessWireAnswersLayoutWithTheHeaderView()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new LayoutPage(), 420, 480);
         string answer = Wire(app, "layout");
         Assert.StartsWith(LayoutFormatter.Header, answer, StringComparison.Ordinal);
@@ -369,11 +329,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AContainerThatOnlyBorrowsThePreviousIdPrintsItsRectAsUnverified()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_table_begin never publishes an id of its own, so after a button the table
         // records under the button's id. The layout view must not sell that as the table's,
         // and the column's bounds must rest on the button alone.
@@ -417,11 +372,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AFloatingDialogIsNotCountedIntoTheColumnThatDrawsIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         bool open = true;
         using TestApp app = TestApp.Start(ui =>
         {
@@ -467,11 +417,6 @@ public class LayoutInspectionTests
     [Fact]
     public void TheKindsProvenToPublishTheirOwnIdPrintTheirOwnRects()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         bool check = true, sw = true, chip = true;
         int radio = 1, segment = 0;
         using TestApp app = TestApp.Start(ui =>
@@ -507,11 +452,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AWidgetThatPublishesAPartIdIsNotGivenAnOwnedRect()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_slider_ex lays the slider out under one id and leaves the track leaf's id as
         // last_id: the recorded id is real and inside the slider, but it is not the slider's
         // own layout id, so the view prints doubt instead of a part's rect for the whole.
@@ -531,11 +471,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AnEmptyGroupThatBuiltNothingBorrowsThePreviousRect()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui__segments and cui_toggle_group_ex return before creating a node or publishing
         // an id when given no items, so an empty group records under whoever drew before it.
         // Only the strip native actually built may claim its rect.
@@ -584,11 +519,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AGroupThatSharesADrawnWidgetsIdStillBorrowsIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_make_id hashes only the "###id" part of a name, so a group that was never built can
         // find its very own hash already sitting in last_id, left there by somebody else. An id
         // is not evidence that this call drew a widget; the count the wrapper handed native is.
@@ -636,11 +566,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedUserMenuStaysOffTheColumnsBooks()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_user_menu_begin (cui_actions.c) draws a trigger in the flow, then opens its
         // body through cui__popup_begin: the body belongs to the popup's layer, not to the
         // column the app drew the trigger inside.
@@ -687,11 +612,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedMenuBarMenuStaysOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_menu_bar_menu_begin (cui_chrome.c) opens its menu through cui__popup_begin.
         RectF trigger = default;
         using TestApp app = TestApp.Start(ui =>
@@ -737,11 +657,6 @@ public class LayoutInspectionTests
     [Fact]
     public void AnOpenedMenuCountsItsTriggerInTheFlowAndItsItemsOnItsFloatingLayer()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // cui_menu_begin draws MenuButton in the flow and then opens the Menu body through
         // cui__popup_begin: the trigger belongs to the column's union, while the MenuItem
         // nodes inside the open popup belong to the floating Menu's union and must not make
@@ -812,11 +727,6 @@ public class LayoutInspectionTests
     [Fact]
     public void UnnamedFloatingScopesKeepTheirContentOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // An unnamed dialog and an unnamed popover record no node of their own, but native
         // still draws their bodies on layers of their own: the recorder must carry that
         // boundary, or their buttons would land in the column's bounds by name of nothing.
@@ -865,11 +775,6 @@ public class LayoutInspectionTests
     [Fact]
     public void ANestedPopupStaysOutOfItsDialogsOwnBounds()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Layers stack: the dialog raises one, the popover raises another, and each scope's
         // bounds are its own layer's bounds - never the layer of something drawn inside it.
         bool open = true;
@@ -907,11 +812,6 @@ public class LayoutInspectionTests
     [Fact]
     public void ADeepUnnamedFloatingScopeKeepsItsBodyOffTheHostsBounds()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // CUI nests layouts as deep as its own parent stack, and the layer table is as deep, so a
         // floating scope is a boundary wherever the app happened to open it. Seventy unnamed
         // columns are pure nesting the semantic tree never sees: only the layer tells the dialog's
@@ -964,11 +864,6 @@ public class LayoutInspectionTests
     [Fact]
     public void PastNativesOwnNestingLimitNothingIsCountedIntoTheFlow()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Deeper than CUI's parent stack the recorder cannot remember which layer it was on, so
         // it claims none: what a too-deep frame draws belongs to no layer, and never to the flow
         // that enclosed it. CUI itself stops parenting here, which is why the depth is only ever

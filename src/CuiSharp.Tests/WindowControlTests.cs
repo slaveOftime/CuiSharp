@@ -1,11 +1,13 @@
 using System.Runtime.InteropServices;
 using CuiSharp.Interop;
+using FactAttribute = CuiSharp.Tests.WindowsFactAttribute;
+using TheoryAttribute = CuiSharp.Tests.WindowsTheoryAttribute;
 
 namespace CuiSharp.Tests;
 
 /// <summary>
-/// The window controls. CUI asks the window manager for each of them, so these run the same path a
-/// Linux or macOS app takes, on the one platform CI has a window on.
+/// Native window controls, including Win32 hit targets/styles. Attribute aliases report real
+/// platform skips instead of silently passing the Win32 assertions on another backend.
 /// </summary>
 [Collection("ProcessWindowState")]
 public partial class WindowControlTests

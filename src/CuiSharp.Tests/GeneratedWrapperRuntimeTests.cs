@@ -14,11 +14,6 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void RecordArraysAndEditorStateSurviveAFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int likes = 3;
@@ -49,11 +44,6 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void ATextFieldRentsABufferAndReadsItBack()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         string text = "hello";
@@ -90,11 +80,6 @@ public class GeneratedWrapperRuntimeTests
     [Fact]
     public void AScopeWithAResultClosesAndReports()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         int active = 0;

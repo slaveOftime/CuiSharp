@@ -7,9 +7,9 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 ## 1. Open work
 
 - **Production readiness before `1.6.x`.** Execute [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
-  one phase at a time, reporting evidence and blockers before continuing. Phase 1 owns native
-  lifetime, runtime primary modifiers, desktop wake/close behavior and failure cleanup. The version
-  bump, stable API review and test consolidation are later phases, not part of this runtime change.
+  one phase at a time, reporting evidence and blockers before continuing. Runtime ownership and
+  the public API review are complete. Phase 3 removed false portable-test passes and identified a
+  deferred terminal descriptor lifetime defect; final packaged/release gates remain separate.
 
 - **Remaining analyzer code fixes** for CUI001, CUI006â€“CUI008. CUI002/CUI003 rewrite scope disposal
   and guards; CUI004 keys repeated widgets in simple for/foreach loops. IDE-only fixes ship in
@@ -61,14 +61,17 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   the frame's own draw (`LastFrame.AllocatedBytes`) and requires the median of nine ten-frame
   batches to be zero; a dotnet-counters or dump run on a hosted runner would still say which type
   is allocated.
-- **One access violation in `cui_end_frame`, seen once.** A full-suite run crashed the test host with
-  `0xC0000005` in `Native.EndFrame` while `NewComponentTests.TerminalKeepsItsScrollbackAndCostsNothingPerFrame`
-  drew on a `CuiSurface`: the test passes alone, and two later full runs passed. It arrived with the
-  `8c8ff45` pin â€” the same suite was clean at `6864776` â€” so treat it as upstream or ABI work until
-  proven otherwise, and reproduce it with the whole suite, not the one test. A native fault is not a
-  flake to rerun away: find the order that triggers it before shipping the pin. The separately
-  reproduced first-frame `CuiApp.Screenshot` failure was guarded in managed code; that does not
-  explain the headless terminal failure.
+- **Historical terminal access violation, cause not proven.** A full-suite run faulted in
+  Native.EndFrame while Terminal drew. Phase 3 found that CUI retains the buffer descriptor for
+  deferred paint but the wrapper lent a managed field whose pin ended at P/Invoke return. The
+  descriptor now has stable unmanaged storage, and collection/scrollback/pixel regressions pass.
+  Isolated old-wrapper experiments did not reproduce the fault or descriptor movement on this
+  runtime. Do not describe successful reruns as proof that this was the historical cause; retain
+  crash diagnostics if it recurs. Native CUI remains pristine.
+- **System CJK creation on this Linux host.** Three loadSystemCjk creation tests failed even though
+  the managed font probe finds a usable local CJK face. Explicit system-font fallback tests pass;
+  native's common-path bootstrap and the wider managed probe are not the same capability. Record
+  this gap instead of reinstating platform guards or claiming complete Linux font support.
 - **Accessibility.** CUI publishes no accessibility tree, so there is no UIA, AT-SPI or
   NSAccessibility. The semantic tree is the foundation to build on, not a substitute.
 - **Installing a skill into a particular agent harness.** `dotnet cui docs` is the portable form of

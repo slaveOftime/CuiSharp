@@ -110,11 +110,6 @@ public class HeadlessLoopTests
     [Fact]
     public void TheLoopAnnouncesItselfBeforeItReadsAnything()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
         StringWriter output = new();
 
@@ -183,11 +178,6 @@ public class HeadlessLoopTests
     [Fact]
     public void TreeDescribesTheFrameAndClickAnswersWithTheNextOne()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Counter page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -202,11 +192,6 @@ public class HeadlessLoopTests
     [Fact]
     public void TreeDetailsAndSemanticQueriesSpeakTheSameProtocol()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Counter page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -227,11 +212,6 @@ public class HeadlessLoopTests
     [Fact]
     public void TypingGoesToTheFocusedField()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Counter page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -246,11 +226,6 @@ public class HeadlessLoopTests
     [Fact]
     public void PngWritesTheFramesPixels()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
         string path = Path.Combine(Path.GetTempPath(), $"cui-loop-{Guid.NewGuid():N}.png");
 
@@ -269,11 +244,6 @@ public class HeadlessLoopTests
     [Fact]
     public void ACommandThatCannotBeObeyedAnswersWithWhy()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
         StringWriter output = new();
 
@@ -305,11 +275,6 @@ public class HeadlessLoopTests
     [Fact]
     public void ANumberedLabelIsAControlAndNotAPoint()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Numbered page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -338,11 +303,6 @@ public class HeadlessLoopTests
     [Fact]
     public void ClickingAFieldFocusesItAndAShortcutLetsGoOfItsModifier()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Form page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -364,11 +324,6 @@ public class HeadlessLoopTests
     [Fact]
     public void ADoubleClickResolvesItsTargetBeforeTheFirstClickCanRemoveIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new DisappearingButton(), 400, 300);
 
         // The first click hides the button before the second would look it up again. The target
@@ -381,11 +336,6 @@ public class HeadlessLoopTests
     [Fact]
     public void FaultsWithOperationsPrintsOnlyTheFailedOnes()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new MixedOperations(), 400, 300);
         Assert.True(app.WaitForIdle(TimeSpan.FromSeconds(5)).Satisfied);
 
@@ -398,11 +348,6 @@ public class HeadlessLoopTests
     [Fact]
     public void NonsenseIsRejectedWithTheCommandList()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
         StringWriter output = new();
 
@@ -416,11 +361,6 @@ public class HeadlessLoopTests
     [Fact]
     public void WheelIsACommandAndAnswersWithTheFrameItProduced()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
 
         // Nothing here scrolls, but the command must still dispatch and answer with a frame;
@@ -435,11 +375,6 @@ public class HeadlessLoopTests
     [Fact]
     public void PulseDrawsFramesAndCarriesTheHeapInsteadOfTheTree()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Counter page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -461,11 +396,6 @@ public class HeadlessLoopTests
     [InlineData("frame 99999999999")]
     public void AFrameCountThatCannotMeanAnythingIsAnErrorNotASilentNop(string command)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
         StringWriter output = new();
 
@@ -496,11 +426,6 @@ public class HeadlessLoopTests
     [Fact]
     public void ClickOnAWordLandsOnTheControlNotTheHeading()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Ambiguous page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -648,11 +573,6 @@ public class HeadlessLoopTests
     [Fact]
     public void WaitAnswersWithTheFrameThatBecameReady()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         ReadyPage page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -669,11 +589,6 @@ public class HeadlessLoopTests
     [Fact]
     public void WaitTextDrawsWithWhateverTheUserTypedAndTimesOutWithWhatWasDrawn()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         ReadyPage page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -715,11 +630,6 @@ public class HeadlessLoopTests
     [InlineData("waittext five data 7", "wait needs")]
     public void AWaitWindowThatCannotBoundAWaitIsAnAnswerNotACrash(string command, string refusal)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new ReadyPage(), 400, 300);
 
         // The refusal is a framed CUI-ERR carrying its reason as the announced bytes — an error
@@ -732,11 +642,6 @@ public class HeadlessLoopTests
     [Fact]
     public void AKeyIsNamedTheWayAPersonWould()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Counter page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
         Wire(app, "focus");
@@ -753,11 +658,6 @@ public class HeadlessLoopTests
     [Fact]
     public void WhatTheAppPrintsCannotLandInTheMiddleOfAFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Counter(), 400, 300);
 
         // A loop the caller gave streams to leaves this process's console alone: a test's own

@@ -184,11 +184,6 @@ public class DeveloperToolTests
     [Fact]
     public void TheAnalysisToolsDrawAndReportNothingWhenNothingWasClicked()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         TraceViewState traceView = default(TraceViewState);
         int traceSelected = -1;
@@ -256,11 +251,6 @@ public class DeveloperToolTests
         // is measured against an empty frame: the renderer clears to an opaque background,
         // so nonzero pixels prove nothing - only bytes the widget moved away from that
         // baseline show it painted. Removing either call fails that widget's assertion.
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         PlanStep[] steps = new PlanStep[]
         {
             new("Fetch sources", "3 results", CuiTaskStatus.Done),
@@ -310,11 +300,6 @@ public class DeveloperToolTests
     [Fact]
     public void TheEditorToolsKeepWhatTheCallerPassed()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         KeyValue[] headers = new KeyValue[]
         {
@@ -382,11 +367,6 @@ public class DeveloperToolTests
     [Fact]
     public void TheReportingToolsDrawAndReportNothingWhenNothingWasClicked()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         string pattern = @"\b(\w+)@(\w+)\.com\b";
         string text = "ada@example.com and grace@navy.mil";
@@ -485,11 +465,6 @@ public class DeveloperToolTests
     [Fact]
     public void TheAnalysisPagesCostNothingPerFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(Width, Height);
         TraceViewState traceView = default(TraceViewState);
         int traceSelected = -1;

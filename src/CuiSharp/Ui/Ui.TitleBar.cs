@@ -50,7 +50,7 @@ public unsafe ref partial struct Ui
     {
         if (_frame.CaptionWindow is not { IsFullscreen: false } || IsDisabled)
         {
-            return this.Box(o);
+            return Box(o);
         }
 
         ComposedTitleBar chrome = ComposedCaption;
@@ -111,7 +111,7 @@ public unsafe ref partial struct Ui
         using IdScope group = new(Handle);
         Native.PushIdInt(Handle, (int)button);
         using IdScope key = new(Handle);
-        bool clicked = this.IconButton(icon.IsEmpty ? glyph : icon, options);
+        bool clicked = IconButton(icon.IsEmpty ? glyph : icon, options);
         if (resize && !fullscreen && !options.Disabled && !options.Loading && !IsDisabled)
         {
             ComposedCaption.MaximizeId = LastId;

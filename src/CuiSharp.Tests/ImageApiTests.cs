@@ -12,11 +12,6 @@ public class ImageApiTests
     [Fact]
     public void ARgbTextureDrawsItsPixels()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(120, 120);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -53,11 +48,6 @@ public class ImageApiTests
     [Fact]
     public void ASpanShorterThanThePixelsIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(64, 64);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -70,11 +60,6 @@ public class ImageApiTests
     [Fact]
     public void AMissingFileReportsFailureInsteadOfATexture()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(64, 64);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -93,11 +78,6 @@ public class ImageApiTests
     [Fact]
     public void BytesDecodeToATextureWithItsPixelSize()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(120, 120);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -143,11 +123,6 @@ public class ImageApiTests
     [Fact]
     public void AnUpdatedRectangleReplacesThosePixelsOnTheSameTexture()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(120, 120);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 
@@ -201,11 +176,6 @@ public class ImageApiTests
     [Fact]
     public void AnUpdateShorterThanItsRowsIsRejectedBeforeTheCall()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(64, 64);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
 

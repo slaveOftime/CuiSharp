@@ -57,11 +57,6 @@ public class WidgetSearchTests
     [Fact]
     public void AnExactLabelBeatsAHeadingThatRepeatsIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Ambiguous page = new();
         using TestApp app = TestApp.Start(page, 500, 400);
 
@@ -75,11 +70,6 @@ public class WidgetSearchTests
     [Fact]
     public void AKindOrAPathSaysWhichOne()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Ambiguous page = new();
         using TestApp app = TestApp.Start(page, 500, 400);
 
@@ -97,11 +87,6 @@ public class WidgetSearchTests
     [Fact]
     public void APathThatLeadsNowhereExplainsItself()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Ambiguous(), 500, 400);
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => app.Find("nowhere > Save"));
@@ -111,11 +96,6 @@ public class WidgetSearchTests
     [Fact]
     public void TwoAppsOnOneThreadKeepTheirOwnFrames()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TwoButtons page = new();
         using TestApp first = TestApp.Start(page, 400, 300);
         using TestApp second = TestApp.Start(ui => ui.Button("Elsewhere"), 300, 200);
@@ -134,11 +114,6 @@ public class WidgetSearchTests
     [Fact]
     public void DisposingOneAppLeavesTheOtherRecording()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TwoButtons page = new();
         using TestApp keeper = TestApp.Start(page, 400, 300);
         TestApp.Start(ui => ui.Button("Gone"), 300, 200).Dispose();
@@ -154,11 +129,6 @@ public class WidgetSearchTests
     [Fact]
     public void RecordOffIsOffForThatSurfaceOnlyAfterEveryoneIsDone()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(300, 200);
         DrawFn draw = ui => ui.Button("Only");
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];

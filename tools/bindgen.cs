@@ -1863,12 +1863,13 @@ internal static class Emit
         sb.AppendLine("/// </summary>");
         sb.AppendLine("public class GeneratedAbiTests");
         sb.AppendLine("{");
+        sb.AppendLine("    [Fact]");
+        sb.AppendLine("    public void AllRecordSizesAndOffsetsMatchTheNativeHeader()");
+        sb.AppendLine("    {");
+        sb.AppendLine("        List<string> errors = [];");
         foreach (StructModel str in api.Structs)
         {
-            sb.AppendLine("    [Fact]");
-            sb.AppendLine($"    public void {str.CsName}_MatchesC()");
-            sb.AppendLine("    {");
-            sb.AppendLine($"        Assert.Equal({str.Size}, Unsafe.SizeOf<{str.CsName}>());");
+            sb.AppendLine($"        Check(\"{str.CsName}.size\", {str.Size}, Unsafe.SizeOf<{str.CsName}>(), errors);");
             foreach (FieldModel field in str.Fields)
             {
                 // A fixed buffer has no name Marshal.OffsetOf can take; its size and
@@ -1878,13 +1879,17 @@ internal static class Emit
                     continue;
                 }
 
-                sb.AppendLine($"        Assert.Equal({field.Offset}, (int)Marshal.OffsetOf<{str.CsName}>(nameof({str.CsName}.{field.CsName})));");
+                sb.AppendLine($"        Check(\"{str.CsName}.{field.CsName}\", {field.Offset}, (int)Marshal.OffsetOf<{str.CsName}>(nameof({str.CsName}.{field.CsName})), errors);");
             }
-
-            sb.AppendLine("    }");
-            sb.AppendLine();
         }
 
+        sb.AppendLine("        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    private static void Check(string member, int expected, int actual, List<string> errors)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        if (expected != actual) errors.Add($\"{member}: native {expected}, managed {actual}\");");
+        sb.AppendLine("    }");
         sb.AppendLine("}");
         return sb.ToString();
     }

@@ -15,11 +15,6 @@ public class TreeTableTests
     [Fact]
     public void RowsComeFromTheModelAndOpenNodesShowTheirChildren()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         //  0 root
         //   1 alpha (open)     2 beta
         //    3 alpha-1
@@ -68,11 +63,6 @@ public class TreeTableTests
     [Fact]
     public void ExpandingANodeWithNoChildrenAsksForThem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // A node with HasChildren and nothing loaded: opening it is what asks for the children.
         TreeNode[] nodes = new TreeNode[2];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
@@ -128,11 +118,6 @@ public class TreeTableTests
     [Fact]
     public void SortRelinksSiblingsAndKeepsTheRoot()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         //  0 root -> children 1, 2, 3 (beta, gamma, alpha)
         TreeNode[] nodes = new TreeNode[4];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1 };
@@ -179,11 +164,6 @@ public class TreeTableTests
     [Fact]
     public void TypingJumpsToTheNodeWhoseNameMatches()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TreeNode[] nodes = new TreeNode[3];
         nodes[0] = new TreeNode { Parent = -1, FirstChild = 1, NextSibling = -1, Flags = TreeNodeFlags.Open };
         nodes[1] = new TreeNode { Parent = 0, FirstChild = -1, NextSibling = 2 };
@@ -268,8 +248,6 @@ public class TreeTableTests
                     reported = events;
                 }
             }, pixels);
-            File.AppendAllText("tt-debug.txt",
-                $"  draw: dropped=[{string.Join(',', events.Dropped.ToArray())}] target={events.DropTarget} sel={string.Join(',', Enumerable.Range(0, nodes.Length).Where(n => (nodes[n].Flags & TreeNodeFlags.Selected) != 0))} px={surface.PixelWidth}\n");
         }
 
         surface.Draw(ui =>
@@ -298,14 +276,8 @@ public class TreeTableTests
     [Fact]
     public void ADragDropsWhereTheButtonWentUpAndTheModelIsUnchangedUntilMove()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TreeNode[] nodes = NewDragModel();
         using CuiSurface surface = CuiSurface.Create(600, 400);
-        File.AppendAllText("tt-debug.txt", $"surface {surface.PixelWidth}x{surface.PixelHeight}\n");
         TreeTableEvents events = DragFromAlphaToBeta(surface, nodes, new TreeTableOpts { Height = 300, Draggable = true });
 
         Assert.NotEmpty(events.Dropped.ToArray());
@@ -328,11 +300,6 @@ public class TreeTableTests
     [Fact]
     public void ARefusedDropLeavesTheModelUnchanged()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         TreeNode[] nodes = NewDragModel();
         using CuiSurface surface = CuiSurface.Create(600, 400);
         List<(int Target, TreeDrop Where)> attempts = new();
@@ -389,11 +356,6 @@ public class TreeTableTests
     [Fact]
     public void MoveRelinksTheModelAndRejectsACycle()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         //  0 root -> 1 alpha, 2 beta
         //   1 alpha -> 3 alpha-1
         TreeNode[] nodes = new TreeNode[4];

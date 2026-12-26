@@ -1,3 +1,6 @@
+using FactAttribute = CuiSharp.Tests.WindowsFactAttribute;
+using TheoryAttribute = CuiSharp.Tests.WindowsTheoryAttribute;
+
 namespace CuiSharp.Tests;
 
 /// <summary>
@@ -6,6 +9,7 @@ namespace CuiSharp.Tests;
 /// asked to replace an existing file, or refused one that is missing, would be the Save dialog this
 /// kind exists to avoid, and the flag set is what says which it is.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public class SavePathDialogTests
 {
     // comdlg32's own OPENFILENAMEW values, written out rather than shared with the code under test:
@@ -19,11 +23,6 @@ public class SavePathDialogTests
     [Fact]
     public void ThePickerAsksForNeitherAnExistingFileNorAConfirmationToReplaceIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         uint flags = CuiSharp.Interop.SavePathDialog.Flags;
 
         Assert.True((flags & OverwritePrompt) == 0, $"OFN_OVERWRITEPROMPT is set (options 0x{flags:X8})");
@@ -42,11 +41,7 @@ public class SavePathDialogTests
         // 152 bytes on x64. comdlg32 trusts lStructSize rather than checking the fields behind it, and
         // no C header pins OPENFILENAMEW: a field added or lost here is a corrupted dialog, so the
         // size is the pin.
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
-        {
-            return;
-        }
-
+        Assert.True(Environment.Is64BitProcess, "CuiSharp's supported desktop RIDs are all 64-bit.");
         Assert.Equal(152, CuiSharp.Interop.SavePathDialog.StructSize);
     }
 
@@ -58,11 +53,6 @@ public class SavePathDialogTests
     [InlineData("Images", "", "All files\0*.*\0\0")]
     public void TheFilterListIsTheLabelAndWildcardPairsComdlg32Reads(string? name, string? filter, string expected)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Assert.Equal(expected, CuiSharp.Interop.SavePathDialog.FilterList(name, filter));
     }
 }

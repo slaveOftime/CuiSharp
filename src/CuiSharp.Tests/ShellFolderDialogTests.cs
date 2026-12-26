@@ -6,6 +6,7 @@ namespace CuiSharp.Tests;
 /// live COM object, so a vtable slot that moved fails here instead of opening a file picker where a
 /// folder was asked for.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public class ShellFolderDialogTests
 {
     // Windows' own FOS_ values, written out rather than shared with the code under test: a wrong
@@ -15,17 +16,12 @@ public class ShellFolderDialogTests
     private const uint ForceFileSystem = 0x00000040;
     private const uint PathMustExist = 0x00000800;
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("Choose folder")]
     public void TheDialogIsBuiltToPickAFolder(string? title)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         uint options = CuiSharp.Interop.ShellFolderDialog.ConfiguredOptions(title);
 
         Assert.True((options & PickFolders) != 0, $"FOS_PICKFOLDERS is not set (options 0x{options:X8})");
@@ -34,26 +30,16 @@ public class ShellFolderDialogTests
         Assert.True((options & NoChangeDir) != 0, $"FOS_NOCHANGEDIR is not set (options 0x{options:X8})");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(ApartmentState.STA)]
     [InlineData(ApartmentState.MTA)]
     public void TheDialogCanBeConfiguredWithoutChangingTheCallingApartment(ApartmentState apartment)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         uint options = 0;
         ApartmentState after = ApartmentState.Unknown;
         Exception? failure = null;
         Thread thread = new(() =>
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                return;
-            }
-
             try
             {
                 options = CuiSharp.Interop.ShellFolderDialog.ConfiguredOptions("Select folder");

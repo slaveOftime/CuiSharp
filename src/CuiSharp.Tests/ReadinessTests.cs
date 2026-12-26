@@ -110,11 +110,6 @@ public class ReadinessTests
     [Fact]
     public void AReadyFrameWinsEvenWhileBackgroundWorkIsStillRunning()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using ReadyButBusy page = new();
         using HeadlessApp app = HeadlessApp.Start(page, 400, 300);
 
@@ -129,11 +124,6 @@ public class ReadinessTests
     [Fact]
     public void OneAppsBackgroundWorkDoesNotMakeAnotherAppBusy()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using ReadyButBusy page = new();
         using HeadlessApp busy = HeadlessApp.Start(page, 400, 300);
         using HeadlessApp calm = HeadlessApp.Start(ui => ui.Label("calm"), 400, 300);
@@ -148,11 +138,6 @@ public class ReadinessTests
     [Fact]
     public void ACompletedFrameThatAlreadyAnswersEndsTheWaitWithoutDrawing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The readiness lives on the latest completed frame, so a wait for what is already on
         // screen needs no new frame and leaves the app exactly as it found it.
         Hand hand = new()
@@ -171,11 +156,6 @@ public class ReadinessTests
     [Fact]
     public void AFrameThatAbandonsTheWaitLosesEvenWhenItMarksReady()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The token outranks the frame's own verdict, and an abandoned wait draws no next
         // frame: against a 30 s window, stopping at exactly the cancelling frame is what a
         // wait that honours both rules looks like. (The cancelling frame also marked itself
@@ -201,11 +181,6 @@ public class ReadinessTests
     [Fact]
     public void AReadinessThatArrivesAfterTheDeadlineIsAMissAndNotALateSuccess()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The overrun comes from the draw itself, not from machine speed: the wait's own frame
         // spins until the window has certainly passed before it marks, so the mark happens
         // after the deadline however the test thread is scheduled. A synchronous draw cannot be
@@ -239,11 +214,6 @@ public class ReadinessTests
     [Fact]
     public void AWindowSpentBeforeTheFirstFrameDrawsNothing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The wait's first act is asking the completed frame, and asking is real work: the
         // tree search over this page's two hundred rows spends a one-tick window by orders of
         // magnitude. The loop must then report a miss having drawn nothing — the counter was 1
@@ -270,11 +240,6 @@ public class ReadinessTests
     [Fact]
     public void ACancellationDuringTheFinalPaceIsACancellationAndNotATimeout()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // The clock and the pace in the test's hand turn the deadline's last instant into
         // staged events instead of a millisecond race: the wait's frame comes back with one
         // millisecond of window left, so the next pace is the last the loop can ever take, and
@@ -311,11 +276,6 @@ public class ReadinessTests
     [Fact]
     public void ReadinessIsPublishedOnlyWhenThePaintThatEarnedItIsDone()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // CUI runs canvas painters inside EndFrame, after the draw body has finished. Two rules
         // follow and are checked here: mid-paint a reader still sees the previous completed
         // frame's verdict, and a mark made from inside the paint counts for the frame being
@@ -360,11 +320,6 @@ public class ReadinessTests
     [Fact]
     public void AFrameThatMarksItselfReadyIsReadyFromItsFirstFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Hand hand = new()
         { Loaded = true };
         using HeadlessApp app = HeadlessApp.Start(hand.Draw, 400, 300);
@@ -376,11 +331,6 @@ public class ReadinessTests
     [Fact]
     public void AFrameThatDoesNotMarkIsNotReadyHoweverManyFramesPass()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using HeadlessApp app = HeadlessApp.Start(new Hand().Draw, 400, 300);
         app.Frame(5);
 
@@ -391,11 +341,6 @@ public class ReadinessTests
     [Fact]
     public void ReadinessArrivesWithTheFrameThatMarksAndLeavesWithTheFrameThatDoesNot()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Hand hand = new();
         using HeadlessApp app = HeadlessApp.Start(hand.Draw, 400, 300);
         Assert.False(app.Ready);
@@ -419,11 +364,6 @@ public class ReadinessTests
     [Fact]
     public void AWaitSeesTheFrameThatArrivedThroughACompletion()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Loader loader = new();
         using HeadlessApp app = HeadlessApp.Start(loader, 400, 300);
         Assert.False(app.Ready);
@@ -445,11 +385,6 @@ public class ReadinessTests
     [Fact]
     public void AWaitThatNeverSeesAReadyFrameEndsByTheClockAndReportsWhatItDrew()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using HeadlessApp app = HeadlessApp.Start(new Hand().Draw, 400, 300);
         TimeSpan timeout = TimeSpan.FromMilliseconds(250);
 
@@ -471,11 +406,6 @@ public class ReadinessTests
     [Fact]
     public void AWaitForTextTimesOutAloneWhenOnlyOtherTextIsDrawn()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Hand hand = new()
         { Loaded = true };
         using HeadlessApp app = HeadlessApp.Start(hand.Draw, 400, 300);
@@ -487,11 +417,6 @@ public class ReadinessTests
     [Fact]
     public void ACancelledWaitEndsByTheTokenAndNotByTheClock()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using HeadlessApp app = HeadlessApp.Start(new Hand().Draw, 400, 300);
 
         // Already cancelled: the wait never draws its first frame.
@@ -509,11 +434,6 @@ public class ReadinessTests
     [Fact]
     public void ATimeoutThatCannotBoundAWaitIsRefused()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using HeadlessApp app = HeadlessApp.Start(new Hand().Draw, 400, 300);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => app.WaitReady(TimeSpan.Zero));
@@ -526,11 +446,6 @@ public class ReadinessTests
     [Fact]
     public void ReadinessIsNotTheHeadlessBanner()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // An app that never marks anything still serves the protocol: CUI-READY only proves the
         // channel is open, and conflating the two would make every headless app look loaded.
         using HeadlessApp app = HeadlessApp.Start(new Hand().Draw, 400, 300);

@@ -18,4143 +18,2419 @@ namespace CuiSharp.Tests;
 public class GeneratedAbiTests
 {
     [Fact]
-    public void NativeVec2_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeVec2>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVec2>(nameof(NativeVec2.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeVec2>(nameof(NativeVec2.Y)));
-    }
-
-    [Fact]
-    public void NativeRect_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeRect>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.Y)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.W)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.H)));
-    }
-
-    [Fact]
-    public void NativeColor_MatchesC()
-    {
-        Assert.Equal(4, Unsafe.SizeOf<NativeColor>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.R)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.G)));
-        Assert.Equal(2, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.B)));
-        Assert.Equal(3, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.A)));
-    }
-
-    [Fact]
-    public void NativeRendererIface_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeRendererIface>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.User)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureCreate)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureUpdate)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureDestroy)));
-    }
-
-    [Fact]
-    public void NativeAllocator_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeAllocator>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Alloc)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Realloc)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Free)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.User)));
-    }
-
-    [Fact]
-    public void NativeCtxDesc_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeCtxDesc>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Renderer)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Allocator)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Theme)));
-        Assert.Equal(68, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Accent)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.NoDefaultFonts)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Direction)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.LoadSystemCjk)));
-    }
-
-    [Fact]
-    public void NativeWindowFrame_MatchesC()
-    {
-        Assert.Equal(2, Unsafe.SizeOf<NativeWindowFrame>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWindowFrame>(nameof(NativeWindowFrame.Maximized)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeWindowFrame>(nameof(NativeWindowFrame.Resizable)));
-    }
-
-    [Fact]
-    public void NativePlatformIface_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativePlatformIface>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.User)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetClipboard)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.GetClipboard)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetCursor)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetTextInputRect)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.DrawEmoji)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.WindowFrame)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.WindowButton)));
-    }
-
-    [Fact]
-    public void NativeShadow_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeShadow>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Y)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Blur)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Spread)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Alpha)));
-    }
-
-    [Fact]
-    public void NativeTheme_MatchesC()
-    {
-        Assert.Equal(328, Unsafe.SizeOf<NativeTheme>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.Colors)));
-        Assert.Equal(140, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneSky)));
-        Assert.Equal(144, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneTeal)));
-        Assert.Equal(148, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneGreen)));
-        Assert.Equal(152, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneAmber)));
-        Assert.Equal(156, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneRose)));
-        Assert.Equal(160, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneOrchid)));
-        Assert.Equal(164, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneViolet)));
-        Assert.Equal(168, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusControl)));
-        Assert.Equal(172, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusPanel)));
-        Assert.Equal(176, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusSurface)));
-        Assert.Equal(180, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlSm)));
-        Assert.Equal(184, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlMd)));
-        Assert.Equal(188, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlLg)));
-        Assert.Equal(192, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextXs)));
-        Assert.Equal(196, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextSm)));
-        Assert.Equal(200, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextBody)));
-        Assert.Equal(204, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextLg)));
-        Assert.Equal(224, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowResting)));
-        Assert.Equal(256, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowRaised)));
-        Assert.Equal(288, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowFloating)));
-        Assert.Equal(320, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.Motion)));
-        Assert.Equal(324, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.FontScale)));
-    }
-
-    [Fact]
-    public void NativeStrings_MatchesC()
-    {
-        Assert.Equal(376, Unsafe.SizeOf<NativeStrings>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Month)));
-        Assert.Equal(96, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.MonthShort)));
-        Assert.Equal(192, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Weekday)));
-        Assert.Equal(248, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayShort)));
-        Assert.Equal(304, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayMin)));
-        Assert.Equal(360, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Today)));
-        Assert.Equal(368, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.DayFirst)));
-    }
-
-    [Fact]
-    public void NativeTextMetrics_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeTextMetrics>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Width)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Height)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Ascent)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Descent)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.LineHeight)));
-    }
-
-    [Fact]
-    public void NativeSize_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeSize>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSize>(nameof(NativeSize.Kind)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSize>(nameof(NativeSize.Value)));
-    }
-
-    [Fact]
-    public void NativeBox_MatchesC()
-    {
-        Assert.Equal(152, Unsafe.SizeOf<NativeBox>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Id)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Dir)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Width)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Height)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinWidth)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MaxWidth)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinHeight)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MaxHeight)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Pad)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadX)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadY)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadTop)));
-        Assert.Equal(68, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadRight)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadBottom)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadLeft)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Gap)));
-        Assert.Equal(84, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Columns)));
-        Assert.Equal(88, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinColumnWidth)));
-        Assert.Equal(92, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Wrap)));
-        Assert.Equal(96, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Align)));
-        Assert.Equal(100, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Justify)));
-        Assert.Equal(104, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Bg)));
-        Assert.Equal(108, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.BorderColor)));
-        Assert.Equal(112, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Border)));
-        Assert.Equal(116, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Radius)));
-        Assert.Equal(120, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusTl)));
-        Assert.Equal(124, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusTr)));
-        Assert.Equal(128, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusBr)));
-        Assert.Equal(132, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusBl)));
-        Assert.Equal(136, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Elevation)));
-        Assert.Equal(140, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.ScrollX)));
-        Assert.Equal(141, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.ScrollY)));
-        Assert.Equal(142, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Clip)));
-        Assert.Equal(144, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Opacity)));
-        Assert.Equal(148, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Direction)));
-    }
-
-    [Fact]
-    public void NativeCardOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeCardOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Id)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Height)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.MinWidth)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.MaxWidth)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Pad)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.PadX)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.PadY)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Gap)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Dir)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Align)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Wrap)));
-        Assert.Equal(65, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Hoverable)));
-        Assert.Equal(66, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Muted)));
-        Assert.Equal(67, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeScrollOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeScrollOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Id)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Height)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Horizontal)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Pad)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Gap)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.FadeEdges)));
-        Assert.Equal(45, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.FadeColor)));
-    }
-
-    [Fact]
-    public void NativeSplitOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeSplitOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Vertical)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.MinFirst)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.MinSecond)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Height)));
-    }
-
-    [Fact]
-    public void NativeTextOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTextOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Font)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Align)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Nowrap)));
-        Assert.Equal(21, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Tabular)));
-        Assert.Equal(22, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Selectable)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Width)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.LineHeight)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Direction)));
-    }
-
-    [Fact]
-    public void NativeButtonOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeButtonOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Variant)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Size)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.IconRight)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Disabled)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Loading)));
-        Assert.Equal(34, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.FullWidth)));
-        Assert.Equal(35, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Selected)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Tooltip)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Shortcut)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Width)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeSegmentedOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSegmentedOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.FullWidth)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Icons)));
-    }
-
-    [Fact]
-    public void NativeCheckOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeCheckOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Disabled)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Indeterminate)));
-    }
-
-    [Fact]
-    public void NativeSliderOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeSliderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Step)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.ShowValue)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Disabled)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeChipOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeChipOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeInputOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeInputOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Icon)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Hint)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Error)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Password)));
-        Assert.Equal(49, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Disabled)));
-        Assert.Equal(50, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Clearable)));
-        Assert.Equal(51, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Autofocus)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.ReadOnly)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Size)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Width)));
-        Assert.Equal(68, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Height)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Prefix)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Suffix)));
-    }
-
-    [Fact]
-    public void NativeNumberOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeNumberOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Step)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Decimals)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Disabled)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Width)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Suffix)));
-    }
-
-    [Fact]
-    public void NativeSelectOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeSelectOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Icons)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Searchable)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Disabled)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeDate_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeDate>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Year)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Month)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Day)));
-    }
-
-    [Fact]
-    public void NativeDateOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeDateOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeTabsOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTabsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Variant)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Icons)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.FullWidth)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Badges)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeNavOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeNavOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Badge)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Selected)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Group)));
-    }
-
-    [Fact]
-    public void NativePopoverOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativePopoverOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Placement)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Pad)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Gap)));
-    }
-
-    [Fact]
-    public void NativeTourStep_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTourStep>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Target)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Body)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Placement)));
-    }
-
-    [Fact]
-    public void NativeTourOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeTourOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Width)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Padding)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.BlockTarget)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.NextLabel)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.BackLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.DoneLabel)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.CountFormat)));
-    }
-
-    [Fact]
-    public void NativeMenuOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeMenuOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Variant)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Placement)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Width)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.IconOnly)));
-    }
-
-    [Fact]
-    public void NativeMenuItemOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeMenuItemOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Shortcut)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Danger)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Disabled)));
-        Assert.Equal(26, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Checked)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Font)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.TextSize)));
-    }
-
-    [Fact]
-    public void NativeDialogOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDialogOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Width)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.NoCloseButton)));
-        Assert.Equal(21, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Persistent)));
-        Assert.Equal(22, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Draggable)));
-        Assert.Equal(23, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Resizable)));
-    }
-
-    [Fact]
-    public void NativeSheetOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSheetOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Side)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Size)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Description)));
-    }
-
-    [Fact]
-    public void NativeToastOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeToastOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Tone)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Duration)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Action)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.ShowTimer)));
-    }
-
-    [Fact]
-    public void NativeAlertOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeAlertOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Tone)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Icon)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Dismissible)));
-    }
-
-    [Fact]
-    public void NativeProgressOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeProgressOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Indeterminate)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Tone)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Label)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.ShowValue)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Width)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Dither)));
-    }
-
-    [Fact]
-    public void NativeSpinnerOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeSpinnerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Style)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Color)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Track)));
-    }
-
-    [Fact]
-    public void NativeSkeletonGroupOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeSkeletonGroupOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Dither)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Gap)));
-    }
-
-    [Fact]
-    public void NativeBadgeOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeBadgeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Tone)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Dot)));
-        Assert.Equal(9, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Solid)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeAvatarOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeAvatarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Image)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Status)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Square)));
-    }
-
-    [Fact]
-    public void NativeEmptyOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeEmptyOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Description)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Action)));
-    }
-
-    [Fact]
-    public void NativeMetricOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeMetricOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Delta)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.DeltaLabel)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Spark)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.SparkCount)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Icon)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Width)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.LowerIsBetter)));
-        Assert.Equal(49, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeTreeOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTreeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Leaf)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeListItemOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeListItemOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Subtitle)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Trailing)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Selected)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Avatar)));
-    }
-
-    [Fact]
-    public void NativeTableColumn_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTableColumn>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Align)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Sortable)));
-        Assert.Equal(21, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.DescendingFirst)));
-    }
-
-    [Fact]
-    public void NativeTableSort_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeTableSort>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTableSort>(nameof(NativeTableSort.Column)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTableSort>(nameof(NativeTableSort.Descending)));
-    }
-
-    [Fact]
-    public void NativeTableOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTableOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Sort)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Height)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Striped)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Compact)));
-        Assert.Equal(26, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Selectable)));
-        Assert.Equal(27, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeTableGroupRowOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeTableGroupRowOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeSeries_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSeries>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Values)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Count)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Color)));
-    }
-
-    [Fact]
-    public void NativeChartAnnotation_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeChartAnnotation>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Kind)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.X)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Y)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Label)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Detail)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Accent)));
-        Assert.Equal(41, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Color)));
-    }
-
-    [Fact]
-    public void NativeChartOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeChartOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Labels)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.LabelCount)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Area)));
-        Assert.Equal(29, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.NoGrid)));
-        Assert.Equal(30, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.NoLegend)));
-        Assert.Equal(31, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Stacked)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Smooth)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Format)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Min)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Max)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Annotations)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.AnnotationCount)));
-        Assert.Equal(68, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Dither)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.XMin)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.XMax)));
-    }
-
-    [Fact]
-    public void NativeMeterPart_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeMeterPart>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Value)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Density)));
-    }
-
-    [Fact]
-    public void NativePatternMeterOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativePatternMeterOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Total)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Unit)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Format)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.FreeLabel)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Grayscale)));
-        Assert.Equal(41, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.NoLegend)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Height)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeImageOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeImageOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Radius)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Tint)));
-    }
-
-    [Fact]
-    public void NativeImageView_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeImageView>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Zoom)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Cx)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Cy)));
-    }
-
-    [Fact]
-    public void NativeImageViewerOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeImageViewerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.MaxZoom)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.NoToolbar)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Checkerboard)));
-    }
-
-    [Fact]
-    public void NativeCropperOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCropperOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Aspect)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Round)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.MinSize)));
-    }
-
-    [Fact]
-    public void NativeCommand_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCommand>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Group)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Shortcut)));
-    }
-
-    [Fact]
-    public void NativeChoice_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeChoice>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Badge)));
-    }
-
-    [Fact]
-    public void NativeRadioCardsOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeRadioCardsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRadioCardsOpts>(nameof(NativeRadioCardsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRadioCardsOpts>(nameof(NativeRadioCardsOpts.Columns)));
-    }
-
-    [Fact]
-    public void NativeTagOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTagOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.MaxTags)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeHoldOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeHoldOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Duration)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Variant)));
-    }
-
-    [Fact]
-    public void NativeTimelineOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTimelineOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Time)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Description)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Icon)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Tone)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Last)));
-    }
-
-    [Fact]
-    public void NativeSplitButtonOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeSplitButtonOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Variant)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Size)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.ItemIcons)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeToggleGroupOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeToggleGroupOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Icons)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Exclusive)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.IconOnly)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeConfirmOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeConfirmOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.ConfirmLabel)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Variant)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Size)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Timeout)));
-    }
-
-    [Fact]
-    public void NativeStatusButtonOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeStatusButtonOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.BusyLabel)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.SuccessLabel)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.ErrorLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Icon)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Variant)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeStatusSpinnerOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeStatusSpinnerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Color)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Keep)));
-    }
-
-    [Fact]
-    public void NativeReaction_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeReaction>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Count)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Active)));
-    }
-
-    [Fact]
-    public void NativeSpeedAction_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeSpeedAction>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSpeedAction>(nameof(NativeSpeedAction.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSpeedAction>(nameof(NativeSpeedAction.Label)));
-    }
-
-    [Fact]
-    public void NativeSpeedDialOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeSpeedDialOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Placement)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Tooltip)));
-    }
-
-    [Fact]
-    public void NativeUserMenuOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeUserMenuOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Detail)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Status)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Avatar)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Compact)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Placement)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeSwipeAction_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSwipeAction>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Tone)));
-    }
-
-    [Fact]
-    public void NativeGridColumn_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeGridColumn>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Align)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Sortable)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Fixed)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Priority)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.DescendingFirst)));
-    }
-
-    [Fact]
-    public void NativeGridOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeGridOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.RowHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Selected)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Sort)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Striped)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Cursor)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.HideCheckboxes)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Anchor)));
-    }
-
-    [Fact]
-    public void NativeFilterField_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeFilterField>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Options)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.OptionCount)));
-    }
-
-    [Fact]
-    public void NativeTreeNode_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeTreeNode>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.Parent)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.FirstChild)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.NextSibling)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.Flags)));
-    }
-
-    [Fact]
-    public void NativeTreeTableOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeTreeTableOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.RowHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Root)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Sort)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Cursor)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Guides)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Label)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.User)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Draggable)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.CanDrop)));
-    }
-
-    [Fact]
-    public void NativeTreeTableEvents_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeTreeTableEvents>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Activated)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Expanded)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Collapsed)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Load)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.LoadCount)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.SelectionChanged)));
-        Assert.Equal(29, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.SortChanged)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Dropped)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropCount)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropTarget)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropWhere)));
-    }
-
-    [Fact]
-    public void NativePathBarOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativePathBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Text)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Placeholder)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Size)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Width)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Menus)));
-        Assert.Equal(45, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.NoEdit)));
-    }
-
-    [Fact]
-    public void NativePathBarResult_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativePathBarResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Clicked)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Submitted)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Editing)));
-    }
-
-    [Fact]
-    public void NativeFileEntry_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeFileEntry>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Dir)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Size)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Modified)));
-    }
-
-    [Fact]
-    public void NativeFileBrowserOpts_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeFileBrowserOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Height)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Filter)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.FoldersOnly)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Hidden)));
-        Assert.Equal(34, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.NoPlaces)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Places)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.PlaceCount)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.List)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.ListUser)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.MaxEntries)));
-    }
-
-    [Fact]
-    public void NativeFileBrowserResult_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeFileBrowserResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Picked)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Selected)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Navigated)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Error)));
-    }
-
-    [Fact]
-    public void NativeFilePickerOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeFilePickerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Save)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Folders)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Start)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Name)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Filter)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.FilterLabel)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.List)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.ListUser)));
-    }
-
-    [Fact]
-    public void NativeCodeOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeCodeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Lang)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Title)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.LineNumbers)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.HighlightFrom)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.HighlightTo)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.MaxHeight)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Size)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.NoHeader)));
-    }
-
-    [Fact]
-    public void NativeJsonOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeJsonOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.ExpandDepth)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxHeight)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxNodes)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeMarkdownOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeMarkdownOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.FitContent)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Length)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Size)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Color)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Streaming)));
-        Assert.Equal(29, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Compact)));
-    }
-
-    [Fact]
-    public void NativeMarkdownResult_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeMarkdownResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.Link)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.HoveredLink)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskOffset)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskLine)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskChecked)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.Height)));
-    }
-
-    [Fact]
-    public void NativeTextMark_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeTextMark>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.Start)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.End)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.Color)));
-    }
-
-    [Fact]
-    public void NativeCodeEditorOpts_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeCodeEditorOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Lang)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Height)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Size)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.TabSize)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.UseTabs)));
-        Assert.Equal(37, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.ReadOnly)));
-        Assert.Equal(38, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.NoLineNumbers)));
-        Assert.Equal(39, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Autofocus)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Placeholder)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Marks)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.MarkCount)));
-    }
-
-    [Fact]
-    public void NativeCodeEditorResult_MatchesC()
-    {
-        Assert.Equal(44, Unsafe.SizeOf<NativeCodeEditorResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Changed)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Refused)));
-        Assert.Equal(2, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Focused)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Cursor)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Anchor)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Line)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Column)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.LineCount)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Length)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Bracket)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.BracketMatch)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.FindMatches)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.FindIndex)));
-    }
-
-    [Fact]
-    public void NativeDiffOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeDiffOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Mode)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Language)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.OldTitle)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.NewTitle)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Current)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Context)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.NoFold)));
-        Assert.Equal(45, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.IgnoreEol)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.SplitMinWidth)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Width)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Height)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeDiffResult_MatchesC()
-    {
-        Assert.Equal(36, Unsafe.SizeOf<NativeDiffResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Added)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Removed)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Changes)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Current)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.CurrentChanged)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Mode)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Folds)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Hidden)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Recomputed)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Approximate)));
-    }
-
-    [Fact]
-    public void NativeDiffRow_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeDiffRow>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Kind)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.OldLine)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.NewLine)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Change)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Hidden)));
-    }
-
-    [Fact]
-    public void NativeDiffHunk_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeDiffHunk>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.OldStart)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.OldCount)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.NewStart)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.NewCount)));
-    }
-
-    [Fact]
-    public void NativeDiffStats_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDiffStats>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Added)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Removed)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Hunks)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.OldLines)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.NewLines)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Approximate)));
-    }
-
-    [Fact]
-    public void NativeDiffRange_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeDiffRange>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiffRange>(nameof(NativeDiffRange.Start)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDiffRange>(nameof(NativeDiffRange.Length)));
-    }
-
-    [Fact]
-    public void NativeChatOpts_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeChatOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Mine)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Author)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Time)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Status)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Grouped)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.LastInGroup)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Avatar)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Markdown)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.MarkdownResult)));
-    }
-
-    [Fact]
-    public void NativeCommentOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeCommentOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Time)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Depth)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Likes)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Liked)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Edited)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Badge)));
-    }
-
-    [Fact]
-    public void NativePresenceUser_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativePresenceUser>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Avatar)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Idle)));
-    }
-
-    [Fact]
-    public void NativeCarouselOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeCarouselOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Height)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.AutoAdvance)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Gap)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.NoArrows)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.NoDots)));
-        Assert.Equal(18, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Loop)));
-    }
-
-    [Fact]
-    public void NativeCompareOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeCompareOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.BeforeLabel)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.AfterLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Aspect)));
-    }
-
-    [Fact]
-    public void NativeCardStackOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeCardStackOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Visible)));
-    }
-
-    [Fact]
-    public void NativeCounterOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCounterOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Format)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Size)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Font)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Color)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.GroupThousands)));
-    }
-
-    [Fact]
-    public void NativeTickerItem_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTickerItem>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Label)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Value)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Delta)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.LowerIsBetter)));
-    }
-
-    [Fact]
-    public void NativeTickerOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeTickerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Speed)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Height)));
-    }
-
-    [Fact]
-    public void NativeHeatmapOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeHeatmapOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.RowLabels)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.ColLabels)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Cell)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Min)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Max)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Color)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Format)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeCalendarHeatmapOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCalendarHeatmapOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Cell)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Unit)));
-    }
-
-    [Fact]
-    public void NativeVizItem_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeVizItem>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Label)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Value)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Color)));
-    }
-
-    [Fact]
-    public void NativeTreemapOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTreemapOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeRadarOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeRadarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Max)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.NoLegend)));
-    }
-
-    [Fact]
-    public void NativeFunnelOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeFunnelOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeSankeyLink_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeSankeyLink>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.From)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.To)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.Value)));
-    }
-
-    [Fact]
-    public void NativeSankeyOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeSankeyOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.NodeWidth)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.NodeColors)));
-    }
-
-    [Fact]
-    public void NativeWaffleOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeWaffleOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Cell)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Columns)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Rows)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Format)));
-    }
-
-    [Fact]
-    public void NativeSplitBarOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeSplitBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.NoLegend)));
-    }
-
-    [Fact]
-    public void NativeBarListOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeBarListOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.MaxRows)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.KeepOrder)));
-        Assert.Equal(29, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeRingsOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeRingsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Thickness)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Center)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Caption)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Legend)));
-    }
-
-    [Fact]
-    public void NativeScatterSeries_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeScatterSeries>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Points)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Sizes)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Count)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Color)));
-    }
-
-    [Fact]
-    public void NativeScatterOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeScatterOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.XLabel)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.YLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.XFormat)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.YFormat)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.NoLegend)));
-    }
-
-    [Fact]
-    public void NativeGaugeBand_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeGaugeBand>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.To)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.Tone)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.Name)));
-    }
-
-    [Fact]
-    public void NativeRadialGaugeOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeRadialGaugeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Unit)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Size)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Sweep)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Bands)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.BandCount)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Ticks)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Target)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.ShowTarget)));
-        Assert.Equal(61, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.NoNeedle)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Style)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Detail)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeCandle_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeCandle>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Open)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.High)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Low)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Close)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Volume)));
-    }
-
-    [Fact]
-    public void NativeCandlestickOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeCandlestickOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Labels)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Format)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Overlays)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.OverlayCount)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.NoVolume)));
-        Assert.Equal(45, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Ohlc)));
-        Assert.Equal(46, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Up)));
-        Assert.Equal(50, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Down)));
-    }
-
-    [Fact]
-    public void NativeTextFxOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTextFxOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Font)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Nowrap)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Speed)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Delay)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Caret)));
-    }
-
-    [Fact]
-    public void NativeGradientTextOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeGradientTextOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Font)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.From)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.To)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Animate)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeSpotlightOpts_MatchesC()
-    {
-        Assert.Equal(36, Unsafe.SizeOf<NativeSpotlightOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Pad)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Gap)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Color)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Beam)));
-    }
-
-    [Fact]
-    public void NativeLoaderOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeLoaderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Style)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeDockOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeDockOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Magnify)));
-    }
-
-    [Fact]
-    public void NativeDockItemOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeDockItemOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Color)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Running)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Badge)));
-    }
-
-    [Fact]
-    public void NativeTabBarItem_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTabBarItem>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Badge)));
-    }
-
-    [Fact]
-    public void NativeTabBarOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeTabBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.LabelsOnSelectedOnly)));
-    }
-
-    [Fact]
-    public void NativeTileOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTileOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Detail)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Color)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Width)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Wide)));
-    }
-
-    [Fact]
-    public void NativeWaveformOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeWaveformOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Bar)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Gap)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeNowPlaying_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeNowPlaying>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Artist)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Art)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.ArtColor)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Position)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Duration)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Playing)));
-    }
-
-    [Fact]
-    public void NativeNowPlayingOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeNowPlayingOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Compact)));
-    }
-
-    [Fact]
-    public void NativeReasoningOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeReasoningOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Thinking)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Seconds)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Title)));
-    }
-
-    [Fact]
-    public void NativeToolCallOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeToolCallOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Status)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Detail)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Input)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Output)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Seconds)));
-    }
-
-    [Fact]
-    public void NativePlanStep_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativePlanStep>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Detail)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Status)));
-    }
-
-    [Fact]
-    public void NativeAgentPlanOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeAgentPlanOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAgentPlanOpts>(nameof(NativeAgentPlanOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAgentPlanOpts>(nameof(NativeAgentPlanOpts.Title)));
-    }
-
-    [Fact]
-    public void NativeAgentStatusOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeAgentStatusOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Status)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Seconds)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Icon)));
-    }
-
-    [Fact]
-    public void NativeSource_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSource>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Url)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Snippet)));
-    }
-
-    [Fact]
-    public void NativeContextOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeContextOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Parts)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.PartCount)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Unit)));
-    }
-
-    [Fact]
-    public void NativeResponseActionsOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeResponseActionsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.CopyText)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.Vote)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.NoRegenerate)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.NoShare)));
-    }
-
-    [Fact]
-    public void NativePromptSuggestion_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativePromptSuggestion>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Detail)));
-    }
-
-    [Fact]
-    public void NativePromptSuggestionsOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativePromptSuggestionsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePromptSuggestionsOpts>(nameof(NativePromptSuggestionsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePromptSuggestionsOpts>(nameof(NativePromptSuggestionsOpts.Columns)));
-    }
-
-    [Fact]
-    public void NativeModel_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeModel>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Detail)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Badge)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Icon)));
-    }
-
-    [Fact]
-    public void NativeModelPickerOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeModelPickerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Ghost)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Placement)));
-    }
-
-    [Fact]
-    public void NativeComposerOpts_MatchesC()
-    {
-        Assert.Equal(104, Unsafe.SizeOf<NativeComposerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Placeholder)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Busy)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Attachments)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.AttachmentCount)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Removed)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Models)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.ModelCount)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Model)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.MaxLines)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Width)));
-        Assert.Equal(84, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Mic)));
-        Assert.Equal(85, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Recording)));
-        Assert.Equal(88, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Levels)));
-        Assert.Equal(96, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.LevelCount)));
-        Assert.Equal(100, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.RecordSeconds)));
-    }
-
-    [Fact]
-    public void NativeVoiceOrbOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeVoiceOrbOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeVoiceWaveOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeVoiceWaveOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Clip)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Progress)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Owners)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Owner)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Color)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Pitch)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Step)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeVoiceNote_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeVoiceNote>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Levels)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Count)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Position)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Duration)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Speed)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Playing)));
-    }
-
-    [Fact]
-    public void NativeVoiceNoteOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeVoiceNoteOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Mine)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeVoiceSessionOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeVoiceSessionOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Owners)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Label)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Transcript)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Upcoming)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Speaker)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.You)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Assistant)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Muted)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.NoEnd)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeKanbanMove_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeKanbanMove>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.Card)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.FromColumn)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.ToColumn)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.ToIndex)));
-    }
-
-    [Fact]
-    public void NativeKanbanColumnOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeKanbanColumnOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Dot)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Limit)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeCalEvent_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCalEvent>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Detail)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Day)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Start)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.End)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Tone)));
-    }
-
-    [Fact]
-    public void NativeWeekOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeWeekOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.StartHour)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.EndHour)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.HourHeight)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Height)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.ReadOnly)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeMonthEvent_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeMonthEvent>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Start)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.End)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Time)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.AllDay)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Tone)));
-    }
-
-    [Fact]
-    public void NativeMonthOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeMonthOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Selected)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.FirstWeekday)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.CellHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.MonthNames)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.DayNames)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Hour12)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Today)));
-    }
-
-    [Fact]
-    public void NativeMonthResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeMonthResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.Event)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.DayClicked)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.DayActivated)));
-        Assert.Equal(6, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.MonthChanged)));
-    }
-
-    [Fact]
-    public void NativeGanttTask_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeGanttTask>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Owner)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Start)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.End)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Progress)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Tone)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.DependsOn)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Milestone)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.State)));
-    }
-
-    [Fact]
-    public void NativeGanttOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeGanttOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.DayWidth)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.RowHeight)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Today)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.ReadOnly)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeHoverCardOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeHoverCardOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Placement)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Delay)));
-    }
-
-    [Fact]
-    public void NativeConfirmPopoverOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeConfirmPopoverOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Description)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.ConfirmLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.CancelLabel)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Danger)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Placement)));
-    }
-
-    [Fact]
-    public void NativeExpandableTextOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeExpandableTextOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Lines)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Color)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.FadeTo)));
-    }
-
-    [Fact]
-    public void NativeExpandableCardOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeExpandableCardOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Badge)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.BadgeTone)));
-    }
-
-    [Fact]
-    public void NativeTocItem_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTocItem>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Anchor)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Level)));
-    }
-
-    [Fact]
-    public void NativeBannerOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeBannerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Tone)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Action)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Dismissible)));
-    }
-
-    [Fact]
-    public void NativeCountdownOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeCountdownOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.HideDays)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.Compact)));
-    }
-
-    [Fact]
-    public void NativeCheckStep_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCheckStep>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Description)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Action)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Done)));
-    }
-
-    [Fact]
-    public void NativeChecklistOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeChecklistOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Description)));
-    }
-
-    [Fact]
-    public void NativeVeilOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeVeilOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Hint)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Toggle)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Radius)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Color)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeMultiSelectOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeMultiSelectOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Icons)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Searchable)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.MaxChips)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeDateRange_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDateRange>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDateRange>(nameof(NativeDateRange.Start)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDateRange>(nameof(NativeDateRange.End)));
-    }
-
-    [Fact]
-    public void NativeDateRangeOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeDateRangeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Width)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.NoPresets)));
-    }
-
-    [Fact]
-    public void NativeTimeOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTimeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.TwelveHour)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.MinuteStep)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeWheelOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeWheelOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Rows)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Loop)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.JoinLeft)));
-        Assert.Equal(18, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.JoinRight)));
-    }
-
-    [Fact]
-    public void NativeRulerOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeRulerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Step)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.MajorEvery)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Spacing)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Unit)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeHistogramOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeHistogramOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Height)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Format)));
-    }
-
-    [Fact]
-    public void NativeKnobOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeKnobOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Unit)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Size)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Step)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Reset)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Bipolar)));
-        Assert.Equal(45, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.LogScale)));
-        Assert.Equal(46, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.HideValue)));
-        Assert.Equal(47, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Disabled)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Color)));
-    }
-
-    [Fact]
-    public void NativeFaderOpts_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeFaderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Unit)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Length)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Horizontal)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Step)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Reset)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Ticks)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.TickCount)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Meter)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.MeterChannels)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.HideValue)));
-        Assert.Equal(77, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeLevelMeterOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeLevelMeterOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.MinDb)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.MaxDb)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Length)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Thickness)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Horizontal)));
-        Assert.Equal(21, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Scale)));
-        Assert.Equal(22, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Segmented)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Hold)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Decay)));
-    }
-
-    [Fact]
-    public void NativeSignatureOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeSignatureOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Ink)));
-    }
-
-    [Fact]
-    public void NativeDropzoneOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeDropzoneOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Description)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Icon)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Accept)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Height)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Width)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Compact)));
-    }
-
-    [Fact]
-    public void NativeInlineEditOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeInlineEditOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Font)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Size)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Placeholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeScrubOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeScrubOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Step)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Format)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Suffix)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Icon)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeMoneyOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeMoneyOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Symbol)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Code)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Decimals)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Width)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Hint)));
-    }
-
-    [Fact]
-    public void NativeKeyCombo_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeKeyCombo>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKeyCombo>(nameof(NativeKeyCombo.Mods)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeKeyCombo>(nameof(NativeKeyCombo.Key)));
-    }
-
-    [Fact]
-    public void NativeShortcutRecorderOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeShortcutRecorderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Placeholder)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeNodeView_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeNodeView>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.Y)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.Zoom)));
-    }
-
-    [Fact]
-    public void NativeNodeEditorOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeNodeEditorOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.MinZoom)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.MaxZoom)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.NoGrid)));
-        Assert.Equal(29, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Minimap)));
-        Assert.Equal(30, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeNodeOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeNodeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Width)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Icon)));
-    }
-
-    [Fact]
-    public void NativePinOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativePinOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePinOpts>(nameof(NativePinOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePinOpts>(nameof(NativePinOpts.Type)));
-    }
-
-    [Fact]
-    public void NativeBoardOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeBoardOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Height)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MinZoom)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MaxZoom)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Snap)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoGrid)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Minimap)));
-        Assert.Equal(34, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.DragSelects)));
-        Assert.Equal(35, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.ReadOnly)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoConnect)));
-    }
-
-    [Fact]
-    public void NativeBoardItemOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeBoardItemOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Fill)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Tone)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Border)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.BorderWidth)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Radius)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Pad)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinWidth)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinHeight)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.FixedSize)));
-        Assert.Equal(37, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Locked)));
-    }
-
-    [Fact]
-    public void NativeBoardLinkOpts_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeBoardLinkOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Path)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Dash)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.StartCap)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.EndCap)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Label)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelEdit)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelCap)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Width)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Color)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Tone)));
-    }
-
-    [Fact]
-    public void NativeBoardTarget_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeBoardTarget>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Item)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Link)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.X)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Y)));
-    }
-
-    [Fact]
-    public void NativeMenuBarOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeMenuBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMenuBarOpts>(nameof(NativeMenuBarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeMenuBarOpts>(nameof(NativeMenuBarOpts.NoBorder)));
-    }
-
-    [Fact]
-    public void NativeMenuBarMenuOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeMenuBarMenuOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Mnemonic)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeToolbarOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeToolbarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.NoBorder)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.Style)));
-    }
-
-    [Fact]
-    public void NativeToolOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeToolOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Tooltip)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Shortcut)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Toggle)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Disabled)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Tone)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Flyout)));
-    }
-
-    [Fact]
-    public void NativeToolbarRadioOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeToolbarRadioOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeToolbarRadioOpts>(nameof(NativeToolbarRadioOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeToolbarRadioOpts>(nameof(NativeToolbarRadioOpts.Labels)));
-    }
-
-    [Fact]
-    public void NativeStatusBarOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeStatusBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusBarOpts>(nameof(NativeStatusBarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeStatusBarOpts>(nameof(NativeStatusBarOpts.NoBorder)));
-    }
-
-    [Fact]
-    public void NativeStatusItemOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeStatusItemOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Tone)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Tooltip)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeStatusProgressOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeStatusProgressOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Indeterminate)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeTitleBarOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTitleBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Title)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoBorder)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoWindowButtons)));
-    }
-
-    [Fact]
-    public void NativeDocTab_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeDocTab>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Tooltip)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Dirty)));
-    }
-
-    [Fact]
-    public void NativeDocTabsOpts_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeDocTabsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.Shortcuts)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.NoClose)));
-        Assert.Equal(6, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.NoReorder)));
-    }
-
-    [Fact]
-    public void NativeDocTabsResult_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeDocTabsResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.Changed)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.Close)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.MoveFrom)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.MoveTo)));
-    }
-
-    [Fact]
-    public void NativeDockspaceOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeDockspaceOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Layout)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Height)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.MinPanelWidth)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.MinPanelHeight)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Shortcuts)));
-    }
-
-    [Fact]
-    public void NativeDockPanelOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDockPanelOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Dirty)));
-    }
-
-    [Fact]
-    public void NativeInspectorOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeInspectorOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.LabelWidth)));
-    }
-
-    [Fact]
-    public void NativePropOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativePropOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Min)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Max)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Step)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Suffix)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Placeholder)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Tooltip)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Disabled)));
-        Assert.Equal(49, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Checkbox)));
-    }
-
-    [Fact]
-    public void NativeLogLine_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeLogLine>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Offset)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Len)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Time)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Level)));
-    }
-
-    [Fact]
-    public void NativeLogBuffer_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeLogBuffer>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Now)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Lines)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.LineCap)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Text)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.TextCap)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.First)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Count)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.TextEnd)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Total)));
-    }
-
-    [Fact]
-    public void NativeLogViewOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeLogViewOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Timestamps)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.NoToolbar)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeTerminalLine_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeTerminalLine>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Offset)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Len)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Cols)));
-    }
-
-    [Fact]
-    public void NativeTerminalBuffer_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeTerminalBuffer>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Text)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.TextCap)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Lines)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.LineCap)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.First)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Count)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.End)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Total)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Mode)));
-        Assert.Equal(49, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.SeqN)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Cr)));
-    }
-
-    [Fact]
-    public void NativeTerminalOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTerminalOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Size)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Prompt)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.NoInput)));
-    }
-
-    [Fact]
-    public void NativeTerminalResult_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeTerminalResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTerminalResult>(nameof(NativeTerminalResult.Command)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTerminalResult>(nameof(NativeTerminalResult.Interrupt)));
-    }
-
-    [Fact]
-    public void NativeEmojiPickerOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeEmojiPickerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Size)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Recent)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.RecentCap)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Tone)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Placeholder)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.EmptyText)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Hint)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.GroupNames)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoSearch)));
-        Assert.Equal(81, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoPreview)));
-        Assert.Equal(82, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoTone)));
-    }
-
-    [Fact]
-    public void NativeHexRange_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeHexRange>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Offset)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Length)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Tone)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Label)));
-    }
-
-    [Fact]
-    public void NativeHexSelection_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeHexSelection>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Start)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Length)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Cursor)));
-    }
-
-    [Fact]
-    public void NativeHexViewOpts_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeHexViewOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Base)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.BytesPerRow)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Ranges)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.RangeCount)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Edit)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.NoAscii)));
-        Assert.Equal(57, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.NoHeader)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Size)));
-    }
-
-    [Fact]
-    public void NativeHexResult_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeHexResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Selection)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.SelectionChanged)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Edited)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.EditOffset)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.EditLength)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Hovered)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Copied)));
-    }
-
-    [Fact]
-    public void NativeFlameSpan_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeFlameSpan>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Start)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.End)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Depth)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.ColorKey)));
-    }
-
-    [Fact]
-    public void NativeFlameView_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeFlameView>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.Start)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.End)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.Scroll)));
-    }
-
-    [Fact]
-    public void NativeFlameOpts_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeFlameOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.RowHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.MinRange)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Colors)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ColorCount)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ClockEpoch)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Utc)));
-    }
-
-    [Fact]
-    public void NativeFlameResult_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeFlameResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.SelectionChanged)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.ViewChanged)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Hovered)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Zoomed)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HasHoverTime)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HoverTime)));
-    }
-
-    [Fact]
-    public void NativeCurveKey_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeCurveKey>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.Y)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.InDx)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.InDy)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.OutDx)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.OutDy)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.Mode)));
-    }
-
-    [Fact]
-    public void NativeCurveOpts_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeCurveOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XMin)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XMax)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YMin)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YMax)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Width)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Height)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XFormat)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YFormat)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XLabel)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YLabel)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Selected)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Snap)));
-        Assert.Equal(73, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.ShowPlayhead)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Playhead)));
-    }
-
-    [Fact]
-    public void NativeCurveResult_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeCurveResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Changed)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Added)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Removed)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Selected)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Hovered)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.HoverX)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.HoverY)));
-    }
-
-    [Fact]
-    public void NativeGradientStop_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeGradientStop>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGradientStop>(nameof(NativeGradientStop.Pos)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGradientStop>(nameof(NativeGradientStop.Color)));
-    }
-
-    [Fact]
-    public void NativeGradientOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeGradientOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeGradientResult_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeGradientResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Changed)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Added)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Removed)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Selected)));
-    }
-
-    [Fact]
-    public void NativeStatusTagOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeStatusTagOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Removable)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Icon)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Tone)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Id)));
-    }
-
-    [Fact]
-    public void NativeRatioSliderOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeRatioSliderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Tone)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Step)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Width)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeGradientSliderOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeGradientSliderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Track)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Stops)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.StopCount)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Color)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ColorOut)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Step)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Format)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Value)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Swatch)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Tool)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ToolTooltip)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ToolOn)));
-        Assert.Equal(81, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Plain)));
-        Assert.Equal(82, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativeStepSliderOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeStepSliderOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Labels)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Format)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Value)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Tool)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.ToolTooltip)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.ToolOn)));
-        Assert.Equal(49, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Plain)));
-        Assert.Equal(50, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Disabled)));
-    }
-
-    [Fact]
-    public void NativePaletteStripOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativePaletteStripOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Seed)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Value)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.NoShuffle)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Height)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeAspect_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeAspect>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.W)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.H)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.Label)));
-    }
-
-    [Fact]
-    public void NativeAspectPickerOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeAspectPickerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Ratios)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Count)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Custom)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.CustomLabel)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Base)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Value)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeOptionActionOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeOptionActionOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Tooltip)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.ActionOn)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.ActionDisabled)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Value)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeSeedFieldOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeSeedFieldOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Value)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.RandomText)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.FixedText)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeTimelineClip_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTimelineClip>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Start)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.End)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Offset)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Name)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Selected)));
-    }
-
-    [Fact]
-    public void NativeTimelineTrack_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeTimelineTrack>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Icon)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Depth)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Collapsed)));
-        Assert.Equal(21, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Muted)));
-        Assert.Equal(22, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Locked)));
-        Assert.Equal(23, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Color)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Keys)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeyCount)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeyCapacity)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeySelected)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Clips)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.ClipCount)));
-    }
-
-    [Fact]
-    public void NativeTimelineView_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeTimelineView>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.Start)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.End)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.Scroll)));
-    }
-
-    [Fact]
-    public void NativeTimelineEditorOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeTimelineEditorOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Start)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.End)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Fps)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Ruler)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.View)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.In)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Out)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.CurrentTrack)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.CurrentKey)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Width)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Height)));
-        Assert.Equal(76, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.RowHeight)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.TrackWidth)));
-        Assert.Equal(84, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Toggles)));
-        Assert.Equal(85, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.FreeDrag)));
-    }
-
-    [Fact]
-    public void NativeTimelineEditorResult_MatchesC()
-    {
-        Assert.Equal(52, Unsafe.SizeOf<NativeTimelineEditorResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Changed)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.TimeChanged)));
-        Assert.Equal(2, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Scrubbing)));
-        Assert.Equal(3, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.PlayToggled)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.SelectionChanged)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.ViewChanged)));
-        Assert.Equal(6, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.KeysMoved)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.AddedTrack)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.AddedKey)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.RemovedKeys)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.RemovedClips)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.ClipTrack)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Clip)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Toggled)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.CurrentTrack)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.CurrentKey)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.HoveredTrack)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.HoveredKey)));
-    }
-
-    [Fact]
-    public void NativeKvPair_MatchesC()
-    {
-        Assert.Equal(322, Unsafe.SizeOf<NativeKvPair>());
-        Assert.Equal(320, (int)Marshal.OffsetOf<NativeKvPair>(nameof(NativeKvPair.Enabled)));
-        Assert.Equal(321, (int)Marshal.OffsetOf<NativeKvPair>(nameof(NativeKvPair.Secret)));
-    }
-
-    [Fact]
-    public void NativeKvEditorOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeKvEditorOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.KeyPlaceholder)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.ValuePlaceholder)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.NoToggles)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.NoSecrets)));
-        Assert.Equal(26, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.ReadOnly)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeDiagnostic_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeDiagnostic>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Severity)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Message)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.File)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Line)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Column)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Source)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Code)));
-    }
-
-    [Fact]
-    public void NativeProblemsOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeProblemsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.NoToolbar)));
-    }
-
-    [Fact]
-    public void NativeProblemsResult_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeProblemsResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Selected)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Activated)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Shown)));
-    }
-
-    [Fact]
-    public void NativePipelineJob_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativePipelineJob>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Stage)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Status)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Duration)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.AllowFailure)));
-    }
-
-    [Fact]
-    public void NativePipelineOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativePipelineOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativePipelineResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativePipelineResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePipelineResult>(nameof(NativePipelineResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePipelineResult>(nameof(NativePipelineResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeQueryField_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeQueryField>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Type)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Choices)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.ChoiceCount)));
-    }
-
-    [Fact]
-    public void NativeQueryNode_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeQueryNode>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Depth)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Group)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Any)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Field)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Op)));
-    }
-
-    [Fact]
-    public void NativeQueryOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeQueryOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.MaxDepth)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.ReadOnly)));
-    }
-
-    [Fact]
-    public void NativeScheduleOpts_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeScheduleOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Now)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Utc)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.NextCount)));
-    }
-
-    [Fact]
-    public void NativeScheduleResult_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeScheduleResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Changed)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Valid)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Next)));
-    }
-
-    [Fact]
-    public void NativeKeymapBinding_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeKeymapBinding>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Combo)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Action)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Category)));
-    }
-
-    [Fact]
-    public void NativeKeymapOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeKeymapOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Categories)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.CategoryCount)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Mods)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.NoFunctionRow)));
-    }
-
-    [Fact]
-    public void NativeKeymapResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeKeymapResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeKeymapResult>(nameof(NativeKeymapResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeKeymapResult>(nameof(NativeKeymapResult.Conflicts)));
-    }
-
-    [Fact]
-    public void NativeCommit_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeCommit>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Hash)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Message)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Author)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Date)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Refs)));
-    }
-
-    [Fact]
-    public void NativeCommitGraphOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeCommitGraphOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeCommitGraphResult_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeCommitGraphResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Activated)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeGraphNode_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeGraphNode>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Label)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Detail)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Tone)));
-    }
-
-    [Fact]
-    public void NativeGraphEdge_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeGraphEdge>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.From)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.To)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Weight)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Label)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Style)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Tone)));
-    }
-
-    [Fact]
-    public void NativeGraphOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeGraphOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.TopDown)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Selected)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeGraphResult_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeGraphResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Activated)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeNetRequest_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeNetRequest>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Method)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Status)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Type)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Size)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Start)));
-    }
-
-    [Fact]
-    public void NativeWaterfallOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeWaterfallOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Selected)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.DomLoaded)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Loaded)));
-    }
-
-    [Fact]
-    public void NativeWaterfallResult_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativeWaterfallResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Activated)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeTraceTrack_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeTraceTrack>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceTrack>(nameof(NativeTraceTrack.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceTrack>(nameof(NativeTraceTrack.Collapsed)));
-    }
-
-    [Fact]
-    public void NativeTraceSpan_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTraceSpan>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Start)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.End)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Track)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Depth)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.ColorKey)));
-    }
-
-    [Fact]
-    public void NativeTraceMarker_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTraceMarker>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Time)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Tone)));
-    }
-
-    [Fact]
-    public void NativeTraceLink_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeTraceLink>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.From)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.To)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Tone)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Dashed)));
-    }
-
-    [Fact]
-    public void NativeTraceView_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeTraceView>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.Start)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.End)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.Scroll)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.MarkStart)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.MarkEnd)));
-    }
-
-    [Fact]
-    public void NativeTraceOpts_MatchesC()
-    {
-        Assert.Equal(88, Unsafe.SizeOf<NativeTraceOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.RowHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Markers)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.MarkerCount)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Links)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.LinkCount)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Colors)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ColorCount)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ClockEpoch)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Utc)));
-        Assert.Equal(84, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.GutterWidth)));
-    }
-
-    [Fact]
-    public void NativeTraceResult_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTraceResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.SelectionChanged)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.ViewChanged)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.Hovered)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredLink)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredTrack)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HasHoverTime)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoverTime)));
-    }
-
-    [Fact]
-    public void NativeRegexMatch_MatchesC()
-    {
-        Assert.Equal(332, Unsafe.SizeOf<NativeRegexMatch>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.Start)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.End)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.Groups)));
-        Assert.Equal(92, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.GroupName)));
-    }
-
-    [Fact]
-    public void NativeRegexTesterOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeRegexTesterOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Flags)));
-    }
-
-    [Fact]
-    public void NativeRegexTesterResult_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeRegexTesterResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Valid)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Matches)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Error)));
-    }
-
-    [Fact]
-    public void NativeTestItem_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTestItem>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Depth)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Status)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Duration)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Message)));
-    }
-
-    [Fact]
-    public void NativeTestExplorerOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeTestExplorerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Height)));
-    }
-
-    [Fact]
-    public void NativeTestExplorerResult_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeTestExplorerResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Selected)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Activated)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Run)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.RunAll)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Passed)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Failed)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Skipped)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Total)));
-    }
-
-    [Fact]
-    public void NativeStackFrame_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeStackFrame>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Function)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.File)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Line)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Column)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.External)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Source)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.SourceCount)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.SourceFirst)));
-    }
-
-    [Fact]
-    public void NativeStackTraceOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeStackTraceOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Title)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Message)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Lang)));
-    }
-
-    [Fact]
-    public void NativeStackTraceResult_MatchesC()
-    {
-        Assert.Equal(4, Unsafe.SizeOf<NativeStackTraceResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeStackTraceResult>(nameof(NativeStackTraceResult.Clicked)));
-    }
-
-    [Fact]
-    public void NativeRequestBarOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeRequestBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Loading)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Placeholder)));
-    }
-
-    [Fact]
-    public void NativeRequestBarResult_MatchesC()
-    {
-        Assert.Equal(3, Unsafe.SizeOf<NativeRequestBarResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Send)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Cancel)));
-        Assert.Equal(2, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Changed)));
-    }
-
-    [Fact]
-    public void NativeUptimeService_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeUptimeService>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.Days)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.DayCount)));
-    }
-
-    [Fact]
-    public void NativeUptimeOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeUptimeOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.LastDay)));
-    }
-
-    [Fact]
-    public void NativeUptimeResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeUptimeResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeUptimeResult>(nameof(NativeUptimeResult.Service)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeUptimeResult>(nameof(NativeUptimeResult.Day)));
-    }
-
-    [Fact]
-    public void NativeHistogramSeries_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeHistogramSeries>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Counts)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Tone)));
-    }
-
-    [Fact]
-    public void NativeTimeHistogramOpts_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeTimeHistogramOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Utc)));
-    }
-
-    [Fact]
-    public void NativeTimeHistogramResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeTimeHistogramResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTimeHistogramResult>(nameof(NativeTimeHistogramResult.SelectionChanged)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTimeHistogramResult>(nameof(NativeTimeHistogramResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeCoverageFile_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeCoverageFile>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Path)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Lines)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.LinesHit)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Branches)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.BranchesHit)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Functions)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.FunctionsHit)));
-    }
-
-    [Fact]
-    public void NativeCoverageOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeCoverageOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Low)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.High)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Plain)));
-    }
-
-    [Fact]
-    public void NativeCoverageResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeCoverageResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCoverageResult>(nameof(NativeCoverageResult.Activated)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCoverageResult>(nameof(NativeCoverageResult.Lines)));
-    }
-
-    [Fact]
-    public void NativeBlameCommit_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeBlameCommit>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Hash)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Author)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Summary)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Time)));
-    }
-
-    [Fact]
-    public void NativeBlameOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeBlameOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Lang)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Now)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.FirstLine)));
-    }
-
-    [Fact]
-    public void NativeBlameResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeBlameResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeBlameResult>(nameof(NativeBlameResult.Clicked)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeBlameResult>(nameof(NativeBlameResult.Hovered)));
-    }
-
-    [Fact]
-    public void NativeFeatureFlag_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeFeatureFlag>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFeatureFlag>(nameof(NativeFeatureFlag.Key)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFeatureFlag>(nameof(NativeFeatureFlag.Description)));
-    }
-
-    [Fact]
-    public void NativeFeatureFlagsOpts_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeFeatureFlagsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Height)));
-    }
-
-    [Fact]
-    public void NativeFeatureFlagsResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeFeatureFlagsResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFeatureFlagsResult>(nameof(NativeFeatureFlagsResult.Flag)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeFeatureFlagsResult>(nameof(NativeFeatureFlagsResult.Env)));
-    }
-
-    [Fact]
-    public void NativeApiParam_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeApiParam>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.In)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Type)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Required)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Description)));
-    }
-
-    [Fact]
-    public void NativeApiEndpoint_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeApiEndpoint>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Method)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Path)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Summary)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Tag)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Deprecated)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Params)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.ParamCount)));
-    }
-
-    [Fact]
-    public void NativeApiExplorerOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeApiExplorerOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Selected)));
-    }
-
-    [Fact]
-    public void NativeApiExplorerResult_MatchesC()
-    {
-        Assert.Equal(8, Unsafe.SizeOf<NativeApiExplorerResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeApiExplorerResult>(nameof(NativeApiExplorerResult.Selected)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeApiExplorerResult>(nameof(NativeApiExplorerResult.TryIt)));
-    }
-
-    [Fact]
-    public void NativeDotSeries_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDotSeries>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Values)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Name)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Accent)));
-    }
-
-    [Fact]
-    public void NativeDotChartOpts_MatchesC()
-    {
-        Assert.Equal(136, Unsafe.SizeOf<NativeDotChartOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XMin)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XMax)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XUnits)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XFormat)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XStep)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Min)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Max)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Format)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Unit)));
-        Assert.Equal(80, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Pitch)));
-        Assert.Equal(84, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoGrid)));
-        Assert.Equal(85, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoAxis)));
-        Assert.Equal(86, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoReadout)));
-        Assert.Equal(88, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Annotations)));
-        Assert.Equal(96, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.AnnotationCount)));
-        Assert.Equal(104, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XLabel)));
-        Assert.Equal(112, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XLabelUser)));
-        Assert.Equal(120, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.ValueLabel)));
-        Assert.Equal(128, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.ValueLabelUser)));
-    }
-
-    [Fact]
-    public void NativeDotChartResult_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeDotChartResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Hovered)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.X)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Value)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Clicked)));
-    }
-
-    [Fact]
-    public void NativeEventTrackOpts_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeEventTrackOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Width)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Step)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Units)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Format)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.LabelStep)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Selected)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoAdd)));
-        Assert.Equal(57, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoRemove)));
-        Assert.Equal(58, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoAxis)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Label)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.LabelUser)));
-    }
-
-    [Fact]
-    public void NativeEventTrackResult_MatchesC()
-    {
-        Assert.Equal(20, Unsafe.SizeOf<NativeEventTrackResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Changed)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Added)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Removed)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Selected)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Dragging)));
-    }
-
-    [Fact]
-    public void NativeReadoutOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeReadoutOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Unit)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Detail)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Size)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Tone)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Accent)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Align)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeDotDisplayOpts_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeDotDisplayOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Pitch)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Color)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Accent)));
-        Assert.Equal(13, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.NoDim)));
-        Assert.Equal(14, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Marquee)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Align)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Width)));
-    }
-
-    [Fact]
-    public void NativeTextFormat_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTextFormat>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Color)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Bold)));
-        Assert.Equal(5, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Underline)));
-        Assert.Equal(6, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Link)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Style)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Size)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Align)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.List)));
-    }
-
-    [Fact]
-    public void NativeTextStyle_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeTextStyle>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Size)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.PreviewSize)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Font)));
-    }
-
-    [Fact]
-    public void NativeFormatBarOpts_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeFormatBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Styles)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.StyleCount)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Colors)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.ColorCount)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Footer)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.FooterKeys)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.DeleteQuestion)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.NoDelete)));
-        Assert.Equal(65, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.NoMore)));
-    }
-
-    [Fact]
-    public void NativeLiveUser_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeLiveUser>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Name)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Color)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Tone)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.X)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Y)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Says)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Speaking)));
-        Assert.Equal(33, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Away)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Avatar)));
-    }
-
-    [Fact]
-    public void NativeLiveCursorsOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeLiveCursorsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.View)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.NoGlide)));
-    }
-
-    [Fact]
-    public void NativePresencePillOpts_MatchesC()
-    {
-        Assert.Equal(12, Unsafe.SizeOf<NativePresencePillOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.Sentinel)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.Size)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.MaxVisible)));
-    }
-
-    [Fact]
-    public void NativeSelectionRingOpts_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSelectionRingOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Name)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Radius)));
-    }
-
-    [Fact]
-    public void NativeCanvasToggle_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeCanvasToggle>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.On)));
-    }
-
-    [Fact]
-    public void NativeCanvasControlsOpts_MatchesC()
-    {
-        Assert.Equal(56, Unsafe.SizeOf<NativeCanvasControlsOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Steps)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.StepCount)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Content)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Toggles)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.ToggleCount)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.NoFit)));
-        Assert.Equal(53, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.StartSide)));
-    }
-
-    [Fact]
-    public void NativeResultCardOpts_MatchesC()
-    {
-        Assert.Equal(48, Unsafe.SizeOf<NativeResultCardOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Caption)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Badge)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.BadgeTone)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.ImageW)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.ImageH)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Width)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Aspect)));
-    }
-
-    [Fact]
-    public void NativeSelectionAction_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeSelectionAction>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Icon)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Label)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Tone)));
-    }
-
-    [Fact]
-    public void NativeSelectionBarOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeSelectionBarOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Sentinel)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Selected)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.ItemCount)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.CountFormat)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Anchor)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.NoEscape)));
-    }
-
-    [Fact]
-    public void NativeCorners_MatchesC()
-    {
-        Assert.Equal(16, Unsafe.SizeOf<NativeCorners>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Tl)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Tr)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Br)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Bl)));
-    }
-
-    [Fact]
-    public void NativeCanvasResult_MatchesC()
-    {
-        Assert.Equal(28, Unsafe.SizeOf<NativeCanvasResult>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Rect)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Hovered)));
-        Assert.Equal(17, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Pressed)));
-        Assert.Equal(18, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Clicked)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Mouse)));
-    }
-
-    [Fact]
-    public void NativeCanvasOpts_MatchesC()
-    {
-        Assert.Equal(2, Unsafe.SizeOf<NativeCanvasOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeCanvasOpts>(nameof(NativeCanvasOpts.Focusable)));
-        Assert.Equal(1, (int)Marshal.OffsetOf<NativeCanvasOpts>(nameof(NativeCanvasOpts.ComponentInput)));
-    }
-
-    [Fact]
-    public void NativeVertex_MatchesC()
-    {
-        Assert.Equal(64, Unsafe.SizeOf<NativeVertex>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Y)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.U)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.V)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Lx)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Ly)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Hw)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Hh)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RTl)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RTr)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RBr)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RBl)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Border)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Mode)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Color)));
-        Assert.Equal(60, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.BorderColor)));
-    }
-
-    [Fact]
-    public void NativeDrawCmd_MatchesC()
-    {
-        Assert.Equal(32, Unsafe.SizeOf<NativeDrawCmd>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.Clip)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.Texture)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.IndexOffset)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.IndexCount)));
-    }
-
-    [Fact]
-    public void NativeScrollBlit_MatchesC()
-    {
-        Assert.Equal(36, Unsafe.SizeOf<NativeScrollBlit>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Id)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X0)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y0)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X1)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y1)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.DyPx)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.ScrollYPx)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdFirst)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdLast)));
-    }
-
-    [Fact]
-    public void NativeDrawData_MatchesC()
-    {
-        Assert.Equal(80, Unsafe.SizeOf<NativeDrawData>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Vertices)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.VertexCount)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Indices)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.IndexCount)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Commands)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.CommandCount)));
-        Assert.Equal(44, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.WidthPx)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.HeightPx)));
-        Assert.Equal(52, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ClearColor)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.FontAtlas)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlits)));
-        Assert.Equal(72, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlitCount)));
-    }
-
-    [Fact]
-    public void NativeWindowPlacement_MatchesC()
-    {
-        Assert.Equal(24, Unsafe.SizeOf<NativeWindowPlacement>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.X)));
-        Assert.Equal(4, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Y)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.State)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.HasPosition)));
-    }
-
-    [Fact]
-    public void NativeAppDesc_MatchesC()
-    {
-        Assert.Equal(72, Unsafe.SizeOf<NativeAppDesc>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Title)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Width)));
-        Assert.Equal(12, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Height)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.MinWidth)));
-        Assert.Equal(20, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.MinHeight)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.FixedSize)));
-        Assert.Equal(25, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Continuous)));
-        Assert.Equal(26, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.NoVsync)));
-        Assert.Equal(27, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Hidden)));
-        Assert.Equal(28, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Renderer)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Theme)));
-        Assert.Equal(36, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Accent)));
-        Assert.Equal(40, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.FollowSystemTheme)));
-        Assert.Equal(48, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.AppId)));
-        Assert.Equal(56, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Placement)));
-        Assert.Equal(64, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.CustomTitleBar)));
-        Assert.Equal(65, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.LoadSystemCjk)));
-        Assert.Equal(66, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Fullscreen)));
-    }
-
-    [Fact]
-    public void NativeFileDialogOpts_MatchesC()
-    {
-        Assert.Equal(40, Unsafe.SizeOf<NativeFileDialogOpts>());
-        Assert.Equal(0, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Kind)));
-        Assert.Equal(8, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Title)));
-        Assert.Equal(16, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.FilterName)));
-        Assert.Equal(24, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Filter)));
-        Assert.Equal(32, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.DefaultName)));
+    public void AllRecordSizesAndOffsetsMatchTheNativeHeader()
+    {
+        List<string> errors = [];
+        Check("NativeVec2.size", 8, Unsafe.SizeOf<NativeVec2>(), errors);
+        Check("NativeVec2.X", 0, (int)Marshal.OffsetOf<NativeVec2>(nameof(NativeVec2.X)), errors);
+        Check("NativeVec2.Y", 4, (int)Marshal.OffsetOf<NativeVec2>(nameof(NativeVec2.Y)), errors);
+        Check("NativeRect.size", 16, Unsafe.SizeOf<NativeRect>(), errors);
+        Check("NativeRect.X", 0, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.X)), errors);
+        Check("NativeRect.Y", 4, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.Y)), errors);
+        Check("NativeRect.W", 8, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.W)), errors);
+        Check("NativeRect.H", 12, (int)Marshal.OffsetOf<NativeRect>(nameof(NativeRect.H)), errors);
+        Check("NativeColor.size", 4, Unsafe.SizeOf<NativeColor>(), errors);
+        Check("NativeColor.R", 0, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.R)), errors);
+        Check("NativeColor.G", 1, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.G)), errors);
+        Check("NativeColor.B", 2, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.B)), errors);
+        Check("NativeColor.A", 3, (int)Marshal.OffsetOf<NativeColor>(nameof(NativeColor.A)), errors);
+        Check("NativeRendererIface.size", 32, Unsafe.SizeOf<NativeRendererIface>(), errors);
+        Check("NativeRendererIface.User", 0, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.User)), errors);
+        Check("NativeRendererIface.TextureCreate", 8, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureCreate)), errors);
+        Check("NativeRendererIface.TextureUpdate", 16, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureUpdate)), errors);
+        Check("NativeRendererIface.TextureDestroy", 24, (int)Marshal.OffsetOf<NativeRendererIface>(nameof(NativeRendererIface.TextureDestroy)), errors);
+        Check("NativeAllocator.size", 32, Unsafe.SizeOf<NativeAllocator>(), errors);
+        Check("NativeAllocator.Alloc", 0, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Alloc)), errors);
+        Check("NativeAllocator.Realloc", 8, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Realloc)), errors);
+        Check("NativeAllocator.Free", 16, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.Free)), errors);
+        Check("NativeAllocator.User", 24, (int)Marshal.OffsetOf<NativeAllocator>(nameof(NativeAllocator.User)), errors);
+        Check("NativeCtxDesc.size", 88, Unsafe.SizeOf<NativeCtxDesc>(), errors);
+        Check("NativeCtxDesc.Renderer", 0, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Renderer)), errors);
+        Check("NativeCtxDesc.Allocator", 32, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Allocator)), errors);
+        Check("NativeCtxDesc.Theme", 64, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Theme)), errors);
+        Check("NativeCtxDesc.Accent", 68, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Accent)), errors);
+        Check("NativeCtxDesc.NoDefaultFonts", 72, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.NoDefaultFonts)), errors);
+        Check("NativeCtxDesc.Direction", 76, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.Direction)), errors);
+        Check("NativeCtxDesc.LoadSystemCjk", 80, (int)Marshal.OffsetOf<NativeCtxDesc>(nameof(NativeCtxDesc.LoadSystemCjk)), errors);
+        Check("NativeWindowFrame.size", 2, Unsafe.SizeOf<NativeWindowFrame>(), errors);
+        Check("NativeWindowFrame.Maximized", 0, (int)Marshal.OffsetOf<NativeWindowFrame>(nameof(NativeWindowFrame.Maximized)), errors);
+        Check("NativeWindowFrame.Resizable", 1, (int)Marshal.OffsetOf<NativeWindowFrame>(nameof(NativeWindowFrame.Resizable)), errors);
+        Check("NativePlatformIface.size", 64, Unsafe.SizeOf<NativePlatformIface>(), errors);
+        Check("NativePlatformIface.User", 0, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.User)), errors);
+        Check("NativePlatformIface.SetClipboard", 8, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetClipboard)), errors);
+        Check("NativePlatformIface.GetClipboard", 16, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.GetClipboard)), errors);
+        Check("NativePlatformIface.SetCursor", 24, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetCursor)), errors);
+        Check("NativePlatformIface.SetTextInputRect", 32, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.SetTextInputRect)), errors);
+        Check("NativePlatformIface.DrawEmoji", 40, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.DrawEmoji)), errors);
+        Check("NativePlatformIface.WindowFrame", 48, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.WindowFrame)), errors);
+        Check("NativePlatformIface.WindowButton", 56, (int)Marshal.OffsetOf<NativePlatformIface>(nameof(NativePlatformIface.WindowButton)), errors);
+        Check("NativeShadow.size", 16, Unsafe.SizeOf<NativeShadow>(), errors);
+        Check("NativeShadow.Y", 0, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Y)), errors);
+        Check("NativeShadow.Blur", 4, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Blur)), errors);
+        Check("NativeShadow.Spread", 8, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Spread)), errors);
+        Check("NativeShadow.Alpha", 12, (int)Marshal.OffsetOf<NativeShadow>(nameof(NativeShadow.Alpha)), errors);
+        Check("NativeTheme.size", 328, Unsafe.SizeOf<NativeTheme>(), errors);
+        Check("NativeTheme.Colors", 0, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.Colors)), errors);
+        Check("NativeTheme.ToneSky", 140, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneSky)), errors);
+        Check("NativeTheme.ToneTeal", 144, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneTeal)), errors);
+        Check("NativeTheme.ToneGreen", 148, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneGreen)), errors);
+        Check("NativeTheme.ToneAmber", 152, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneAmber)), errors);
+        Check("NativeTheme.ToneRose", 156, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneRose)), errors);
+        Check("NativeTheme.ToneOrchid", 160, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneOrchid)), errors);
+        Check("NativeTheme.ToneViolet", 164, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ToneViolet)), errors);
+        Check("NativeTheme.RadiusControl", 168, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusControl)), errors);
+        Check("NativeTheme.RadiusPanel", 172, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusPanel)), errors);
+        Check("NativeTheme.RadiusSurface", 176, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.RadiusSurface)), errors);
+        Check("NativeTheme.ControlSm", 180, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlSm)), errors);
+        Check("NativeTheme.ControlMd", 184, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlMd)), errors);
+        Check("NativeTheme.ControlLg", 188, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ControlLg)), errors);
+        Check("NativeTheme.TextXs", 192, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextXs)), errors);
+        Check("NativeTheme.TextSm", 196, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextSm)), errors);
+        Check("NativeTheme.TextBody", 200, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextBody)), errors);
+        Check("NativeTheme.TextLg", 204, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.TextLg)), errors);
+        Check("NativeTheme.ShadowResting", 224, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowResting)), errors);
+        Check("NativeTheme.ShadowRaised", 256, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowRaised)), errors);
+        Check("NativeTheme.ShadowFloating", 288, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.ShadowFloating)), errors);
+        Check("NativeTheme.Motion", 320, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.Motion)), errors);
+        Check("NativeTheme.FontScale", 324, (int)Marshal.OffsetOf<NativeTheme>(nameof(NativeTheme.FontScale)), errors);
+        Check("NativeStrings.size", 376, Unsafe.SizeOf<NativeStrings>(), errors);
+        Check("NativeStrings.Month", 0, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Month)), errors);
+        Check("NativeStrings.MonthShort", 96, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.MonthShort)), errors);
+        Check("NativeStrings.Weekday", 192, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Weekday)), errors);
+        Check("NativeStrings.WeekdayShort", 248, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayShort)), errors);
+        Check("NativeStrings.WeekdayMin", 304, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.WeekdayMin)), errors);
+        Check("NativeStrings.Today", 360, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.Today)), errors);
+        Check("NativeStrings.DayFirst", 368, (int)Marshal.OffsetOf<NativeStrings>(nameof(NativeStrings.DayFirst)), errors);
+        Check("NativeTextMetrics.size", 20, Unsafe.SizeOf<NativeTextMetrics>(), errors);
+        Check("NativeTextMetrics.Width", 0, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Width)), errors);
+        Check("NativeTextMetrics.Height", 4, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Height)), errors);
+        Check("NativeTextMetrics.Ascent", 8, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Ascent)), errors);
+        Check("NativeTextMetrics.Descent", 12, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.Descent)), errors);
+        Check("NativeTextMetrics.LineHeight", 16, (int)Marshal.OffsetOf<NativeTextMetrics>(nameof(NativeTextMetrics.LineHeight)), errors);
+        Check("NativeSize.size", 8, Unsafe.SizeOf<NativeSize>(), errors);
+        Check("NativeSize.Kind", 0, (int)Marshal.OffsetOf<NativeSize>(nameof(NativeSize.Kind)), errors);
+        Check("NativeSize.Value", 4, (int)Marshal.OffsetOf<NativeSize>(nameof(NativeSize.Value)), errors);
+        Check("NativeBox.size", 152, Unsafe.SizeOf<NativeBox>(), errors);
+        Check("NativeBox.Sentinel", 0, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Sentinel)), errors);
+        Check("NativeBox.Id", 8, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Id)), errors);
+        Check("NativeBox.Dir", 16, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Dir)), errors);
+        Check("NativeBox.Width", 20, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Width)), errors);
+        Check("NativeBox.Height", 28, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Height)), errors);
+        Check("NativeBox.MinWidth", 36, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinWidth)), errors);
+        Check("NativeBox.MaxWidth", 40, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MaxWidth)), errors);
+        Check("NativeBox.MinHeight", 44, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinHeight)), errors);
+        Check("NativeBox.MaxHeight", 48, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MaxHeight)), errors);
+        Check("NativeBox.Pad", 52, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Pad)), errors);
+        Check("NativeBox.PadX", 56, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadX)), errors);
+        Check("NativeBox.PadY", 60, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadY)), errors);
+        Check("NativeBox.PadTop", 64, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadTop)), errors);
+        Check("NativeBox.PadRight", 68, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadRight)), errors);
+        Check("NativeBox.PadBottom", 72, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadBottom)), errors);
+        Check("NativeBox.PadLeft", 76, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.PadLeft)), errors);
+        Check("NativeBox.Gap", 80, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Gap)), errors);
+        Check("NativeBox.Columns", 84, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Columns)), errors);
+        Check("NativeBox.MinColumnWidth", 88, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.MinColumnWidth)), errors);
+        Check("NativeBox.Wrap", 92, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Wrap)), errors);
+        Check("NativeBox.Align", 96, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Align)), errors);
+        Check("NativeBox.Justify", 100, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Justify)), errors);
+        Check("NativeBox.Bg", 104, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Bg)), errors);
+        Check("NativeBox.BorderColor", 108, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.BorderColor)), errors);
+        Check("NativeBox.Border", 112, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Border)), errors);
+        Check("NativeBox.Radius", 116, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Radius)), errors);
+        Check("NativeBox.RadiusTl", 120, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusTl)), errors);
+        Check("NativeBox.RadiusTr", 124, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusTr)), errors);
+        Check("NativeBox.RadiusBr", 128, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusBr)), errors);
+        Check("NativeBox.RadiusBl", 132, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.RadiusBl)), errors);
+        Check("NativeBox.Elevation", 136, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Elevation)), errors);
+        Check("NativeBox.ScrollX", 140, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.ScrollX)), errors);
+        Check("NativeBox.ScrollY", 141, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.ScrollY)), errors);
+        Check("NativeBox.Clip", 142, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Clip)), errors);
+        Check("NativeBox.Opacity", 144, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Opacity)), errors);
+        Check("NativeBox.Direction", 148, (int)Marshal.OffsetOf<NativeBox>(nameof(NativeBox.Direction)), errors);
+        Check("NativeCardOpts.size", 72, Unsafe.SizeOf<NativeCardOpts>(), errors);
+        Check("NativeCardOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Sentinel)), errors);
+        Check("NativeCardOpts.Id", 8, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Id)), errors);
+        Check("NativeCardOpts.Width", 16, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Width)), errors);
+        Check("NativeCardOpts.Height", 24, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Height)), errors);
+        Check("NativeCardOpts.MinWidth", 32, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.MinWidth)), errors);
+        Check("NativeCardOpts.MaxWidth", 36, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.MaxWidth)), errors);
+        Check("NativeCardOpts.Pad", 40, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Pad)), errors);
+        Check("NativeCardOpts.PadX", 44, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.PadX)), errors);
+        Check("NativeCardOpts.PadY", 48, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.PadY)), errors);
+        Check("NativeCardOpts.Gap", 52, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Gap)), errors);
+        Check("NativeCardOpts.Dir", 56, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Dir)), errors);
+        Check("NativeCardOpts.Align", 60, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Align)), errors);
+        Check("NativeCardOpts.Wrap", 64, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Wrap)), errors);
+        Check("NativeCardOpts.Hoverable", 65, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Hoverable)), errors);
+        Check("NativeCardOpts.Muted", 66, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Muted)), errors);
+        Check("NativeCardOpts.Selected", 67, (int)Marshal.OffsetOf<NativeCardOpts>(nameof(NativeCardOpts.Selected)), errors);
+        Check("NativeScrollOpts.size", 56, Unsafe.SizeOf<NativeScrollOpts>(), errors);
+        Check("NativeScrollOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Sentinel)), errors);
+        Check("NativeScrollOpts.Id", 8, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Id)), errors);
+        Check("NativeScrollOpts.Width", 16, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Width)), errors);
+        Check("NativeScrollOpts.Height", 24, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Height)), errors);
+        Check("NativeScrollOpts.Horizontal", 32, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Horizontal)), errors);
+        Check("NativeScrollOpts.Pad", 36, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Pad)), errors);
+        Check("NativeScrollOpts.Gap", 40, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.Gap)), errors);
+        Check("NativeScrollOpts.FadeEdges", 44, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.FadeEdges)), errors);
+        Check("NativeScrollOpts.FadeColor", 45, (int)Marshal.OffsetOf<NativeScrollOpts>(nameof(NativeScrollOpts.FadeColor)), errors);
+        Check("NativeSplitOpts.size", 32, Unsafe.SizeOf<NativeSplitOpts>(), errors);
+        Check("NativeSplitOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Sentinel)), errors);
+        Check("NativeSplitOpts.Vertical", 4, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Vertical)), errors);
+        Check("NativeSplitOpts.MinFirst", 8, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.MinFirst)), errors);
+        Check("NativeSplitOpts.MinSecond", 12, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.MinSecond)), errors);
+        Check("NativeSplitOpts.Width", 16, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Width)), errors);
+        Check("NativeSplitOpts.Height", 24, (int)Marshal.OffsetOf<NativeSplitOpts>(nameof(NativeSplitOpts.Height)), errors);
+        Check("NativeTextOpts.size", 40, Unsafe.SizeOf<NativeTextOpts>(), errors);
+        Check("NativeTextOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Sentinel)), errors);
+        Check("NativeTextOpts.Font", 4, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Font)), errors);
+        Check("NativeTextOpts.Size", 8, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Size)), errors);
+        Check("NativeTextOpts.Color", 12, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Color)), errors);
+        Check("NativeTextOpts.Align", 16, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Align)), errors);
+        Check("NativeTextOpts.Nowrap", 20, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Nowrap)), errors);
+        Check("NativeTextOpts.Tabular", 21, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Tabular)), errors);
+        Check("NativeTextOpts.Selectable", 22, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Selectable)), errors);
+        Check("NativeTextOpts.Width", 24, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Width)), errors);
+        Check("NativeTextOpts.LineHeight", 32, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.LineHeight)), errors);
+        Check("NativeTextOpts.Direction", 36, (int)Marshal.OffsetOf<NativeTextOpts>(nameof(NativeTextOpts.Direction)), errors);
+        Check("NativeButtonOpts.size", 72, Unsafe.SizeOf<NativeButtonOpts>(), errors);
+        Check("NativeButtonOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Sentinel)), errors);
+        Check("NativeButtonOpts.Variant", 4, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Variant)), errors);
+        Check("NativeButtonOpts.Size", 8, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Size)), errors);
+        Check("NativeButtonOpts.Icon", 16, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Icon)), errors);
+        Check("NativeButtonOpts.IconRight", 24, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.IconRight)), errors);
+        Check("NativeButtonOpts.Disabled", 32, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Disabled)), errors);
+        Check("NativeButtonOpts.Loading", 33, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Loading)), errors);
+        Check("NativeButtonOpts.FullWidth", 34, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.FullWidth)), errors);
+        Check("NativeButtonOpts.Selected", 35, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Selected)), errors);
+        Check("NativeButtonOpts.Tooltip", 40, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Tooltip)), errors);
+        Check("NativeButtonOpts.Shortcut", 48, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Shortcut)), errors);
+        Check("NativeButtonOpts.Width", 56, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Width)), errors);
+        Check("NativeButtonOpts.Color", 64, (int)Marshal.OffsetOf<NativeButtonOpts>(nameof(NativeButtonOpts.Color)), errors);
+        Check("NativeSegmentedOpts.size", 24, Unsafe.SizeOf<NativeSegmentedOpts>(), errors);
+        Check("NativeSegmentedOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Sentinel)), errors);
+        Check("NativeSegmentedOpts.Size", 4, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Size)), errors);
+        Check("NativeSegmentedOpts.FullWidth", 8, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.FullWidth)), errors);
+        Check("NativeSegmentedOpts.Icons", 16, (int)Marshal.OffsetOf<NativeSegmentedOpts>(nameof(NativeSegmentedOpts.Icons)), errors);
+        Check("NativeCheckOpts.size", 24, Unsafe.SizeOf<NativeCheckOpts>(), errors);
+        Check("NativeCheckOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Sentinel)), errors);
+        Check("NativeCheckOpts.Description", 8, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Description)), errors);
+        Check("NativeCheckOpts.Disabled", 16, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Disabled)), errors);
+        Check("NativeCheckOpts.Indeterminate", 17, (int)Marshal.OffsetOf<NativeCheckOpts>(nameof(NativeCheckOpts.Indeterminate)), errors);
+        Check("NativeSliderOpts.size", 40, Unsafe.SizeOf<NativeSliderOpts>(), errors);
+        Check("NativeSliderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Sentinel)), errors);
+        Check("NativeSliderOpts.Step", 4, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Step)), errors);
+        Check("NativeSliderOpts.ShowValue", 8, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.ShowValue)), errors);
+        Check("NativeSliderOpts.Format", 16, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Format)), errors);
+        Check("NativeSliderOpts.Disabled", 24, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Disabled)), errors);
+        Check("NativeSliderOpts.Width", 28, (int)Marshal.OffsetOf<NativeSliderOpts>(nameof(NativeSliderOpts.Width)), errors);
+        Check("NativeChipOpts.size", 24, Unsafe.SizeOf<NativeChipOpts>(), errors);
+        Check("NativeChipOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Sentinel)), errors);
+        Check("NativeChipOpts.Icon", 8, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Icon)), errors);
+        Check("NativeChipOpts.Disabled", 16, (int)Marshal.OffsetOf<NativeChipOpts>(nameof(NativeChipOpts.Disabled)), errors);
+        Check("NativeInputOpts.size", 88, Unsafe.SizeOf<NativeInputOpts>(), errors);
+        Check("NativeInputOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Sentinel)), errors);
+        Check("NativeInputOpts.Label", 8, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Label)), errors);
+        Check("NativeInputOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Placeholder)), errors);
+        Check("NativeInputOpts.Icon", 24, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Icon)), errors);
+        Check("NativeInputOpts.Hint", 32, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Hint)), errors);
+        Check("NativeInputOpts.Error", 40, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Error)), errors);
+        Check("NativeInputOpts.Password", 48, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Password)), errors);
+        Check("NativeInputOpts.Disabled", 49, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Disabled)), errors);
+        Check("NativeInputOpts.Clearable", 50, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Clearable)), errors);
+        Check("NativeInputOpts.Autofocus", 51, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Autofocus)), errors);
+        Check("NativeInputOpts.ReadOnly", 52, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.ReadOnly)), errors);
+        Check("NativeInputOpts.Size", 56, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Size)), errors);
+        Check("NativeInputOpts.Width", 60, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Width)), errors);
+        Check("NativeInputOpts.Height", 68, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Height)), errors);
+        Check("NativeInputOpts.Prefix", 72, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Prefix)), errors);
+        Check("NativeInputOpts.Suffix", 80, (int)Marshal.OffsetOf<NativeInputOpts>(nameof(NativeInputOpts.Suffix)), errors);
+        Check("NativeNumberOpts.size", 48, Unsafe.SizeOf<NativeNumberOpts>(), errors);
+        Check("NativeNumberOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Sentinel)), errors);
+        Check("NativeNumberOpts.Label", 8, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Label)), errors);
+        Check("NativeNumberOpts.Step", 16, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Step)), errors);
+        Check("NativeNumberOpts.Decimals", 24, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Decimals)), errors);
+        Check("NativeNumberOpts.Disabled", 28, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Disabled)), errors);
+        Check("NativeNumberOpts.Width", 32, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Width)), errors);
+        Check("NativeNumberOpts.Suffix", 40, (int)Marshal.OffsetOf<NativeNumberOpts>(nameof(NativeNumberOpts.Suffix)), errors);
+        Check("NativeSelectOpts.size", 48, Unsafe.SizeOf<NativeSelectOpts>(), errors);
+        Check("NativeSelectOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Sentinel)), errors);
+        Check("NativeSelectOpts.Label", 8, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Label)), errors);
+        Check("NativeSelectOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Placeholder)), errors);
+        Check("NativeSelectOpts.Icons", 24, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Icons)), errors);
+        Check("NativeSelectOpts.Searchable", 32, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Searchable)), errors);
+        Check("NativeSelectOpts.Disabled", 33, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Disabled)), errors);
+        Check("NativeSelectOpts.Width", 36, (int)Marshal.OffsetOf<NativeSelectOpts>(nameof(NativeSelectOpts.Width)), errors);
+        Check("NativeDate.size", 12, Unsafe.SizeOf<NativeDate>(), errors);
+        Check("NativeDate.Year", 0, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Year)), errors);
+        Check("NativeDate.Month", 4, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Month)), errors);
+        Check("NativeDate.Day", 8, (int)Marshal.OffsetOf<NativeDate>(nameof(NativeDate.Day)), errors);
+        Check("NativeDateOpts.size", 32, Unsafe.SizeOf<NativeDateOpts>(), errors);
+        Check("NativeDateOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Sentinel)), errors);
+        Check("NativeDateOpts.Label", 8, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Label)), errors);
+        Check("NativeDateOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Placeholder)), errors);
+        Check("NativeDateOpts.Width", 24, (int)Marshal.OffsetOf<NativeDateOpts>(nameof(NativeDateOpts.Width)), errors);
+        Check("NativeTabsOpts.size", 40, Unsafe.SizeOf<NativeTabsOpts>(), errors);
+        Check("NativeTabsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Sentinel)), errors);
+        Check("NativeTabsOpts.Variant", 4, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Variant)), errors);
+        Check("NativeTabsOpts.Icons", 8, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Icons)), errors);
+        Check("NativeTabsOpts.FullWidth", 16, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.FullWidth)), errors);
+        Check("NativeTabsOpts.Badges", 24, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Badges)), errors);
+        Check("NativeTabsOpts.Size", 32, (int)Marshal.OffsetOf<NativeTabsOpts>(nameof(NativeTabsOpts.Size)), errors);
+        Check("NativeNavOpts.size", 40, Unsafe.SizeOf<NativeNavOpts>(), errors);
+        Check("NativeNavOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Sentinel)), errors);
+        Check("NativeNavOpts.Icon", 8, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Icon)), errors);
+        Check("NativeNavOpts.Badge", 16, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Badge)), errors);
+        Check("NativeNavOpts.Selected", 24, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Selected)), errors);
+        Check("NativeNavOpts.Group", 32, (int)Marshal.OffsetOf<NativeNavOpts>(nameof(NativeNavOpts.Group)), errors);
+        Check("NativePopoverOpts.size", 20, Unsafe.SizeOf<NativePopoverOpts>(), errors);
+        Check("NativePopoverOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Sentinel)), errors);
+        Check("NativePopoverOpts.Placement", 4, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Placement)), errors);
+        Check("NativePopoverOpts.Width", 8, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Width)), errors);
+        Check("NativePopoverOpts.Pad", 12, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Pad)), errors);
+        Check("NativePopoverOpts.Gap", 16, (int)Marshal.OffsetOf<NativePopoverOpts>(nameof(NativePopoverOpts.Gap)), errors);
+        Check("NativeTourStep.size", 32, Unsafe.SizeOf<NativeTourStep>(), errors);
+        Check("NativeTourStep.Target", 0, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Target)), errors);
+        Check("NativeTourStep.Title", 8, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Title)), errors);
+        Check("NativeTourStep.Body", 16, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Body)), errors);
+        Check("NativeTourStep.Placement", 24, (int)Marshal.OffsetOf<NativeTourStep>(nameof(NativeTourStep.Placement)), errors);
+        Check("NativeTourOpts.size", 48, Unsafe.SizeOf<NativeTourOpts>(), errors);
+        Check("NativeTourOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Sentinel)), errors);
+        Check("NativeTourOpts.Width", 4, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Width)), errors);
+        Check("NativeTourOpts.Padding", 8, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.Padding)), errors);
+        Check("NativeTourOpts.BlockTarget", 12, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.BlockTarget)), errors);
+        Check("NativeTourOpts.NextLabel", 16, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.NextLabel)), errors);
+        Check("NativeTourOpts.BackLabel", 24, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.BackLabel)), errors);
+        Check("NativeTourOpts.DoneLabel", 32, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.DoneLabel)), errors);
+        Check("NativeTourOpts.CountFormat", 40, (int)Marshal.OffsetOf<NativeTourOpts>(nameof(NativeTourOpts.CountFormat)), errors);
+        Check("NativeMenuOpts.size", 32, Unsafe.SizeOf<NativeMenuOpts>(), errors);
+        Check("NativeMenuOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Sentinel)), errors);
+        Check("NativeMenuOpts.Icon", 8, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Icon)), errors);
+        Check("NativeMenuOpts.Variant", 16, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Variant)), errors);
+        Check("NativeMenuOpts.Placement", 20, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Placement)), errors);
+        Check("NativeMenuOpts.Width", 24, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.Width)), errors);
+        Check("NativeMenuOpts.IconOnly", 28, (int)Marshal.OffsetOf<NativeMenuOpts>(nameof(NativeMenuOpts.IconOnly)), errors);
+        Check("NativeMenuItemOpts.size", 40, Unsafe.SizeOf<NativeMenuItemOpts>(), errors);
+        Check("NativeMenuItemOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Sentinel)), errors);
+        Check("NativeMenuItemOpts.Icon", 8, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Icon)), errors);
+        Check("NativeMenuItemOpts.Shortcut", 16, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Shortcut)), errors);
+        Check("NativeMenuItemOpts.Danger", 24, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Danger)), errors);
+        Check("NativeMenuItemOpts.Disabled", 25, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Disabled)), errors);
+        Check("NativeMenuItemOpts.Checked", 26, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Checked)), errors);
+        Check("NativeMenuItemOpts.Font", 28, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.Font)), errors);
+        Check("NativeMenuItemOpts.TextSize", 32, (int)Marshal.OffsetOf<NativeMenuItemOpts>(nameof(NativeMenuItemOpts.TextSize)), errors);
+        Check("NativeDialogOpts.size", 24, Unsafe.SizeOf<NativeDialogOpts>(), errors);
+        Check("NativeDialogOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Sentinel)), errors);
+        Check("NativeDialogOpts.Description", 8, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Description)), errors);
+        Check("NativeDialogOpts.Width", 16, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Width)), errors);
+        Check("NativeDialogOpts.NoCloseButton", 20, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.NoCloseButton)), errors);
+        Check("NativeDialogOpts.Persistent", 21, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Persistent)), errors);
+        Check("NativeDialogOpts.Draggable", 22, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Draggable)), errors);
+        Check("NativeDialogOpts.Resizable", 23, (int)Marshal.OffsetOf<NativeDialogOpts>(nameof(NativeDialogOpts.Resizable)), errors);
+        Check("NativeSheetOpts.size", 24, Unsafe.SizeOf<NativeSheetOpts>(), errors);
+        Check("NativeSheetOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Sentinel)), errors);
+        Check("NativeSheetOpts.Side", 4, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Side)), errors);
+        Check("NativeSheetOpts.Size", 8, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Size)), errors);
+        Check("NativeSheetOpts.Description", 16, (int)Marshal.OffsetOf<NativeSheetOpts>(nameof(NativeSheetOpts.Description)), errors);
+        Check("NativeToastOpts.size", 40, Unsafe.SizeOf<NativeToastOpts>(), errors);
+        Check("NativeToastOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Sentinel)), errors);
+        Check("NativeToastOpts.Description", 8, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Description)), errors);
+        Check("NativeToastOpts.Tone", 16, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Tone)), errors);
+        Check("NativeToastOpts.Duration", 20, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Duration)), errors);
+        Check("NativeToastOpts.Action", 24, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.Action)), errors);
+        Check("NativeToastOpts.ShowTimer", 32, (int)Marshal.OffsetOf<NativeToastOpts>(nameof(NativeToastOpts.ShowTimer)), errors);
+        Check("NativeAlertOpts.size", 40, Unsafe.SizeOf<NativeAlertOpts>(), errors);
+        Check("NativeAlertOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Sentinel)), errors);
+        Check("NativeAlertOpts.Description", 8, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Description)), errors);
+        Check("NativeAlertOpts.Tone", 16, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Tone)), errors);
+        Check("NativeAlertOpts.Icon", 24, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Icon)), errors);
+        Check("NativeAlertOpts.Dismissible", 32, (int)Marshal.OffsetOf<NativeAlertOpts>(nameof(NativeAlertOpts.Dismissible)), errors);
+        Check("NativeProgressOpts.size", 40, Unsafe.SizeOf<NativeProgressOpts>(), errors);
+        Check("NativeProgressOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Sentinel)), errors);
+        Check("NativeProgressOpts.Indeterminate", 4, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Indeterminate)), errors);
+        Check("NativeProgressOpts.Tone", 8, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Tone)), errors);
+        Check("NativeProgressOpts.Height", 12, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Height)), errors);
+        Check("NativeProgressOpts.Label", 16, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Label)), errors);
+        Check("NativeProgressOpts.ShowValue", 24, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.ShowValue)), errors);
+        Check("NativeProgressOpts.Width", 28, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Width)), errors);
+        Check("NativeProgressOpts.Dither", 36, (int)Marshal.OffsetOf<NativeProgressOpts>(nameof(NativeProgressOpts.Dither)), errors);
+        Check("NativeSpinnerOpts.size", 16, Unsafe.SizeOf<NativeSpinnerOpts>(), errors);
+        Check("NativeSpinnerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Sentinel)), errors);
+        Check("NativeSpinnerOpts.Style", 4, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Style)), errors);
+        Check("NativeSpinnerOpts.Color", 8, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Color)), errors);
+        Check("NativeSpinnerOpts.Track", 12, (int)Marshal.OffsetOf<NativeSpinnerOpts>(nameof(NativeSpinnerOpts.Track)), errors);
+        Check("NativeSkeletonGroupOpts.size", 20, Unsafe.SizeOf<NativeSkeletonGroupOpts>(), errors);
+        Check("NativeSkeletonGroupOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Sentinel)), errors);
+        Check("NativeSkeletonGroupOpts.Dither", 4, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Dither)), errors);
+        Check("NativeSkeletonGroupOpts.Width", 8, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Width)), errors);
+        Check("NativeSkeletonGroupOpts.Gap", 16, (int)Marshal.OffsetOf<NativeSkeletonGroupOpts>(nameof(NativeSkeletonGroupOpts.Gap)), errors);
+        Check("NativeBadgeOpts.size", 32, Unsafe.SizeOf<NativeBadgeOpts>(), errors);
+        Check("NativeBadgeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Sentinel)), errors);
+        Check("NativeBadgeOpts.Tone", 4, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Tone)), errors);
+        Check("NativeBadgeOpts.Dot", 8, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Dot)), errors);
+        Check("NativeBadgeOpts.Solid", 9, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Solid)), errors);
+        Check("NativeBadgeOpts.Icon", 16, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Icon)), errors);
+        Check("NativeBadgeOpts.Size", 24, (int)Marshal.OffsetOf<NativeBadgeOpts>(nameof(NativeBadgeOpts.Size)), errors);
+        Check("NativeAvatarOpts.size", 32, Unsafe.SizeOf<NativeAvatarOpts>(), errors);
+        Check("NativeAvatarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Sentinel)), errors);
+        Check("NativeAvatarOpts.Size", 4, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Size)), errors);
+        Check("NativeAvatarOpts.Image", 8, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Image)), errors);
+        Check("NativeAvatarOpts.Status", 16, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Status)), errors);
+        Check("NativeAvatarOpts.Square", 24, (int)Marshal.OffsetOf<NativeAvatarOpts>(nameof(NativeAvatarOpts.Square)), errors);
+        Check("NativeEmptyOpts.size", 32, Unsafe.SizeOf<NativeEmptyOpts>(), errors);
+        Check("NativeEmptyOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Sentinel)), errors);
+        Check("NativeEmptyOpts.Icon", 8, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Icon)), errors);
+        Check("NativeEmptyOpts.Description", 16, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Description)), errors);
+        Check("NativeEmptyOpts.Action", 24, (int)Marshal.OffsetOf<NativeEmptyOpts>(nameof(NativeEmptyOpts.Action)), errors);
+        Check("NativeMetricOpts.size", 56, Unsafe.SizeOf<NativeMetricOpts>(), errors);
+        Check("NativeMetricOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Sentinel)), errors);
+        Check("NativeMetricOpts.Delta", 4, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Delta)), errors);
+        Check("NativeMetricOpts.DeltaLabel", 8, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.DeltaLabel)), errors);
+        Check("NativeMetricOpts.Spark", 16, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Spark)), errors);
+        Check("NativeMetricOpts.SparkCount", 24, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.SparkCount)), errors);
+        Check("NativeMetricOpts.Icon", 32, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Icon)), errors);
+        Check("NativeMetricOpts.Width", 40, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Width)), errors);
+        Check("NativeMetricOpts.LowerIsBetter", 48, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.LowerIsBetter)), errors);
+        Check("NativeMetricOpts.Color", 49, (int)Marshal.OffsetOf<NativeMetricOpts>(nameof(NativeMetricOpts.Color)), errors);
+        Check("NativeTreeOpts.size", 24, Unsafe.SizeOf<NativeTreeOpts>(), errors);
+        Check("NativeTreeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Sentinel)), errors);
+        Check("NativeTreeOpts.Icon", 8, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Icon)), errors);
+        Check("NativeTreeOpts.Leaf", 16, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Leaf)), errors);
+        Check("NativeTreeOpts.Selected", 17, (int)Marshal.OffsetOf<NativeTreeOpts>(nameof(NativeTreeOpts.Selected)), errors);
+        Check("NativeListItemOpts.size", 48, Unsafe.SizeOf<NativeListItemOpts>(), errors);
+        Check("NativeListItemOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Sentinel)), errors);
+        Check("NativeListItemOpts.Icon", 8, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Icon)), errors);
+        Check("NativeListItemOpts.Subtitle", 16, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Subtitle)), errors);
+        Check("NativeListItemOpts.Trailing", 24, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Trailing)), errors);
+        Check("NativeListItemOpts.Selected", 32, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Selected)), errors);
+        Check("NativeListItemOpts.Avatar", 40, (int)Marshal.OffsetOf<NativeListItemOpts>(nameof(NativeListItemOpts.Avatar)), errors);
+        Check("NativeTableColumn.size", 24, Unsafe.SizeOf<NativeTableColumn>(), errors);
+        Check("NativeTableColumn.Title", 0, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Title)), errors);
+        Check("NativeTableColumn.Width", 8, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Width)), errors);
+        Check("NativeTableColumn.Align", 16, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Align)), errors);
+        Check("NativeTableColumn.Sortable", 20, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.Sortable)), errors);
+        Check("NativeTableColumn.DescendingFirst", 21, (int)Marshal.OffsetOf<NativeTableColumn>(nameof(NativeTableColumn.DescendingFirst)), errors);
+        Check("NativeTableSort.size", 8, Unsafe.SizeOf<NativeTableSort>(), errors);
+        Check("NativeTableSort.Column", 0, (int)Marshal.OffsetOf<NativeTableSort>(nameof(NativeTableSort.Column)), errors);
+        Check("NativeTableSort.Descending", 4, (int)Marshal.OffsetOf<NativeTableSort>(nameof(NativeTableSort.Descending)), errors);
+        Check("NativeTableOpts.size", 32, Unsafe.SizeOf<NativeTableOpts>(), errors);
+        Check("NativeTableOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Sentinel)), errors);
+        Check("NativeTableOpts.Sort", 8, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Sort)), errors);
+        Check("NativeTableOpts.Height", 16, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Height)), errors);
+        Check("NativeTableOpts.Striped", 24, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Striped)), errors);
+        Check("NativeTableOpts.Compact", 25, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Compact)), errors);
+        Check("NativeTableOpts.Selectable", 26, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Selectable)), errors);
+        Check("NativeTableOpts.Plain", 27, (int)Marshal.OffsetOf<NativeTableOpts>(nameof(NativeTableOpts.Plain)), errors);
+        Check("NativeTableGroupRowOpts.size", 8, Unsafe.SizeOf<NativeTableGroupRowOpts>(), errors);
+        Check("NativeTableGroupRowOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Sentinel)), errors);
+        Check("NativeTableGroupRowOpts.Disabled", 4, (int)Marshal.OffsetOf<NativeTableGroupRowOpts>(nameof(NativeTableGroupRowOpts.Disabled)), errors);
+        Check("NativeSeries.size", 24, Unsafe.SizeOf<NativeSeries>(), errors);
+        Check("NativeSeries.Name", 0, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Name)), errors);
+        Check("NativeSeries.Values", 8, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Values)), errors);
+        Check("NativeSeries.Count", 16, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Count)), errors);
+        Check("NativeSeries.Color", 20, (int)Marshal.OffsetOf<NativeSeries>(nameof(NativeSeries.Color)), errors);
+        Check("NativeChartAnnotation.size", 48, Unsafe.SizeOf<NativeChartAnnotation>(), errors);
+        Check("NativeChartAnnotation.Kind", 0, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Kind)), errors);
+        Check("NativeChartAnnotation.X", 8, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.X)), errors);
+        Check("NativeChartAnnotation.Y", 16, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Y)), errors);
+        Check("NativeChartAnnotation.Label", 24, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Label)), errors);
+        Check("NativeChartAnnotation.Detail", 32, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Detail)), errors);
+        Check("NativeChartAnnotation.Accent", 40, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Accent)), errors);
+        Check("NativeChartAnnotation.Color", 41, (int)Marshal.OffsetOf<NativeChartAnnotation>(nameof(NativeChartAnnotation.Color)), errors);
+        Check("NativeChartOpts.size", 88, Unsafe.SizeOf<NativeChartOpts>(), errors);
+        Check("NativeChartOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Sentinel)), errors);
+        Check("NativeChartOpts.Width", 4, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Width)), errors);
+        Check("NativeChartOpts.Height", 12, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Height)), errors);
+        Check("NativeChartOpts.Labels", 16, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Labels)), errors);
+        Check("NativeChartOpts.LabelCount", 24, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.LabelCount)), errors);
+        Check("NativeChartOpts.Area", 28, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Area)), errors);
+        Check("NativeChartOpts.NoGrid", 29, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.NoGrid)), errors);
+        Check("NativeChartOpts.NoLegend", 30, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.NoLegend)), errors);
+        Check("NativeChartOpts.Stacked", 31, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Stacked)), errors);
+        Check("NativeChartOpts.Smooth", 32, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Smooth)), errors);
+        Check("NativeChartOpts.Format", 40, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Format)), errors);
+        Check("NativeChartOpts.Min", 48, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Min)), errors);
+        Check("NativeChartOpts.Max", 52, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Max)), errors);
+        Check("NativeChartOpts.Annotations", 56, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Annotations)), errors);
+        Check("NativeChartOpts.AnnotationCount", 64, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.AnnotationCount)), errors);
+        Check("NativeChartOpts.Dither", 68, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.Dither)), errors);
+        Check("NativeChartOpts.XMin", 72, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.XMin)), errors);
+        Check("NativeChartOpts.XMax", 80, (int)Marshal.OffsetOf<NativeChartOpts>(nameof(NativeChartOpts.XMax)), errors);
+        Check("NativeMeterPart.size", 24, Unsafe.SizeOf<NativeMeterPart>(), errors);
+        Check("NativeMeterPart.Name", 0, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Name)), errors);
+        Check("NativeMeterPart.Value", 8, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Value)), errors);
+        Check("NativeMeterPart.Color", 12, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Color)), errors);
+        Check("NativeMeterPart.Density", 16, (int)Marshal.OffsetOf<NativeMeterPart>(nameof(NativeMeterPart.Density)), errors);
+        Check("NativePatternMeterOpts.size", 56, Unsafe.SizeOf<NativePatternMeterOpts>(), errors);
+        Check("NativePatternMeterOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Sentinel)), errors);
+        Check("NativePatternMeterOpts.Total", 4, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Total)), errors);
+        Check("NativePatternMeterOpts.Label", 8, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Label)), errors);
+        Check("NativePatternMeterOpts.Unit", 16, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Unit)), errors);
+        Check("NativePatternMeterOpts.Format", 24, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Format)), errors);
+        Check("NativePatternMeterOpts.FreeLabel", 32, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.FreeLabel)), errors);
+        Check("NativePatternMeterOpts.Grayscale", 40, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Grayscale)), errors);
+        Check("NativePatternMeterOpts.NoLegend", 41, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.NoLegend)), errors);
+        Check("NativePatternMeterOpts.Height", 44, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Height)), errors);
+        Check("NativePatternMeterOpts.Width", 48, (int)Marshal.OffsetOf<NativePatternMeterOpts>(nameof(NativePatternMeterOpts.Width)), errors);
+        Check("NativeImageOpts.size", 28, Unsafe.SizeOf<NativeImageOpts>(), errors);
+        Check("NativeImageOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Sentinel)), errors);
+        Check("NativeImageOpts.Width", 4, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Width)), errors);
+        Check("NativeImageOpts.Height", 12, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Height)), errors);
+        Check("NativeImageOpts.Radius", 20, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Radius)), errors);
+        Check("NativeImageOpts.Tint", 24, (int)Marshal.OffsetOf<NativeImageOpts>(nameof(NativeImageOpts.Tint)), errors);
+        Check("NativeImageView.size", 12, Unsafe.SizeOf<NativeImageView>(), errors);
+        Check("NativeImageView.Zoom", 0, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Zoom)), errors);
+        Check("NativeImageView.Cx", 4, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Cx)), errors);
+        Check("NativeImageView.Cy", 8, (int)Marshal.OffsetOf<NativeImageView>(nameof(NativeImageView.Cy)), errors);
+        Check("NativeImageViewerOpts.size", 28, Unsafe.SizeOf<NativeImageViewerOpts>(), errors);
+        Check("NativeImageViewerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Sentinel)), errors);
+        Check("NativeImageViewerOpts.Width", 4, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Width)), errors);
+        Check("NativeImageViewerOpts.Height", 12, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Height)), errors);
+        Check("NativeImageViewerOpts.MaxZoom", 20, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.MaxZoom)), errors);
+        Check("NativeImageViewerOpts.NoToolbar", 24, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.NoToolbar)), errors);
+        Check("NativeImageViewerOpts.Checkerboard", 25, (int)Marshal.OffsetOf<NativeImageViewerOpts>(nameof(NativeImageViewerOpts.Checkerboard)), errors);
+        Check("NativeCropperOpts.size", 32, Unsafe.SizeOf<NativeCropperOpts>(), errors);
+        Check("NativeCropperOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Sentinel)), errors);
+        Check("NativeCropperOpts.Width", 4, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Width)), errors);
+        Check("NativeCropperOpts.Height", 12, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Height)), errors);
+        Check("NativeCropperOpts.Aspect", 20, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Aspect)), errors);
+        Check("NativeCropperOpts.Round", 24, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.Round)), errors);
+        Check("NativeCropperOpts.MinSize", 28, (int)Marshal.OffsetOf<NativeCropperOpts>(nameof(NativeCropperOpts.MinSize)), errors);
+        Check("NativeCommand.size", 32, Unsafe.SizeOf<NativeCommand>(), errors);
+        Check("NativeCommand.Title", 0, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Title)), errors);
+        Check("NativeCommand.Icon", 8, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Icon)), errors);
+        Check("NativeCommand.Group", 16, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Group)), errors);
+        Check("NativeCommand.Shortcut", 24, (int)Marshal.OffsetOf<NativeCommand>(nameof(NativeCommand.Shortcut)), errors);
+        Check("NativeChoice.size", 32, Unsafe.SizeOf<NativeChoice>(), errors);
+        Check("NativeChoice.Title", 0, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Title)), errors);
+        Check("NativeChoice.Description", 8, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Description)), errors);
+        Check("NativeChoice.Icon", 16, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Icon)), errors);
+        Check("NativeChoice.Badge", 24, (int)Marshal.OffsetOf<NativeChoice>(nameof(NativeChoice.Badge)), errors);
+        Check("NativeRadioCardsOpts.size", 8, Unsafe.SizeOf<NativeRadioCardsOpts>(), errors);
+        Check("NativeRadioCardsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRadioCardsOpts>(nameof(NativeRadioCardsOpts.Sentinel)), errors);
+        Check("NativeRadioCardsOpts.Columns", 4, (int)Marshal.OffsetOf<NativeRadioCardsOpts>(nameof(NativeRadioCardsOpts.Columns)), errors);
+        Check("NativeTagOpts.size", 40, Unsafe.SizeOf<NativeTagOpts>(), errors);
+        Check("NativeTagOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Sentinel)), errors);
+        Check("NativeTagOpts.Label", 8, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Label)), errors);
+        Check("NativeTagOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Placeholder)), errors);
+        Check("NativeTagOpts.MaxTags", 24, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.MaxTags)), errors);
+        Check("NativeTagOpts.Width", 28, (int)Marshal.OffsetOf<NativeTagOpts>(nameof(NativeTagOpts.Width)), errors);
+        Check("NativeHoldOpts.size", 24, Unsafe.SizeOf<NativeHoldOpts>(), errors);
+        Check("NativeHoldOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Sentinel)), errors);
+        Check("NativeHoldOpts.Duration", 4, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Duration)), errors);
+        Check("NativeHoldOpts.Icon", 8, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Icon)), errors);
+        Check("NativeHoldOpts.Variant", 16, (int)Marshal.OffsetOf<NativeHoldOpts>(nameof(NativeHoldOpts.Variant)), errors);
+        Check("NativeTimelineOpts.size", 40, Unsafe.SizeOf<NativeTimelineOpts>(), errors);
+        Check("NativeTimelineOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Sentinel)), errors);
+        Check("NativeTimelineOpts.Time", 8, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Time)), errors);
+        Check("NativeTimelineOpts.Description", 16, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Description)), errors);
+        Check("NativeTimelineOpts.Icon", 24, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Icon)), errors);
+        Check("NativeTimelineOpts.Tone", 32, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Tone)), errors);
+        Check("NativeTimelineOpts.Last", 36, (int)Marshal.OffsetOf<NativeTimelineOpts>(nameof(NativeTimelineOpts.Last)), errors);
+        Check("NativeSplitButtonOpts.size", 40, Unsafe.SizeOf<NativeSplitButtonOpts>(), errors);
+        Check("NativeSplitButtonOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Sentinel)), errors);
+        Check("NativeSplitButtonOpts.Variant", 4, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Variant)), errors);
+        Check("NativeSplitButtonOpts.Size", 8, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Size)), errors);
+        Check("NativeSplitButtonOpts.Icon", 16, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Icon)), errors);
+        Check("NativeSplitButtonOpts.ItemIcons", 24, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.ItemIcons)), errors);
+        Check("NativeSplitButtonOpts.Disabled", 32, (int)Marshal.OffsetOf<NativeSplitButtonOpts>(nameof(NativeSplitButtonOpts.Disabled)), errors);
+        Check("NativeToggleGroupOpts.size", 24, Unsafe.SizeOf<NativeToggleGroupOpts>(), errors);
+        Check("NativeToggleGroupOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Sentinel)), errors);
+        Check("NativeToggleGroupOpts.Icons", 8, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Icons)), errors);
+        Check("NativeToggleGroupOpts.Exclusive", 16, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Exclusive)), errors);
+        Check("NativeToggleGroupOpts.IconOnly", 17, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.IconOnly)), errors);
+        Check("NativeToggleGroupOpts.Size", 20, (int)Marshal.OffsetOf<NativeToggleGroupOpts>(nameof(NativeToggleGroupOpts.Size)), errors);
+        Check("NativeConfirmOpts.size", 40, Unsafe.SizeOf<NativeConfirmOpts>(), errors);
+        Check("NativeConfirmOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Sentinel)), errors);
+        Check("NativeConfirmOpts.ConfirmLabel", 8, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.ConfirmLabel)), errors);
+        Check("NativeConfirmOpts.Icon", 16, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Icon)), errors);
+        Check("NativeConfirmOpts.Variant", 24, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Variant)), errors);
+        Check("NativeConfirmOpts.Size", 28, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Size)), errors);
+        Check("NativeConfirmOpts.Timeout", 32, (int)Marshal.OffsetOf<NativeConfirmOpts>(nameof(NativeConfirmOpts.Timeout)), errors);
+        Check("NativeStatusButtonOpts.size", 48, Unsafe.SizeOf<NativeStatusButtonOpts>(), errors);
+        Check("NativeStatusButtonOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Sentinel)), errors);
+        Check("NativeStatusButtonOpts.BusyLabel", 8, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.BusyLabel)), errors);
+        Check("NativeStatusButtonOpts.SuccessLabel", 16, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.SuccessLabel)), errors);
+        Check("NativeStatusButtonOpts.ErrorLabel", 24, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.ErrorLabel)), errors);
+        Check("NativeStatusButtonOpts.Icon", 32, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Icon)), errors);
+        Check("NativeStatusButtonOpts.Variant", 40, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Variant)), errors);
+        Check("NativeStatusButtonOpts.Size", 44, (int)Marshal.OffsetOf<NativeStatusButtonOpts>(nameof(NativeStatusButtonOpts.Size)), errors);
+        Check("NativeStatusSpinnerOpts.size", 16, Unsafe.SizeOf<NativeStatusSpinnerOpts>(), errors);
+        Check("NativeStatusSpinnerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Sentinel)), errors);
+        Check("NativeStatusSpinnerOpts.Size", 4, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Size)), errors);
+        Check("NativeStatusSpinnerOpts.Color", 8, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Color)), errors);
+        Check("NativeStatusSpinnerOpts.Keep", 12, (int)Marshal.OffsetOf<NativeStatusSpinnerOpts>(nameof(NativeStatusSpinnerOpts.Keep)), errors);
+        Check("NativeReaction.size", 16, Unsafe.SizeOf<NativeReaction>(), errors);
+        Check("NativeReaction.Icon", 0, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Icon)), errors);
+        Check("NativeReaction.Count", 8, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Count)), errors);
+        Check("NativeReaction.Active", 12, (int)Marshal.OffsetOf<NativeReaction>(nameof(NativeReaction.Active)), errors);
+        Check("NativeSpeedAction.size", 16, Unsafe.SizeOf<NativeSpeedAction>(), errors);
+        Check("NativeSpeedAction.Icon", 0, (int)Marshal.OffsetOf<NativeSpeedAction>(nameof(NativeSpeedAction.Icon)), errors);
+        Check("NativeSpeedAction.Label", 8, (int)Marshal.OffsetOf<NativeSpeedAction>(nameof(NativeSpeedAction.Label)), errors);
+        Check("NativeSpeedDialOpts.size", 32, Unsafe.SizeOf<NativeSpeedDialOpts>(), errors);
+        Check("NativeSpeedDialOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Sentinel)), errors);
+        Check("NativeSpeedDialOpts.Icon", 8, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Icon)), errors);
+        Check("NativeSpeedDialOpts.Placement", 16, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Placement)), errors);
+        Check("NativeSpeedDialOpts.Tooltip", 24, (int)Marshal.OffsetOf<NativeSpeedDialOpts>(nameof(NativeSpeedDialOpts.Tooltip)), errors);
+        Check("NativeUserMenuOpts.size", 48, Unsafe.SizeOf<NativeUserMenuOpts>(), errors);
+        Check("NativeUserMenuOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Sentinel)), errors);
+        Check("NativeUserMenuOpts.Detail", 8, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Detail)), errors);
+        Check("NativeUserMenuOpts.Status", 16, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Status)), errors);
+        Check("NativeUserMenuOpts.Avatar", 24, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Avatar)), errors);
+        Check("NativeUserMenuOpts.Compact", 32, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Compact)), errors);
+        Check("NativeUserMenuOpts.Placement", 36, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Placement)), errors);
+        Check("NativeUserMenuOpts.Width", 40, (int)Marshal.OffsetOf<NativeUserMenuOpts>(nameof(NativeUserMenuOpts.Width)), errors);
+        Check("NativeSwipeAction.size", 24, Unsafe.SizeOf<NativeSwipeAction>(), errors);
+        Check("NativeSwipeAction.Icon", 0, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Icon)), errors);
+        Check("NativeSwipeAction.Label", 8, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Label)), errors);
+        Check("NativeSwipeAction.Tone", 16, (int)Marshal.OffsetOf<NativeSwipeAction>(nameof(NativeSwipeAction.Tone)), errors);
+        Check("NativeGridColumn.size", 32, Unsafe.SizeOf<NativeGridColumn>(), errors);
+        Check("NativeGridColumn.Title", 0, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Title)), errors);
+        Check("NativeGridColumn.Width", 8, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Width)), errors);
+        Check("NativeGridColumn.Align", 12, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Align)), errors);
+        Check("NativeGridColumn.Sortable", 16, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Sortable)), errors);
+        Check("NativeGridColumn.Fixed", 17, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Fixed)), errors);
+        Check("NativeGridColumn.Priority", 20, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.Priority)), errors);
+        Check("NativeGridColumn.DescendingFirst", 24, (int)Marshal.OffsetOf<NativeGridColumn>(nameof(NativeGridColumn.DescendingFirst)), errors);
+        Check("NativeGridOpts.size", 72, Unsafe.SizeOf<NativeGridOpts>(), errors);
+        Check("NativeGridOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Sentinel)), errors);
+        Check("NativeGridOpts.Width", 4, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Width)), errors);
+        Check("NativeGridOpts.Height", 12, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Height)), errors);
+        Check("NativeGridOpts.RowHeight", 20, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.RowHeight)), errors);
+        Check("NativeGridOpts.Selected", 24, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Selected)), errors);
+        Check("NativeGridOpts.Sort", 32, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Sort)), errors);
+        Check("NativeGridOpts.Striped", 40, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Striped)), errors);
+        Check("NativeGridOpts.Cursor", 48, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Cursor)), errors);
+        Check("NativeGridOpts.HideCheckboxes", 56, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.HideCheckboxes)), errors);
+        Check("NativeGridOpts.Anchor", 64, (int)Marshal.OffsetOf<NativeGridOpts>(nameof(NativeGridOpts.Anchor)), errors);
+        Check("NativeFilterField.size", 32, Unsafe.SizeOf<NativeFilterField>(), errors);
+        Check("NativeFilterField.Name", 0, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Name)), errors);
+        Check("NativeFilterField.Icon", 8, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Icon)), errors);
+        Check("NativeFilterField.Options", 16, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.Options)), errors);
+        Check("NativeFilterField.OptionCount", 24, (int)Marshal.OffsetOf<NativeFilterField>(nameof(NativeFilterField.OptionCount)), errors);
+        Check("NativeTreeNode.size", 16, Unsafe.SizeOf<NativeTreeNode>(), errors);
+        Check("NativeTreeNode.Parent", 0, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.Parent)), errors);
+        Check("NativeTreeNode.FirstChild", 4, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.FirstChild)), errors);
+        Check("NativeTreeNode.NextSibling", 8, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.NextSibling)), errors);
+        Check("NativeTreeNode.Flags", 12, (int)Marshal.OffsetOf<NativeTreeNode>(nameof(NativeTreeNode.Flags)), errors);
+        Check("NativeTreeTableOpts.size", 88, Unsafe.SizeOf<NativeTreeTableOpts>(), errors);
+        Check("NativeTreeTableOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Sentinel)), errors);
+        Check("NativeTreeTableOpts.Width", 4, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Width)), errors);
+        Check("NativeTreeTableOpts.Height", 12, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Height)), errors);
+        Check("NativeTreeTableOpts.RowHeight", 20, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.RowHeight)), errors);
+        Check("NativeTreeTableOpts.Root", 24, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Root)), errors);
+        Check("NativeTreeTableOpts.Sort", 32, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Sort)), errors);
+        Check("NativeTreeTableOpts.Cursor", 40, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Cursor)), errors);
+        Check("NativeTreeTableOpts.Guides", 48, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Guides)), errors);
+        Check("NativeTreeTableOpts.Label", 56, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Label)), errors);
+        Check("NativeTreeTableOpts.User", 64, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.User)), errors);
+        Check("NativeTreeTableOpts.Draggable", 72, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.Draggable)), errors);
+        Check("NativeTreeTableOpts.CanDrop", 80, (int)Marshal.OffsetOf<NativeTreeTableOpts>(nameof(NativeTreeTableOpts.CanDrop)), errors);
+        Check("NativeTreeTableEvents.size", 56, Unsafe.SizeOf<NativeTreeTableEvents>(), errors);
+        Check("NativeTreeTableEvents.Activated", 0, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Activated)), errors);
+        Check("NativeTreeTableEvents.Expanded", 4, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Expanded)), errors);
+        Check("NativeTreeTableEvents.Collapsed", 8, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Collapsed)), errors);
+        Check("NativeTreeTableEvents.Load", 16, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Load)), errors);
+        Check("NativeTreeTableEvents.LoadCount", 24, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.LoadCount)), errors);
+        Check("NativeTreeTableEvents.SelectionChanged", 28, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.SelectionChanged)), errors);
+        Check("NativeTreeTableEvents.SortChanged", 29, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.SortChanged)), errors);
+        Check("NativeTreeTableEvents.Dropped", 32, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.Dropped)), errors);
+        Check("NativeTreeTableEvents.DropCount", 40, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropCount)), errors);
+        Check("NativeTreeTableEvents.DropTarget", 44, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropTarget)), errors);
+        Check("NativeTreeTableEvents.DropWhere", 48, (int)Marshal.OffsetOf<NativeTreeTableEvents>(nameof(NativeTreeTableEvents.DropWhere)), errors);
+        Check("NativePathBarOpts.size", 48, Unsafe.SizeOf<NativePathBarOpts>(), errors);
+        Check("NativePathBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Sentinel)), errors);
+        Check("NativePathBarOpts.Icon", 8, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Icon)), errors);
+        Check("NativePathBarOpts.Text", 16, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Text)), errors);
+        Check("NativePathBarOpts.Placeholder", 24, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Placeholder)), errors);
+        Check("NativePathBarOpts.Size", 32, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Size)), errors);
+        Check("NativePathBarOpts.Width", 36, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Width)), errors);
+        Check("NativePathBarOpts.Menus", 44, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.Menus)), errors);
+        Check("NativePathBarOpts.NoEdit", 45, (int)Marshal.OffsetOf<NativePathBarOpts>(nameof(NativePathBarOpts.NoEdit)), errors);
+        Check("NativePathBarResult.size", 24, Unsafe.SizeOf<NativePathBarResult>(), errors);
+        Check("NativePathBarResult.Clicked", 0, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Clicked)), errors);
+        Check("NativePathBarResult.Submitted", 8, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Submitted)), errors);
+        Check("NativePathBarResult.Editing", 16, (int)Marshal.OffsetOf<NativePathBarResult>(nameof(NativePathBarResult.Editing)), errors);
+        Check("NativeFileEntry.size", 32, Unsafe.SizeOf<NativeFileEntry>(), errors);
+        Check("NativeFileEntry.Name", 0, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Name)), errors);
+        Check("NativeFileEntry.Dir", 8, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Dir)), errors);
+        Check("NativeFileEntry.Size", 16, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Size)), errors);
+        Check("NativeFileEntry.Modified", 24, (int)Marshal.OffsetOf<NativeFileEntry>(nameof(NativeFileEntry.Modified)), errors);
+        Check("NativeFileBrowserOpts.size", 80, Unsafe.SizeOf<NativeFileBrowserOpts>(), errors);
+        Check("NativeFileBrowserOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Sentinel)), errors);
+        Check("NativeFileBrowserOpts.Width", 4, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Width)), errors);
+        Check("NativeFileBrowserOpts.Height", 12, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Height)), errors);
+        Check("NativeFileBrowserOpts.Filter", 24, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Filter)), errors);
+        Check("NativeFileBrowserOpts.FoldersOnly", 32, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.FoldersOnly)), errors);
+        Check("NativeFileBrowserOpts.Hidden", 33, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Hidden)), errors);
+        Check("NativeFileBrowserOpts.NoPlaces", 34, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.NoPlaces)), errors);
+        Check("NativeFileBrowserOpts.Places", 40, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.Places)), errors);
+        Check("NativeFileBrowserOpts.PlaceCount", 48, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.PlaceCount)), errors);
+        Check("NativeFileBrowserOpts.List", 56, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.List)), errors);
+        Check("NativeFileBrowserOpts.ListUser", 64, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.ListUser)), errors);
+        Check("NativeFileBrowserOpts.MaxEntries", 72, (int)Marshal.OffsetOf<NativeFileBrowserOpts>(nameof(NativeFileBrowserOpts.MaxEntries)), errors);
+        Check("NativeFileBrowserResult.size", 24, Unsafe.SizeOf<NativeFileBrowserResult>(), errors);
+        Check("NativeFileBrowserResult.Picked", 0, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Picked)), errors);
+        Check("NativeFileBrowserResult.Selected", 8, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Selected)), errors);
+        Check("NativeFileBrowserResult.Navigated", 16, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Navigated)), errors);
+        Check("NativeFileBrowserResult.Error", 17, (int)Marshal.OffsetOf<NativeFileBrowserResult>(nameof(NativeFileBrowserResult.Error)), errors);
+        Check("NativeFilePickerOpts.size", 72, Unsafe.SizeOf<NativeFilePickerOpts>(), errors);
+        Check("NativeFilePickerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Sentinel)), errors);
+        Check("NativeFilePickerOpts.Title", 8, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Title)), errors);
+        Check("NativeFilePickerOpts.Save", 16, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Save)), errors);
+        Check("NativeFilePickerOpts.Folders", 17, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Folders)), errors);
+        Check("NativeFilePickerOpts.Start", 24, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Start)), errors);
+        Check("NativeFilePickerOpts.Name", 32, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Name)), errors);
+        Check("NativeFilePickerOpts.Filter", 40, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.Filter)), errors);
+        Check("NativeFilePickerOpts.FilterLabel", 48, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.FilterLabel)), errors);
+        Check("NativeFilePickerOpts.List", 56, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.List)), errors);
+        Check("NativeFilePickerOpts.ListUser", 64, (int)Marshal.OffsetOf<NativeFilePickerOpts>(nameof(NativeFilePickerOpts.ListUser)), errors);
+        Check("NativeCodeOpts.size", 48, Unsafe.SizeOf<NativeCodeOpts>(), errors);
+        Check("NativeCodeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Sentinel)), errors);
+        Check("NativeCodeOpts.Lang", 8, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Lang)), errors);
+        Check("NativeCodeOpts.Title", 16, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Title)), errors);
+        Check("NativeCodeOpts.LineNumbers", 24, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.LineNumbers)), errors);
+        Check("NativeCodeOpts.HighlightFrom", 28, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.HighlightFrom)), errors);
+        Check("NativeCodeOpts.HighlightTo", 32, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.HighlightTo)), errors);
+        Check("NativeCodeOpts.MaxHeight", 36, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.MaxHeight)), errors);
+        Check("NativeCodeOpts.Size", 40, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.Size)), errors);
+        Check("NativeCodeOpts.NoHeader", 44, (int)Marshal.OffsetOf<NativeCodeOpts>(nameof(NativeCodeOpts.NoHeader)), errors);
+        Check("NativeJsonOpts.size", 20, Unsafe.SizeOf<NativeJsonOpts>(), errors);
+        Check("NativeJsonOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Sentinel)), errors);
+        Check("NativeJsonOpts.ExpandDepth", 4, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.ExpandDepth)), errors);
+        Check("NativeJsonOpts.MaxHeight", 8, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxHeight)), errors);
+        Check("NativeJsonOpts.MaxNodes", 12, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.MaxNodes)), errors);
+        Check("NativeJsonOpts.Plain", 16, (int)Marshal.OffsetOf<NativeJsonOpts>(nameof(NativeJsonOpts.Plain)), errors);
+        Check("NativeMarkdownOpts.size", 32, Unsafe.SizeOf<NativeMarkdownOpts>(), errors);
+        Check("NativeMarkdownOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Sentinel)), errors);
+        Check("NativeMarkdownOpts.Width", 4, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Width)), errors);
+        Check("NativeMarkdownOpts.FitContent", 12, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.FitContent)), errors);
+        Check("NativeMarkdownOpts.Length", 16, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Length)), errors);
+        Check("NativeMarkdownOpts.Size", 20, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Size)), errors);
+        Check("NativeMarkdownOpts.Color", 24, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Color)), errors);
+        Check("NativeMarkdownOpts.Streaming", 28, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Streaming)), errors);
+        Check("NativeMarkdownOpts.Compact", 29, (int)Marshal.OffsetOf<NativeMarkdownOpts>(nameof(NativeMarkdownOpts.Compact)), errors);
+        Check("NativeMarkdownResult.size", 32, Unsafe.SizeOf<NativeMarkdownResult>(), errors);
+        Check("NativeMarkdownResult.Link", 0, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.Link)), errors);
+        Check("NativeMarkdownResult.HoveredLink", 8, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.HoveredLink)), errors);
+        Check("NativeMarkdownResult.TaskOffset", 16, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskOffset)), errors);
+        Check("NativeMarkdownResult.TaskLine", 20, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskLine)), errors);
+        Check("NativeMarkdownResult.TaskChecked", 24, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.TaskChecked)), errors);
+        Check("NativeMarkdownResult.Height", 28, (int)Marshal.OffsetOf<NativeMarkdownResult>(nameof(NativeMarkdownResult.Height)), errors);
+        Check("NativeTextMark.size", 12, Unsafe.SizeOf<NativeTextMark>(), errors);
+        Check("NativeTextMark.Start", 0, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.Start)), errors);
+        Check("NativeTextMark.End", 4, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.End)), errors);
+        Check("NativeTextMark.Color", 8, (int)Marshal.OffsetOf<NativeTextMark>(nameof(NativeTextMark.Color)), errors);
+        Check("NativeCodeEditorOpts.size", 64, Unsafe.SizeOf<NativeCodeEditorOpts>(), errors);
+        Check("NativeCodeEditorOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Sentinel)), errors);
+        Check("NativeCodeEditorOpts.Lang", 8, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Lang)), errors);
+        Check("NativeCodeEditorOpts.Width", 16, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Width)), errors);
+        Check("NativeCodeEditorOpts.Height", 24, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Height)), errors);
+        Check("NativeCodeEditorOpts.Size", 28, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Size)), errors);
+        Check("NativeCodeEditorOpts.TabSize", 32, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.TabSize)), errors);
+        Check("NativeCodeEditorOpts.UseTabs", 36, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.UseTabs)), errors);
+        Check("NativeCodeEditorOpts.ReadOnly", 37, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.ReadOnly)), errors);
+        Check("NativeCodeEditorOpts.NoLineNumbers", 38, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.NoLineNumbers)), errors);
+        Check("NativeCodeEditorOpts.Autofocus", 39, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Autofocus)), errors);
+        Check("NativeCodeEditorOpts.Placeholder", 40, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Placeholder)), errors);
+        Check("NativeCodeEditorOpts.Marks", 48, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.Marks)), errors);
+        Check("NativeCodeEditorOpts.MarkCount", 56, (int)Marshal.OffsetOf<NativeCodeEditorOpts>(nameof(NativeCodeEditorOpts.MarkCount)), errors);
+        Check("NativeCodeEditorResult.size", 44, Unsafe.SizeOf<NativeCodeEditorResult>(), errors);
+        Check("NativeCodeEditorResult.Changed", 0, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Changed)), errors);
+        Check("NativeCodeEditorResult.Refused", 1, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Refused)), errors);
+        Check("NativeCodeEditorResult.Focused", 2, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Focused)), errors);
+        Check("NativeCodeEditorResult.Cursor", 4, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Cursor)), errors);
+        Check("NativeCodeEditorResult.Anchor", 8, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Anchor)), errors);
+        Check("NativeCodeEditorResult.Line", 12, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Line)), errors);
+        Check("NativeCodeEditorResult.Column", 16, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Column)), errors);
+        Check("NativeCodeEditorResult.LineCount", 20, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.LineCount)), errors);
+        Check("NativeCodeEditorResult.Length", 24, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Length)), errors);
+        Check("NativeCodeEditorResult.Bracket", 28, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.Bracket)), errors);
+        Check("NativeCodeEditorResult.BracketMatch", 32, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.BracketMatch)), errors);
+        Check("NativeCodeEditorResult.FindMatches", 36, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.FindMatches)), errors);
+        Check("NativeCodeEditorResult.FindIndex", 40, (int)Marshal.OffsetOf<NativeCodeEditorResult>(nameof(NativeCodeEditorResult.FindIndex)), errors);
+        Check("NativeDiffOpts.size", 72, Unsafe.SizeOf<NativeDiffOpts>(), errors);
+        Check("NativeDiffOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Sentinel)), errors);
+        Check("NativeDiffOpts.Mode", 4, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Mode)), errors);
+        Check("NativeDiffOpts.Language", 8, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Language)), errors);
+        Check("NativeDiffOpts.OldTitle", 16, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.OldTitle)), errors);
+        Check("NativeDiffOpts.NewTitle", 24, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.NewTitle)), errors);
+        Check("NativeDiffOpts.Current", 32, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Current)), errors);
+        Check("NativeDiffOpts.Context", 40, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Context)), errors);
+        Check("NativeDiffOpts.NoFold", 44, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.NoFold)), errors);
+        Check("NativeDiffOpts.IgnoreEol", 45, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.IgnoreEol)), errors);
+        Check("NativeDiffOpts.SplitMinWidth", 48, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.SplitMinWidth)), errors);
+        Check("NativeDiffOpts.Width", 52, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Width)), errors);
+        Check("NativeDiffOpts.Height", 60, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Height)), errors);
+        Check("NativeDiffOpts.Size", 64, (int)Marshal.OffsetOf<NativeDiffOpts>(nameof(NativeDiffOpts.Size)), errors);
+        Check("NativeDiffResult.size", 36, Unsafe.SizeOf<NativeDiffResult>(), errors);
+        Check("NativeDiffResult.Added", 0, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Added)), errors);
+        Check("NativeDiffResult.Removed", 4, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Removed)), errors);
+        Check("NativeDiffResult.Changes", 8, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Changes)), errors);
+        Check("NativeDiffResult.Current", 12, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Current)), errors);
+        Check("NativeDiffResult.CurrentChanged", 16, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.CurrentChanged)), errors);
+        Check("NativeDiffResult.Mode", 20, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Mode)), errors);
+        Check("NativeDiffResult.Folds", 24, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Folds)), errors);
+        Check("NativeDiffResult.Hidden", 28, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Hidden)), errors);
+        Check("NativeDiffResult.Recomputed", 32, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Recomputed)), errors);
+        Check("NativeDiffResult.Approximate", 33, (int)Marshal.OffsetOf<NativeDiffResult>(nameof(NativeDiffResult.Approximate)), errors);
+        Check("NativeDiffRow.size", 20, Unsafe.SizeOf<NativeDiffRow>(), errors);
+        Check("NativeDiffRow.Kind", 0, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Kind)), errors);
+        Check("NativeDiffRow.OldLine", 4, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.OldLine)), errors);
+        Check("NativeDiffRow.NewLine", 8, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.NewLine)), errors);
+        Check("NativeDiffRow.Change", 12, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Change)), errors);
+        Check("NativeDiffRow.Hidden", 16, (int)Marshal.OffsetOf<NativeDiffRow>(nameof(NativeDiffRow.Hidden)), errors);
+        Check("NativeDiffHunk.size", 16, Unsafe.SizeOf<NativeDiffHunk>(), errors);
+        Check("NativeDiffHunk.OldStart", 0, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.OldStart)), errors);
+        Check("NativeDiffHunk.OldCount", 4, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.OldCount)), errors);
+        Check("NativeDiffHunk.NewStart", 8, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.NewStart)), errors);
+        Check("NativeDiffHunk.NewCount", 12, (int)Marshal.OffsetOf<NativeDiffHunk>(nameof(NativeDiffHunk.NewCount)), errors);
+        Check("NativeDiffStats.size", 24, Unsafe.SizeOf<NativeDiffStats>(), errors);
+        Check("NativeDiffStats.Added", 0, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Added)), errors);
+        Check("NativeDiffStats.Removed", 4, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Removed)), errors);
+        Check("NativeDiffStats.Hunks", 8, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Hunks)), errors);
+        Check("NativeDiffStats.OldLines", 12, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.OldLines)), errors);
+        Check("NativeDiffStats.NewLines", 16, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.NewLines)), errors);
+        Check("NativeDiffStats.Approximate", 20, (int)Marshal.OffsetOf<NativeDiffStats>(nameof(NativeDiffStats.Approximate)), errors);
+        Check("NativeDiffRange.size", 8, Unsafe.SizeOf<NativeDiffRange>(), errors);
+        Check("NativeDiffRange.Start", 0, (int)Marshal.OffsetOf<NativeDiffRange>(nameof(NativeDiffRange.Start)), errors);
+        Check("NativeDiffRange.Length", 4, (int)Marshal.OffsetOf<NativeDiffRange>(nameof(NativeDiffRange.Length)), errors);
+        Check("NativeChatOpts.size", 64, Unsafe.SizeOf<NativeChatOpts>(), errors);
+        Check("NativeChatOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Sentinel)), errors);
+        Check("NativeChatOpts.Mine", 4, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Mine)), errors);
+        Check("NativeChatOpts.Author", 8, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Author)), errors);
+        Check("NativeChatOpts.Time", 16, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Time)), errors);
+        Check("NativeChatOpts.Status", 24, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Status)), errors);
+        Check("NativeChatOpts.Grouped", 32, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Grouped)), errors);
+        Check("NativeChatOpts.LastInGroup", 33, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.LastInGroup)), errors);
+        Check("NativeChatOpts.Avatar", 40, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Avatar)), errors);
+        Check("NativeChatOpts.Markdown", 48, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.Markdown)), errors);
+        Check("NativeChatOpts.MarkdownResult", 56, (int)Marshal.OffsetOf<NativeChatOpts>(nameof(NativeChatOpts.MarkdownResult)), errors);
+        Check("NativeCommentOpts.size", 56, Unsafe.SizeOf<NativeCommentOpts>(), errors);
+        Check("NativeCommentOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Sentinel)), errors);
+        Check("NativeCommentOpts.Time", 8, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Time)), errors);
+        Check("NativeCommentOpts.Depth", 16, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Depth)), errors);
+        Check("NativeCommentOpts.Likes", 24, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Likes)), errors);
+        Check("NativeCommentOpts.Liked", 32, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Liked)), errors);
+        Check("NativeCommentOpts.Edited", 40, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Edited)), errors);
+        Check("NativeCommentOpts.Badge", 48, (int)Marshal.OffsetOf<NativeCommentOpts>(nameof(NativeCommentOpts.Badge)), errors);
+        Check("NativePresenceUser.size", 32, Unsafe.SizeOf<NativePresenceUser>(), errors);
+        Check("NativePresenceUser.Name", 0, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Name)), errors);
+        Check("NativePresenceUser.Color", 8, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Color)), errors);
+        Check("NativePresenceUser.Avatar", 16, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Avatar)), errors);
+        Check("NativePresenceUser.Idle", 24, (int)Marshal.OffsetOf<NativePresenceUser>(nameof(NativePresenceUser.Idle)), errors);
+        Check("NativeCarouselOpts.size", 20, Unsafe.SizeOf<NativeCarouselOpts>(), errors);
+        Check("NativeCarouselOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Sentinel)), errors);
+        Check("NativeCarouselOpts.Height", 4, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Height)), errors);
+        Check("NativeCarouselOpts.AutoAdvance", 8, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.AutoAdvance)), errors);
+        Check("NativeCarouselOpts.Gap", 12, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Gap)), errors);
+        Check("NativeCarouselOpts.NoArrows", 16, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.NoArrows)), errors);
+        Check("NativeCarouselOpts.NoDots", 17, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.NoDots)), errors);
+        Check("NativeCarouselOpts.Loop", 18, (int)Marshal.OffsetOf<NativeCarouselOpts>(nameof(NativeCarouselOpts.Loop)), errors);
+        Check("NativeCompareOpts.size", 40, Unsafe.SizeOf<NativeCompareOpts>(), errors);
+        Check("NativeCompareOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Sentinel)), errors);
+        Check("NativeCompareOpts.Width", 4, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Width)), errors);
+        Check("NativeCompareOpts.Height", 12, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Height)), errors);
+        Check("NativeCompareOpts.BeforeLabel", 16, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.BeforeLabel)), errors);
+        Check("NativeCompareOpts.AfterLabel", 24, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.AfterLabel)), errors);
+        Check("NativeCompareOpts.Aspect", 32, (int)Marshal.OffsetOf<NativeCompareOpts>(nameof(NativeCompareOpts.Aspect)), errors);
+        Check("NativeCardStackOpts.size", 20, Unsafe.SizeOf<NativeCardStackOpts>(), errors);
+        Check("NativeCardStackOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Sentinel)), errors);
+        Check("NativeCardStackOpts.Width", 4, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Width)), errors);
+        Check("NativeCardStackOpts.Height", 12, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Height)), errors);
+        Check("NativeCardStackOpts.Visible", 16, (int)Marshal.OffsetOf<NativeCardStackOpts>(nameof(NativeCardStackOpts.Visible)), errors);
+        Check("NativeCounterOpts.size", 32, Unsafe.SizeOf<NativeCounterOpts>(), errors);
+        Check("NativeCounterOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Sentinel)), errors);
+        Check("NativeCounterOpts.Format", 8, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Format)), errors);
+        Check("NativeCounterOpts.Size", 16, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Size)), errors);
+        Check("NativeCounterOpts.Font", 20, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Font)), errors);
+        Check("NativeCounterOpts.Color", 24, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.Color)), errors);
+        Check("NativeCounterOpts.GroupThousands", 28, (int)Marshal.OffsetOf<NativeCounterOpts>(nameof(NativeCounterOpts.GroupThousands)), errors);
+        Check("NativeTickerItem.size", 24, Unsafe.SizeOf<NativeTickerItem>(), errors);
+        Check("NativeTickerItem.Label", 0, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Label)), errors);
+        Check("NativeTickerItem.Value", 8, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Value)), errors);
+        Check("NativeTickerItem.Delta", 16, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.Delta)), errors);
+        Check("NativeTickerItem.LowerIsBetter", 20, (int)Marshal.OffsetOf<NativeTickerItem>(nameof(NativeTickerItem.LowerIsBetter)), errors);
+        Check("NativeTickerOpts.size", 12, Unsafe.SizeOf<NativeTickerOpts>(), errors);
+        Check("NativeTickerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Sentinel)), errors);
+        Check("NativeTickerOpts.Speed", 4, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Speed)), errors);
+        Check("NativeTickerOpts.Height", 8, (int)Marshal.OffsetOf<NativeTickerOpts>(nameof(NativeTickerOpts.Height)), errors);
+        Check("NativeHeatmapOpts.size", 56, Unsafe.SizeOf<NativeHeatmapOpts>(), errors);
+        Check("NativeHeatmapOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Sentinel)), errors);
+        Check("NativeHeatmapOpts.RowLabels", 8, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.RowLabels)), errors);
+        Check("NativeHeatmapOpts.ColLabels", 16, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.ColLabels)), errors);
+        Check("NativeHeatmapOpts.Cell", 24, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Cell)), errors);
+        Check("NativeHeatmapOpts.Min", 28, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Min)), errors);
+        Check("NativeHeatmapOpts.Max", 32, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Max)), errors);
+        Check("NativeHeatmapOpts.Color", 36, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Color)), errors);
+        Check("NativeHeatmapOpts.Format", 40, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Format)), errors);
+        Check("NativeHeatmapOpts.Width", 48, (int)Marshal.OffsetOf<NativeHeatmapOpts>(nameof(NativeHeatmapOpts.Width)), errors);
+        Check("NativeCalendarHeatmapOpts.size", 32, Unsafe.SizeOf<NativeCalendarHeatmapOpts>(), errors);
+        Check("NativeCalendarHeatmapOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Sentinel)), errors);
+        Check("NativeCalendarHeatmapOpts.Cell", 4, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Cell)), errors);
+        Check("NativeCalendarHeatmapOpts.Color", 8, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Color)), errors);
+        Check("NativeCalendarHeatmapOpts.Format", 16, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Format)), errors);
+        Check("NativeCalendarHeatmapOpts.Unit", 24, (int)Marshal.OffsetOf<NativeCalendarHeatmapOpts>(nameof(NativeCalendarHeatmapOpts.Unit)), errors);
+        Check("NativeVizItem.size", 16, Unsafe.SizeOf<NativeVizItem>(), errors);
+        Check("NativeVizItem.Label", 0, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Label)), errors);
+        Check("NativeVizItem.Value", 8, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Value)), errors);
+        Check("NativeVizItem.Color", 12, (int)Marshal.OffsetOf<NativeVizItem>(nameof(NativeVizItem.Color)), errors);
+        Check("NativeTreemapOpts.size", 32, Unsafe.SizeOf<NativeTreemapOpts>(), errors);
+        Check("NativeTreemapOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Sentinel)), errors);
+        Check("NativeTreemapOpts.Width", 4, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Width)), errors);
+        Check("NativeTreemapOpts.Height", 12, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Height)), errors);
+        Check("NativeTreemapOpts.Format", 16, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Format)), errors);
+        Check("NativeTreemapOpts.Selected", 24, (int)Marshal.OffsetOf<NativeTreemapOpts>(nameof(NativeTreemapOpts.Selected)), errors);
+        Check("NativeRadarOpts.size", 32, Unsafe.SizeOf<NativeRadarOpts>(), errors);
+        Check("NativeRadarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Sentinel)), errors);
+        Check("NativeRadarOpts.Size", 4, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Size)), errors);
+        Check("NativeRadarOpts.Max", 8, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Max)), errors);
+        Check("NativeRadarOpts.Format", 16, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.Format)), errors);
+        Check("NativeRadarOpts.NoLegend", 24, (int)Marshal.OffsetOf<NativeRadarOpts>(nameof(NativeRadarOpts.NoLegend)), errors);
+        Check("NativeFunnelOpts.size", 32, Unsafe.SizeOf<NativeFunnelOpts>(), errors);
+        Check("NativeFunnelOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Sentinel)), errors);
+        Check("NativeFunnelOpts.Width", 4, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Width)), errors);
+        Check("NativeFunnelOpts.Height", 12, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Height)), errors);
+        Check("NativeFunnelOpts.Format", 16, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Format)), errors);
+        Check("NativeFunnelOpts.Color", 24, (int)Marshal.OffsetOf<NativeFunnelOpts>(nameof(NativeFunnelOpts.Color)), errors);
+        Check("NativeSankeyLink.size", 12, Unsafe.SizeOf<NativeSankeyLink>(), errors);
+        Check("NativeSankeyLink.From", 0, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.From)), errors);
+        Check("NativeSankeyLink.To", 4, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.To)), errors);
+        Check("NativeSankeyLink.Value", 8, (int)Marshal.OffsetOf<NativeSankeyLink>(nameof(NativeSankeyLink.Value)), errors);
+        Check("NativeSankeyOpts.size", 40, Unsafe.SizeOf<NativeSankeyOpts>(), errors);
+        Check("NativeSankeyOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Sentinel)), errors);
+        Check("NativeSankeyOpts.Width", 4, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Width)), errors);
+        Check("NativeSankeyOpts.Height", 12, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Height)), errors);
+        Check("NativeSankeyOpts.Format", 16, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.Format)), errors);
+        Check("NativeSankeyOpts.NodeWidth", 24, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.NodeWidth)), errors);
+        Check("NativeSankeyOpts.NodeColors", 32, (int)Marshal.OffsetOf<NativeSankeyOpts>(nameof(NativeSankeyOpts.NodeColors)), errors);
+        Check("NativeWaffleOpts.size", 24, Unsafe.SizeOf<NativeWaffleOpts>(), errors);
+        Check("NativeWaffleOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Sentinel)), errors);
+        Check("NativeWaffleOpts.Cell", 4, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Cell)), errors);
+        Check("NativeWaffleOpts.Columns", 8, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Columns)), errors);
+        Check("NativeWaffleOpts.Rows", 12, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Rows)), errors);
+        Check("NativeWaffleOpts.Format", 16, (int)Marshal.OffsetOf<NativeWaffleOpts>(nameof(NativeWaffleOpts.Format)), errors);
+        Check("NativeSplitBarOpts.size", 32, Unsafe.SizeOf<NativeSplitBarOpts>(), errors);
+        Check("NativeSplitBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Sentinel)), errors);
+        Check("NativeSplitBarOpts.Width", 4, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Width)), errors);
+        Check("NativeSplitBarOpts.Height", 12, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Height)), errors);
+        Check("NativeSplitBarOpts.Format", 16, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.Format)), errors);
+        Check("NativeSplitBarOpts.NoLegend", 24, (int)Marshal.OffsetOf<NativeSplitBarOpts>(nameof(NativeSplitBarOpts.NoLegend)), errors);
+        Check("NativeBarListOpts.size", 40, Unsafe.SizeOf<NativeBarListOpts>(), errors);
+        Check("NativeBarListOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Sentinel)), errors);
+        Check("NativeBarListOpts.Width", 4, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Width)), errors);
+        Check("NativeBarListOpts.Format", 16, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Format)), errors);
+        Check("NativeBarListOpts.MaxRows", 24, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.MaxRows)), errors);
+        Check("NativeBarListOpts.KeepOrder", 28, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.KeepOrder)), errors);
+        Check("NativeBarListOpts.Color", 29, (int)Marshal.OffsetOf<NativeBarListOpts>(nameof(NativeBarListOpts.Color)), errors);
+        Check("NativeRingsOpts.size", 40, Unsafe.SizeOf<NativeRingsOpts>(), errors);
+        Check("NativeRingsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Sentinel)), errors);
+        Check("NativeRingsOpts.Size", 4, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Size)), errors);
+        Check("NativeRingsOpts.Thickness", 8, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Thickness)), errors);
+        Check("NativeRingsOpts.Center", 16, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Center)), errors);
+        Check("NativeRingsOpts.Caption", 24, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Caption)), errors);
+        Check("NativeRingsOpts.Legend", 32, (int)Marshal.OffsetOf<NativeRingsOpts>(nameof(NativeRingsOpts.Legend)), errors);
+        Check("NativeScatterSeries.size", 32, Unsafe.SizeOf<NativeScatterSeries>(), errors);
+        Check("NativeScatterSeries.Name", 0, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Name)), errors);
+        Check("NativeScatterSeries.Points", 8, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Points)), errors);
+        Check("NativeScatterSeries.Sizes", 16, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Sizes)), errors);
+        Check("NativeScatterSeries.Count", 24, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Count)), errors);
+        Check("NativeScatterSeries.Color", 28, (int)Marshal.OffsetOf<NativeScatterSeries>(nameof(NativeScatterSeries.Color)), errors);
+        Check("NativeScatterOpts.size", 56, Unsafe.SizeOf<NativeScatterOpts>(), errors);
+        Check("NativeScatterOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Sentinel)), errors);
+        Check("NativeScatterOpts.Width", 4, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Width)), errors);
+        Check("NativeScatterOpts.Height", 12, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.Height)), errors);
+        Check("NativeScatterOpts.XLabel", 16, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.XLabel)), errors);
+        Check("NativeScatterOpts.YLabel", 24, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.YLabel)), errors);
+        Check("NativeScatterOpts.XFormat", 32, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.XFormat)), errors);
+        Check("NativeScatterOpts.YFormat", 40, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.YFormat)), errors);
+        Check("NativeScatterOpts.NoLegend", 48, (int)Marshal.OffsetOf<NativeScatterOpts>(nameof(NativeScatterOpts.NoLegend)), errors);
+        Check("NativeGaugeBand.size", 16, Unsafe.SizeOf<NativeGaugeBand>(), errors);
+        Check("NativeGaugeBand.To", 0, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.To)), errors);
+        Check("NativeGaugeBand.Tone", 4, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.Tone)), errors);
+        Check("NativeGaugeBand.Name", 8, (int)Marshal.OffsetOf<NativeGaugeBand>(nameof(NativeGaugeBand.Name)), errors);
+        Check("NativeRadialGaugeOpts.size", 88, Unsafe.SizeOf<NativeRadialGaugeOpts>(), errors);
+        Check("NativeRadialGaugeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Sentinel)), errors);
+        Check("NativeRadialGaugeOpts.Label", 8, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Label)), errors);
+        Check("NativeRadialGaugeOpts.Format", 16, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Format)), errors);
+        Check("NativeRadialGaugeOpts.Unit", 24, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Unit)), errors);
+        Check("NativeRadialGaugeOpts.Size", 32, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Size)), errors);
+        Check("NativeRadialGaugeOpts.Sweep", 36, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Sweep)), errors);
+        Check("NativeRadialGaugeOpts.Bands", 40, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Bands)), errors);
+        Check("NativeRadialGaugeOpts.BandCount", 48, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.BandCount)), errors);
+        Check("NativeRadialGaugeOpts.Ticks", 52, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Ticks)), errors);
+        Check("NativeRadialGaugeOpts.Target", 56, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Target)), errors);
+        Check("NativeRadialGaugeOpts.ShowTarget", 60, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.ShowTarget)), errors);
+        Check("NativeRadialGaugeOpts.NoNeedle", 61, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.NoNeedle)), errors);
+        Check("NativeRadialGaugeOpts.Style", 64, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Style)), errors);
+        Check("NativeRadialGaugeOpts.Detail", 72, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Detail)), errors);
+        Check("NativeRadialGaugeOpts.Color", 80, (int)Marshal.OffsetOf<NativeRadialGaugeOpts>(nameof(NativeRadialGaugeOpts.Color)), errors);
+        Check("NativeCandle.size", 20, Unsafe.SizeOf<NativeCandle>(), errors);
+        Check("NativeCandle.Open", 0, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Open)), errors);
+        Check("NativeCandle.High", 4, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.High)), errors);
+        Check("NativeCandle.Low", 8, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Low)), errors);
+        Check("NativeCandle.Close", 12, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Close)), errors);
+        Check("NativeCandle.Volume", 16, (int)Marshal.OffsetOf<NativeCandle>(nameof(NativeCandle.Volume)), errors);
+        Check("NativeCandlestickOpts.size", 56, Unsafe.SizeOf<NativeCandlestickOpts>(), errors);
+        Check("NativeCandlestickOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Sentinel)), errors);
+        Check("NativeCandlestickOpts.Width", 4, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Width)), errors);
+        Check("NativeCandlestickOpts.Height", 12, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Height)), errors);
+        Check("NativeCandlestickOpts.Labels", 16, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Labels)), errors);
+        Check("NativeCandlestickOpts.Format", 24, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Format)), errors);
+        Check("NativeCandlestickOpts.Overlays", 32, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Overlays)), errors);
+        Check("NativeCandlestickOpts.OverlayCount", 40, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.OverlayCount)), errors);
+        Check("NativeCandlestickOpts.NoVolume", 44, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.NoVolume)), errors);
+        Check("NativeCandlestickOpts.Ohlc", 45, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Ohlc)), errors);
+        Check("NativeCandlestickOpts.Up", 46, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Up)), errors);
+        Check("NativeCandlestickOpts.Down", 50, (int)Marshal.OffsetOf<NativeCandlestickOpts>(nameof(NativeCandlestickOpts.Down)), errors);
+        Check("NativeTextFxOpts.size", 40, Unsafe.SizeOf<NativeTextFxOpts>(), errors);
+        Check("NativeTextFxOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Sentinel)), errors);
+        Check("NativeTextFxOpts.Font", 4, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Font)), errors);
+        Check("NativeTextFxOpts.Size", 8, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Size)), errors);
+        Check("NativeTextFxOpts.Color", 12, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Color)), errors);
+        Check("NativeTextFxOpts.Width", 16, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Width)), errors);
+        Check("NativeTextFxOpts.Nowrap", 24, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Nowrap)), errors);
+        Check("NativeTextFxOpts.Speed", 28, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Speed)), errors);
+        Check("NativeTextFxOpts.Delay", 32, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Delay)), errors);
+        Check("NativeTextFxOpts.Caret", 36, (int)Marshal.OffsetOf<NativeTextFxOpts>(nameof(NativeTextFxOpts.Caret)), errors);
+        Check("NativeGradientTextOpts.size", 32, Unsafe.SizeOf<NativeGradientTextOpts>(), errors);
+        Check("NativeGradientTextOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Sentinel)), errors);
+        Check("NativeGradientTextOpts.Font", 4, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Font)), errors);
+        Check("NativeGradientTextOpts.Size", 8, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Size)), errors);
+        Check("NativeGradientTextOpts.From", 12, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.From)), errors);
+        Check("NativeGradientTextOpts.To", 16, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.To)), errors);
+        Check("NativeGradientTextOpts.Animate", 20, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Animate)), errors);
+        Check("NativeGradientTextOpts.Width", 24, (int)Marshal.OffsetOf<NativeGradientTextOpts>(nameof(NativeGradientTextOpts.Width)), errors);
+        Check("NativeSpotlightOpts.size", 36, Unsafe.SizeOf<NativeSpotlightOpts>(), errors);
+        Check("NativeSpotlightOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Sentinel)), errors);
+        Check("NativeSpotlightOpts.Width", 4, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Width)), errors);
+        Check("NativeSpotlightOpts.Height", 12, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Height)), errors);
+        Check("NativeSpotlightOpts.Pad", 20, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Pad)), errors);
+        Check("NativeSpotlightOpts.Gap", 24, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Gap)), errors);
+        Check("NativeSpotlightOpts.Color", 28, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Color)), errors);
+        Check("NativeSpotlightOpts.Beam", 32, (int)Marshal.OffsetOf<NativeSpotlightOpts>(nameof(NativeSpotlightOpts.Beam)), errors);
+        Check("NativeLoaderOpts.size", 16, Unsafe.SizeOf<NativeLoaderOpts>(), errors);
+        Check("NativeLoaderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Sentinel)), errors);
+        Check("NativeLoaderOpts.Style", 4, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Style)), errors);
+        Check("NativeLoaderOpts.Size", 8, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Size)), errors);
+        Check("NativeLoaderOpts.Color", 12, (int)Marshal.OffsetOf<NativeLoaderOpts>(nameof(NativeLoaderOpts.Color)), errors);
+        Check("NativeDockOpts.size", 12, Unsafe.SizeOf<NativeDockOpts>(), errors);
+        Check("NativeDockOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Sentinel)), errors);
+        Check("NativeDockOpts.Size", 4, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Size)), errors);
+        Check("NativeDockOpts.Magnify", 8, (int)Marshal.OffsetOf<NativeDockOpts>(nameof(NativeDockOpts.Magnify)), errors);
+        Check("NativeDockItemOpts.size", 16, Unsafe.SizeOf<NativeDockItemOpts>(), errors);
+        Check("NativeDockItemOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Sentinel)), errors);
+        Check("NativeDockItemOpts.Color", 4, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Color)), errors);
+        Check("NativeDockItemOpts.Running", 8, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Running)), errors);
+        Check("NativeDockItemOpts.Badge", 12, (int)Marshal.OffsetOf<NativeDockItemOpts>(nameof(NativeDockItemOpts.Badge)), errors);
+        Check("NativeTabBarItem.size", 24, Unsafe.SizeOf<NativeTabBarItem>(), errors);
+        Check("NativeTabBarItem.Icon", 0, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Icon)), errors);
+        Check("NativeTabBarItem.Label", 8, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Label)), errors);
+        Check("NativeTabBarItem.Badge", 16, (int)Marshal.OffsetOf<NativeTabBarItem>(nameof(NativeTabBarItem.Badge)), errors);
+        Check("NativeTabBarOpts.size", 16, Unsafe.SizeOf<NativeTabBarOpts>(), errors);
+        Check("NativeTabBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.Sentinel)), errors);
+        Check("NativeTabBarOpts.Width", 4, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.Width)), errors);
+        Check("NativeTabBarOpts.LabelsOnSelectedOnly", 12, (int)Marshal.OffsetOf<NativeTabBarOpts>(nameof(NativeTabBarOpts.LabelsOnSelectedOnly)), errors);
+        Check("NativeTileOpts.size", 40, Unsafe.SizeOf<NativeTileOpts>(), errors);
+        Check("NativeTileOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Sentinel)), errors);
+        Check("NativeTileOpts.Icon", 8, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Icon)), errors);
+        Check("NativeTileOpts.Detail", 16, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Detail)), errors);
+        Check("NativeTileOpts.Color", 24, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Color)), errors);
+        Check("NativeTileOpts.Width", 28, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Width)), errors);
+        Check("NativeTileOpts.Wide", 36, (int)Marshal.OffsetOf<NativeTileOpts>(nameof(NativeTileOpts.Wide)), errors);
+        Check("NativeWaveformOpts.size", 28, Unsafe.SizeOf<NativeWaveformOpts>(), errors);
+        Check("NativeWaveformOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Sentinel)), errors);
+        Check("NativeWaveformOpts.Width", 4, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Width)), errors);
+        Check("NativeWaveformOpts.Height", 12, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Height)), errors);
+        Check("NativeWaveformOpts.Bar", 16, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Bar)), errors);
+        Check("NativeWaveformOpts.Gap", 20, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Gap)), errors);
+        Check("NativeWaveformOpts.Color", 24, (int)Marshal.OffsetOf<NativeWaveformOpts>(nameof(NativeWaveformOpts.Color)), errors);
+        Check("NativeNowPlaying.size", 40, Unsafe.SizeOf<NativeNowPlaying>(), errors);
+        Check("NativeNowPlaying.Title", 0, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Title)), errors);
+        Check("NativeNowPlaying.Artist", 8, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Artist)), errors);
+        Check("NativeNowPlaying.Art", 16, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Art)), errors);
+        Check("NativeNowPlaying.ArtColor", 24, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.ArtColor)), errors);
+        Check("NativeNowPlaying.Position", 28, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Position)), errors);
+        Check("NativeNowPlaying.Duration", 32, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Duration)), errors);
+        Check("NativeNowPlaying.Playing", 36, (int)Marshal.OffsetOf<NativeNowPlaying>(nameof(NativeNowPlaying.Playing)), errors);
+        Check("NativeNowPlayingOpts.size", 16, Unsafe.SizeOf<NativeNowPlayingOpts>(), errors);
+        Check("NativeNowPlayingOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Sentinel)), errors);
+        Check("NativeNowPlayingOpts.Width", 4, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Width)), errors);
+        Check("NativeNowPlayingOpts.Compact", 12, (int)Marshal.OffsetOf<NativeNowPlayingOpts>(nameof(NativeNowPlayingOpts.Compact)), errors);
+        Check("NativeReasoningOpts.size", 24, Unsafe.SizeOf<NativeReasoningOpts>(), errors);
+        Check("NativeReasoningOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Sentinel)), errors);
+        Check("NativeReasoningOpts.Thinking", 4, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Thinking)), errors);
+        Check("NativeReasoningOpts.Seconds", 8, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Seconds)), errors);
+        Check("NativeReasoningOpts.Title", 16, (int)Marshal.OffsetOf<NativeReasoningOpts>(nameof(NativeReasoningOpts.Title)), errors);
+        Check("NativeToolCallOpts.size", 48, Unsafe.SizeOf<NativeToolCallOpts>(), errors);
+        Check("NativeToolCallOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Sentinel)), errors);
+        Check("NativeToolCallOpts.Status", 4, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Status)), errors);
+        Check("NativeToolCallOpts.Icon", 8, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Icon)), errors);
+        Check("NativeToolCallOpts.Detail", 16, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Detail)), errors);
+        Check("NativeToolCallOpts.Input", 24, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Input)), errors);
+        Check("NativeToolCallOpts.Output", 32, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Output)), errors);
+        Check("NativeToolCallOpts.Seconds", 40, (int)Marshal.OffsetOf<NativeToolCallOpts>(nameof(NativeToolCallOpts.Seconds)), errors);
+        Check("NativePlanStep.size", 24, Unsafe.SizeOf<NativePlanStep>(), errors);
+        Check("NativePlanStep.Title", 0, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Title)), errors);
+        Check("NativePlanStep.Detail", 8, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Detail)), errors);
+        Check("NativePlanStep.Status", 16, (int)Marshal.OffsetOf<NativePlanStep>(nameof(NativePlanStep.Status)), errors);
+        Check("NativeAgentPlanOpts.size", 16, Unsafe.SizeOf<NativeAgentPlanOpts>(), errors);
+        Check("NativeAgentPlanOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeAgentPlanOpts>(nameof(NativeAgentPlanOpts.Sentinel)), errors);
+        Check("NativeAgentPlanOpts.Title", 8, (int)Marshal.OffsetOf<NativeAgentPlanOpts>(nameof(NativeAgentPlanOpts.Title)), errors);
+        Check("NativeAgentStatusOpts.size", 24, Unsafe.SizeOf<NativeAgentStatusOpts>(), errors);
+        Check("NativeAgentStatusOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Sentinel)), errors);
+        Check("NativeAgentStatusOpts.Status", 4, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Status)), errors);
+        Check("NativeAgentStatusOpts.Seconds", 8, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Seconds)), errors);
+        Check("NativeAgentStatusOpts.Icon", 16, (int)Marshal.OffsetOf<NativeAgentStatusOpts>(nameof(NativeAgentStatusOpts.Icon)), errors);
+        Check("NativeSource.size", 24, Unsafe.SizeOf<NativeSource>(), errors);
+        Check("NativeSource.Title", 0, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Title)), errors);
+        Check("NativeSource.Url", 8, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Url)), errors);
+        Check("NativeSource.Snippet", 16, (int)Marshal.OffsetOf<NativeSource>(nameof(NativeSource.Snippet)), errors);
+        Check("NativeContextOpts.size", 32, Unsafe.SizeOf<NativeContextOpts>(), errors);
+        Check("NativeContextOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Sentinel)), errors);
+        Check("NativeContextOpts.Parts", 8, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Parts)), errors);
+        Check("NativeContextOpts.PartCount", 16, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.PartCount)), errors);
+        Check("NativeContextOpts.Unit", 24, (int)Marshal.OffsetOf<NativeContextOpts>(nameof(NativeContextOpts.Unit)), errors);
+        Check("NativeResponseActionsOpts.size", 32, Unsafe.SizeOf<NativeResponseActionsOpts>(), errors);
+        Check("NativeResponseActionsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.Sentinel)), errors);
+        Check("NativeResponseActionsOpts.CopyText", 8, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.CopyText)), errors);
+        Check("NativeResponseActionsOpts.Vote", 16, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.Vote)), errors);
+        Check("NativeResponseActionsOpts.NoRegenerate", 24, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.NoRegenerate)), errors);
+        Check("NativeResponseActionsOpts.NoShare", 25, (int)Marshal.OffsetOf<NativeResponseActionsOpts>(nameof(NativeResponseActionsOpts.NoShare)), errors);
+        Check("NativePromptSuggestion.size", 24, Unsafe.SizeOf<NativePromptSuggestion>(), errors);
+        Check("NativePromptSuggestion.Icon", 0, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Icon)), errors);
+        Check("NativePromptSuggestion.Title", 8, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Title)), errors);
+        Check("NativePromptSuggestion.Detail", 16, (int)Marshal.OffsetOf<NativePromptSuggestion>(nameof(NativePromptSuggestion.Detail)), errors);
+        Check("NativePromptSuggestionsOpts.size", 8, Unsafe.SizeOf<NativePromptSuggestionsOpts>(), errors);
+        Check("NativePromptSuggestionsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePromptSuggestionsOpts>(nameof(NativePromptSuggestionsOpts.Sentinel)), errors);
+        Check("NativePromptSuggestionsOpts.Columns", 4, (int)Marshal.OffsetOf<NativePromptSuggestionsOpts>(nameof(NativePromptSuggestionsOpts.Columns)), errors);
+        Check("NativeModel.size", 32, Unsafe.SizeOf<NativeModel>(), errors);
+        Check("NativeModel.Name", 0, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Name)), errors);
+        Check("NativeModel.Detail", 8, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Detail)), errors);
+        Check("NativeModel.Badge", 16, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Badge)), errors);
+        Check("NativeModel.Icon", 24, (int)Marshal.OffsetOf<NativeModel>(nameof(NativeModel.Icon)), errors);
+        Check("NativeModelPickerOpts.size", 12, Unsafe.SizeOf<NativeModelPickerOpts>(), errors);
+        Check("NativeModelPickerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Sentinel)), errors);
+        Check("NativeModelPickerOpts.Ghost", 4, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Ghost)), errors);
+        Check("NativeModelPickerOpts.Placement", 8, (int)Marshal.OffsetOf<NativeModelPickerOpts>(nameof(NativeModelPickerOpts.Placement)), errors);
+        Check("NativeComposerOpts.size", 104, Unsafe.SizeOf<NativeComposerOpts>(), errors);
+        Check("NativeComposerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Sentinel)), errors);
+        Check("NativeComposerOpts.Placeholder", 8, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Placeholder)), errors);
+        Check("NativeComposerOpts.Busy", 16, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Busy)), errors);
+        Check("NativeComposerOpts.Attachments", 24, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Attachments)), errors);
+        Check("NativeComposerOpts.AttachmentCount", 32, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.AttachmentCount)), errors);
+        Check("NativeComposerOpts.Removed", 40, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Removed)), errors);
+        Check("NativeComposerOpts.Models", 48, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Models)), errors);
+        Check("NativeComposerOpts.ModelCount", 56, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.ModelCount)), errors);
+        Check("NativeComposerOpts.Model", 64, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Model)), errors);
+        Check("NativeComposerOpts.MaxLines", 72, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.MaxLines)), errors);
+        Check("NativeComposerOpts.Width", 76, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Width)), errors);
+        Check("NativeComposerOpts.Mic", 84, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Mic)), errors);
+        Check("NativeComposerOpts.Recording", 85, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Recording)), errors);
+        Check("NativeComposerOpts.Levels", 88, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.Levels)), errors);
+        Check("NativeComposerOpts.LevelCount", 96, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.LevelCount)), errors);
+        Check("NativeComposerOpts.RecordSeconds", 100, (int)Marshal.OffsetOf<NativeComposerOpts>(nameof(NativeComposerOpts.RecordSeconds)), errors);
+        Check("NativeVoiceOrbOpts.size", 12, Unsafe.SizeOf<NativeVoiceOrbOpts>(), errors);
+        Check("NativeVoiceOrbOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Sentinel)), errors);
+        Check("NativeVoiceOrbOpts.Size", 4, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Size)), errors);
+        Check("NativeVoiceOrbOpts.Color", 8, (int)Marshal.OffsetOf<NativeVoiceOrbOpts>(nameof(NativeVoiceOrbOpts.Color)), errors);
+        Check("NativeVoiceWaveOpts.size", 48, Unsafe.SizeOf<NativeVoiceWaveOpts>(), errors);
+        Check("NativeVoiceWaveOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Sentinel)), errors);
+        Check("NativeVoiceWaveOpts.Clip", 4, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Clip)), errors);
+        Check("NativeVoiceWaveOpts.Progress", 8, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Progress)), errors);
+        Check("NativeVoiceWaveOpts.Owners", 16, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Owners)), errors);
+        Check("NativeVoiceWaveOpts.Owner", 24, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Owner)), errors);
+        Check("NativeVoiceWaveOpts.Color", 28, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Color)), errors);
+        Check("NativeVoiceWaveOpts.Pitch", 32, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Pitch)), errors);
+        Check("NativeVoiceWaveOpts.Step", 36, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Step)), errors);
+        Check("NativeVoiceWaveOpts.Width", 40, (int)Marshal.OffsetOf<NativeVoiceWaveOpts>(nameof(NativeVoiceWaveOpts.Width)), errors);
+        Check("NativeVoiceNote.size", 32, Unsafe.SizeOf<NativeVoiceNote>(), errors);
+        Check("NativeVoiceNote.Levels", 0, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Levels)), errors);
+        Check("NativeVoiceNote.Count", 8, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Count)), errors);
+        Check("NativeVoiceNote.Position", 12, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Position)), errors);
+        Check("NativeVoiceNote.Duration", 16, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Duration)), errors);
+        Check("NativeVoiceNote.Speed", 20, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Speed)), errors);
+        Check("NativeVoiceNote.Playing", 24, (int)Marshal.OffsetOf<NativeVoiceNote>(nameof(NativeVoiceNote.Playing)), errors);
+        Check("NativeVoiceNoteOpts.size", 16, Unsafe.SizeOf<NativeVoiceNoteOpts>(), errors);
+        Check("NativeVoiceNoteOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Sentinel)), errors);
+        Check("NativeVoiceNoteOpts.Mine", 4, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Mine)), errors);
+        Check("NativeVoiceNoteOpts.Width", 8, (int)Marshal.OffsetOf<NativeVoiceNoteOpts>(nameof(NativeVoiceNoteOpts.Width)), errors);
+        Check("NativeVoiceSessionOpts.size", 88, Unsafe.SizeOf<NativeVoiceSessionOpts>(), errors);
+        Check("NativeVoiceSessionOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Sentinel)), errors);
+        Check("NativeVoiceSessionOpts.Owners", 8, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Owners)), errors);
+        Check("NativeVoiceSessionOpts.Label", 16, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Label)), errors);
+        Check("NativeVoiceSessionOpts.Transcript", 24, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Transcript)), errors);
+        Check("NativeVoiceSessionOpts.Upcoming", 32, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Upcoming)), errors);
+        Check("NativeVoiceSessionOpts.Speaker", 40, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Speaker)), errors);
+        Check("NativeVoiceSessionOpts.You", 48, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.You)), errors);
+        Check("NativeVoiceSessionOpts.Assistant", 56, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Assistant)), errors);
+        Check("NativeVoiceSessionOpts.Muted", 64, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Muted)), errors);
+        Check("NativeVoiceSessionOpts.NoEnd", 72, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.NoEnd)), errors);
+        Check("NativeVoiceSessionOpts.Width", 76, (int)Marshal.OffsetOf<NativeVoiceSessionOpts>(nameof(NativeVoiceSessionOpts.Width)), errors);
+        Check("NativeKanbanMove.size", 16, Unsafe.SizeOf<NativeKanbanMove>(), errors);
+        Check("NativeKanbanMove.Card", 0, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.Card)), errors);
+        Check("NativeKanbanMove.FromColumn", 4, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.FromColumn)), errors);
+        Check("NativeKanbanMove.ToColumn", 8, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.ToColumn)), errors);
+        Check("NativeKanbanMove.ToIndex", 12, (int)Marshal.OffsetOf<NativeKanbanMove>(nameof(NativeKanbanMove.ToIndex)), errors);
+        Check("NativeKanbanColumnOpts.size", 16, Unsafe.SizeOf<NativeKanbanColumnOpts>(), errors);
+        Check("NativeKanbanColumnOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Sentinel)), errors);
+        Check("NativeKanbanColumnOpts.Dot", 4, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Dot)), errors);
+        Check("NativeKanbanColumnOpts.Limit", 8, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Limit)), errors);
+        Check("NativeKanbanColumnOpts.Width", 12, (int)Marshal.OffsetOf<NativeKanbanColumnOpts>(nameof(NativeKanbanColumnOpts.Width)), errors);
+        Check("NativeCalEvent.size", 32, Unsafe.SizeOf<NativeCalEvent>(), errors);
+        Check("NativeCalEvent.Title", 0, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Title)), errors);
+        Check("NativeCalEvent.Detail", 8, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Detail)), errors);
+        Check("NativeCalEvent.Day", 16, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Day)), errors);
+        Check("NativeCalEvent.Start", 20, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Start)), errors);
+        Check("NativeCalEvent.End", 24, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.End)), errors);
+        Check("NativeCalEvent.Tone", 28, (int)Marshal.OffsetOf<NativeCalEvent>(nameof(NativeCalEvent.Tone)), errors);
+        Check("NativeWeekOpts.size", 28, Unsafe.SizeOf<NativeWeekOpts>(), errors);
+        Check("NativeWeekOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Sentinel)), errors);
+        Check("NativeWeekOpts.StartHour", 4, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.StartHour)), errors);
+        Check("NativeWeekOpts.EndHour", 8, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.EndHour)), errors);
+        Check("NativeWeekOpts.HourHeight", 12, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.HourHeight)), errors);
+        Check("NativeWeekOpts.Height", 16, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Height)), errors);
+        Check("NativeWeekOpts.ReadOnly", 24, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.ReadOnly)), errors);
+        Check("NativeWeekOpts.Plain", 25, (int)Marshal.OffsetOf<NativeWeekOpts>(nameof(NativeWeekOpts.Plain)), errors);
+        Check("NativeMonthEvent.size", 48, Unsafe.SizeOf<NativeMonthEvent>(), errors);
+        Check("NativeMonthEvent.Title", 0, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Title)), errors);
+        Check("NativeMonthEvent.Start", 8, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Start)), errors);
+        Check("NativeMonthEvent.End", 20, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.End)), errors);
+        Check("NativeMonthEvent.Time", 32, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Time)), errors);
+        Check("NativeMonthEvent.AllDay", 36, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.AllDay)), errors);
+        Check("NativeMonthEvent.Tone", 40, (int)Marshal.OffsetOf<NativeMonthEvent>(nameof(NativeMonthEvent.Tone)), errors);
+        Check("NativeMonthOpts.size", 56, Unsafe.SizeOf<NativeMonthOpts>(), errors);
+        Check("NativeMonthOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Sentinel)), errors);
+        Check("NativeMonthOpts.Selected", 8, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Selected)), errors);
+        Check("NativeMonthOpts.FirstWeekday", 16, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.FirstWeekday)), errors);
+        Check("NativeMonthOpts.CellHeight", 20, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.CellHeight)), errors);
+        Check("NativeMonthOpts.MonthNames", 24, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.MonthNames)), errors);
+        Check("NativeMonthOpts.DayNames", 32, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.DayNames)), errors);
+        Check("NativeMonthOpts.Hour12", 40, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Hour12)), errors);
+        Check("NativeMonthOpts.Today", 44, (int)Marshal.OffsetOf<NativeMonthOpts>(nameof(NativeMonthOpts.Today)), errors);
+        Check("NativeMonthResult.size", 8, Unsafe.SizeOf<NativeMonthResult>(), errors);
+        Check("NativeMonthResult.Event", 0, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.Event)), errors);
+        Check("NativeMonthResult.DayClicked", 4, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.DayClicked)), errors);
+        Check("NativeMonthResult.DayActivated", 5, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.DayActivated)), errors);
+        Check("NativeMonthResult.MonthChanged", 6, (int)Marshal.OffsetOf<NativeMonthResult>(nameof(NativeMonthResult.MonthChanged)), errors);
+        Check("NativeGanttTask.size", 48, Unsafe.SizeOf<NativeGanttTask>(), errors);
+        Check("NativeGanttTask.Name", 0, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Name)), errors);
+        Check("NativeGanttTask.Owner", 8, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Owner)), errors);
+        Check("NativeGanttTask.Start", 16, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Start)), errors);
+        Check("NativeGanttTask.End", 20, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.End)), errors);
+        Check("NativeGanttTask.Progress", 24, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Progress)), errors);
+        Check("NativeGanttTask.Tone", 28, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Tone)), errors);
+        Check("NativeGanttTask.DependsOn", 32, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.DependsOn)), errors);
+        Check("NativeGanttTask.Milestone", 36, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.Milestone)), errors);
+        Check("NativeGanttTask.State", 40, (int)Marshal.OffsetOf<NativeGanttTask>(nameof(NativeGanttTask.State)), errors);
+        Check("NativeGanttOpts.size", 28, Unsafe.SizeOf<NativeGanttOpts>(), errors);
+        Check("NativeGanttOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Sentinel)), errors);
+        Check("NativeGanttOpts.DayWidth", 4, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.DayWidth)), errors);
+        Check("NativeGanttOpts.RowHeight", 8, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.RowHeight)), errors);
+        Check("NativeGanttOpts.Height", 12, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Height)), errors);
+        Check("NativeGanttOpts.Today", 20, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Today)), errors);
+        Check("NativeGanttOpts.ReadOnly", 24, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.ReadOnly)), errors);
+        Check("NativeGanttOpts.Plain", 25, (int)Marshal.OffsetOf<NativeGanttOpts>(nameof(NativeGanttOpts.Plain)), errors);
+        Check("NativeHoverCardOpts.size", 16, Unsafe.SizeOf<NativeHoverCardOpts>(), errors);
+        Check("NativeHoverCardOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Sentinel)), errors);
+        Check("NativeHoverCardOpts.Placement", 4, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Placement)), errors);
+        Check("NativeHoverCardOpts.Width", 8, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Width)), errors);
+        Check("NativeHoverCardOpts.Delay", 12, (int)Marshal.OffsetOf<NativeHoverCardOpts>(nameof(NativeHoverCardOpts.Delay)), errors);
+        Check("NativeConfirmPopoverOpts.size", 48, Unsafe.SizeOf<NativeConfirmPopoverOpts>(), errors);
+        Check("NativeConfirmPopoverOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Sentinel)), errors);
+        Check("NativeConfirmPopoverOpts.Title", 8, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Title)), errors);
+        Check("NativeConfirmPopoverOpts.Description", 16, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Description)), errors);
+        Check("NativeConfirmPopoverOpts.ConfirmLabel", 24, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.ConfirmLabel)), errors);
+        Check("NativeConfirmPopoverOpts.CancelLabel", 32, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.CancelLabel)), errors);
+        Check("NativeConfirmPopoverOpts.Danger", 40, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Danger)), errors);
+        Check("NativeConfirmPopoverOpts.Placement", 44, (int)Marshal.OffsetOf<NativeConfirmPopoverOpts>(nameof(NativeConfirmPopoverOpts.Placement)), errors);
+        Check("NativeExpandableTextOpts.size", 20, Unsafe.SizeOf<NativeExpandableTextOpts>(), errors);
+        Check("NativeExpandableTextOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Sentinel)), errors);
+        Check("NativeExpandableTextOpts.Lines", 4, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Lines)), errors);
+        Check("NativeExpandableTextOpts.Size", 8, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Size)), errors);
+        Check("NativeExpandableTextOpts.Color", 12, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.Color)), errors);
+        Check("NativeExpandableTextOpts.FadeTo", 16, (int)Marshal.OffsetOf<NativeExpandableTextOpts>(nameof(NativeExpandableTextOpts.FadeTo)), errors);
+        Check("NativeExpandableCardOpts.size", 40, Unsafe.SizeOf<NativeExpandableCardOpts>(), errors);
+        Check("NativeExpandableCardOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Sentinel)), errors);
+        Check("NativeExpandableCardOpts.Description", 8, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Description)), errors);
+        Check("NativeExpandableCardOpts.Icon", 16, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Icon)), errors);
+        Check("NativeExpandableCardOpts.Badge", 24, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.Badge)), errors);
+        Check("NativeExpandableCardOpts.BadgeTone", 32, (int)Marshal.OffsetOf<NativeExpandableCardOpts>(nameof(NativeExpandableCardOpts.BadgeTone)), errors);
+        Check("NativeTocItem.size", 24, Unsafe.SizeOf<NativeTocItem>(), errors);
+        Check("NativeTocItem.Title", 0, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Title)), errors);
+        Check("NativeTocItem.Anchor", 8, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Anchor)), errors);
+        Check("NativeTocItem.Level", 16, (int)Marshal.OffsetOf<NativeTocItem>(nameof(NativeTocItem.Level)), errors);
+        Check("NativeBannerOpts.size", 32, Unsafe.SizeOf<NativeBannerOpts>(), errors);
+        Check("NativeBannerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Sentinel)), errors);
+        Check("NativeBannerOpts.Tone", 4, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Tone)), errors);
+        Check("NativeBannerOpts.Icon", 8, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Icon)), errors);
+        Check("NativeBannerOpts.Action", 16, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Action)), errors);
+        Check("NativeBannerOpts.Dismissible", 24, (int)Marshal.OffsetOf<NativeBannerOpts>(nameof(NativeBannerOpts.Dismissible)), errors);
+        Check("NativeCountdownOpts.size", 8, Unsafe.SizeOf<NativeCountdownOpts>(), errors);
+        Check("NativeCountdownOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.Sentinel)), errors);
+        Check("NativeCountdownOpts.HideDays", 4, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.HideDays)), errors);
+        Check("NativeCountdownOpts.Compact", 5, (int)Marshal.OffsetOf<NativeCountdownOpts>(nameof(NativeCountdownOpts.Compact)), errors);
+        Check("NativeCheckStep.size", 32, Unsafe.SizeOf<NativeCheckStep>(), errors);
+        Check("NativeCheckStep.Title", 0, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Title)), errors);
+        Check("NativeCheckStep.Description", 8, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Description)), errors);
+        Check("NativeCheckStep.Action", 16, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Action)), errors);
+        Check("NativeCheckStep.Done", 24, (int)Marshal.OffsetOf<NativeCheckStep>(nameof(NativeCheckStep.Done)), errors);
+        Check("NativeChecklistOpts.size", 24, Unsafe.SizeOf<NativeChecklistOpts>(), errors);
+        Check("NativeChecklistOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Sentinel)), errors);
+        Check("NativeChecklistOpts.Title", 8, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Title)), errors);
+        Check("NativeChecklistOpts.Description", 16, (int)Marshal.OffsetOf<NativeChecklistOpts>(nameof(NativeChecklistOpts.Description)), errors);
+        Check("NativeVeilOpts.size", 48, Unsafe.SizeOf<NativeVeilOpts>(), errors);
+        Check("NativeVeilOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Sentinel)), errors);
+        Check("NativeVeilOpts.Label", 8, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Label)), errors);
+        Check("NativeVeilOpts.Hint", 16, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Hint)), errors);
+        Check("NativeVeilOpts.Toggle", 24, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Toggle)), errors);
+        Check("NativeVeilOpts.Radius", 28, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Radius)), errors);
+        Check("NativeVeilOpts.Color", 32, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Color)), errors);
+        Check("NativeVeilOpts.Width", 36, (int)Marshal.OffsetOf<NativeVeilOpts>(nameof(NativeVeilOpts.Width)), errors);
+        Check("NativeMultiSelectOpts.size", 48, Unsafe.SizeOf<NativeMultiSelectOpts>(), errors);
+        Check("NativeMultiSelectOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Sentinel)), errors);
+        Check("NativeMultiSelectOpts.Label", 8, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Label)), errors);
+        Check("NativeMultiSelectOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Placeholder)), errors);
+        Check("NativeMultiSelectOpts.Icons", 24, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Icons)), errors);
+        Check("NativeMultiSelectOpts.Searchable", 32, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Searchable)), errors);
+        Check("NativeMultiSelectOpts.MaxChips", 36, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.MaxChips)), errors);
+        Check("NativeMultiSelectOpts.Width", 40, (int)Marshal.OffsetOf<NativeMultiSelectOpts>(nameof(NativeMultiSelectOpts.Width)), errors);
+        Check("NativeDateRange.size", 24, Unsafe.SizeOf<NativeDateRange>(), errors);
+        Check("NativeDateRange.Start", 0, (int)Marshal.OffsetOf<NativeDateRange>(nameof(NativeDateRange.Start)), errors);
+        Check("NativeDateRange.End", 12, (int)Marshal.OffsetOf<NativeDateRange>(nameof(NativeDateRange.End)), errors);
+        Check("NativeDateRangeOpts.size", 40, Unsafe.SizeOf<NativeDateRangeOpts>(), errors);
+        Check("NativeDateRangeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Sentinel)), errors);
+        Check("NativeDateRangeOpts.Label", 8, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Label)), errors);
+        Check("NativeDateRangeOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Placeholder)), errors);
+        Check("NativeDateRangeOpts.Width", 24, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.Width)), errors);
+        Check("NativeDateRangeOpts.NoPresets", 32, (int)Marshal.OffsetOf<NativeDateRangeOpts>(nameof(NativeDateRangeOpts.NoPresets)), errors);
+        Check("NativeTimeOpts.size", 32, Unsafe.SizeOf<NativeTimeOpts>(), errors);
+        Check("NativeTimeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Sentinel)), errors);
+        Check("NativeTimeOpts.Label", 8, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Label)), errors);
+        Check("NativeTimeOpts.TwelveHour", 16, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.TwelveHour)), errors);
+        Check("NativeTimeOpts.MinuteStep", 20, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.MinuteStep)), errors);
+        Check("NativeTimeOpts.Width", 24, (int)Marshal.OffsetOf<NativeTimeOpts>(nameof(NativeTimeOpts.Width)), errors);
+        Check("NativeWheelOpts.size", 20, Unsafe.SizeOf<NativeWheelOpts>(), errors);
+        Check("NativeWheelOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Sentinel)), errors);
+        Check("NativeWheelOpts.Rows", 4, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Rows)), errors);
+        Check("NativeWheelOpts.Width", 8, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Width)), errors);
+        Check("NativeWheelOpts.Loop", 16, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.Loop)), errors);
+        Check("NativeWheelOpts.JoinLeft", 17, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.JoinLeft)), errors);
+        Check("NativeWheelOpts.JoinRight", 18, (int)Marshal.OffsetOf<NativeWheelOpts>(nameof(NativeWheelOpts.JoinRight)), errors);
+        Check("NativeRulerOpts.size", 40, Unsafe.SizeOf<NativeRulerOpts>(), errors);
+        Check("NativeRulerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Sentinel)), errors);
+        Check("NativeRulerOpts.Step", 4, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Step)), errors);
+        Check("NativeRulerOpts.MajorEvery", 8, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.MajorEvery)), errors);
+        Check("NativeRulerOpts.Spacing", 12, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Spacing)), errors);
+        Check("NativeRulerOpts.Format", 16, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Format)), errors);
+        Check("NativeRulerOpts.Unit", 24, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Unit)), errors);
+        Check("NativeRulerOpts.Width", 32, (int)Marshal.OffsetOf<NativeRulerOpts>(nameof(NativeRulerOpts.Width)), errors);
+        Check("NativeHistogramOpts.size", 16, Unsafe.SizeOf<NativeHistogramOpts>(), errors);
+        Check("NativeHistogramOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Sentinel)), errors);
+        Check("NativeHistogramOpts.Height", 4, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Height)), errors);
+        Check("NativeHistogramOpts.Format", 8, (int)Marshal.OffsetOf<NativeHistogramOpts>(nameof(NativeHistogramOpts.Format)), errors);
+        Check("NativeKnobOpts.size", 56, Unsafe.SizeOf<NativeKnobOpts>(), errors);
+        Check("NativeKnobOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Sentinel)), errors);
+        Check("NativeKnobOpts.Label", 8, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Label)), errors);
+        Check("NativeKnobOpts.Format", 16, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Format)), errors);
+        Check("NativeKnobOpts.Unit", 24, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Unit)), errors);
+        Check("NativeKnobOpts.Size", 32, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Size)), errors);
+        Check("NativeKnobOpts.Step", 36, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Step)), errors);
+        Check("NativeKnobOpts.Reset", 40, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Reset)), errors);
+        Check("NativeKnobOpts.Bipolar", 44, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Bipolar)), errors);
+        Check("NativeKnobOpts.LogScale", 45, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.LogScale)), errors);
+        Check("NativeKnobOpts.HideValue", 46, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.HideValue)), errors);
+        Check("NativeKnobOpts.Disabled", 47, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Disabled)), errors);
+        Check("NativeKnobOpts.Color", 48, (int)Marshal.OffsetOf<NativeKnobOpts>(nameof(NativeKnobOpts.Color)), errors);
+        Check("NativeFaderOpts.size", 80, Unsafe.SizeOf<NativeFaderOpts>(), errors);
+        Check("NativeFaderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Sentinel)), errors);
+        Check("NativeFaderOpts.Label", 8, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Label)), errors);
+        Check("NativeFaderOpts.Format", 16, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Format)), errors);
+        Check("NativeFaderOpts.Unit", 24, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Unit)), errors);
+        Check("NativeFaderOpts.Length", 32, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Length)), errors);
+        Check("NativeFaderOpts.Horizontal", 36, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Horizontal)), errors);
+        Check("NativeFaderOpts.Step", 40, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Step)), errors);
+        Check("NativeFaderOpts.Reset", 44, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Reset)), errors);
+        Check("NativeFaderOpts.Ticks", 48, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Ticks)), errors);
+        Check("NativeFaderOpts.TickCount", 56, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.TickCount)), errors);
+        Check("NativeFaderOpts.Meter", 64, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Meter)), errors);
+        Check("NativeFaderOpts.MeterChannels", 72, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.MeterChannels)), errors);
+        Check("NativeFaderOpts.HideValue", 76, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.HideValue)), errors);
+        Check("NativeFaderOpts.Disabled", 77, (int)Marshal.OffsetOf<NativeFaderOpts>(nameof(NativeFaderOpts.Disabled)), errors);
+        Check("NativeLevelMeterOpts.size", 32, Unsafe.SizeOf<NativeLevelMeterOpts>(), errors);
+        Check("NativeLevelMeterOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Sentinel)), errors);
+        Check("NativeLevelMeterOpts.MinDb", 4, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.MinDb)), errors);
+        Check("NativeLevelMeterOpts.MaxDb", 8, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.MaxDb)), errors);
+        Check("NativeLevelMeterOpts.Length", 12, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Length)), errors);
+        Check("NativeLevelMeterOpts.Thickness", 16, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Thickness)), errors);
+        Check("NativeLevelMeterOpts.Horizontal", 20, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Horizontal)), errors);
+        Check("NativeLevelMeterOpts.Scale", 21, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Scale)), errors);
+        Check("NativeLevelMeterOpts.Segmented", 22, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Segmented)), errors);
+        Check("NativeLevelMeterOpts.Hold", 24, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Hold)), errors);
+        Check("NativeLevelMeterOpts.Decay", 28, (int)Marshal.OffsetOf<NativeLevelMeterOpts>(nameof(NativeLevelMeterOpts.Decay)), errors);
+        Check("NativeSignatureOpts.size", 32, Unsafe.SizeOf<NativeSignatureOpts>(), errors);
+        Check("NativeSignatureOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Sentinel)), errors);
+        Check("NativeSignatureOpts.Width", 4, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Width)), errors);
+        Check("NativeSignatureOpts.Height", 12, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Height)), errors);
+        Check("NativeSignatureOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Placeholder)), errors);
+        Check("NativeSignatureOpts.Ink", 24, (int)Marshal.OffsetOf<NativeSignatureOpts>(nameof(NativeSignatureOpts.Ink)), errors);
+        Check("NativeDropzoneOpts.size", 56, Unsafe.SizeOf<NativeDropzoneOpts>(), errors);
+        Check("NativeDropzoneOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Sentinel)), errors);
+        Check("NativeDropzoneOpts.Title", 8, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Title)), errors);
+        Check("NativeDropzoneOpts.Description", 16, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Description)), errors);
+        Check("NativeDropzoneOpts.Icon", 24, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Icon)), errors);
+        Check("NativeDropzoneOpts.Accept", 32, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Accept)), errors);
+        Check("NativeDropzoneOpts.Height", 40, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Height)), errors);
+        Check("NativeDropzoneOpts.Width", 44, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Width)), errors);
+        Check("NativeDropzoneOpts.Compact", 52, (int)Marshal.OffsetOf<NativeDropzoneOpts>(nameof(NativeDropzoneOpts.Compact)), errors);
+        Check("NativeInlineEditOpts.size", 32, Unsafe.SizeOf<NativeInlineEditOpts>(), errors);
+        Check("NativeInlineEditOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Sentinel)), errors);
+        Check("NativeInlineEditOpts.Font", 4, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Font)), errors);
+        Check("NativeInlineEditOpts.Size", 8, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Size)), errors);
+        Check("NativeInlineEditOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Placeholder)), errors);
+        Check("NativeInlineEditOpts.Width", 24, (int)Marshal.OffsetOf<NativeInlineEditOpts>(nameof(NativeInlineEditOpts.Width)), errors);
+        Check("NativeScrubOpts.size", 40, Unsafe.SizeOf<NativeScrubOpts>(), errors);
+        Check("NativeScrubOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Sentinel)), errors);
+        Check("NativeScrubOpts.Step", 4, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Step)), errors);
+        Check("NativeScrubOpts.Format", 8, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Format)), errors);
+        Check("NativeScrubOpts.Suffix", 16, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Suffix)), errors);
+        Check("NativeScrubOpts.Icon", 24, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Icon)), errors);
+        Check("NativeScrubOpts.Width", 32, (int)Marshal.OffsetOf<NativeScrubOpts>(nameof(NativeScrubOpts.Width)), errors);
+        Check("NativeMoneyOpts.size", 56, Unsafe.SizeOf<NativeMoneyOpts>(), errors);
+        Check("NativeMoneyOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Sentinel)), errors);
+        Check("NativeMoneyOpts.Label", 8, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Label)), errors);
+        Check("NativeMoneyOpts.Symbol", 16, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Symbol)), errors);
+        Check("NativeMoneyOpts.Code", 24, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Code)), errors);
+        Check("NativeMoneyOpts.Decimals", 32, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Decimals)), errors);
+        Check("NativeMoneyOpts.Width", 36, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Width)), errors);
+        Check("NativeMoneyOpts.Hint", 48, (int)Marshal.OffsetOf<NativeMoneyOpts>(nameof(NativeMoneyOpts.Hint)), errors);
+        Check("NativeKeyCombo.size", 8, Unsafe.SizeOf<NativeKeyCombo>(), errors);
+        Check("NativeKeyCombo.Mods", 0, (int)Marshal.OffsetOf<NativeKeyCombo>(nameof(NativeKeyCombo.Mods)), errors);
+        Check("NativeKeyCombo.Key", 4, (int)Marshal.OffsetOf<NativeKeyCombo>(nameof(NativeKeyCombo.Key)), errors);
+        Check("NativeShortcutRecorderOpts.size", 24, Unsafe.SizeOf<NativeShortcutRecorderOpts>(), errors);
+        Check("NativeShortcutRecorderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Sentinel)), errors);
+        Check("NativeShortcutRecorderOpts.Placeholder", 8, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Placeholder)), errors);
+        Check("NativeShortcutRecorderOpts.Width", 16, (int)Marshal.OffsetOf<NativeShortcutRecorderOpts>(nameof(NativeShortcutRecorderOpts.Width)), errors);
+        Check("NativeNodeView.size", 12, Unsafe.SizeOf<NativeNodeView>(), errors);
+        Check("NativeNodeView.X", 0, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.X)), errors);
+        Check("NativeNodeView.Y", 4, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.Y)), errors);
+        Check("NativeNodeView.Zoom", 8, (int)Marshal.OffsetOf<NativeNodeView>(nameof(NativeNodeView.Zoom)), errors);
+        Check("NativeNodeEditorOpts.size", 32, Unsafe.SizeOf<NativeNodeEditorOpts>(), errors);
+        Check("NativeNodeEditorOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Sentinel)), errors);
+        Check("NativeNodeEditorOpts.Width", 4, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Width)), errors);
+        Check("NativeNodeEditorOpts.Height", 12, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Height)), errors);
+        Check("NativeNodeEditorOpts.MinZoom", 20, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.MinZoom)), errors);
+        Check("NativeNodeEditorOpts.MaxZoom", 24, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.MaxZoom)), errors);
+        Check("NativeNodeEditorOpts.NoGrid", 28, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.NoGrid)), errors);
+        Check("NativeNodeEditorOpts.Minimap", 29, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Minimap)), errors);
+        Check("NativeNodeEditorOpts.Plain", 30, (int)Marshal.OffsetOf<NativeNodeEditorOpts>(nameof(NativeNodeEditorOpts.Plain)), errors);
+        Check("NativeNodeOpts.size", 16, Unsafe.SizeOf<NativeNodeOpts>(), errors);
+        Check("NativeNodeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Sentinel)), errors);
+        Check("NativeNodeOpts.Width", 4, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Width)), errors);
+        Check("NativeNodeOpts.Icon", 8, (int)Marshal.OffsetOf<NativeNodeOpts>(nameof(NativeNodeOpts.Icon)), errors);
+        Check("NativePinOpts.size", 8, Unsafe.SizeOf<NativePinOpts>(), errors);
+        Check("NativePinOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePinOpts>(nameof(NativePinOpts.Sentinel)), errors);
+        Check("NativePinOpts.Type", 4, (int)Marshal.OffsetOf<NativePinOpts>(nameof(NativePinOpts.Type)), errors);
+        Check("NativeBoardOpts.size", 40, Unsafe.SizeOf<NativeBoardOpts>(), errors);
+        Check("NativeBoardOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Sentinel)), errors);
+        Check("NativeBoardOpts.Width", 4, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Width)), errors);
+        Check("NativeBoardOpts.Height", 12, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Height)), errors);
+        Check("NativeBoardOpts.MinZoom", 20, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MinZoom)), errors);
+        Check("NativeBoardOpts.MaxZoom", 24, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.MaxZoom)), errors);
+        Check("NativeBoardOpts.Snap", 28, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Snap)), errors);
+        Check("NativeBoardOpts.NoGrid", 32, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoGrid)), errors);
+        Check("NativeBoardOpts.Minimap", 33, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.Minimap)), errors);
+        Check("NativeBoardOpts.DragSelects", 34, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.DragSelects)), errors);
+        Check("NativeBoardOpts.ReadOnly", 35, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.ReadOnly)), errors);
+        Check("NativeBoardOpts.NoConnect", 36, (int)Marshal.OffsetOf<NativeBoardOpts>(nameof(NativeBoardOpts.NoConnect)), errors);
+        Check("NativeBoardItemOpts.size", 40, Unsafe.SizeOf<NativeBoardItemOpts>(), errors);
+        Check("NativeBoardItemOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Sentinel)), errors);
+        Check("NativeBoardItemOpts.Fill", 4, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Fill)), errors);
+        Check("NativeBoardItemOpts.Tone", 8, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Tone)), errors);
+        Check("NativeBoardItemOpts.Border", 12, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Border)), errors);
+        Check("NativeBoardItemOpts.BorderWidth", 16, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.BorderWidth)), errors);
+        Check("NativeBoardItemOpts.Radius", 20, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Radius)), errors);
+        Check("NativeBoardItemOpts.Pad", 24, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Pad)), errors);
+        Check("NativeBoardItemOpts.MinWidth", 28, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinWidth)), errors);
+        Check("NativeBoardItemOpts.MinHeight", 32, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.MinHeight)), errors);
+        Check("NativeBoardItemOpts.FixedSize", 36, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.FixedSize)), errors);
+        Check("NativeBoardItemOpts.Locked", 37, (int)Marshal.OffsetOf<NativeBoardItemOpts>(nameof(NativeBoardItemOpts.Locked)), errors);
+        Check("NativeBoardLinkOpts.size", 64, Unsafe.SizeOf<NativeBoardLinkOpts>(), errors);
+        Check("NativeBoardLinkOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Sentinel)), errors);
+        Check("NativeBoardLinkOpts.Path", 4, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Path)), errors);
+        Check("NativeBoardLinkOpts.Dash", 8, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Dash)), errors);
+        Check("NativeBoardLinkOpts.StartCap", 12, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.StartCap)), errors);
+        Check("NativeBoardLinkOpts.EndCap", 16, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.EndCap)), errors);
+        Check("NativeBoardLinkOpts.Label", 24, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Label)), errors);
+        Check("NativeBoardLinkOpts.LabelEdit", 32, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelEdit)), errors);
+        Check("NativeBoardLinkOpts.LabelCap", 40, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.LabelCap)), errors);
+        Check("NativeBoardLinkOpts.Width", 48, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Width)), errors);
+        Check("NativeBoardLinkOpts.Color", 52, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Color)), errors);
+        Check("NativeBoardLinkOpts.Tone", 56, (int)Marshal.OffsetOf<NativeBoardLinkOpts>(nameof(NativeBoardLinkOpts.Tone)), errors);
+        Check("NativeBoardTarget.size", 16, Unsafe.SizeOf<NativeBoardTarget>(), errors);
+        Check("NativeBoardTarget.Item", 0, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Item)), errors);
+        Check("NativeBoardTarget.Link", 4, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Link)), errors);
+        Check("NativeBoardTarget.X", 8, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.X)), errors);
+        Check("NativeBoardTarget.Y", 12, (int)Marshal.OffsetOf<NativeBoardTarget>(nameof(NativeBoardTarget.Y)), errors);
+        Check("NativeMenuBarOpts.size", 8, Unsafe.SizeOf<NativeMenuBarOpts>(), errors);
+        Check("NativeMenuBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMenuBarOpts>(nameof(NativeMenuBarOpts.Sentinel)), errors);
+        Check("NativeMenuBarOpts.NoBorder", 4, (int)Marshal.OffsetOf<NativeMenuBarOpts>(nameof(NativeMenuBarOpts.NoBorder)), errors);
+        Check("NativeMenuBarMenuOpts.size", 16, Unsafe.SizeOf<NativeMenuBarMenuOpts>(), errors);
+        Check("NativeMenuBarMenuOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Sentinel)), errors);
+        Check("NativeMenuBarMenuOpts.Mnemonic", 4, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Mnemonic)), errors);
+        Check("NativeMenuBarMenuOpts.Width", 8, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Width)), errors);
+        Check("NativeMenuBarMenuOpts.Disabled", 12, (int)Marshal.OffsetOf<NativeMenuBarMenuOpts>(nameof(NativeMenuBarMenuOpts.Disabled)), errors);
+        Check("NativeToolbarOpts.size", 12, Unsafe.SizeOf<NativeToolbarOpts>(), errors);
+        Check("NativeToolbarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.Sentinel)), errors);
+        Check("NativeToolbarOpts.NoBorder", 4, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.NoBorder)), errors);
+        Check("NativeToolbarOpts.Style", 8, (int)Marshal.OffsetOf<NativeToolbarOpts>(nameof(NativeToolbarOpts.Style)), errors);
+        Check("NativeToolOpts.size", 56, Unsafe.SizeOf<NativeToolOpts>(), errors);
+        Check("NativeToolOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Sentinel)), errors);
+        Check("NativeToolOpts.Label", 8, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Label)), errors);
+        Check("NativeToolOpts.Tooltip", 16, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Tooltip)), errors);
+        Check("NativeToolOpts.Shortcut", 24, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Shortcut)), errors);
+        Check("NativeToolOpts.Toggle", 32, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Toggle)), errors);
+        Check("NativeToolOpts.Disabled", 40, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Disabled)), errors);
+        Check("NativeToolOpts.Tone", 44, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Tone)), errors);
+        Check("NativeToolOpts.Flyout", 48, (int)Marshal.OffsetOf<NativeToolOpts>(nameof(NativeToolOpts.Flyout)), errors);
+        Check("NativeToolbarRadioOpts.size", 16, Unsafe.SizeOf<NativeToolbarRadioOpts>(), errors);
+        Check("NativeToolbarRadioOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeToolbarRadioOpts>(nameof(NativeToolbarRadioOpts.Sentinel)), errors);
+        Check("NativeToolbarRadioOpts.Labels", 8, (int)Marshal.OffsetOf<NativeToolbarRadioOpts>(nameof(NativeToolbarRadioOpts.Labels)), errors);
+        Check("NativeStatusBarOpts.size", 8, Unsafe.SizeOf<NativeStatusBarOpts>(), errors);
+        Check("NativeStatusBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusBarOpts>(nameof(NativeStatusBarOpts.Sentinel)), errors);
+        Check("NativeStatusBarOpts.NoBorder", 4, (int)Marshal.OffsetOf<NativeStatusBarOpts>(nameof(NativeStatusBarOpts.NoBorder)), errors);
+        Check("NativeStatusItemOpts.size", 40, Unsafe.SizeOf<NativeStatusItemOpts>(), errors);
+        Check("NativeStatusItemOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Sentinel)), errors);
+        Check("NativeStatusItemOpts.Icon", 8, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Icon)), errors);
+        Check("NativeStatusItemOpts.Tone", 16, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Tone)), errors);
+        Check("NativeStatusItemOpts.Tooltip", 24, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Tooltip)), errors);
+        Check("NativeStatusItemOpts.Disabled", 32, (int)Marshal.OffsetOf<NativeStatusItemOpts>(nameof(NativeStatusItemOpts.Disabled)), errors);
+        Check("NativeStatusProgressOpts.size", 24, Unsafe.SizeOf<NativeStatusProgressOpts>(), errors);
+        Check("NativeStatusProgressOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Sentinel)), errors);
+        Check("NativeStatusProgressOpts.Label", 8, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Label)), errors);
+        Check("NativeStatusProgressOpts.Indeterminate", 16, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Indeterminate)), errors);
+        Check("NativeStatusProgressOpts.Width", 20, (int)Marshal.OffsetOf<NativeStatusProgressOpts>(nameof(NativeStatusProgressOpts.Width)), errors);
+        Check("NativeTitleBarOpts.size", 32, Unsafe.SizeOf<NativeTitleBarOpts>(), errors);
+        Check("NativeTitleBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Sentinel)), errors);
+        Check("NativeTitleBarOpts.Icon", 8, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Icon)), errors);
+        Check("NativeTitleBarOpts.Title", 16, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.Title)), errors);
+        Check("NativeTitleBarOpts.NoBorder", 24, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoBorder)), errors);
+        Check("NativeTitleBarOpts.NoWindowButtons", 25, (int)Marshal.OffsetOf<NativeTitleBarOpts>(nameof(NativeTitleBarOpts.NoWindowButtons)), errors);
+        Check("NativeDocTab.size", 32, Unsafe.SizeOf<NativeDocTab>(), errors);
+        Check("NativeDocTab.Title", 0, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Title)), errors);
+        Check("NativeDocTab.Icon", 8, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Icon)), errors);
+        Check("NativeDocTab.Tooltip", 16, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Tooltip)), errors);
+        Check("NativeDocTab.Dirty", 24, (int)Marshal.OffsetOf<NativeDocTab>(nameof(NativeDocTab.Dirty)), errors);
+        Check("NativeDocTabsOpts.size", 8, Unsafe.SizeOf<NativeDocTabsOpts>(), errors);
+        Check("NativeDocTabsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.Sentinel)), errors);
+        Check("NativeDocTabsOpts.Shortcuts", 4, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.Shortcuts)), errors);
+        Check("NativeDocTabsOpts.NoClose", 5, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.NoClose)), errors);
+        Check("NativeDocTabsOpts.NoReorder", 6, (int)Marshal.OffsetOf<NativeDocTabsOpts>(nameof(NativeDocTabsOpts.NoReorder)), errors);
+        Check("NativeDocTabsResult.size", 16, Unsafe.SizeOf<NativeDocTabsResult>(), errors);
+        Check("NativeDocTabsResult.Changed", 0, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.Changed)), errors);
+        Check("NativeDocTabsResult.Close", 4, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.Close)), errors);
+        Check("NativeDocTabsResult.MoveFrom", 8, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.MoveFrom)), errors);
+        Check("NativeDocTabsResult.MoveTo", 12, (int)Marshal.OffsetOf<NativeDocTabsResult>(nameof(NativeDocTabsResult.MoveTo)), errors);
+        Check("NativeDockspaceOpts.size", 48, Unsafe.SizeOf<NativeDockspaceOpts>(), errors);
+        Check("NativeDockspaceOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Sentinel)), errors);
+        Check("NativeDockspaceOpts.Layout", 8, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Layout)), errors);
+        Check("NativeDockspaceOpts.Width", 16, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Width)), errors);
+        Check("NativeDockspaceOpts.Height", 24, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Height)), errors);
+        Check("NativeDockspaceOpts.MinPanelWidth", 32, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.MinPanelWidth)), errors);
+        Check("NativeDockspaceOpts.MinPanelHeight", 36, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.MinPanelHeight)), errors);
+        Check("NativeDockspaceOpts.Shortcuts", 40, (int)Marshal.OffsetOf<NativeDockspaceOpts>(nameof(NativeDockspaceOpts.Shortcuts)), errors);
+        Check("NativeDockPanelOpts.size", 24, Unsafe.SizeOf<NativeDockPanelOpts>(), errors);
+        Check("NativeDockPanelOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Sentinel)), errors);
+        Check("NativeDockPanelOpts.Icon", 8, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Icon)), errors);
+        Check("NativeDockPanelOpts.Dirty", 16, (int)Marshal.OffsetOf<NativeDockPanelOpts>(nameof(NativeDockPanelOpts.Dirty)), errors);
+        Check("NativeInspectorOpts.size", 16, Unsafe.SizeOf<NativeInspectorOpts>(), errors);
+        Check("NativeInspectorOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.Sentinel)), errors);
+        Check("NativeInspectorOpts.Width", 4, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.Width)), errors);
+        Check("NativeInspectorOpts.LabelWidth", 12, (int)Marshal.OffsetOf<NativeInspectorOpts>(nameof(NativeInspectorOpts.LabelWidth)), errors);
+        Check("NativePropOpts.size", 56, Unsafe.SizeOf<NativePropOpts>(), errors);
+        Check("NativePropOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Sentinel)), errors);
+        Check("NativePropOpts.Min", 4, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Min)), errors);
+        Check("NativePropOpts.Max", 8, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Max)), errors);
+        Check("NativePropOpts.Step", 12, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Step)), errors);
+        Check("NativePropOpts.Format", 16, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Format)), errors);
+        Check("NativePropOpts.Suffix", 24, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Suffix)), errors);
+        Check("NativePropOpts.Placeholder", 32, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Placeholder)), errors);
+        Check("NativePropOpts.Tooltip", 40, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Tooltip)), errors);
+        Check("NativePropOpts.Disabled", 48, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Disabled)), errors);
+        Check("NativePropOpts.Checkbox", 49, (int)Marshal.OffsetOf<NativePropOpts>(nameof(NativePropOpts.Checkbox)), errors);
+        Check("NativeLogLine.size", 24, Unsafe.SizeOf<NativeLogLine>(), errors);
+        Check("NativeLogLine.Offset", 0, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Offset)), errors);
+        Check("NativeLogLine.Len", 4, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Len)), errors);
+        Check("NativeLogLine.Time", 8, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Time)), errors);
+        Check("NativeLogLine.Level", 16, (int)Marshal.OffsetOf<NativeLogLine>(nameof(NativeLogLine.Level)), errors);
+        Check("NativeLogBuffer.size", 80, Unsafe.SizeOf<NativeLogBuffer>(), errors);
+        Check("NativeLogBuffer.Now", 0, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Now)), errors);
+        Check("NativeLogBuffer.Lines", 8, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Lines)), errors);
+        Check("NativeLogBuffer.LineCap", 16, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.LineCap)), errors);
+        Check("NativeLogBuffer.Text", 24, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Text)), errors);
+        Check("NativeLogBuffer.TextCap", 32, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.TextCap)), errors);
+        Check("NativeLogBuffer.First", 36, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.First)), errors);
+        Check("NativeLogBuffer.Count", 40, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Count)), errors);
+        Check("NativeLogBuffer.TextEnd", 44, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.TextEnd)), errors);
+        Check("NativeLogBuffer.Total", 48, (int)Marshal.OffsetOf<NativeLogBuffer>(nameof(NativeLogBuffer.Total)), errors);
+        Check("NativeLogViewOpts.size", 24, Unsafe.SizeOf<NativeLogViewOpts>(), errors);
+        Check("NativeLogViewOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Sentinel)), errors);
+        Check("NativeLogViewOpts.Width", 4, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Width)), errors);
+        Check("NativeLogViewOpts.Height", 12, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Height)), errors);
+        Check("NativeLogViewOpts.Timestamps", 16, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Timestamps)), errors);
+        Check("NativeLogViewOpts.NoToolbar", 17, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.NoToolbar)), errors);
+        Check("NativeLogViewOpts.Size", 20, (int)Marshal.OffsetOf<NativeLogViewOpts>(nameof(NativeLogViewOpts.Size)), errors);
+        Check("NativeTerminalLine.size", 12, Unsafe.SizeOf<NativeTerminalLine>(), errors);
+        Check("NativeTerminalLine.Offset", 0, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Offset)), errors);
+        Check("NativeTerminalLine.Len", 4, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Len)), errors);
+        Check("NativeTerminalLine.Cols", 8, (int)Marshal.OffsetOf<NativeTerminalLine>(nameof(NativeTerminalLine.Cols)), errors);
+        Check("NativeTerminalBuffer.size", 88, Unsafe.SizeOf<NativeTerminalBuffer>(), errors);
+        Check("NativeTerminalBuffer.Text", 0, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Text)), errors);
+        Check("NativeTerminalBuffer.TextCap", 8, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.TextCap)), errors);
+        Check("NativeTerminalBuffer.Lines", 16, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Lines)), errors);
+        Check("NativeTerminalBuffer.LineCap", 24, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.LineCap)), errors);
+        Check("NativeTerminalBuffer.First", 28, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.First)), errors);
+        Check("NativeTerminalBuffer.Count", 32, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Count)), errors);
+        Check("NativeTerminalBuffer.End", 36, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.End)), errors);
+        Check("NativeTerminalBuffer.Total", 40, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Total)), errors);
+        Check("NativeTerminalBuffer.Mode", 48, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Mode)), errors);
+        Check("NativeTerminalBuffer.SeqN", 49, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.SeqN)), errors);
+        Check("NativeTerminalBuffer.Cr", 80, (int)Marshal.OffsetOf<NativeTerminalBuffer>(nameof(NativeTerminalBuffer.Cr)), errors);
+        Check("NativeTerminalOpts.size", 40, Unsafe.SizeOf<NativeTerminalOpts>(), errors);
+        Check("NativeTerminalOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Sentinel)), errors);
+        Check("NativeTerminalOpts.Width", 4, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Width)), errors);
+        Check("NativeTerminalOpts.Height", 12, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Height)), errors);
+        Check("NativeTerminalOpts.Size", 16, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Size)), errors);
+        Check("NativeTerminalOpts.Prompt", 24, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.Prompt)), errors);
+        Check("NativeTerminalOpts.NoInput", 32, (int)Marshal.OffsetOf<NativeTerminalOpts>(nameof(NativeTerminalOpts.NoInput)), errors);
+        Check("NativeTerminalResult.size", 16, Unsafe.SizeOf<NativeTerminalResult>(), errors);
+        Check("NativeTerminalResult.Command", 0, (int)Marshal.OffsetOf<NativeTerminalResult>(nameof(NativeTerminalResult.Command)), errors);
+        Check("NativeTerminalResult.Interrupt", 8, (int)Marshal.OffsetOf<NativeTerminalResult>(nameof(NativeTerminalResult.Interrupt)), errors);
+        Check("NativeEmojiPickerOpts.size", 88, Unsafe.SizeOf<NativeEmojiPickerOpts>(), errors);
+        Check("NativeEmojiPickerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Sentinel)), errors);
+        Check("NativeEmojiPickerOpts.Width", 4, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Width)), errors);
+        Check("NativeEmojiPickerOpts.Height", 12, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Height)), errors);
+        Check("NativeEmojiPickerOpts.Size", 16, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Size)), errors);
+        Check("NativeEmojiPickerOpts.Recent", 24, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Recent)), errors);
+        Check("NativeEmojiPickerOpts.RecentCap", 32, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.RecentCap)), errors);
+        Check("NativeEmojiPickerOpts.Tone", 40, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Tone)), errors);
+        Check("NativeEmojiPickerOpts.Placeholder", 48, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Placeholder)), errors);
+        Check("NativeEmojiPickerOpts.EmptyText", 56, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.EmptyText)), errors);
+        Check("NativeEmojiPickerOpts.Hint", 64, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.Hint)), errors);
+        Check("NativeEmojiPickerOpts.GroupNames", 72, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.GroupNames)), errors);
+        Check("NativeEmojiPickerOpts.NoSearch", 80, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoSearch)), errors);
+        Check("NativeEmojiPickerOpts.NoPreview", 81, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoPreview)), errors);
+        Check("NativeEmojiPickerOpts.NoTone", 82, (int)Marshal.OffsetOf<NativeEmojiPickerOpts>(nameof(NativeEmojiPickerOpts.NoTone)), errors);
+        Check("NativeHexRange.size", 32, Unsafe.SizeOf<NativeHexRange>(), errors);
+        Check("NativeHexRange.Offset", 0, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Offset)), errors);
+        Check("NativeHexRange.Length", 8, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Length)), errors);
+        Check("NativeHexRange.Tone", 16, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Tone)), errors);
+        Check("NativeHexRange.Label", 24, (int)Marshal.OffsetOf<NativeHexRange>(nameof(NativeHexRange.Label)), errors);
+        Check("NativeHexSelection.size", 24, Unsafe.SizeOf<NativeHexSelection>(), errors);
+        Check("NativeHexSelection.Start", 0, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Start)), errors);
+        Check("NativeHexSelection.Length", 8, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Length)), errors);
+        Check("NativeHexSelection.Cursor", 16, (int)Marshal.OffsetOf<NativeHexSelection>(nameof(NativeHexSelection.Cursor)), errors);
+        Check("NativeHexViewOpts.size", 64, Unsafe.SizeOf<NativeHexViewOpts>(), errors);
+        Check("NativeHexViewOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Sentinel)), errors);
+        Check("NativeHexViewOpts.Width", 4, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Width)), errors);
+        Check("NativeHexViewOpts.Height", 12, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Height)), errors);
+        Check("NativeHexViewOpts.Base", 16, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Base)), errors);
+        Check("NativeHexViewOpts.BytesPerRow", 24, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.BytesPerRow)), errors);
+        Check("NativeHexViewOpts.Ranges", 32, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Ranges)), errors);
+        Check("NativeHexViewOpts.RangeCount", 40, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.RangeCount)), errors);
+        Check("NativeHexViewOpts.Edit", 48, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Edit)), errors);
+        Check("NativeHexViewOpts.NoAscii", 56, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.NoAscii)), errors);
+        Check("NativeHexViewOpts.NoHeader", 57, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.NoHeader)), errors);
+        Check("NativeHexViewOpts.Size", 60, (int)Marshal.OffsetOf<NativeHexViewOpts>(nameof(NativeHexViewOpts.Size)), errors);
+        Check("NativeHexResult.size", 64, Unsafe.SizeOf<NativeHexResult>(), errors);
+        Check("NativeHexResult.Selection", 0, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Selection)), errors);
+        Check("NativeHexResult.SelectionChanged", 24, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.SelectionChanged)), errors);
+        Check("NativeHexResult.Edited", 25, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Edited)), errors);
+        Check("NativeHexResult.EditOffset", 32, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.EditOffset)), errors);
+        Check("NativeHexResult.EditLength", 40, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.EditLength)), errors);
+        Check("NativeHexResult.Hovered", 48, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Hovered)), errors);
+        Check("NativeHexResult.Copied", 56, (int)Marshal.OffsetOf<NativeHexResult>(nameof(NativeHexResult.Copied)), errors);
+        Check("NativeFlameSpan.size", 32, Unsafe.SizeOf<NativeFlameSpan>(), errors);
+        Check("NativeFlameSpan.Name", 0, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Name)), errors);
+        Check("NativeFlameSpan.Start", 8, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Start)), errors);
+        Check("NativeFlameSpan.End", 16, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.End)), errors);
+        Check("NativeFlameSpan.Depth", 24, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.Depth)), errors);
+        Check("NativeFlameSpan.ColorKey", 28, (int)Marshal.OffsetOf<NativeFlameSpan>(nameof(NativeFlameSpan.ColorKey)), errors);
+        Check("NativeFlameView.size", 24, Unsafe.SizeOf<NativeFlameView>(), errors);
+        Check("NativeFlameView.Start", 0, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.Start)), errors);
+        Check("NativeFlameView.End", 8, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.End)), errors);
+        Check("NativeFlameView.Scroll", 16, (int)Marshal.OffsetOf<NativeFlameView>(nameof(NativeFlameView.Scroll)), errors);
+        Check("NativeFlameOpts.size", 64, Unsafe.SizeOf<NativeFlameOpts>(), errors);
+        Check("NativeFlameOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Sentinel)), errors);
+        Check("NativeFlameOpts.Width", 4, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Width)), errors);
+        Check("NativeFlameOpts.Height", 12, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Height)), errors);
+        Check("NativeFlameOpts.RowHeight", 16, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.RowHeight)), errors);
+        Check("NativeFlameOpts.MinRange", 24, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.MinRange)), errors);
+        Check("NativeFlameOpts.Colors", 32, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Colors)), errors);
+        Check("NativeFlameOpts.ColorCount", 40, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ColorCount)), errors);
+        Check("NativeFlameOpts.ClockEpoch", 48, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.ClockEpoch)), errors);
+        Check("NativeFlameOpts.Utc", 56, (int)Marshal.OffsetOf<NativeFlameOpts>(nameof(NativeFlameOpts.Utc)), errors);
+        Check("NativeFlameResult.size", 24, Unsafe.SizeOf<NativeFlameResult>(), errors);
+        Check("NativeFlameResult.SelectionChanged", 0, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.SelectionChanged)), errors);
+        Check("NativeFlameResult.ViewChanged", 1, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.ViewChanged)), errors);
+        Check("NativeFlameResult.Hovered", 4, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Hovered)), errors);
+        Check("NativeFlameResult.Zoomed", 8, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.Zoomed)), errors);
+        Check("NativeFlameResult.HasHoverTime", 12, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HasHoverTime)), errors);
+        Check("NativeFlameResult.HoverTime", 16, (int)Marshal.OffsetOf<NativeFlameResult>(nameof(NativeFlameResult.HoverTime)), errors);
+        Check("NativeCurveKey.size", 28, Unsafe.SizeOf<NativeCurveKey>(), errors);
+        Check("NativeCurveKey.X", 0, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.X)), errors);
+        Check("NativeCurveKey.Y", 4, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.Y)), errors);
+        Check("NativeCurveKey.InDx", 8, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.InDx)), errors);
+        Check("NativeCurveKey.InDy", 12, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.InDy)), errors);
+        Check("NativeCurveKey.OutDx", 16, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.OutDx)), errors);
+        Check("NativeCurveKey.OutDy", 20, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.OutDy)), errors);
+        Check("NativeCurveKey.Mode", 24, (int)Marshal.OffsetOf<NativeCurveKey>(nameof(NativeCurveKey.Mode)), errors);
+        Check("NativeCurveOpts.size", 80, Unsafe.SizeOf<NativeCurveOpts>(), errors);
+        Check("NativeCurveOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Sentinel)), errors);
+        Check("NativeCurveOpts.XMin", 4, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XMin)), errors);
+        Check("NativeCurveOpts.XMax", 8, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XMax)), errors);
+        Check("NativeCurveOpts.YMin", 12, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YMin)), errors);
+        Check("NativeCurveOpts.YMax", 16, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YMax)), errors);
+        Check("NativeCurveOpts.Width", 20, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Width)), errors);
+        Check("NativeCurveOpts.Height", 28, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Height)), errors);
+        Check("NativeCurveOpts.XFormat", 32, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XFormat)), errors);
+        Check("NativeCurveOpts.YFormat", 40, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YFormat)), errors);
+        Check("NativeCurveOpts.XLabel", 48, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.XLabel)), errors);
+        Check("NativeCurveOpts.YLabel", 56, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.YLabel)), errors);
+        Check("NativeCurveOpts.Selected", 64, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Selected)), errors);
+        Check("NativeCurveOpts.Snap", 72, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Snap)), errors);
+        Check("NativeCurveOpts.ShowPlayhead", 73, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.ShowPlayhead)), errors);
+        Check("NativeCurveOpts.Playhead", 76, (int)Marshal.OffsetOf<NativeCurveOpts>(nameof(NativeCurveOpts.Playhead)), errors);
+        Check("NativeCurveResult.size", 28, Unsafe.SizeOf<NativeCurveResult>(), errors);
+        Check("NativeCurveResult.Changed", 0, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Changed)), errors);
+        Check("NativeCurveResult.Added", 4, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Added)), errors);
+        Check("NativeCurveResult.Removed", 8, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Removed)), errors);
+        Check("NativeCurveResult.Selected", 12, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Selected)), errors);
+        Check("NativeCurveResult.Hovered", 16, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.Hovered)), errors);
+        Check("NativeCurveResult.HoverX", 20, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.HoverX)), errors);
+        Check("NativeCurveResult.HoverY", 24, (int)Marshal.OffsetOf<NativeCurveResult>(nameof(NativeCurveResult.HoverY)), errors);
+        Check("NativeGradientStop.size", 8, Unsafe.SizeOf<NativeGradientStop>(), errors);
+        Check("NativeGradientStop.Pos", 0, (int)Marshal.OffsetOf<NativeGradientStop>(nameof(NativeGradientStop.Pos)), errors);
+        Check("NativeGradientStop.Color", 4, (int)Marshal.OffsetOf<NativeGradientStop>(nameof(NativeGradientStop.Color)), errors);
+        Check("NativeGradientOpts.size", 24, Unsafe.SizeOf<NativeGradientOpts>(), errors);
+        Check("NativeGradientOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Sentinel)), errors);
+        Check("NativeGradientOpts.Width", 4, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Width)), errors);
+        Check("NativeGradientOpts.Height", 12, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Height)), errors);
+        Check("NativeGradientOpts.Selected", 16, (int)Marshal.OffsetOf<NativeGradientOpts>(nameof(NativeGradientOpts.Selected)), errors);
+        Check("NativeGradientResult.size", 16, Unsafe.SizeOf<NativeGradientResult>(), errors);
+        Check("NativeGradientResult.Changed", 0, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Changed)), errors);
+        Check("NativeGradientResult.Added", 4, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Added)), errors);
+        Check("NativeGradientResult.Removed", 8, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Removed)), errors);
+        Check("NativeGradientResult.Selected", 12, (int)Marshal.OffsetOf<NativeGradientResult>(nameof(NativeGradientResult.Selected)), errors);
+        Check("NativeStatusTagOpts.size", 40, Unsafe.SizeOf<NativeStatusTagOpts>(), errors);
+        Check("NativeStatusTagOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Sentinel)), errors);
+        Check("NativeStatusTagOpts.Size", 4, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Size)), errors);
+        Check("NativeStatusTagOpts.Removable", 8, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Removable)), errors);
+        Check("NativeStatusTagOpts.Icon", 16, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Icon)), errors);
+        Check("NativeStatusTagOpts.Tone", 24, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Tone)), errors);
+        Check("NativeStatusTagOpts.Id", 32, (int)Marshal.OffsetOf<NativeStatusTagOpts>(nameof(NativeStatusTagOpts.Id)), errors);
+        Check("NativeRatioSliderOpts.size", 28, Unsafe.SizeOf<NativeRatioSliderOpts>(), errors);
+        Check("NativeRatioSliderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Sentinel)), errors);
+        Check("NativeRatioSliderOpts.Tone", 4, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Tone)), errors);
+        Check("NativeRatioSliderOpts.Step", 8, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Step)), errors);
+        Check("NativeRatioSliderOpts.Height", 12, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Height)), errors);
+        Check("NativeRatioSliderOpts.Width", 16, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Width)), errors);
+        Check("NativeRatioSliderOpts.Disabled", 24, (int)Marshal.OffsetOf<NativeRatioSliderOpts>(nameof(NativeRatioSliderOpts.Disabled)), errors);
+        Check("NativeGradientSliderOpts.size", 88, Unsafe.SizeOf<NativeGradientSliderOpts>(), errors);
+        Check("NativeGradientSliderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Sentinel)), errors);
+        Check("NativeGradientSliderOpts.Track", 4, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Track)), errors);
+        Check("NativeGradientSliderOpts.Stops", 8, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Stops)), errors);
+        Check("NativeGradientSliderOpts.StopCount", 16, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.StopCount)), errors);
+        Check("NativeGradientSliderOpts.Color", 20, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Color)), errors);
+        Check("NativeGradientSliderOpts.ColorOut", 24, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ColorOut)), errors);
+        Check("NativeGradientSliderOpts.Step", 32, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Step)), errors);
+        Check("NativeGradientSliderOpts.Format", 40, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Format)), errors);
+        Check("NativeGradientSliderOpts.Value", 48, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Value)), errors);
+        Check("NativeGradientSliderOpts.Swatch", 56, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Swatch)), errors);
+        Check("NativeGradientSliderOpts.Tool", 64, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Tool)), errors);
+        Check("NativeGradientSliderOpts.ToolTooltip", 72, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ToolTooltip)), errors);
+        Check("NativeGradientSliderOpts.ToolOn", 80, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.ToolOn)), errors);
+        Check("NativeGradientSliderOpts.Plain", 81, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Plain)), errors);
+        Check("NativeGradientSliderOpts.Disabled", 82, (int)Marshal.OffsetOf<NativeGradientSliderOpts>(nameof(NativeGradientSliderOpts.Disabled)), errors);
+        Check("NativeStepSliderOpts.size", 56, Unsafe.SizeOf<NativeStepSliderOpts>(), errors);
+        Check("NativeStepSliderOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Sentinel)), errors);
+        Check("NativeStepSliderOpts.Labels", 8, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Labels)), errors);
+        Check("NativeStepSliderOpts.Format", 16, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Format)), errors);
+        Check("NativeStepSliderOpts.Value", 24, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Value)), errors);
+        Check("NativeStepSliderOpts.Tool", 32, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Tool)), errors);
+        Check("NativeStepSliderOpts.ToolTooltip", 40, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.ToolTooltip)), errors);
+        Check("NativeStepSliderOpts.ToolOn", 48, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.ToolOn)), errors);
+        Check("NativeStepSliderOpts.Plain", 49, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Plain)), errors);
+        Check("NativeStepSliderOpts.Disabled", 50, (int)Marshal.OffsetOf<NativeStepSliderOpts>(nameof(NativeStepSliderOpts.Disabled)), errors);
+        Check("NativePaletteStripOpts.size", 40, Unsafe.SizeOf<NativePaletteStripOpts>(), errors);
+        Check("NativePaletteStripOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Sentinel)), errors);
+        Check("NativePaletteStripOpts.Seed", 8, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Seed)), errors);
+        Check("NativePaletteStripOpts.Value", 16, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Value)), errors);
+        Check("NativePaletteStripOpts.NoShuffle", 24, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.NoShuffle)), errors);
+        Check("NativePaletteStripOpts.Height", 28, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Height)), errors);
+        Check("NativePaletteStripOpts.Plain", 32, (int)Marshal.OffsetOf<NativePaletteStripOpts>(nameof(NativePaletteStripOpts.Plain)), errors);
+        Check("NativeAspect.size", 16, Unsafe.SizeOf<NativeAspect>(), errors);
+        Check("NativeAspect.W", 0, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.W)), errors);
+        Check("NativeAspect.H", 4, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.H)), errors);
+        Check("NativeAspect.Label", 8, (int)Marshal.OffsetOf<NativeAspect>(nameof(NativeAspect.Label)), errors);
+        Check("NativeAspectPickerOpts.size", 56, Unsafe.SizeOf<NativeAspectPickerOpts>(), errors);
+        Check("NativeAspectPickerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Sentinel)), errors);
+        Check("NativeAspectPickerOpts.Ratios", 8, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Ratios)), errors);
+        Check("NativeAspectPickerOpts.Count", 16, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Count)), errors);
+        Check("NativeAspectPickerOpts.Custom", 20, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Custom)), errors);
+        Check("NativeAspectPickerOpts.CustomLabel", 24, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.CustomLabel)), errors);
+        Check("NativeAspectPickerOpts.Base", 32, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Base)), errors);
+        Check("NativeAspectPickerOpts.Value", 40, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Value)), errors);
+        Check("NativeAspectPickerOpts.Plain", 48, (int)Marshal.OffsetOf<NativeAspectPickerOpts>(nameof(NativeAspectPickerOpts.Plain)), errors);
+        Check("NativeOptionActionOpts.size", 40, Unsafe.SizeOf<NativeOptionActionOpts>(), errors);
+        Check("NativeOptionActionOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Sentinel)), errors);
+        Check("NativeOptionActionOpts.Tooltip", 8, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Tooltip)), errors);
+        Check("NativeOptionActionOpts.ActionOn", 16, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.ActionOn)), errors);
+        Check("NativeOptionActionOpts.ActionDisabled", 17, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.ActionDisabled)), errors);
+        Check("NativeOptionActionOpts.Value", 24, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Value)), errors);
+        Check("NativeOptionActionOpts.Plain", 32, (int)Marshal.OffsetOf<NativeOptionActionOpts>(nameof(NativeOptionActionOpts.Plain)), errors);
+        Check("NativeSeedFieldOpts.size", 40, Unsafe.SizeOf<NativeSeedFieldOpts>(), errors);
+        Check("NativeSeedFieldOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Sentinel)), errors);
+        Check("NativeSeedFieldOpts.Value", 8, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Value)), errors);
+        Check("NativeSeedFieldOpts.RandomText", 16, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.RandomText)), errors);
+        Check("NativeSeedFieldOpts.FixedText", 24, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.FixedText)), errors);
+        Check("NativeSeedFieldOpts.Plain", 32, (int)Marshal.OffsetOf<NativeSeedFieldOpts>(nameof(NativeSeedFieldOpts.Plain)), errors);
+        Check("NativeTimelineClip.size", 32, Unsafe.SizeOf<NativeTimelineClip>(), errors);
+        Check("NativeTimelineClip.Start", 0, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Start)), errors);
+        Check("NativeTimelineClip.End", 4, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.End)), errors);
+        Check("NativeTimelineClip.Offset", 8, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Offset)), errors);
+        Check("NativeTimelineClip.Name", 16, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Name)), errors);
+        Check("NativeTimelineClip.Selected", 24, (int)Marshal.OffsetOf<NativeTimelineClip>(nameof(NativeTimelineClip.Selected)), errors);
+        Check("NativeTimelineTrack.size", 64, Unsafe.SizeOf<NativeTimelineTrack>(), errors);
+        Check("NativeTimelineTrack.Name", 0, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Name)), errors);
+        Check("NativeTimelineTrack.Icon", 8, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Icon)), errors);
+        Check("NativeTimelineTrack.Depth", 16, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Depth)), errors);
+        Check("NativeTimelineTrack.Collapsed", 20, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Collapsed)), errors);
+        Check("NativeTimelineTrack.Muted", 21, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Muted)), errors);
+        Check("NativeTimelineTrack.Locked", 22, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Locked)), errors);
+        Check("NativeTimelineTrack.Color", 23, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Color)), errors);
+        Check("NativeTimelineTrack.Keys", 24, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Keys)), errors);
+        Check("NativeTimelineTrack.KeyCount", 32, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeyCount)), errors);
+        Check("NativeTimelineTrack.KeyCapacity", 36, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeyCapacity)), errors);
+        Check("NativeTimelineTrack.KeySelected", 40, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.KeySelected)), errors);
+        Check("NativeTimelineTrack.Clips", 48, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.Clips)), errors);
+        Check("NativeTimelineTrack.ClipCount", 56, (int)Marshal.OffsetOf<NativeTimelineTrack>(nameof(NativeTimelineTrack.ClipCount)), errors);
+        Check("NativeTimelineView.size", 12, Unsafe.SizeOf<NativeTimelineView>(), errors);
+        Check("NativeTimelineView.Start", 0, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.Start)), errors);
+        Check("NativeTimelineView.End", 4, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.End)), errors);
+        Check("NativeTimelineView.Scroll", 8, (int)Marshal.OffsetOf<NativeTimelineView>(nameof(NativeTimelineView.Scroll)), errors);
+        Check("NativeTimelineEditorOpts.size", 88, Unsafe.SizeOf<NativeTimelineEditorOpts>(), errors);
+        Check("NativeTimelineEditorOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Sentinel)), errors);
+        Check("NativeTimelineEditorOpts.Start", 4, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Start)), errors);
+        Check("NativeTimelineEditorOpts.End", 8, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.End)), errors);
+        Check("NativeTimelineEditorOpts.Fps", 12, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Fps)), errors);
+        Check("NativeTimelineEditorOpts.Ruler", 16, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Ruler)), errors);
+        Check("NativeTimelineEditorOpts.View", 24, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.View)), errors);
+        Check("NativeTimelineEditorOpts.In", 32, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.In)), errors);
+        Check("NativeTimelineEditorOpts.Out", 40, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Out)), errors);
+        Check("NativeTimelineEditorOpts.CurrentTrack", 48, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.CurrentTrack)), errors);
+        Check("NativeTimelineEditorOpts.CurrentKey", 56, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.CurrentKey)), errors);
+        Check("NativeTimelineEditorOpts.Width", 64, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Width)), errors);
+        Check("NativeTimelineEditorOpts.Height", 72, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Height)), errors);
+        Check("NativeTimelineEditorOpts.RowHeight", 76, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.RowHeight)), errors);
+        Check("NativeTimelineEditorOpts.TrackWidth", 80, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.TrackWidth)), errors);
+        Check("NativeTimelineEditorOpts.Toggles", 84, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.Toggles)), errors);
+        Check("NativeTimelineEditorOpts.FreeDrag", 85, (int)Marshal.OffsetOf<NativeTimelineEditorOpts>(nameof(NativeTimelineEditorOpts.FreeDrag)), errors);
+        Check("NativeTimelineEditorResult.size", 52, Unsafe.SizeOf<NativeTimelineEditorResult>(), errors);
+        Check("NativeTimelineEditorResult.Changed", 0, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Changed)), errors);
+        Check("NativeTimelineEditorResult.TimeChanged", 1, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.TimeChanged)), errors);
+        Check("NativeTimelineEditorResult.Scrubbing", 2, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Scrubbing)), errors);
+        Check("NativeTimelineEditorResult.PlayToggled", 3, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.PlayToggled)), errors);
+        Check("NativeTimelineEditorResult.SelectionChanged", 4, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.SelectionChanged)), errors);
+        Check("NativeTimelineEditorResult.ViewChanged", 5, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.ViewChanged)), errors);
+        Check("NativeTimelineEditorResult.KeysMoved", 6, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.KeysMoved)), errors);
+        Check("NativeTimelineEditorResult.AddedTrack", 8, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.AddedTrack)), errors);
+        Check("NativeTimelineEditorResult.AddedKey", 12, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.AddedKey)), errors);
+        Check("NativeTimelineEditorResult.RemovedKeys", 16, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.RemovedKeys)), errors);
+        Check("NativeTimelineEditorResult.RemovedClips", 20, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.RemovedClips)), errors);
+        Check("NativeTimelineEditorResult.ClipTrack", 24, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.ClipTrack)), errors);
+        Check("NativeTimelineEditorResult.Clip", 28, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Clip)), errors);
+        Check("NativeTimelineEditorResult.Toggled", 32, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.Toggled)), errors);
+        Check("NativeTimelineEditorResult.CurrentTrack", 36, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.CurrentTrack)), errors);
+        Check("NativeTimelineEditorResult.CurrentKey", 40, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.CurrentKey)), errors);
+        Check("NativeTimelineEditorResult.HoveredTrack", 44, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.HoveredTrack)), errors);
+        Check("NativeTimelineEditorResult.HoveredKey", 48, (int)Marshal.OffsetOf<NativeTimelineEditorResult>(nameof(NativeTimelineEditorResult.HoveredKey)), errors);
+        Check("NativeKvPair.size", 322, Unsafe.SizeOf<NativeKvPair>(), errors);
+        Check("NativeKvPair.Enabled", 320, (int)Marshal.OffsetOf<NativeKvPair>(nameof(NativeKvPair.Enabled)), errors);
+        Check("NativeKvPair.Secret", 321, (int)Marshal.OffsetOf<NativeKvPair>(nameof(NativeKvPair.Secret)), errors);
+        Check("NativeKvEditorOpts.size", 40, Unsafe.SizeOf<NativeKvEditorOpts>(), errors);
+        Check("NativeKvEditorOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.Sentinel)), errors);
+        Check("NativeKvEditorOpts.KeyPlaceholder", 8, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.KeyPlaceholder)), errors);
+        Check("NativeKvEditorOpts.ValuePlaceholder", 16, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.ValuePlaceholder)), errors);
+        Check("NativeKvEditorOpts.NoToggles", 24, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.NoToggles)), errors);
+        Check("NativeKvEditorOpts.NoSecrets", 25, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.NoSecrets)), errors);
+        Check("NativeKvEditorOpts.ReadOnly", 26, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.ReadOnly)), errors);
+        Check("NativeKvEditorOpts.Width", 28, (int)Marshal.OffsetOf<NativeKvEditorOpts>(nameof(NativeKvEditorOpts.Width)), errors);
+        Check("NativeDiagnostic.size", 48, Unsafe.SizeOf<NativeDiagnostic>(), errors);
+        Check("NativeDiagnostic.Severity", 0, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Severity)), errors);
+        Check("NativeDiagnostic.Message", 8, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Message)), errors);
+        Check("NativeDiagnostic.File", 16, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.File)), errors);
+        Check("NativeDiagnostic.Line", 24, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Line)), errors);
+        Check("NativeDiagnostic.Column", 28, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Column)), errors);
+        Check("NativeDiagnostic.Source", 32, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Source)), errors);
+        Check("NativeDiagnostic.Code", 40, (int)Marshal.OffsetOf<NativeDiagnostic>(nameof(NativeDiagnostic.Code)), errors);
+        Check("NativeProblemsOpts.size", 20, Unsafe.SizeOf<NativeProblemsOpts>(), errors);
+        Check("NativeProblemsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Sentinel)), errors);
+        Check("NativeProblemsOpts.Width", 4, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Width)), errors);
+        Check("NativeProblemsOpts.Height", 12, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.Height)), errors);
+        Check("NativeProblemsOpts.NoToolbar", 16, (int)Marshal.OffsetOf<NativeProblemsOpts>(nameof(NativeProblemsOpts.NoToolbar)), errors);
+        Check("NativeProblemsResult.size", 12, Unsafe.SizeOf<NativeProblemsResult>(), errors);
+        Check("NativeProblemsResult.Selected", 0, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Selected)), errors);
+        Check("NativeProblemsResult.Activated", 4, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Activated)), errors);
+        Check("NativeProblemsResult.Shown", 8, (int)Marshal.OffsetOf<NativeProblemsResult>(nameof(NativeProblemsResult.Shown)), errors);
+        Check("NativePipelineJob.size", 24, Unsafe.SizeOf<NativePipelineJob>(), errors);
+        Check("NativePipelineJob.Name", 0, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Name)), errors);
+        Check("NativePipelineJob.Stage", 8, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Stage)), errors);
+        Check("NativePipelineJob.Status", 12, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Status)), errors);
+        Check("NativePipelineJob.Duration", 16, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.Duration)), errors);
+        Check("NativePipelineJob.AllowFailure", 20, (int)Marshal.OffsetOf<NativePipelineJob>(nameof(NativePipelineJob.AllowFailure)), errors);
+        Check("NativePipelineOpts.size", 24, Unsafe.SizeOf<NativePipelineOpts>(), errors);
+        Check("NativePipelineOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Sentinel)), errors);
+        Check("NativePipelineOpts.Width", 4, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Width)), errors);
+        Check("NativePipelineOpts.Selected", 16, (int)Marshal.OffsetOf<NativePipelineOpts>(nameof(NativePipelineOpts.Selected)), errors);
+        Check("NativePipelineResult.size", 8, Unsafe.SizeOf<NativePipelineResult>(), errors);
+        Check("NativePipelineResult.Clicked", 0, (int)Marshal.OffsetOf<NativePipelineResult>(nameof(NativePipelineResult.Clicked)), errors);
+        Check("NativePipelineResult.Hovered", 4, (int)Marshal.OffsetOf<NativePipelineResult>(nameof(NativePipelineResult.Hovered)), errors);
+        Check("NativeQueryField.size", 32, Unsafe.SizeOf<NativeQueryField>(), errors);
+        Check("NativeQueryField.Name", 0, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Name)), errors);
+        Check("NativeQueryField.Type", 8, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Type)), errors);
+        Check("NativeQueryField.Choices", 16, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.Choices)), errors);
+        Check("NativeQueryField.ChoiceCount", 24, (int)Marshal.OffsetOf<NativeQueryField>(nameof(NativeQueryField.ChoiceCount)), errors);
+        Check("NativeQueryNode.size", 80, Unsafe.SizeOf<NativeQueryNode>(), errors);
+        Check("NativeQueryNode.Depth", 0, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Depth)), errors);
+        Check("NativeQueryNode.Group", 4, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Group)), errors);
+        Check("NativeQueryNode.Any", 5, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Any)), errors);
+        Check("NativeQueryNode.Field", 8, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Field)), errors);
+        Check("NativeQueryNode.Op", 12, (int)Marshal.OffsetOf<NativeQueryNode>(nameof(NativeQueryNode.Op)), errors);
+        Check("NativeQueryOpts.size", 20, Unsafe.SizeOf<NativeQueryOpts>(), errors);
+        Check("NativeQueryOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.Sentinel)), errors);
+        Check("NativeQueryOpts.Width", 4, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.Width)), errors);
+        Check("NativeQueryOpts.MaxDepth", 12, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.MaxDepth)), errors);
+        Check("NativeQueryOpts.ReadOnly", 16, (int)Marshal.OffsetOf<NativeQueryOpts>(nameof(NativeQueryOpts.ReadOnly)), errors);
+        Check("NativeScheduleOpts.size", 32, Unsafe.SizeOf<NativeScheduleOpts>(), errors);
+        Check("NativeScheduleOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Sentinel)), errors);
+        Check("NativeScheduleOpts.Width", 4, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Width)), errors);
+        Check("NativeScheduleOpts.Now", 16, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Now)), errors);
+        Check("NativeScheduleOpts.Utc", 24, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.Utc)), errors);
+        Check("NativeScheduleOpts.NextCount", 28, (int)Marshal.OffsetOf<NativeScheduleOpts>(nameof(NativeScheduleOpts.NextCount)), errors);
+        Check("NativeScheduleResult.size", 16, Unsafe.SizeOf<NativeScheduleResult>(), errors);
+        Check("NativeScheduleResult.Changed", 0, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Changed)), errors);
+        Check("NativeScheduleResult.Valid", 1, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Valid)), errors);
+        Check("NativeScheduleResult.Next", 8, (int)Marshal.OffsetOf<NativeScheduleResult>(nameof(NativeScheduleResult.Next)), errors);
+        Check("NativeKeymapBinding.size", 24, Unsafe.SizeOf<NativeKeymapBinding>(), errors);
+        Check("NativeKeymapBinding.Combo", 0, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Combo)), errors);
+        Check("NativeKeymapBinding.Action", 8, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Action)), errors);
+        Check("NativeKeymapBinding.Category", 16, (int)Marshal.OffsetOf<NativeKeymapBinding>(nameof(NativeKeymapBinding.Category)), errors);
+        Check("NativeKeymapOpts.size", 48, Unsafe.SizeOf<NativeKeymapOpts>(), errors);
+        Check("NativeKeymapOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Sentinel)), errors);
+        Check("NativeKeymapOpts.Width", 4, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Width)), errors);
+        Check("NativeKeymapOpts.Categories", 16, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Categories)), errors);
+        Check("NativeKeymapOpts.CategoryCount", 24, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.CategoryCount)), errors);
+        Check("NativeKeymapOpts.Mods", 32, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.Mods)), errors);
+        Check("NativeKeymapOpts.NoFunctionRow", 40, (int)Marshal.OffsetOf<NativeKeymapOpts>(nameof(NativeKeymapOpts.NoFunctionRow)), errors);
+        Check("NativeKeymapResult.size", 8, Unsafe.SizeOf<NativeKeymapResult>(), errors);
+        Check("NativeKeymapResult.Clicked", 0, (int)Marshal.OffsetOf<NativeKeymapResult>(nameof(NativeKeymapResult.Clicked)), errors);
+        Check("NativeKeymapResult.Conflicts", 4, (int)Marshal.OffsetOf<NativeKeymapResult>(nameof(NativeKeymapResult.Conflicts)), errors);
+        Check("NativeCommit.size", 48, Unsafe.SizeOf<NativeCommit>(), errors);
+        Check("NativeCommit.Hash", 0, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Hash)), errors);
+        Check("NativeCommit.Message", 8, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Message)), errors);
+        Check("NativeCommit.Author", 16, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Author)), errors);
+        Check("NativeCommit.Date", 24, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Date)), errors);
+        Check("NativeCommit.Refs", 32, (int)Marshal.OffsetOf<NativeCommit>(nameof(NativeCommit.Refs)), errors);
+        Check("NativeCommitGraphOpts.size", 24, Unsafe.SizeOf<NativeCommitGraphOpts>(), errors);
+        Check("NativeCommitGraphOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Sentinel)), errors);
+        Check("NativeCommitGraphOpts.Width", 4, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Width)), errors);
+        Check("NativeCommitGraphOpts.Height", 12, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Height)), errors);
+        Check("NativeCommitGraphOpts.Selected", 16, (int)Marshal.OffsetOf<NativeCommitGraphOpts>(nameof(NativeCommitGraphOpts.Selected)), errors);
+        Check("NativeCommitGraphResult.size", 12, Unsafe.SizeOf<NativeCommitGraphResult>(), errors);
+        Check("NativeCommitGraphResult.Clicked", 0, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Clicked)), errors);
+        Check("NativeCommitGraphResult.Activated", 4, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Activated)), errors);
+        Check("NativeCommitGraphResult.Hovered", 8, (int)Marshal.OffsetOf<NativeCommitGraphResult>(nameof(NativeCommitGraphResult.Hovered)), errors);
+        Check("NativeGraphNode.size", 24, Unsafe.SizeOf<NativeGraphNode>(), errors);
+        Check("NativeGraphNode.Label", 0, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Label)), errors);
+        Check("NativeGraphNode.Detail", 8, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Detail)), errors);
+        Check("NativeGraphNode.Tone", 16, (int)Marshal.OffsetOf<NativeGraphNode>(nameof(NativeGraphNode.Tone)), errors);
+        Check("NativeGraphEdge.size", 32, Unsafe.SizeOf<NativeGraphEdge>(), errors);
+        Check("NativeGraphEdge.From", 0, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.From)), errors);
+        Check("NativeGraphEdge.To", 4, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.To)), errors);
+        Check("NativeGraphEdge.Weight", 8, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Weight)), errors);
+        Check("NativeGraphEdge.Label", 16, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Label)), errors);
+        Check("NativeGraphEdge.Style", 24, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Style)), errors);
+        Check("NativeGraphEdge.Tone", 28, (int)Marshal.OffsetOf<NativeGraphEdge>(nameof(NativeGraphEdge.Tone)), errors);
+        Check("NativeGraphOpts.size", 40, Unsafe.SizeOf<NativeGraphOpts>(), errors);
+        Check("NativeGraphOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Sentinel)), errors);
+        Check("NativeGraphOpts.Width", 4, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Width)), errors);
+        Check("NativeGraphOpts.Height", 12, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Height)), errors);
+        Check("NativeGraphOpts.TopDown", 16, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.TopDown)), errors);
+        Check("NativeGraphOpts.Selected", 24, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Selected)), errors);
+        Check("NativeGraphOpts.Plain", 32, (int)Marshal.OffsetOf<NativeGraphOpts>(nameof(NativeGraphOpts.Plain)), errors);
+        Check("NativeGraphResult.size", 12, Unsafe.SizeOf<NativeGraphResult>(), errors);
+        Check("NativeGraphResult.Clicked", 0, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Clicked)), errors);
+        Check("NativeGraphResult.Activated", 4, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Activated)), errors);
+        Check("NativeGraphResult.Hovered", 8, (int)Marshal.OffsetOf<NativeGraphResult>(nameof(NativeGraphResult.Hovered)), errors);
+        Check("NativeNetRequest.size", 72, Unsafe.SizeOf<NativeNetRequest>(), errors);
+        Check("NativeNetRequest.Name", 0, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Name)), errors);
+        Check("NativeNetRequest.Method", 8, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Method)), errors);
+        Check("NativeNetRequest.Status", 16, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Status)), errors);
+        Check("NativeNetRequest.Type", 24, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Type)), errors);
+        Check("NativeNetRequest.Size", 32, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Size)), errors);
+        Check("NativeNetRequest.Start", 40, (int)Marshal.OffsetOf<NativeNetRequest>(nameof(NativeNetRequest.Start)), errors);
+        Check("NativeWaterfallOpts.size", 40, Unsafe.SizeOf<NativeWaterfallOpts>(), errors);
+        Check("NativeWaterfallOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Sentinel)), errors);
+        Check("NativeWaterfallOpts.Width", 4, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Width)), errors);
+        Check("NativeWaterfallOpts.Height", 12, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Height)), errors);
+        Check("NativeWaterfallOpts.Selected", 16, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Selected)), errors);
+        Check("NativeWaterfallOpts.DomLoaded", 24, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.DomLoaded)), errors);
+        Check("NativeWaterfallOpts.Loaded", 32, (int)Marshal.OffsetOf<NativeWaterfallOpts>(nameof(NativeWaterfallOpts.Loaded)), errors);
+        Check("NativeWaterfallResult.size", 12, Unsafe.SizeOf<NativeWaterfallResult>(), errors);
+        Check("NativeWaterfallResult.Clicked", 0, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Clicked)), errors);
+        Check("NativeWaterfallResult.Activated", 4, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Activated)), errors);
+        Check("NativeWaterfallResult.Hovered", 8, (int)Marshal.OffsetOf<NativeWaterfallResult>(nameof(NativeWaterfallResult.Hovered)), errors);
+        Check("NativeTraceTrack.size", 16, Unsafe.SizeOf<NativeTraceTrack>(), errors);
+        Check("NativeTraceTrack.Name", 0, (int)Marshal.OffsetOf<NativeTraceTrack>(nameof(NativeTraceTrack.Name)), errors);
+        Check("NativeTraceTrack.Collapsed", 8, (int)Marshal.OffsetOf<NativeTraceTrack>(nameof(NativeTraceTrack.Collapsed)), errors);
+        Check("NativeTraceSpan.size", 40, Unsafe.SizeOf<NativeTraceSpan>(), errors);
+        Check("NativeTraceSpan.Name", 0, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Name)), errors);
+        Check("NativeTraceSpan.Start", 8, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Start)), errors);
+        Check("NativeTraceSpan.End", 16, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.End)), errors);
+        Check("NativeTraceSpan.Track", 24, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Track)), errors);
+        Check("NativeTraceSpan.Depth", 28, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.Depth)), errors);
+        Check("NativeTraceSpan.ColorKey", 32, (int)Marshal.OffsetOf<NativeTraceSpan>(nameof(NativeTraceSpan.ColorKey)), errors);
+        Check("NativeTraceMarker.size", 24, Unsafe.SizeOf<NativeTraceMarker>(), errors);
+        Check("NativeTraceMarker.Name", 0, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Name)), errors);
+        Check("NativeTraceMarker.Time", 8, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Time)), errors);
+        Check("NativeTraceMarker.Tone", 16, (int)Marshal.OffsetOf<NativeTraceMarker>(nameof(NativeTraceMarker.Tone)), errors);
+        Check("NativeTraceLink.size", 20, Unsafe.SizeOf<NativeTraceLink>(), errors);
+        Check("NativeTraceLink.From", 0, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.From)), errors);
+        Check("NativeTraceLink.To", 4, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.To)), errors);
+        Check("NativeTraceLink.Tone", 8, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Tone)), errors);
+        Check("NativeTraceLink.Width", 12, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Width)), errors);
+        Check("NativeTraceLink.Dashed", 16, (int)Marshal.OffsetOf<NativeTraceLink>(nameof(NativeTraceLink.Dashed)), errors);
+        Check("NativeTraceView.size", 40, Unsafe.SizeOf<NativeTraceView>(), errors);
+        Check("NativeTraceView.Start", 0, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.Start)), errors);
+        Check("NativeTraceView.End", 8, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.End)), errors);
+        Check("NativeTraceView.Scroll", 16, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.Scroll)), errors);
+        Check("NativeTraceView.MarkStart", 24, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.MarkStart)), errors);
+        Check("NativeTraceView.MarkEnd", 32, (int)Marshal.OffsetOf<NativeTraceView>(nameof(NativeTraceView.MarkEnd)), errors);
+        Check("NativeTraceOpts.size", 88, Unsafe.SizeOf<NativeTraceOpts>(), errors);
+        Check("NativeTraceOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Sentinel)), errors);
+        Check("NativeTraceOpts.Width", 4, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Width)), errors);
+        Check("NativeTraceOpts.Height", 12, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Height)), errors);
+        Check("NativeTraceOpts.RowHeight", 16, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.RowHeight)), errors);
+        Check("NativeTraceOpts.Markers", 24, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Markers)), errors);
+        Check("NativeTraceOpts.MarkerCount", 32, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.MarkerCount)), errors);
+        Check("NativeTraceOpts.Links", 40, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Links)), errors);
+        Check("NativeTraceOpts.LinkCount", 48, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.LinkCount)), errors);
+        Check("NativeTraceOpts.Colors", 56, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Colors)), errors);
+        Check("NativeTraceOpts.ColorCount", 64, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ColorCount)), errors);
+        Check("NativeTraceOpts.ClockEpoch", 72, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.ClockEpoch)), errors);
+        Check("NativeTraceOpts.Utc", 80, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.Utc)), errors);
+        Check("NativeTraceOpts.GutterWidth", 84, (int)Marshal.OffsetOf<NativeTraceOpts>(nameof(NativeTraceOpts.GutterWidth)), errors);
+        Check("NativeTraceResult.size", 32, Unsafe.SizeOf<NativeTraceResult>(), errors);
+        Check("NativeTraceResult.SelectionChanged", 0, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.SelectionChanged)), errors);
+        Check("NativeTraceResult.ViewChanged", 1, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.ViewChanged)), errors);
+        Check("NativeTraceResult.Hovered", 4, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.Hovered)), errors);
+        Check("NativeTraceResult.HoveredLink", 8, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredLink)), errors);
+        Check("NativeTraceResult.HoveredTrack", 12, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoveredTrack)), errors);
+        Check("NativeTraceResult.HasHoverTime", 16, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HasHoverTime)), errors);
+        Check("NativeTraceResult.HoverTime", 24, (int)Marshal.OffsetOf<NativeTraceResult>(nameof(NativeTraceResult.HoverTime)), errors);
+        Check("NativeRegexMatch.size", 332, Unsafe.SizeOf<NativeRegexMatch>(), errors);
+        Check("NativeRegexMatch.Start", 0, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.Start)), errors);
+        Check("NativeRegexMatch.End", 4, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.End)), errors);
+        Check("NativeRegexMatch.Groups", 8, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.Groups)), errors);
+        Check("NativeRegexMatch.GroupName", 92, (int)Marshal.OffsetOf<NativeRegexMatch>(nameof(NativeRegexMatch.GroupName)), errors);
+        Check("NativeRegexTesterOpts.size", 24, Unsafe.SizeOf<NativeRegexTesterOpts>(), errors);
+        Check("NativeRegexTesterOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Sentinel)), errors);
+        Check("NativeRegexTesterOpts.Width", 4, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Width)), errors);
+        Check("NativeRegexTesterOpts.Height", 12, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Height)), errors);
+        Check("NativeRegexTesterOpts.Flags", 16, (int)Marshal.OffsetOf<NativeRegexTesterOpts>(nameof(NativeRegexTesterOpts.Flags)), errors);
+        Check("NativeRegexTesterResult.size", 16, Unsafe.SizeOf<NativeRegexTesterResult>(), errors);
+        Check("NativeRegexTesterResult.Valid", 0, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Valid)), errors);
+        Check("NativeRegexTesterResult.Matches", 4, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Matches)), errors);
+        Check("NativeRegexTesterResult.Error", 8, (int)Marshal.OffsetOf<NativeRegexTesterResult>(nameof(NativeRegexTesterResult.Error)), errors);
+        Check("NativeTestItem.size", 32, Unsafe.SizeOf<NativeTestItem>(), errors);
+        Check("NativeTestItem.Name", 0, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Name)), errors);
+        Check("NativeTestItem.Depth", 8, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Depth)), errors);
+        Check("NativeTestItem.Status", 12, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Status)), errors);
+        Check("NativeTestItem.Duration", 16, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Duration)), errors);
+        Check("NativeTestItem.Message", 24, (int)Marshal.OffsetOf<NativeTestItem>(nameof(NativeTestItem.Message)), errors);
+        Check("NativeTestExplorerOpts.size", 16, Unsafe.SizeOf<NativeTestExplorerOpts>(), errors);
+        Check("NativeTestExplorerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Sentinel)), errors);
+        Check("NativeTestExplorerOpts.Width", 4, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Width)), errors);
+        Check("NativeTestExplorerOpts.Height", 12, (int)Marshal.OffsetOf<NativeTestExplorerOpts>(nameof(NativeTestExplorerOpts.Height)), errors);
+        Check("NativeTestExplorerResult.size", 32, Unsafe.SizeOf<NativeTestExplorerResult>(), errors);
+        Check("NativeTestExplorerResult.Selected", 0, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Selected)), errors);
+        Check("NativeTestExplorerResult.Activated", 4, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Activated)), errors);
+        Check("NativeTestExplorerResult.Run", 8, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Run)), errors);
+        Check("NativeTestExplorerResult.RunAll", 12, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.RunAll)), errors);
+        Check("NativeTestExplorerResult.Passed", 16, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Passed)), errors);
+        Check("NativeTestExplorerResult.Failed", 20, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Failed)), errors);
+        Check("NativeTestExplorerResult.Skipped", 24, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Skipped)), errors);
+        Check("NativeTestExplorerResult.Total", 28, (int)Marshal.OffsetOf<NativeTestExplorerResult>(nameof(NativeTestExplorerResult.Total)), errors);
+        Check("NativeStackFrame.size", 48, Unsafe.SizeOf<NativeStackFrame>(), errors);
+        Check("NativeStackFrame.Function", 0, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Function)), errors);
+        Check("NativeStackFrame.File", 8, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.File)), errors);
+        Check("NativeStackFrame.Line", 16, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Line)), errors);
+        Check("NativeStackFrame.Column", 20, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Column)), errors);
+        Check("NativeStackFrame.External", 24, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.External)), errors);
+        Check("NativeStackFrame.Source", 32, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.Source)), errors);
+        Check("NativeStackFrame.SourceCount", 40, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.SourceCount)), errors);
+        Check("NativeStackFrame.SourceFirst", 44, (int)Marshal.OffsetOf<NativeStackFrame>(nameof(NativeStackFrame.SourceFirst)), errors);
+        Check("NativeStackTraceOpts.size", 40, Unsafe.SizeOf<NativeStackTraceOpts>(), errors);
+        Check("NativeStackTraceOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Sentinel)), errors);
+        Check("NativeStackTraceOpts.Width", 4, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Width)), errors);
+        Check("NativeStackTraceOpts.Title", 16, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Title)), errors);
+        Check("NativeStackTraceOpts.Message", 24, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Message)), errors);
+        Check("NativeStackTraceOpts.Lang", 32, (int)Marshal.OffsetOf<NativeStackTraceOpts>(nameof(NativeStackTraceOpts.Lang)), errors);
+        Check("NativeStackTraceResult.size", 4, Unsafe.SizeOf<NativeStackTraceResult>(), errors);
+        Check("NativeStackTraceResult.Clicked", 0, (int)Marshal.OffsetOf<NativeStackTraceResult>(nameof(NativeStackTraceResult.Clicked)), errors);
+        Check("NativeRequestBarOpts.size", 24, Unsafe.SizeOf<NativeRequestBarOpts>(), errors);
+        Check("NativeRequestBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Sentinel)), errors);
+        Check("NativeRequestBarOpts.Width", 4, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Width)), errors);
+        Check("NativeRequestBarOpts.Loading", 12, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Loading)), errors);
+        Check("NativeRequestBarOpts.Placeholder", 16, (int)Marshal.OffsetOf<NativeRequestBarOpts>(nameof(NativeRequestBarOpts.Placeholder)), errors);
+        Check("NativeRequestBarResult.size", 3, Unsafe.SizeOf<NativeRequestBarResult>(), errors);
+        Check("NativeRequestBarResult.Send", 0, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Send)), errors);
+        Check("NativeRequestBarResult.Cancel", 1, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Cancel)), errors);
+        Check("NativeRequestBarResult.Changed", 2, (int)Marshal.OffsetOf<NativeRequestBarResult>(nameof(NativeRequestBarResult.Changed)), errors);
+        Check("NativeUptimeService.size", 24, Unsafe.SizeOf<NativeUptimeService>(), errors);
+        Check("NativeUptimeService.Name", 0, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.Name)), errors);
+        Check("NativeUptimeService.Days", 8, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.Days)), errors);
+        Check("NativeUptimeService.DayCount", 16, (int)Marshal.OffsetOf<NativeUptimeService>(nameof(NativeUptimeService.DayCount)), errors);
+        Check("NativeUptimeOpts.size", 24, Unsafe.SizeOf<NativeUptimeOpts>(), errors);
+        Check("NativeUptimeOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.Sentinel)), errors);
+        Check("NativeUptimeOpts.Width", 4, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.Width)), errors);
+        Check("NativeUptimeOpts.LastDay", 12, (int)Marshal.OffsetOf<NativeUptimeOpts>(nameof(NativeUptimeOpts.LastDay)), errors);
+        Check("NativeUptimeResult.size", 8, Unsafe.SizeOf<NativeUptimeResult>(), errors);
+        Check("NativeUptimeResult.Service", 0, (int)Marshal.OffsetOf<NativeUptimeResult>(nameof(NativeUptimeResult.Service)), errors);
+        Check("NativeUptimeResult.Day", 4, (int)Marshal.OffsetOf<NativeUptimeResult>(nameof(NativeUptimeResult.Day)), errors);
+        Check("NativeHistogramSeries.size", 24, Unsafe.SizeOf<NativeHistogramSeries>(), errors);
+        Check("NativeHistogramSeries.Name", 0, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Name)), errors);
+        Check("NativeHistogramSeries.Counts", 8, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Counts)), errors);
+        Check("NativeHistogramSeries.Tone", 16, (int)Marshal.OffsetOf<NativeHistogramSeries>(nameof(NativeHistogramSeries.Tone)), errors);
+        Check("NativeTimeHistogramOpts.size", 20, Unsafe.SizeOf<NativeTimeHistogramOpts>(), errors);
+        Check("NativeTimeHistogramOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Sentinel)), errors);
+        Check("NativeTimeHistogramOpts.Width", 4, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Width)), errors);
+        Check("NativeTimeHistogramOpts.Height", 12, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Height)), errors);
+        Check("NativeTimeHistogramOpts.Utc", 16, (int)Marshal.OffsetOf<NativeTimeHistogramOpts>(nameof(NativeTimeHistogramOpts.Utc)), errors);
+        Check("NativeTimeHistogramResult.size", 8, Unsafe.SizeOf<NativeTimeHistogramResult>(), errors);
+        Check("NativeTimeHistogramResult.SelectionChanged", 0, (int)Marshal.OffsetOf<NativeTimeHistogramResult>(nameof(NativeTimeHistogramResult.SelectionChanged)), errors);
+        Check("NativeTimeHistogramResult.Hovered", 4, (int)Marshal.OffsetOf<NativeTimeHistogramResult>(nameof(NativeTimeHistogramResult.Hovered)), errors);
+        Check("NativeCoverageFile.size", 32, Unsafe.SizeOf<NativeCoverageFile>(), errors);
+        Check("NativeCoverageFile.Path", 0, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Path)), errors);
+        Check("NativeCoverageFile.Lines", 8, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Lines)), errors);
+        Check("NativeCoverageFile.LinesHit", 12, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.LinesHit)), errors);
+        Check("NativeCoverageFile.Branches", 16, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Branches)), errors);
+        Check("NativeCoverageFile.BranchesHit", 20, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.BranchesHit)), errors);
+        Check("NativeCoverageFile.Functions", 24, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.Functions)), errors);
+        Check("NativeCoverageFile.FunctionsHit", 28, (int)Marshal.OffsetOf<NativeCoverageFile>(nameof(NativeCoverageFile.FunctionsHit)), errors);
+        Check("NativeCoverageOpts.size", 28, Unsafe.SizeOf<NativeCoverageOpts>(), errors);
+        Check("NativeCoverageOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Sentinel)), errors);
+        Check("NativeCoverageOpts.Width", 4, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Width)), errors);
+        Check("NativeCoverageOpts.Height", 12, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Height)), errors);
+        Check("NativeCoverageOpts.Low", 16, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Low)), errors);
+        Check("NativeCoverageOpts.High", 20, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.High)), errors);
+        Check("NativeCoverageOpts.Plain", 24, (int)Marshal.OffsetOf<NativeCoverageOpts>(nameof(NativeCoverageOpts.Plain)), errors);
+        Check("NativeCoverageResult.size", 8, Unsafe.SizeOf<NativeCoverageResult>(), errors);
+        Check("NativeCoverageResult.Activated", 0, (int)Marshal.OffsetOf<NativeCoverageResult>(nameof(NativeCoverageResult.Activated)), errors);
+        Check("NativeCoverageResult.Lines", 4, (int)Marshal.OffsetOf<NativeCoverageResult>(nameof(NativeCoverageResult.Lines)), errors);
+        Check("NativeBlameCommit.size", 32, Unsafe.SizeOf<NativeBlameCommit>(), errors);
+        Check("NativeBlameCommit.Hash", 0, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Hash)), errors);
+        Check("NativeBlameCommit.Author", 8, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Author)), errors);
+        Check("NativeBlameCommit.Summary", 16, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Summary)), errors);
+        Check("NativeBlameCommit.Time", 24, (int)Marshal.OffsetOf<NativeBlameCommit>(nameof(NativeBlameCommit.Time)), errors);
+        Check("NativeBlameOpts.size", 40, Unsafe.SizeOf<NativeBlameOpts>(), errors);
+        Check("NativeBlameOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Sentinel)), errors);
+        Check("NativeBlameOpts.Width", 4, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Width)), errors);
+        Check("NativeBlameOpts.Height", 12, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Height)), errors);
+        Check("NativeBlameOpts.Lang", 16, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Lang)), errors);
+        Check("NativeBlameOpts.Now", 24, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.Now)), errors);
+        Check("NativeBlameOpts.FirstLine", 32, (int)Marshal.OffsetOf<NativeBlameOpts>(nameof(NativeBlameOpts.FirstLine)), errors);
+        Check("NativeBlameResult.size", 8, Unsafe.SizeOf<NativeBlameResult>(), errors);
+        Check("NativeBlameResult.Clicked", 0, (int)Marshal.OffsetOf<NativeBlameResult>(nameof(NativeBlameResult.Clicked)), errors);
+        Check("NativeBlameResult.Hovered", 4, (int)Marshal.OffsetOf<NativeBlameResult>(nameof(NativeBlameResult.Hovered)), errors);
+        Check("NativeFeatureFlag.size", 56, Unsafe.SizeOf<NativeFeatureFlag>(), errors);
+        Check("NativeFeatureFlag.Key", 0, (int)Marshal.OffsetOf<NativeFeatureFlag>(nameof(NativeFeatureFlag.Key)), errors);
+        Check("NativeFeatureFlag.Description", 8, (int)Marshal.OffsetOf<NativeFeatureFlag>(nameof(NativeFeatureFlag.Description)), errors);
+        Check("NativeFeatureFlagsOpts.size", 16, Unsafe.SizeOf<NativeFeatureFlagsOpts>(), errors);
+        Check("NativeFeatureFlagsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Sentinel)), errors);
+        Check("NativeFeatureFlagsOpts.Width", 4, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Width)), errors);
+        Check("NativeFeatureFlagsOpts.Height", 12, (int)Marshal.OffsetOf<NativeFeatureFlagsOpts>(nameof(NativeFeatureFlagsOpts.Height)), errors);
+        Check("NativeFeatureFlagsResult.size", 8, Unsafe.SizeOf<NativeFeatureFlagsResult>(), errors);
+        Check("NativeFeatureFlagsResult.Flag", 0, (int)Marshal.OffsetOf<NativeFeatureFlagsResult>(nameof(NativeFeatureFlagsResult.Flag)), errors);
+        Check("NativeFeatureFlagsResult.Env", 4, (int)Marshal.OffsetOf<NativeFeatureFlagsResult>(nameof(NativeFeatureFlagsResult.Env)), errors);
+        Check("NativeApiParam.size", 40, Unsafe.SizeOf<NativeApiParam>(), errors);
+        Check("NativeApiParam.Name", 0, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Name)), errors);
+        Check("NativeApiParam.In", 8, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.In)), errors);
+        Check("NativeApiParam.Type", 16, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Type)), errors);
+        Check("NativeApiParam.Required", 24, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Required)), errors);
+        Check("NativeApiParam.Description", 32, (int)Marshal.OffsetOf<NativeApiParam>(nameof(NativeApiParam.Description)), errors);
+        Check("NativeApiEndpoint.size", 56, Unsafe.SizeOf<NativeApiEndpoint>(), errors);
+        Check("NativeApiEndpoint.Method", 0, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Method)), errors);
+        Check("NativeApiEndpoint.Path", 8, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Path)), errors);
+        Check("NativeApiEndpoint.Summary", 16, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Summary)), errors);
+        Check("NativeApiEndpoint.Tag", 24, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Tag)), errors);
+        Check("NativeApiEndpoint.Deprecated", 32, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Deprecated)), errors);
+        Check("NativeApiEndpoint.Params", 40, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.Params)), errors);
+        Check("NativeApiEndpoint.ParamCount", 48, (int)Marshal.OffsetOf<NativeApiEndpoint>(nameof(NativeApiEndpoint.ParamCount)), errors);
+        Check("NativeApiExplorerOpts.size", 24, Unsafe.SizeOf<NativeApiExplorerOpts>(), errors);
+        Check("NativeApiExplorerOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Sentinel)), errors);
+        Check("NativeApiExplorerOpts.Width", 4, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Width)), errors);
+        Check("NativeApiExplorerOpts.Height", 12, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Height)), errors);
+        Check("NativeApiExplorerOpts.Selected", 16, (int)Marshal.OffsetOf<NativeApiExplorerOpts>(nameof(NativeApiExplorerOpts.Selected)), errors);
+        Check("NativeApiExplorerResult.size", 8, Unsafe.SizeOf<NativeApiExplorerResult>(), errors);
+        Check("NativeApiExplorerResult.Selected", 0, (int)Marshal.OffsetOf<NativeApiExplorerResult>(nameof(NativeApiExplorerResult.Selected)), errors);
+        Check("NativeApiExplorerResult.TryIt", 4, (int)Marshal.OffsetOf<NativeApiExplorerResult>(nameof(NativeApiExplorerResult.TryIt)), errors);
+        Check("NativeDotSeries.size", 24, Unsafe.SizeOf<NativeDotSeries>(), errors);
+        Check("NativeDotSeries.Values", 0, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Values)), errors);
+        Check("NativeDotSeries.Name", 8, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Name)), errors);
+        Check("NativeDotSeries.Accent", 16, (int)Marshal.OffsetOf<NativeDotSeries>(nameof(NativeDotSeries.Accent)), errors);
+        Check("NativeDotChartOpts.size", 136, Unsafe.SizeOf<NativeDotChartOpts>(), errors);
+        Check("NativeDotChartOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Sentinel)), errors);
+        Check("NativeDotChartOpts.Width", 4, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Width)), errors);
+        Check("NativeDotChartOpts.Height", 12, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Height)), errors);
+        Check("NativeDotChartOpts.XMin", 16, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XMin)), errors);
+        Check("NativeDotChartOpts.XMax", 24, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XMax)), errors);
+        Check("NativeDotChartOpts.XUnits", 32, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XUnits)), errors);
+        Check("NativeDotChartOpts.XFormat", 40, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XFormat)), errors);
+        Check("NativeDotChartOpts.XStep", 48, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XStep)), errors);
+        Check("NativeDotChartOpts.Min", 56, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Min)), errors);
+        Check("NativeDotChartOpts.Max", 60, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Max)), errors);
+        Check("NativeDotChartOpts.Format", 64, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Format)), errors);
+        Check("NativeDotChartOpts.Unit", 72, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Unit)), errors);
+        Check("NativeDotChartOpts.Pitch", 80, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Pitch)), errors);
+        Check("NativeDotChartOpts.NoGrid", 84, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoGrid)), errors);
+        Check("NativeDotChartOpts.NoAxis", 85, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoAxis)), errors);
+        Check("NativeDotChartOpts.NoReadout", 86, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.NoReadout)), errors);
+        Check("NativeDotChartOpts.Annotations", 88, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.Annotations)), errors);
+        Check("NativeDotChartOpts.AnnotationCount", 96, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.AnnotationCount)), errors);
+        Check("NativeDotChartOpts.XLabel", 104, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XLabel)), errors);
+        Check("NativeDotChartOpts.XLabelUser", 112, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.XLabelUser)), errors);
+        Check("NativeDotChartOpts.ValueLabel", 120, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.ValueLabel)), errors);
+        Check("NativeDotChartOpts.ValueLabelUser", 128, (int)Marshal.OffsetOf<NativeDotChartOpts>(nameof(NativeDotChartOpts.ValueLabelUser)), errors);
+        Check("NativeDotChartResult.size", 24, Unsafe.SizeOf<NativeDotChartResult>(), errors);
+        Check("NativeDotChartResult.Hovered", 0, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Hovered)), errors);
+        Check("NativeDotChartResult.X", 8, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.X)), errors);
+        Check("NativeDotChartResult.Value", 16, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Value)), errors);
+        Check("NativeDotChartResult.Clicked", 20, (int)Marshal.OffsetOf<NativeDotChartResult>(nameof(NativeDotChartResult.Clicked)), errors);
+        Check("NativeEventTrackOpts.size", 80, Unsafe.SizeOf<NativeEventTrackOpts>(), errors);
+        Check("NativeEventTrackOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Sentinel)), errors);
+        Check("NativeEventTrackOpts.Width", 4, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Width)), errors);
+        Check("NativeEventTrackOpts.Step", 16, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Step)), errors);
+        Check("NativeEventTrackOpts.Units", 24, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Units)), errors);
+        Check("NativeEventTrackOpts.Format", 32, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Format)), errors);
+        Check("NativeEventTrackOpts.LabelStep", 40, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.LabelStep)), errors);
+        Check("NativeEventTrackOpts.Selected", 48, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Selected)), errors);
+        Check("NativeEventTrackOpts.NoAdd", 56, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoAdd)), errors);
+        Check("NativeEventTrackOpts.NoRemove", 57, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoRemove)), errors);
+        Check("NativeEventTrackOpts.NoAxis", 58, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.NoAxis)), errors);
+        Check("NativeEventTrackOpts.Label", 64, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.Label)), errors);
+        Check("NativeEventTrackOpts.LabelUser", 72, (int)Marshal.OffsetOf<NativeEventTrackOpts>(nameof(NativeEventTrackOpts.LabelUser)), errors);
+        Check("NativeEventTrackResult.size", 20, Unsafe.SizeOf<NativeEventTrackResult>(), errors);
+        Check("NativeEventTrackResult.Changed", 0, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Changed)), errors);
+        Check("NativeEventTrackResult.Added", 4, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Added)), errors);
+        Check("NativeEventTrackResult.Removed", 8, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Removed)), errors);
+        Check("NativeEventTrackResult.Selected", 12, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Selected)), errors);
+        Check("NativeEventTrackResult.Dragging", 16, (int)Marshal.OffsetOf<NativeEventTrackResult>(nameof(NativeEventTrackResult.Dragging)), errors);
+        Check("NativeReadoutOpts.size", 48, Unsafe.SizeOf<NativeReadoutOpts>(), errors);
+        Check("NativeReadoutOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Sentinel)), errors);
+        Check("NativeReadoutOpts.Unit", 8, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Unit)), errors);
+        Check("NativeReadoutOpts.Detail", 16, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Detail)), errors);
+        Check("NativeReadoutOpts.Size", 24, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Size)), errors);
+        Check("NativeReadoutOpts.Tone", 28, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Tone)), errors);
+        Check("NativeReadoutOpts.Accent", 32, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Accent)), errors);
+        Check("NativeReadoutOpts.Align", 36, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Align)), errors);
+        Check("NativeReadoutOpts.Width", 40, (int)Marshal.OffsetOf<NativeReadoutOpts>(nameof(NativeReadoutOpts.Width)), errors);
+        Check("NativeDotDisplayOpts.size", 28, Unsafe.SizeOf<NativeDotDisplayOpts>(), errors);
+        Check("NativeDotDisplayOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Sentinel)), errors);
+        Check("NativeDotDisplayOpts.Pitch", 4, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Pitch)), errors);
+        Check("NativeDotDisplayOpts.Color", 8, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Color)), errors);
+        Check("NativeDotDisplayOpts.Accent", 12, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Accent)), errors);
+        Check("NativeDotDisplayOpts.NoDim", 13, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.NoDim)), errors);
+        Check("NativeDotDisplayOpts.Marquee", 14, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Marquee)), errors);
+        Check("NativeDotDisplayOpts.Align", 16, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Align)), errors);
+        Check("NativeDotDisplayOpts.Width", 20, (int)Marshal.OffsetOf<NativeDotDisplayOpts>(nameof(NativeDotDisplayOpts.Width)), errors);
+        Check("NativeTextFormat.size", 24, Unsafe.SizeOf<NativeTextFormat>(), errors);
+        Check("NativeTextFormat.Color", 0, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Color)), errors);
+        Check("NativeTextFormat.Bold", 4, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Bold)), errors);
+        Check("NativeTextFormat.Underline", 5, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Underline)), errors);
+        Check("NativeTextFormat.Link", 6, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Link)), errors);
+        Check("NativeTextFormat.Style", 8, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Style)), errors);
+        Check("NativeTextFormat.Size", 12, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Size)), errors);
+        Check("NativeTextFormat.Align", 16, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.Align)), errors);
+        Check("NativeTextFormat.List", 20, (int)Marshal.OffsetOf<NativeTextFormat>(nameof(NativeTextFormat.List)), errors);
+        Check("NativeTextStyle.size", 24, Unsafe.SizeOf<NativeTextStyle>(), errors);
+        Check("NativeTextStyle.Name", 0, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Name)), errors);
+        Check("NativeTextStyle.Size", 8, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Size)), errors);
+        Check("NativeTextStyle.PreviewSize", 12, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.PreviewSize)), errors);
+        Check("NativeTextStyle.Font", 16, (int)Marshal.OffsetOf<NativeTextStyle>(nameof(NativeTextStyle.Font)), errors);
+        Check("NativeFormatBarOpts.size", 72, Unsafe.SizeOf<NativeFormatBarOpts>(), errors);
+        Check("NativeFormatBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Sentinel)), errors);
+        Check("NativeFormatBarOpts.Styles", 8, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Styles)), errors);
+        Check("NativeFormatBarOpts.StyleCount", 16, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.StyleCount)), errors);
+        Check("NativeFormatBarOpts.Colors", 24, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Colors)), errors);
+        Check("NativeFormatBarOpts.ColorCount", 32, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.ColorCount)), errors);
+        Check("NativeFormatBarOpts.Footer", 40, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.Footer)), errors);
+        Check("NativeFormatBarOpts.FooterKeys", 48, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.FooterKeys)), errors);
+        Check("NativeFormatBarOpts.DeleteQuestion", 56, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.DeleteQuestion)), errors);
+        Check("NativeFormatBarOpts.NoDelete", 64, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.NoDelete)), errors);
+        Check("NativeFormatBarOpts.NoMore", 65, (int)Marshal.OffsetOf<NativeFormatBarOpts>(nameof(NativeFormatBarOpts.NoMore)), errors);
+        Check("NativeLiveUser.size", 48, Unsafe.SizeOf<NativeLiveUser>(), errors);
+        Check("NativeLiveUser.Name", 0, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Name)), errors);
+        Check("NativeLiveUser.Color", 8, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Color)), errors);
+        Check("NativeLiveUser.Tone", 12, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Tone)), errors);
+        Check("NativeLiveUser.X", 16, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.X)), errors);
+        Check("NativeLiveUser.Y", 20, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Y)), errors);
+        Check("NativeLiveUser.Says", 24, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Says)), errors);
+        Check("NativeLiveUser.Speaking", 32, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Speaking)), errors);
+        Check("NativeLiveUser.Away", 33, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Away)), errors);
+        Check("NativeLiveUser.Avatar", 40, (int)Marshal.OffsetOf<NativeLiveUser>(nameof(NativeLiveUser.Avatar)), errors);
+        Check("NativeLiveCursorsOpts.size", 24, Unsafe.SizeOf<NativeLiveCursorsOpts>(), errors);
+        Check("NativeLiveCursorsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.Sentinel)), errors);
+        Check("NativeLiveCursorsOpts.View", 8, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.View)), errors);
+        Check("NativeLiveCursorsOpts.NoGlide", 16, (int)Marshal.OffsetOf<NativeLiveCursorsOpts>(nameof(NativeLiveCursorsOpts.NoGlide)), errors);
+        Check("NativePresencePillOpts.size", 12, Unsafe.SizeOf<NativePresencePillOpts>(), errors);
+        Check("NativePresencePillOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.Sentinel)), errors);
+        Check("NativePresencePillOpts.Size", 4, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.Size)), errors);
+        Check("NativePresencePillOpts.MaxVisible", 8, (int)Marshal.OffsetOf<NativePresencePillOpts>(nameof(NativePresencePillOpts.MaxVisible)), errors);
+        Check("NativeSelectionRingOpts.size", 24, Unsafe.SizeOf<NativeSelectionRingOpts>(), errors);
+        Check("NativeSelectionRingOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Sentinel)), errors);
+        Check("NativeSelectionRingOpts.Name", 8, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Name)), errors);
+        Check("NativeSelectionRingOpts.Radius", 16, (int)Marshal.OffsetOf<NativeSelectionRingOpts>(nameof(NativeSelectionRingOpts.Radius)), errors);
+        Check("NativeCanvasToggle.size", 24, Unsafe.SizeOf<NativeCanvasToggle>(), errors);
+        Check("NativeCanvasToggle.Icon", 0, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.Icon)), errors);
+        Check("NativeCanvasToggle.Label", 8, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.Label)), errors);
+        Check("NativeCanvasToggle.On", 16, (int)Marshal.OffsetOf<NativeCanvasToggle>(nameof(NativeCanvasToggle.On)), errors);
+        Check("NativeCanvasControlsOpts.size", 56, Unsafe.SizeOf<NativeCanvasControlsOpts>(), errors);
+        Check("NativeCanvasControlsOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Sentinel)), errors);
+        Check("NativeCanvasControlsOpts.Steps", 8, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Steps)), errors);
+        Check("NativeCanvasControlsOpts.StepCount", 16, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.StepCount)), errors);
+        Check("NativeCanvasControlsOpts.Content", 20, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Content)), errors);
+        Check("NativeCanvasControlsOpts.Toggles", 40, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.Toggles)), errors);
+        Check("NativeCanvasControlsOpts.ToggleCount", 48, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.ToggleCount)), errors);
+        Check("NativeCanvasControlsOpts.NoFit", 52, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.NoFit)), errors);
+        Check("NativeCanvasControlsOpts.StartSide", 53, (int)Marshal.OffsetOf<NativeCanvasControlsOpts>(nameof(NativeCanvasControlsOpts.StartSide)), errors);
+        Check("NativeResultCardOpts.size", 48, Unsafe.SizeOf<NativeResultCardOpts>(), errors);
+        Check("NativeResultCardOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Sentinel)), errors);
+        Check("NativeResultCardOpts.Caption", 8, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Caption)), errors);
+        Check("NativeResultCardOpts.Badge", 16, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Badge)), errors);
+        Check("NativeResultCardOpts.BadgeTone", 24, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.BadgeTone)), errors);
+        Check("NativeResultCardOpts.ImageW", 28, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.ImageW)), errors);
+        Check("NativeResultCardOpts.ImageH", 32, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.ImageH)), errors);
+        Check("NativeResultCardOpts.Width", 36, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Width)), errors);
+        Check("NativeResultCardOpts.Aspect", 44, (int)Marshal.OffsetOf<NativeResultCardOpts>(nameof(NativeResultCardOpts.Aspect)), errors);
+        Check("NativeSelectionAction.size", 24, Unsafe.SizeOf<NativeSelectionAction>(), errors);
+        Check("NativeSelectionAction.Icon", 0, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Icon)), errors);
+        Check("NativeSelectionAction.Label", 8, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Label)), errors);
+        Check("NativeSelectionAction.Tone", 16, (int)Marshal.OffsetOf<NativeSelectionAction>(nameof(NativeSelectionAction.Tone)), errors);
+        Check("NativeSelectionBarOpts.size", 40, Unsafe.SizeOf<NativeSelectionBarOpts>(), errors);
+        Check("NativeSelectionBarOpts.Sentinel", 0, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Sentinel)), errors);
+        Check("NativeSelectionBarOpts.Selected", 8, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Selected)), errors);
+        Check("NativeSelectionBarOpts.ItemCount", 16, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.ItemCount)), errors);
+        Check("NativeSelectionBarOpts.CountFormat", 24, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.CountFormat)), errors);
+        Check("NativeSelectionBarOpts.Anchor", 32, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.Anchor)), errors);
+        Check("NativeSelectionBarOpts.NoEscape", 36, (int)Marshal.OffsetOf<NativeSelectionBarOpts>(nameof(NativeSelectionBarOpts.NoEscape)), errors);
+        Check("NativeCorners.size", 16, Unsafe.SizeOf<NativeCorners>(), errors);
+        Check("NativeCorners.Tl", 0, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Tl)), errors);
+        Check("NativeCorners.Tr", 4, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Tr)), errors);
+        Check("NativeCorners.Br", 8, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Br)), errors);
+        Check("NativeCorners.Bl", 12, (int)Marshal.OffsetOf<NativeCorners>(nameof(NativeCorners.Bl)), errors);
+        Check("NativeCanvasResult.size", 28, Unsafe.SizeOf<NativeCanvasResult>(), errors);
+        Check("NativeCanvasResult.Rect", 0, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Rect)), errors);
+        Check("NativeCanvasResult.Hovered", 16, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Hovered)), errors);
+        Check("NativeCanvasResult.Pressed", 17, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Pressed)), errors);
+        Check("NativeCanvasResult.Clicked", 18, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Clicked)), errors);
+        Check("NativeCanvasResult.Mouse", 20, (int)Marshal.OffsetOf<NativeCanvasResult>(nameof(NativeCanvasResult.Mouse)), errors);
+        Check("NativeCanvasOpts.size", 2, Unsafe.SizeOf<NativeCanvasOpts>(), errors);
+        Check("NativeCanvasOpts.Focusable", 0, (int)Marshal.OffsetOf<NativeCanvasOpts>(nameof(NativeCanvasOpts.Focusable)), errors);
+        Check("NativeCanvasOpts.ComponentInput", 1, (int)Marshal.OffsetOf<NativeCanvasOpts>(nameof(NativeCanvasOpts.ComponentInput)), errors);
+        Check("NativeVertex.size", 64, Unsafe.SizeOf<NativeVertex>(), errors);
+        Check("NativeVertex.X", 0, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.X)), errors);
+        Check("NativeVertex.Y", 4, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Y)), errors);
+        Check("NativeVertex.U", 8, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.U)), errors);
+        Check("NativeVertex.V", 12, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.V)), errors);
+        Check("NativeVertex.Lx", 16, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Lx)), errors);
+        Check("NativeVertex.Ly", 20, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Ly)), errors);
+        Check("NativeVertex.Hw", 24, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Hw)), errors);
+        Check("NativeVertex.Hh", 28, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Hh)), errors);
+        Check("NativeVertex.RTl", 32, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RTl)), errors);
+        Check("NativeVertex.RTr", 36, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RTr)), errors);
+        Check("NativeVertex.RBr", 40, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RBr)), errors);
+        Check("NativeVertex.RBl", 44, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.RBl)), errors);
+        Check("NativeVertex.Border", 48, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Border)), errors);
+        Check("NativeVertex.Mode", 52, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Mode)), errors);
+        Check("NativeVertex.Color", 56, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.Color)), errors);
+        Check("NativeVertex.BorderColor", 60, (int)Marshal.OffsetOf<NativeVertex>(nameof(NativeVertex.BorderColor)), errors);
+        Check("NativeDrawCmd.size", 32, Unsafe.SizeOf<NativeDrawCmd>(), errors);
+        Check("NativeDrawCmd.Clip", 0, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.Clip)), errors);
+        Check("NativeDrawCmd.Texture", 16, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.Texture)), errors);
+        Check("NativeDrawCmd.IndexOffset", 24, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.IndexOffset)), errors);
+        Check("NativeDrawCmd.IndexCount", 28, (int)Marshal.OffsetOf<NativeDrawCmd>(nameof(NativeDrawCmd.IndexCount)), errors);
+        Check("NativeScrollBlit.size", 36, Unsafe.SizeOf<NativeScrollBlit>(), errors);
+        Check("NativeScrollBlit.Id", 0, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Id)), errors);
+        Check("NativeScrollBlit.X0", 4, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X0)), errors);
+        Check("NativeScrollBlit.Y0", 8, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y0)), errors);
+        Check("NativeScrollBlit.X1", 12, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.X1)), errors);
+        Check("NativeScrollBlit.Y1", 16, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.Y1)), errors);
+        Check("NativeScrollBlit.DyPx", 20, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.DyPx)), errors);
+        Check("NativeScrollBlit.ScrollYPx", 24, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.ScrollYPx)), errors);
+        Check("NativeScrollBlit.CmdFirst", 28, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdFirst)), errors);
+        Check("NativeScrollBlit.CmdLast", 32, (int)Marshal.OffsetOf<NativeScrollBlit>(nameof(NativeScrollBlit.CmdLast)), errors);
+        Check("NativeDrawData.size", 80, Unsafe.SizeOf<NativeDrawData>(), errors);
+        Check("NativeDrawData.Vertices", 0, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Vertices)), errors);
+        Check("NativeDrawData.VertexCount", 8, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.VertexCount)), errors);
+        Check("NativeDrawData.Indices", 16, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Indices)), errors);
+        Check("NativeDrawData.IndexCount", 24, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.IndexCount)), errors);
+        Check("NativeDrawData.Commands", 32, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.Commands)), errors);
+        Check("NativeDrawData.CommandCount", 40, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.CommandCount)), errors);
+        Check("NativeDrawData.WidthPx", 44, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.WidthPx)), errors);
+        Check("NativeDrawData.HeightPx", 48, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.HeightPx)), errors);
+        Check("NativeDrawData.ClearColor", 52, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ClearColor)), errors);
+        Check("NativeDrawData.FontAtlas", 56, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.FontAtlas)), errors);
+        Check("NativeDrawData.ScrollBlits", 64, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlits)), errors);
+        Check("NativeDrawData.ScrollBlitCount", 72, (int)Marshal.OffsetOf<NativeDrawData>(nameof(NativeDrawData.ScrollBlitCount)), errors);
+        Check("NativeWindowPlacement.size", 24, Unsafe.SizeOf<NativeWindowPlacement>(), errors);
+        Check("NativeWindowPlacement.X", 0, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.X)), errors);
+        Check("NativeWindowPlacement.Y", 4, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Y)), errors);
+        Check("NativeWindowPlacement.Width", 8, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Width)), errors);
+        Check("NativeWindowPlacement.Height", 12, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.Height)), errors);
+        Check("NativeWindowPlacement.State", 16, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.State)), errors);
+        Check("NativeWindowPlacement.HasPosition", 20, (int)Marshal.OffsetOf<NativeWindowPlacement>(nameof(NativeWindowPlacement.HasPosition)), errors);
+        Check("NativeAppDesc.size", 72, Unsafe.SizeOf<NativeAppDesc>(), errors);
+        Check("NativeAppDesc.Title", 0, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Title)), errors);
+        Check("NativeAppDesc.Width", 8, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Width)), errors);
+        Check("NativeAppDesc.Height", 12, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Height)), errors);
+        Check("NativeAppDesc.MinWidth", 16, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.MinWidth)), errors);
+        Check("NativeAppDesc.MinHeight", 20, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.MinHeight)), errors);
+        Check("NativeAppDesc.FixedSize", 24, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.FixedSize)), errors);
+        Check("NativeAppDesc.Continuous", 25, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Continuous)), errors);
+        Check("NativeAppDesc.NoVsync", 26, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.NoVsync)), errors);
+        Check("NativeAppDesc.Hidden", 27, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Hidden)), errors);
+        Check("NativeAppDesc.Renderer", 28, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Renderer)), errors);
+        Check("NativeAppDesc.Theme", 32, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Theme)), errors);
+        Check("NativeAppDesc.Accent", 36, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Accent)), errors);
+        Check("NativeAppDesc.FollowSystemTheme", 40, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.FollowSystemTheme)), errors);
+        Check("NativeAppDesc.AppId", 48, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.AppId)), errors);
+        Check("NativeAppDesc.Placement", 56, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Placement)), errors);
+        Check("NativeAppDesc.CustomTitleBar", 64, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.CustomTitleBar)), errors);
+        Check("NativeAppDesc.LoadSystemCjk", 65, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.LoadSystemCjk)), errors);
+        Check("NativeAppDesc.Fullscreen", 66, (int)Marshal.OffsetOf<NativeAppDesc>(nameof(NativeAppDesc.Fullscreen)), errors);
+        Check("NativeFileDialogOpts.size", 40, Unsafe.SizeOf<NativeFileDialogOpts>(), errors);
+        Check("NativeFileDialogOpts.Kind", 0, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Kind)), errors);
+        Check("NativeFileDialogOpts.Title", 8, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Title)), errors);
+        Check("NativeFileDialogOpts.FilterName", 16, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.FilterName)), errors);
+        Check("NativeFileDialogOpts.Filter", 24, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.Filter)), errors);
+        Check("NativeFileDialogOpts.DefaultName", 32, (int)Marshal.OffsetOf<NativeFileDialogOpts>(nameof(NativeFileDialogOpts.DefaultName)), errors);
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
+    private static void Check(string member, int expected, int actual, List<string> errors)
+    {
+        if (expected != actual) errors.Add($"{member}: native {expected}, managed {actual}");
     }
-
 }

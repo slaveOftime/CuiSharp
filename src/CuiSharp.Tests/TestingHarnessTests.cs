@@ -70,11 +70,6 @@ public class TestingHarnessTests
     [Fact]
     public void FindAControlByItsLabelAndClickIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Form page = new();
         using TestApp app = TestApp.Start(page, 480, 360);
 
@@ -91,11 +86,6 @@ public class TestingHarnessTests
     [Fact]
     public void TypeIntoAFieldAndSeeItInTheModel()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Form page = new();
         using TestApp app = TestApp.Start(page, 480, 360);
 
@@ -110,11 +100,6 @@ public class TestingHarnessTests
     [Fact]
     public void TheHarnessFindsWhatTheFrameDrewAndNothingElse()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Form page = new();
         page.Items.AddRange(["first", "second"]);
         using TestApp app = TestApp.Start(page, 480, 360);
@@ -134,11 +119,6 @@ public class TestingHarnessTests
     [Fact]
     public void ARectLeadsToAClickThatHitsTheWidget()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Form page = new();
         using TestApp app = TestApp.Start(page, 480, 360);
         WidgetTarget accept = app.FindButton("Accept");
@@ -157,11 +137,6 @@ public class TestingHarnessTests
     [Fact]
     public void TheWheelReachesAControlBelowTheFold()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         LongList page = new();
         using TestApp app = TestApp.Start(page, 400, 300);
 
@@ -210,11 +185,6 @@ public class TestingHarnessTests
     [Fact]
     public void TheTourMovesItsStepThroughTheRefAndEndsItself()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Guided page = new();
         using TestApp app = TestApp.Start(page, 500, 400);
         app.Settle();
@@ -236,11 +206,6 @@ public class TestingHarnessTests
     [Fact]
     public void AFailingComponentReportsItsFaultInsteadOfCrashing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(new Broken(), 320, 200);
 
         Assert.Single(app.Faults);
@@ -252,11 +217,6 @@ public class TestingHarnessTests
     [Fact]
     public void ScreenshotsAreRealPngFiles()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(ui => ui.Heading("hello", 1), 200, 100);
         string path = app.SavePng();
         try
@@ -278,11 +238,6 @@ public class TestingHarnessTests
     [Fact]
     public void RecordingCostsNothingWhenItIsOff()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(400, 300);
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];
         DrawFn draw = ui =>

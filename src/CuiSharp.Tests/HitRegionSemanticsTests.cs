@@ -66,11 +66,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void ACustomRegionCarriesItsRoleIdAndTooltip()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(DrawCell, 320, 200);
 
         SemanticNode node = app.Find("HitRegion", "Cell 1").Node;
@@ -85,11 +80,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void AnExplicitRegionRectIsVerifiedInLayout()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(DrawCell, 320, 200);
 
         string? line = null;
@@ -110,11 +100,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void ARegionIsAClickTargetLikeAnyOtherControl()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Cells cells = new();
         using TestApp app = TestApp.Start(cells, 320, 200);
 
@@ -126,11 +111,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void ADragBelongsToTheRegionItStartedIn()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Cells cells = new();
         using TestApp app = TestApp.Start(cells, 320, 200);
 
@@ -149,11 +129,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void ARegionInsideADisabledScopeTakesNoInput()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         Cells cells = new() { Disabled = true };
         using TestApp app = TestApp.Start(cells, 320, 200);
 
@@ -171,11 +146,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void ANodeThatTakesNoInputKeepsTheKindTheAppGaveIt()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using TestApp app = TestApp.Start(DrawSemanticCell, 320, 200);
 
         SemanticNode node = app.Find("HeatCell", "heat-3").Node;
@@ -189,11 +159,6 @@ public class HitRegionSemanticsTests
     [Fact]
     public void RecordingARegionCostsTheFrameNothing()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.RecordWidgets = true;
         byte[] pixels = new byte[surface.PixelWidth * surface.PixelHeight * 4];

@@ -18,11 +18,6 @@ public class UiScopeTests
     [Fact]
     public void ClosedScopesSkipCallbacksAndLeaveIdsBalanced()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -59,11 +54,6 @@ public class UiScopeTests
     [Fact]
     public void OpenCallbackAndManualScopesBalanceIdsEvenOnExceptions()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -102,11 +92,6 @@ public class UiScopeTests
     [Fact]
     public void IdScopesSeparateEqualLabelsAndKeepTheStackBalanced()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -146,11 +131,6 @@ public class UiScopeTests
     [Fact]
     public void LayoutDisposalOnExceptionsPreservesRendering()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         static byte[] Render(bool throwInside)
         {
             using CuiSurface surface = CuiSurface.Create(320, 200);

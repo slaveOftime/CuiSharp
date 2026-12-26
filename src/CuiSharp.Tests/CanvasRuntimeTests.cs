@@ -5,11 +5,6 @@ public class CanvasRuntimeTests
     [Fact]
     public void DeferredPaintersUseTheirOwningSurfaceAndFreshUiValues()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface first = CuiSurface.Create(320, 200);
         using CuiSurface second = CuiSurface.Create(640, 400);
         int firstPaints = 0, secondPaints = 0;
@@ -56,11 +51,6 @@ public class CanvasRuntimeTests
     [Fact]
     public void DisposedSurfaceCannotProduceANewUiValue()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         CuiSurface surface = CuiSurface.Create(320, 200);
         surface.Dispose();
         Assert.Throws<ObjectDisposedException>(() => { _ = surface.Ui; });

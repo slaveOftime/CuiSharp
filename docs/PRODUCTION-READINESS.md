@@ -110,7 +110,37 @@ access violation is still open for Phase 3.
 
 ## Phase 3 — tests that provide evidence
 
-Status: not started.
+Status: audit and bounded fixes complete; release blockers reported before Phase 4.
+
+### Phase 3 report
+
+- Removed 209 false-success Windows guards from portable native/headless tests across 29 files;
+  display and Win32/COM checks report real platform skips. No assertions were removed. The guard
+  worker's write scope/report and reviewed diff are in artifacts/phase3.
+- All 347 native record sizes/offsets remain independently checked against libclang, now in one
+  report with every failing record/field and both values. Added [test map](TESTING.md).
+- README's five C# recipes compile against actual assemblies. Fixed the uncapturable span painter,
+  invalid dialog using syntax, missing namespaces and undeclared test-page owner. Moved the dark
+  pickers regression into the isolated gallery collection and removed tree-drag debug file writes.
+- Terminal owns a stable unmanaged descriptor as well as its text/line blocks; CUI retains that
+  descriptor through deferred paint. Compacting collections preserve scrollback and pixels; clearing
+  changes those pixels, and release is idempotent. Old-wrapper isolated runs did not reproduce the
+  historical access violation or descriptor movement: its historical cause remains unproven.
+- Warning-free net10/net11 build passed. Windows full solution: 1 064 passed, 1 skip, 1 065 total,
+  68.2 s reported wall time. No latency target is claimed. TRX aggregates identify NativePackaging
+  (35 cases, 41.25 s) and ToolArgument (71, 22.66 s) as the expensive suites; their parallel sums are
+  not elapsed suite time and their independent real consumers are retained.
+- Isolated Linux/X11 full suite: 980 passed, 29 platform skips, 3 failed, 1 012 total, 39.1 s.
+  All three failures are LoadSystemCjk creation routes: a managed probe finds a local CJK face,
+  while native common-path bootstrapping does not paint it. Explicit fallback tests passed. The
+  package-fixture restore error was fixed by allowing genuine SDK reference packs, then verified.
+  Native was built only inside the isolated source tree, never packaged; glibc floor unchanged.
+- Generator self-tests: 24 passed. Full solution/sample/tool formatting completed. Final exporter
+  and repeated Windows checks are recorded with Phase 4 gates.
+
+Stable release remains blocked by the observed Linux CJK gap and unproven historical crash cause;
+macOS/Wayland/ARM64 execution also remains unverified locally. Phase 4 prepares an RC and verifies
+packages without publication, tags, native patches, relaxed assertions or increased budgets.
 
 - Remove Windows-only guards from portable native/headless tests; use real skips for platform-only
   tests and fail on missing required native assets in CI.

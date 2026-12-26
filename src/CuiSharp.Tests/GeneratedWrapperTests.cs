@@ -10,11 +10,6 @@ public class GeneratedWrapperTests
     [InlineData("Chip")]
     public void NativeKeyboardChangesAreWrittenBackThroughRefBool(string widget)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         bool value = false;
         bool Frame()
@@ -51,11 +46,6 @@ public class GeneratedWrapperTests
     [InlineData("Tabs")]
     public void IconArraysAreCheckedAgainstTheDerivedItemCount(string widget)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         ArgumentException error = Assert.Throws<ArgumentException>(() =>
@@ -78,11 +68,6 @@ public class GeneratedWrapperTests
     [Fact]
     public void TabBadgesAreCheckedAgainstTheItemCountAndReachTheFrame()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(480, 120);
         surface.BeginFrame();
         ArgumentException error = Assert.Throws<ArgumentException>(() =>
@@ -122,11 +107,6 @@ public class GeneratedWrapperTests
     [Fact]
     public void StringSpansAreCopiedBeforeDeferredPaint()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         static byte[] Render(bool overwrite)
         {
             using CuiSurface surface = CuiSurface.Create(320, 200);
@@ -153,11 +133,6 @@ public class GeneratedWrapperTests
     [Fact]
     public void GeneratedOpenCallbackBalancesIdsOnExceptions()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using CuiSurface surface = CuiSurface.Create(320, 200);
         surface.BeginFrame();
         Ui ui = surface.Ui;
@@ -187,11 +162,6 @@ public class GeneratedWrapperTests
     [Fact]
     public void RecordArraysAreCopiedBeforeNativeReadsThem()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         static byte[] Render(bool overwrite)
         {
             using CuiSurface surface = CuiSurface.Create(320, 200);
@@ -228,11 +198,6 @@ public class GeneratedWrapperTests
     [Fact]
     public void RetainedSplitRatioUsesStableFrameStorage()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         static byte[] Render(bool collect)
         {
             using CuiSurface surface = CuiSurface.Create(320, 200);
