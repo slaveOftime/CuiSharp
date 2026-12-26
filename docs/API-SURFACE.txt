@@ -315,6 +315,8 @@ struct CuiSharp.Box
 class CuiSharp.Browser.CuiBrowserHost
   static Double[] SmokeBounds(String)
   static Int32 AddFont(Byte[])
+  static Int32 TouchScrollBegin(Single, Single, Single, Single)
+  static Int32 TouchScrollMove(Single, Single)
   static String Setting(String)
   static String SmokeInputValue()
   static Void Configure(DrawFn, Action, CuiBrowserOptions)
@@ -332,6 +334,7 @@ class CuiSharp.Browser.CuiBrowserHost
   static Void Scroll(Single, Single)
   static Void SetPage(Int32)
   static Void Shutdown()
+  static Void TouchScrollEnd()
   static Void TypeText(String)
 class CuiSharp.Browser.CuiBrowserOptions
   ctor()

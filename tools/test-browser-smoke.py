@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check rendering, text input, clipboard, IME, touch tap and touch scroll in headless Chrome, on a
+"""Check rendering, text input, clipboard, IME, touch tap, touch scroll and fling in headless Chrome, on a
 Pages artifact or dev server.
 
 Requires websocket-client (`python -m pip install websocket-client`). This test helper is not
@@ -205,6 +205,15 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             def point(x: float, y: float) -> list[dict]:
                 return [{"x": x, "y": y, "id": 1, "radiusX": 5, "radiusY": 5, "force": 1}]
 
+            def swipe(x: float, y: float) -> None:
+                touch("touchStart", point(x, y))
+                time.sleep(0.06)
+                for i in range(1, 7):
+                    touch("touchMove", point(x, y - 30 * i))
+                    time.sleep(0.025)
+                time.sleep(0.02)
+                touch("touchEnd", [])
+
             def overview_bounds():
                 return json.loads(evaluate_json("""
                 (async () => {
@@ -221,6 +230,13 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
                     bounds: Array.from(host.SmokeBounds('Browse components')) });
                 })()
                 """))
+
+            theme = json.loads(evaluate_json(
+                "JSON.stringify({ background: getComputedStyle(document.documentElement)"
+                ".getPropertyValue('--cui-background').trim(), "
+                "meta: document.querySelector('meta[name=\"theme-color\"]')?.content ?? '' })"))
+            if theme["background"] == "#171717" or theme["meta"] != theme["background"]:
+                raise RuntimeError(f"the page surround did not adopt the app background: {theme}")
 
             state = overview_bounds()
             rect, bounds = state["rect"], state["bounds"]
@@ -251,20 +267,108 @@ def run(site: Path | None, timeout_seconds: float, expect_renderer: str, url: st
             rect, before = state["rect"], state["bounds"]
             x1 = rect["left"] + before[0] + before[2] / 2
             y1 = rect["top"] + before[1] + before[3] / 2
-            touch("touchStart", point(x1, y1))
-            time.sleep(0.06)
-            steps = 6
-            for i in range(1, steps + 1):
-                touch("touchMove", point(x1, y1 - 30 * i))
-                time.sleep(0.025)
-            time.sleep(0.06)
-            touch("touchEnd", [])
-            time.sleep(0.6)
+            swipe(x1, y1)
+            time.sleep(0.3)
+            released = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            time.sleep(0.55)
             after = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            if after[1] > released[1] - 20:
+                raise RuntimeError(
+                    f"a quick touch swipe did not keep scrolling after release: released={released} after={after}")
             if after[1] > before[1] - 100:
                 raise RuntimeError(f"a touch swipe from the overview button did not scroll: before={before} after={after}")
+            deadline = time.monotonic() + 4.0
+            stable = None
+            last = after
+            stopped = False
+            while time.monotonic() < deadline:
+                time.sleep(0.15)
+                current = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+                if abs(current[1] - last[1]) < 0.75:
+                    if stable is None:
+                        stable = time.monotonic()
+                    if time.monotonic() - stable >= 0.45:
+                        stopped = True
+                        break
+                else:
+                    stable = None
+                last = current
+            if not stopped:
+                raise RuntimeError(f"the touch fling did not slow to rest: after={after} last={last}")
             if json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Small')))"))[2] > 0:
                 raise RuntimeError("a touch swipe starting on a button clicked it instead of scrolling")
+
+            # Losing window focus has to stop a coasting view instead of resuming it later.
+            state = overview_bounds()
+            rect, before = state["rect"], state["bounds"]
+            x1 = rect["left"] + before[0] + before[2] / 2
+            y1 = rect["top"] + before[1] + before[3] / 2
+            swipe(x1, y1)
+            evaluate_json("window.dispatchEvent(new Event('blur')); true")
+            time.sleep(0.3)
+            focused = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            time.sleep(0.55)
+            left = json.loads(evaluate_json("JSON.stringify(Array.from(window.__cui.host.SmokeBounds('Browse components')))"))
+            if abs(left[1] - focused[1]) > 4:
+                raise RuntimeError(f"a touch fling kept moving after window blur: focused={focused} left={left}")
+
+            # The Data display table scrolls sideways on a phone. Locking that area and swiping must
+            # shift a large part of the canvas, not just select a row under the finger.
+            probe = json.loads(evaluate_json("""
+            (async () => {
+              const host = window.__cui.host;
+              const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+              host.SetPage(7);
+              await wait(500);
+              const hit = [];
+              for (let y = 40; y < 780; y += 8) {
+                if (host.TouchScrollBegin(260, y, -10, 0)) { hit.push(y); host.TouchScrollEnd(); }
+              }
+              return JSON.stringify({ hit, people: Array.from(host.SmokeBounds('people')) });
+            })()
+            """))
+            if not probe["hit"]:
+                raise RuntimeError(f"no horizontal scroll area found on Data display: {probe}")
+            hy = probe["hit"][0]
+            evaluate_json("""(() => {
+              const c = document.querySelector('#surface');
+              if (c.getContext('2d')) window.__beforePixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              else {
+                const gl = c.getContext('webgl2');
+                const d = new Uint8Array(c.width * c.height * 4);
+                gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, d);
+                window.__beforePixels = d;
+              }
+              return 1;
+            })()""")
+            start_x = 340
+            touch("touchStart", point(start_x, hy))
+            time.sleep(0.05)
+            for i in range(1, 7):
+                touch("touchMove", point(start_x - 30 * i, hy))
+                time.sleep(0.02)
+            touch("touchEnd", [])
+            time.sleep(0.5)
+            diff = json.loads(evaluate_json("""(() => {
+              const c = document.querySelector('#surface');
+              let d;
+              if (c.getContext('2d')) d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              else {
+                const gl = c.getContext('webgl2');
+                d = new Uint8Array(c.width * c.height * 4);
+                gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, d);
+              }
+              const b = window.__beforePixels;
+              let changed = 0;
+              for (let i = 0; i < d.length; i += 4) {
+                if (Math.abs(d[i] - b[i]) + Math.abs(d[i + 1] - b[i + 1]) + Math.abs(d[i + 2] - b[i + 2]) > 30) {
+                  changed++;
+                }
+              }
+              return JSON.stringify({ changed });
+            })()"""))
+            if diff["changed"] < 20000:
+                raise RuntimeError(f"a horizontal swipe on the table did not scroll it: probe={probe} diff={diff}")
             return True
 
         send("Runtime.enable")

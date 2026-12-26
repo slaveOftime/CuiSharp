@@ -619,6 +619,27 @@ export async function start(exports) {
     resize();
     new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize, { passive: true });
+    // Browsers that do not honour interactive-widget=resizes-content leave the layout
+    // viewport full height under the soft keyboard and only shrink the visual viewport.
+    // Fit the app above the keyboard there, and restore the full height when it closes.
+    let visualHeight = 0;
+    function syncVisualViewport() {
+      const view = window.visualViewport;
+      if (!view) return;
+      const covered = innerHeight - view.height;
+      const next = Math.abs(view.scale - 1) <= 0.01 && covered > 80 ? Math.round(view.height) : 0;
+      if (next !== visualHeight) {
+        visualHeight = next;
+        if (next !== 0) document.documentElement.style.setProperty('--cui-viewport-height', `${next}px`);
+        else document.documentElement.style.removeProperty('--cui-viewport-height');
+        resize();
+      } else {
+        placeIme();
+      }
+    }
+    syncVisualViewport();
+    window.visualViewport?.addEventListener('resize', syncVisualViewport);
+    window.visualViewport?.addEventListener('scroll', placeIme);
 
     function pointerPoint(event) {
       const rect = canvas.getBoundingClientRect();
@@ -636,74 +657,167 @@ export async function start(exports) {
     // Slightly larger than the platform's ~8 px tap slop: a fingertip rolls a little as it
     // lifts, and treating that as a scroll turns ordinary taps into cancelled presses.
     const TOUCH_SLOP = 12;
-    const SCROLL_POINTS_PER_LINE = 44;   // CUI scroll areas move 44 points per wheel line
-    let pendingScroll = 0;
-    let pendingScrollState = null;
+    // A quick swipe keeps moving after the finger lifts, slowing to rest instead of stopping
+    // on the release frame. Samples over the last 100 ms set the release velocity; an
+    // exponential decay then feeds the remaining distance to the locked scroll area.
+    const FLING_WINDOW_MS = 100;
+    const FLING_MIN_PX_PER_MS = 0.15;
+    const FLING_STOP_PX_PER_MS = 0.025;
+    const FLING_TIME_CONSTANT_MS = 300;
+    let fling = null;
+    let flingFrame = 0;
+    function stopFling() {
+      if (flingFrame) cancelAnimationFrame(flingFrame);
+      flingFrame = 0;
+      fling = null;
+    }
+    function endTouchScroll() {
+      stopFling();
+      host.TouchScrollEnd();
+    }
+    function flingStep(timestamp) {
+      flingFrame = 0;
+      const state = fling;
+      if (!state) return;
+      const dt = Math.min(50, Math.max(0, timestamp - state.time));
+      state.time = timestamp;
+      const velocity = state.velocity * Math.exp(-dt / FLING_TIME_CONSTANT_MS);
+      const distance = (state.velocity - velocity) * FLING_TIME_CONSTANT_MS;
+      state.velocity = velocity;
+      const room = distance === 0
+        || (state.axis === 'x' ? host.TouchScrollMove(distance, 0) : host.TouchScrollMove(0, distance));
+      if (!room || Math.abs(state.velocity) < FLING_STOP_PX_PER_MS) {
+        fling = null;
+        host.TouchScrollEnd();
+      } else {
+        flingFrame = requestAnimationFrame(flingStep);
+      }
+    }
+    function startFling(velocity, axis) {
+      if (!Number.isFinite(velocity) || Math.abs(velocity) < FLING_MIN_PX_PER_MS) return false;
+      stopFling();
+      if (hoverClear) {
+        cancelAnimationFrame(hoverClear);
+        hoverClear = 0;
+      }
+      fling = { velocity, axis, time: performance.now() };
+      flingFrame = requestAnimationFrame(flingStep);
+      return true;
+    }
+    // event.timeStamp uses the performance.now() origin in current engines and epoch ms in older
+    // ones; subtract the origin so both clocks feed the same velocity window as rAF.
+    const timeOrigin = typeof performance.timeOrigin === 'number'
+      ? performance.timeOrigin
+      : Date.now() - performance.now();
+    function eventTime(event) {
+      const time = event.timeStamp;
+      return time > 1e12 ? time - timeOrigin : time;
+    }
+    function addTouchSample(samples, x, y, time) {
+      samples.push({ t: time, x, y });
+      const cutoff = time - FLING_WINDOW_MS;
+      while (samples.length > 2 && samples[1].t < cutoff) samples.shift();
+    }
+    function releaseVelocity(samples, x, y, time, axis) {
+      if (!samples.length) return 0;
+      const cutoff = time - FLING_WINDOW_MS;
+      let first = samples.length - 1;
+      while (first > 0 && samples[first - 1].t >= cutoff) first--;
+      if (samples[first].t < cutoff) first = samples.length - 1;
+      const dt = time - samples[first].t;
+      const delta = axis === 'x' ? x - samples[first].x : y - samples[first].y;
+      return dt > 0 ? delta / dt : 0;
+    }
     function cancelTouchPress() {
       host.PointerLeave();
       for (let button = 0; button < 3; button++) host.PointerUp(button);
     }
+    function cancelTouchState() {
+      endTouchScroll();
+      touch = null;
+      if (hoverClear) {
+        cancelAnimationFrame(hoverClear);
+        hoverClear = 0;
+      }
+    }
+    function cancelTouchGesture() {
+      cancelTouchState();
+      cancelTouchPress();
+    }
     // Keep the pointer over the control for the frame that reports the click or release,
     // then clear hover: a finger does not hover after it lifts.
     function clearHoverAfterRelease() {
-      if (hoverClear) return;
+      if (hoverClear || fling) return;
       hoverClear = requestAnimationFrame(() => {
         hoverClear = 0;
-        if (!touch && !pendingScrollState) host.PointerLeave();
+        if (!touch && !fling) host.PointerLeave();
       });
     }
-    // Scrolling starts by lifting the press while the pointer is outside the canvas, so a
-    // control under the finger never sees a drag or a release click. Wait one animation
-    // frame for that release, then put the pointer back under the finger and apply the
-    // batched scroll distance. The frame loop queues itself before this callback, so the
-    // release is processed first.
-    function startScroll(x, y, dy) {
+    // Scrolling starts by lifting the press outside the canvas, so a control under the finger
+    // never sees a drag or a release click, and locks the CUI scroll area at the touch point.
+    // Horizontal drags stay with controls unless a horizontal scroll area can move that way.
+    function beginScroll(x, y, dx, dy, axis) {
+      const ax = axis === 'x' ? dx : 0;
+      const ay = axis === 'y' ? dy : 0;
+      const locked = host.TouchScrollBegin(x, y, ax, ay);
+      if (axis === 'x' && !locked) return false;
+      touch.mode = 'scroll';
+      touch.axis = axis;
+      touch.scrolling = locked;
       cancelTouchPress();
-      if (pendingScroll) cancelAnimationFrame(pendingScroll);
-      pendingScrollState = { x, y, dy, ended: false };
-      pendingScroll = requestAnimationFrame(() => {
-        pendingScroll = 0;
-        const state = pendingScrollState;
-        pendingScrollState = null;
-        if (!state) return;
-        host.PointerMove(state.x, state.y);
-        if (state.dy !== 0) host.Scroll(state.dy / SCROLL_POINTS_PER_LINE, 0);
-        if (state.ended) clearHoverAfterRelease();
-      });
+      if (locked && (ax !== 0 || ay !== 0)) host.TouchScrollMove(ax, ay);
+      return true;
     }
     function moveTouch(event) {
       const [x, y] = pointerPoint(event);
+      addTouchSample(touch.samples, x, y, eventTime(event));
       if (touch.mode === 'pending') {
         const dx = x - touch.x, dy = y - touch.y;
         if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
-        // Vertical drags scroll the view under the finger; horizontal drags stay with CUI so
-        // sliders, knobs and sideways drags still work.
-        touch.mode = Math.abs(dy) >= Math.abs(dx) ? 'scroll' : 'drag';
+        // Vertical drags scroll the view under the finger; horizontal drags stay with CUI
+        // unless a horizontal scroll area can take that direction.
+        const axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
         touch.x = x; touch.y = y;
-        if (touch.mode === 'scroll') {
-          startScroll(x, y, dy);
-        } else {
+        if (!beginScroll(x, y, dx, dy, axis)) {
+          touch.mode = 'drag';
           host.PointerMove(x, y);
         }
         return;
       }
-      const dy = y - touch.y;
+      const dx = x - touch.x, dy = y - touch.y;
       touch.x = x; touch.y = y;
       if (touch.mode === 'scroll') {
-        if (pendingScrollState) {
-          pendingScrollState.x = x; pendingScrollState.y = y;
-          pendingScrollState.dy += dy;
-        } else {
-          host.PointerMove(x, y);
-          if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
+        if (touch.scrolling) {
+          if (touch.axis === 'x') {
+            if (dx !== 0) host.TouchScrollMove(dx, 0);
+          } else if (dy !== 0) {
+            host.TouchScrollMove(0, dy);
+          }
         }
       } else {
         host.PointerMove(x, y);
       }
     }
+    function moveTouchEvent(event) {
+      // At a high touch report rate several moves arrive coalesced into one pointermove; use
+      // each sample so drags stay smooth and the fling velocity sees the real input cadence.
+      if (typeof event.getCoalescedEvents === 'function') {
+        const coalesced = event.getCoalescedEvents();
+        if (coalesced.length) {
+          for (const sample of coalesced) moveTouch(sample);
+          const last = coalesced[coalesced.length - 1];
+          if (last.clientX !== event.clientX || last.clientY !== event.clientY
+              || last.timeStamp !== event.timeStamp) {
+            moveTouch(event);
+          }
+          return;
+        }
+      }
+      moveTouch(event);
+    }
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') {
-        if (touch?.id === event.pointerId) moveTouch(event);
+        if (touch?.id === event.pointerId) moveTouchEvent(event);
         return;
       }
       movePointer(event);
@@ -715,24 +829,22 @@ export async function start(exports) {
           event.preventDefault();
           return;
         }
+        endTouchScroll();
         if (hoverClear) {
           cancelAnimationFrame(hoverClear);
           hoverClear = 0;
         }
-        if (pendingScroll) {
-          cancelAnimationFrame(pendingScroll);
-          pendingScroll = 0;
-          pendingScrollState = null;
-        }
         try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
         if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
         const [x, y] = pointerPoint(event);
-        touch = { id: event.pointerId, mode: 'pending', x, y };
+        touch = { id: event.pointerId, mode: 'pending', x, y, samples: [] };
+        addTouchSample(touch.samples, x, y, eventTime(event));
         host.PointerMove(x, y);
         host.PointerDown(0);
         event.preventDefault();
         return;
       }
+      endTouchScroll();
       try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic smoke-test pointer */ }
       if (document.activeElement !== keyboardSink) canvas.focus({ preventScroll: true });
       movePointer(event);
@@ -743,19 +855,25 @@ export async function start(exports) {
       if (event.pointerType === 'touch') {
         if (touch?.id !== event.pointerId) return;
         const gesture = touch.mode;
-        const lastY = touch.y;
+        const lastX = touch.x, lastY = touch.y;
+        const axis = touch.axis;
+        const scrolling = touch.scrolling;
+        const samples = touch.samples;
         const [x, y] = pointerPoint(event);
+        const time = eventTime(event);
         touch = null;
         if (gesture === 'scroll') {
-          const dy = y - lastY;
-          if (pendingScrollState) {
-            pendingScrollState.dy += dy;
-            pendingScrollState.x = x; pendingScrollState.y = y;
-            pendingScrollState.ended = true;
-          } else {
-            host.PointerMove(x, y);
-            if (dy !== 0) host.Scroll(dy / SCROLL_POINTS_PER_LINE, 0);
-            clearHoverAfterRelease();
+          const dx = x - lastX, dy = y - lastY;
+          if (scrolling) {
+            if (axis === 'x') {
+              if (dx !== 0) host.TouchScrollMove(dx, 0);
+            } else if (dy !== 0) {
+              host.TouchScrollMove(0, dy);
+            }
+          }
+          const velocity = releaseVelocity(samples, x, y, time, axis);
+          if (!scrolling || !startFling(velocity, axis)) {
+            endTouchScroll();
           }
         } else {
           movePointer(event);
@@ -771,20 +889,18 @@ export async function start(exports) {
       if (event.pointerType !== 'mouse') clearHoverAfterRelease();
     });
     canvas.addEventListener('pointercancel', event => {
-      if (event.pointerType === 'touch') {
-        if (touch?.id !== event.pointerId) return;
-        touch = null;
-        if (pendingScroll) {
-          cancelAnimationFrame(pendingScroll);
-          pendingScroll = 0;
-        }
-        pendingScrollState = null;
+      if (event.pointerType === 'touch' && touch?.id !== event.pointerId) {
+        endTouchScroll();   // a cancelled touch after release must not leave a fling coasting
+        return;
       }
-      if (hoverClear) {
-        cancelAnimationFrame(hoverClear);
-        hoverClear = 0;
+      cancelTouchGesture();
+    });
+    canvas.addEventListener('lostpointercapture', event => {
+      // Capture can be lost before pointerup/pointercancel (window switch, browser gesture);
+      // a normal release has already cleared touch when this fires.
+      if (touch?.id === event.pointerId) {
+        cancelTouchGesture();
       }
-      cancelTouchPress();
     });
     canvas.addEventListener('pointerleave', event => {
       // Touch has no hover and its leave follows pointerup; a pen's leave does the same on a tap.
@@ -795,6 +911,7 @@ export async function start(exports) {
     });
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     canvas.addEventListener('wheel', event => {
+      endTouchScroll();
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
       host.Scroll(-event.deltaY * unit / 100, event.deltaX * unit / 100);
@@ -856,7 +973,15 @@ export async function start(exports) {
         pasteText(text || clipboardText);
       });
     }
-    window.addEventListener('blur', loseFocus);
+    window.addEventListener('blur', () => {
+      // Switching apps, pulling down system UI or moving focus away ends the touch gesture
+      // and any fling instead of resuming it or leaving the first finger owning the canvas.
+      cancelTouchGesture();
+      loseFocus();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelTouchGesture();
+    });
     window.addEventListener('focus', () => {
       if (ownsKeyboard(document.activeElement)) host.Focus(true);
       placeIme();
@@ -895,7 +1020,10 @@ export async function start(exports) {
         event.preventDefault();
       }
     });
-    window.addEventListener('pagehide', () => host?.Shutdown(), { once: true });
+    window.addEventListener('pagehide', () => {
+      cancelTouchState();
+      host?.Shutdown();
+    }, { once: true });
 
     if (smoke) status.style.display = 'none';
     else status.remove();
@@ -909,6 +1037,17 @@ export async function start(exports) {
 export const ime = { place: setCaret };
 export const emoji = { draw: drawEmoji };
 export const clipboard = { set: writeClipboard };
+export const background = { set: setPageBackground };
+
+// CUI sends its cleared framebuffer color packed as R | G << 8 | B << 16. The menu/theme
+// surround uses it so safe-area bands and browser chrome match whatever theme the app draws.
+function setPageBackground(rgb) {
+  const r = rgb & 255, g = (rgb >> 8) & 255, b = (rgb >> 16) & 255;
+  const hex = `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+  document.documentElement.style.setProperty('--cui-background', hex);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = hex;
+}
 
 /** Puts a startup or frame failure on the page, and in the console for the harness. */
 export function report(text) {

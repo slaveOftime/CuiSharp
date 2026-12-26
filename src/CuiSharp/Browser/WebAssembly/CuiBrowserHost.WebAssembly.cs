@@ -59,6 +59,8 @@ public static unsafe partial class CuiBrowserHost
 
     private static partial void SetClipboardBridge(string text) => ClipboardSet(text);
 
+    private static partial void SetBackgroundBridge(int rgb) => BackgroundSet(rgb);
+
     private static partial void FailBridge(string message) => Fail(message);
 
     [JSImport("present", "cui.browser")]
@@ -90,6 +92,9 @@ public static unsafe partial class CuiBrowserHost
 
     [JSImport("clipboard.set", "cui.browser")]
     private static partial void ClipboardSet(string text);
+
+    [JSImport("background.set", "cui.browser")]
+    private static partial void BackgroundSet(int rgb);
 
     [JSImport("fail", "cui.browser")]
     private static partial void Fail(string message);

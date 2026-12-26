@@ -41,5 +41,6 @@ export const emoji = {
 };
 
 export const clipboard = page.clipboard;
+export const background = page.background;
 export const ime = page.ime;
 export function fail(message) { page.fail(message); }
