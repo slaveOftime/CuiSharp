@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Accordion / disclosure. Content animates its height.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Accordion(scoped UiText title, ref bool open)
     {
         Ui ui = this;
@@ -31,6 +32,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_tree_begin</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Tree(scoped UiText label, ref bool open, TreeOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +53,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>the node created by the last cui_tree_begin was clicked</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TreeClicked()
     {
         Ui ui = this;
@@ -59,6 +62,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>List item: a selectable row with optional icon, subtitle and trailing text.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ListItem(scoped UiText title, ListItemOpts o = default)
     {
         Ui ui = this;
@@ -69,6 +73,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Virtual list: only the visible rows are built, so lists with a million rows stay fast. Fills first/last with the visible range for this row count.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope VirtualList(scoped UiText id, int count, float rowHeight, Size height, out int first, out int last)
     {
         Ui ui = this;
@@ -81,6 +86,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Table: sortable headers and selectable rows show keyboard focus. Begin a table with keyboard focus indicators for its sortable headers.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, ref TableSort sort, TableOpts o = default)
     {
         Ui ui = this;
@@ -94,6 +100,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref sort, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Table(scoped UiText id, scoped ReadOnlySpan<TableColumn> columns, TableOpts o = default)
     {
         Ui ui = this;
@@ -114,6 +121,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Begin a row. Returns true when the row is clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TableRow(bool selected)
     {
         Ui ui = this;
@@ -122,6 +130,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Inside a cui_table block: keeps row `row` (0 for the first cui_table_row call) in view with the least movement, as cui_scroll_reveal does, from the latest layout. Only a table with `height` scrolls; others, and a row not laid out yet, are left alone.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TableRevealRow(int row)
     {
         Ui ui = this;
@@ -129,6 +138,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A group header row: numbered apart from the data rows (its own counter and salt), so row numbers and stripes do not depend on how many groups come first.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TableGroupRow(ref bool open, TableGroupRowOpts o = default)
     {
         Ui ui = this;
@@ -140,6 +150,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Next cell; put any components inside, or use cui_table_cell_text.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TableCell()
     {
         Ui ui = this;
@@ -147,6 +158,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Part of cui_table_cell — Next cell; put any components inside, or use cui_table_cell_text.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TableCellText(scoped UiText text)
     {
         Ui ui = this;
@@ -155,6 +167,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_sparkline</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Sparkline(scoped ReadOnlySpan<float> values, Size width, float height, Color color)
     {
         Ui ui = this;
@@ -162,6 +175,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_gauge</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Gauge(scoped UiText label, float value, float size = 130)
     {
         Ui ui = this;
@@ -170,6 +184,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Pattern meter: a stacked usage bar (storage, budgets, quotas) whose parts differ in color and in the density of their dots, so it still reads in grayscale, in print and without telling hues apart. One dot of space parts the parts, and the rest of `total` is free space in the track color. Hovering a part, or its legend entry, steps the others back and shows its name, value and share above the bar; the keyboard does the same with Left and Right. Returns the part shown, or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int PatternMeter(scoped UiText id, scoped ReadOnlySpan<MeterPart> parts, PatternMeterOpts o = default)
     {
         Ui ui = this;
@@ -182,6 +197,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_image_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Image(ulong tex, ImageOpts o = default)
     {
         Ui ui = this;
@@ -190,6 +206,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Image viewer: zoom and pan a picture. The wheel (or a pinch, which comes as Ctrl+wheel) zooms around the pointer, dragging pans, double-click switches between fitting the view and 100%. With the viewer focused, + and - zoom, 0 fits, 1 shows actual pixels and the arrows pan. Zoom and pan ease. Keep a cui_image_view to keep the zoom and position (zeroed: fit). Returns true when the view changed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ImageViewer(scoped UiText id, ulong tex, int imageW, int imageH, ref ImageView view, ImageViewerOpts o = default)
     {
         Ui ui = this;
@@ -202,6 +219,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Returns true when the crop changed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Cropper(scoped UiText id, ulong tex, int imageW, int imageH, ref RectF crop, CropperOpts o = default)
     {
         Ui ui = this;

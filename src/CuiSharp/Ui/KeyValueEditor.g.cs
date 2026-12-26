@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_kv_editor_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool KvEditor(scoped UiText id, scoped Span<KeyValue> pairs, ref int count, KvEditorOpts o = default)
     {
         Ui ui = this;

@@ -9,7 +9,13 @@ pwsh tools/size-report.ps1 -All              # every shape, both widths
 pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ```
 
-## Current snapshot (0.6.0-preview.12, CUI `604c93f`)
+## Current snapshot (1.6.0-rc.1, CUI `604c93f`)
+
+The final RC measured all five shapes and the gallery on Windows x64, SDK 11.0.100, with every
+existing ceiling unchanged. The first direct-Ui build grew the gallery to 3 621 888 B; link maps
+showed larger page bodies and GC information. Keeping generated widget bodies shared rather than
+inlining reduced it to 3 514 368 B (107 520 B less), with 0 B/frame and the frame budget intact.
+No check, API or feature was removed to meet the ceiling. The previous review analysis follows.
 
 Re-measured after the review fixes on Windows x64 with SDK 11.0.100. The history keeps the
 initial sync's measurements separately: these runs are not an isolated upstream comparison.
@@ -44,14 +50,14 @@ below says. Those ceilings moved with the initial sync measurement; the review r
 | Shape | Budget | Shipped | What it adds |
 |---|---|---|---|
 | `hello` | budget 900 000 B | 870 912 B | the .NET AOT floor, no CuiSharp at all |
-| `MIN` | budget 1 240 000 B | 1 233 408 B | the shared frame itself |
-| `TABLE` | budget 1 275 000 B | 1 266 176 B | a table with eight rows |
-| `CHART` | budget 1 295 000 B | 1 290 752 B | a line chart of 200 points (tightest row) |
-| `FORM` | budget 1 280 000 B | 1 270 272 B | an inline edit, a checkbox and a slider |
-| `RICH` | budget 1 305 000 B | 1 298 944 B | Markdown and a code block |
-| gallery | budget 3.40 MiB | 3 535 360 B | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
-| `dotnet new cui-app`, published | 2 431 488 B | — | the scaffolded template |
-| `dotnet new cui-mini`, published | 1 455 104 B | — | the file-based template |
+| `MIN` | budget 1 240 000 B | 1 234 432 B | the shared frame itself |
+| `TABLE` | budget 1 275 000 B | 1 265 664 B | a table with eight rows |
+| `CHART` | budget 1 295 000 B | 1 291 264 B | a line chart of 200 points (tightest row) |
+| `FORM` | budget 1 280 000 B | 1 271 296 B | an inline edit, a checkbox and a slider |
+| `RICH` | budget 1 305 000 B | 1 299 968 B | Markdown and a code block |
+| gallery | budget 3.40 MiB | 3 514 368 B | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| `dotnet new cui-app`, published | 2 442 752 B | — | the scaffolded template |
+| `dotnet new cui-mini`, published | 1 456 640 B | — | the file-based template |
 
 Every pull request measures the floor and the gallery (`hello`, `MIN`, and the gallery's row);
 every shape, with `-RequireAll` so a shape that stopped being measured fails instead of passing
@@ -66,6 +72,7 @@ pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
 
 | Pin / release | MIN | CHART | Gallery | Ceilings moved | Cause |
 |---|---|---|---|---|---|
+| 1.6.0-rc.1, `604c93f` | 1 234 432 | 1 291 264 | 3 514 368 | none | direct Ui, protected recording and lifetime checks; shared generated bodies recover the initial gallery-only inlining regression |
 | Phase 1 pre-stable runtime hardening, `604c93f` | 1 233 408 | 1 290 752 | — | none | owned native app lifetime, wake/close handling and exception containment; +512 B MIN/CHART and +1 024 B TABLE/FORM/RICH versus the prior review snapshot |
 | `604c93f` review verification | 1 232 896 | 1 290 240 | 3 535 360 | none | fullscreen composed-chrome fixes and cached tab badges, SDK 11.0.100; differences from the initial sync are not an isolated comparison |
 | `604c93f` initial sync | 1 234 944 | 1 291 776 | 3 528 192 | MIN 1 230 000→1 240 000, TABLE 1 260 000→1 275 000, CHART 1 285 000→1 295 000, FORM 1 265 000→1 280 000, RICH 1 290 000→1 305 000 | a near-uniform +11 776–13 312 B on shapes that use none of the new widgets: shared core code across CUI 1.6 (scroll-blit fast path and hints, trace/graph additions, fullscreen); the exact linkage is a hypothesis until the commits are isolated |

@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Test coverage by folder and file: the files&apos; paths make the tree, each folder sums up what it holds, and folders fold. Line coverage shows as a bar colored by thresholds, with branches and functions beside it. Click a column&apos;s title to sort. Enter or a double-click activates a file. Narrow panels show lines only.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public CoverageResult Coverage(scoped UiText id, scoped ReadOnlySpan<CoverageFile> files, CoverageOpts o = default)
     {
         Ui ui = this;

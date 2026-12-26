@@ -636,6 +636,8 @@ public static class CuiSharp.CuiCron
   public static System.Boolean TryNext(System.String cron, System.DateTimeOffset after, out System.DateTimeOffset next, System.Int32 utcOffsetMinutes = 0)
 public sealed record CuiSharp.CuiDiagnostics : System.IEquatable<CuiSharp.CuiDiagnostics>
   public System.Boolean Equals(CuiSharp.CuiDiagnostics? other)
+  public System.String NativeRevision { get; init; }
+  public System.String NativeVersion { get; init; }
   public System.String Report()
   public ctor()
   public override System.Boolean Equals(System.Object? obj)

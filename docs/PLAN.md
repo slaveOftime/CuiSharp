@@ -8,8 +8,10 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 
 - **Production readiness before `1.6.x`.** Execute [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
   one phase at a time, reporting evidence and blockers before continuing. Runtime ownership and
-  the public API review are complete. Phase 3 removed false portable-test passes and identified a
-  deferred terminal descriptor lifetime defect; final packaged/release gates remain separate.
+  the public API review are complete. Portable tests now execute, and the terminal descriptor has
+  stable storage through deferred paint. The 1.6.0-rc.1 local package/template/browser/AOT/size dry
+  run is complete, with unchanged budgets. Stable is not cleared: the recorded Linux CJK discrepancy,
+  historical crash cause and missing platform/remote-release evidence remain the release blockers.
 
 - **Remaining analyzer code fixes** for CUI001, CUI006â€“CUI008. CUI002/CUI003 rewrite scope disposal
   and guards; CUI004 keys repeated widgets in simple for/foreach loops. IDE-only fixes ship in

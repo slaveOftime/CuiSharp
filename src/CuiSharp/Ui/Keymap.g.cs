@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>A keyboard with your shortcuts on it: each bound key shows its action and the color of its category, for the modifiers chosen above it. Keys bound twice are marked as conflicts. Hover a key for every binding on it; click it to get the key (to rebind it). The keyboard keeps its own layout in a right-to-left interface and scales to the width it gets.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public KeymapResult Keymap(scoped UiText id, scoped ReadOnlySpan<KeymapBinding> bindings, ref Mods mods, KeymapOpts o = default)
     {
         Ui ui = this;

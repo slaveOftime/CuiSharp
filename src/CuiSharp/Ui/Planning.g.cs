@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_kanban_begin The card was dropped into another column, and the move is written into the out parameter.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Kanban(scoped UiText id, out KanbanMove kanbanmove, DrawFn body)
     {
         Ui ui = this;
@@ -33,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>true: &quot;+&quot; clicked</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope KanbanColumn(scoped UiText title, int cardCount, KanbanColumnOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +53,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>true when clicked</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope KanbanCard(int cardId)
     {
         Ui ui = this;
@@ -67,6 +70,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Week calendar: seven day columns on an hour grid. Drag an event to move it (15 minute steps), drag its bottom edge to resize it. Returns the index of a clicked event, or -1. Returns the activated event index or -1. Read-only events still activate. Pointer activation requires staying within the drag threshold through release. A drag ends when the event list shrinks, the calendar is disabled or `read_only` changes; moving the event again takes a new press.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int WeekCalendar(scoped UiText id, Date weekStart, scoped Span<CalendarEvent> events, WeekOpts o = default)
     {
         Ui ui = this;
@@ -88,6 +92,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Month calendar: a month grid with events. All-day and multi-day events are bars across the days they cover; timed events are a dot, a time and a title. A day with more than fits says &quot;+N more&quot; and opens a list of them. On a narrow screen the cells show colored dots and the selected day&apos;s events are listed under the grid.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public MonthResult MonthCalendar(scoped UiText id, ref Date month, scoped ReadOnlySpan<MonthEvent> events, ref Date selected, MonthOpts o = default)
     {
         Ui ui = this;
@@ -108,6 +113,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Returns the activated task index or -1. Read-only tasks still activate. A drag ends when the task list shrinks, the chart is disabled or `read_only` changes; moving the bar again takes a new press.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Gantt(scoped UiText id, scoped Span<GanttTask> tasks, Date origin, int days, GanttOpts o = default)
     {
         Ui ui = this;

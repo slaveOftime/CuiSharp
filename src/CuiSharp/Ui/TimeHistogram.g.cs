@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Event counts over time, stacked by series (log levels, status classes), as above a log search. Drag across it to select a time range, click to clear. Hover a bar for its time and counts. Times are Unix seconds. Draw a time histogram and cancel a pending selection when it becomes disabled.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public TimeHistogramResult TimeHistogram(scoped UiText id, double start, double bucketSeconds, int buckets, scoped ReadOnlySpan<HistogramSeries> series, ref double selStart, ref double selEnd, TimeHistogramOpts o = default)
     {
         Ui ui = this;

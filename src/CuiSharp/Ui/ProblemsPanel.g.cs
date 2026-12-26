@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_problems_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public ProblemsResult Problems(scoped UiText id, scoped ReadOnlySpan<ProblemItem> diags, ProblemsOpts o = default)
     {
         Ui ui = this;

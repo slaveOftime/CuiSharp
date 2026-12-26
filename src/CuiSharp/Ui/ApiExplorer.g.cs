@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_api_explorer_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public ApiExplorerResult ApiExplorer(scoped UiText id, scoped ReadOnlySpan<ApiEndpoint> endpoints, ref int selected, ApiExplorerOpts o = default)
     {
         Ui ui = this;

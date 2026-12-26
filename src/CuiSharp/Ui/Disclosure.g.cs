@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Keep a dismissed card closed until the pointer leaves its anchor.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope HoverCard(scoped UiText id, HoverCardOpts o = default)
     {
         Ui ui = this;
@@ -30,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Require a fresh Enter when an activation opens the question in this frame.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ConfirmPopover(scoped UiText id, ConfirmPopoverOpts o = default)
     {
         Ui ui = this;
@@ -40,6 +42,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Draw expandable text with a toggle that keeps its identity when its label changes.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ExpandableText(scoped UiText id, scoped UiText text, ExpandableTextOpts o = default)
     {
         Ui ui = this;
@@ -50,6 +53,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Expandable card: a card whose header opens a body with a height spring.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope ExpandableCard(scoped UiText title, ref bool open, ExpandableCardOpts o = default)
     {
         Ui ui = this;
@@ -70,6 +74,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Table of contents for a scroll area: highlights the section in view on a progress rail, and scrolls to a section when clicked. Put cui_toc_anchor(ui, &quot;anchor&quot;) at each heading inside the scroll area, and call cui_toc in the same scope as the scroll area. Returns the active index.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Toc(scoped UiText scrollId, scoped ReadOnlySpan<TocItem> items)
     {
         Ui ui = this;
@@ -81,6 +86,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_toc_anchor</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TocAnchor(scoped UiText anchor)
     {
         Ui ui = this;

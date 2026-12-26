@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Test results as a tree: suites fold, each test shows its status and time, and a failure shows its message under it. A suite&apos;s status sums up its tests. The toolbar runs everything, counts results and filters by status and by name. Hover a row for its run button. Only the rows in view are built. Up and Down move, Left and Right fold, Enter activates. Items are in tree order with their depth; the statuses are the pipeline&apos;s.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public TestExplorerResult TestExplorer(scoped UiText id, scoped ReadOnlySpan<TestItem> items, TestExplorerOpts o = default)
     {
         Ui ui = this;

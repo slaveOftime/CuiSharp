@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>selected: index into spans, -1 for none (may be NULL).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public FlameResult FlameGraph(scoped UiText id, scoped ReadOnlySpan<FlameSpan> spans, ref FlameView view, ref int selected, FlameOpts o = default)
     {
         Ui ui = this;
@@ -26,6 +27,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Where a span was drawn in the latest frame, in points (zero size when out of view). flame is the graph&apos;s id: cui_last_id(ui) right after the call.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public RectF FlameSpanRect(uint flame, in FlameSpan span)
     {
         Ui ui = this;

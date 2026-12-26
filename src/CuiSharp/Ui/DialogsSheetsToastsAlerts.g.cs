@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Modal dialog. Shown while *open is true; closing sets it to false. Escape leaves a focused text field before it can dismiss the dialog. Closing gives the focus back to the control that had it on opening, unless the focus left the dialog or another modal is open over that control.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Dialog(scoped UiText title, ref bool open, DialogOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +33,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A right-aligned row for dialog actions.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope DialogFooter()
     {
         Ui ui = this;
@@ -40,6 +42,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_sheet_begin</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Sheet(scoped UiText title, ref bool open, SheetOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +63,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Queue a toast. Returns a handle; cui_toast_action_clicked(handle) tells whether its action button was pressed before the toast started closing.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Toast(scoped UiText title, ToastOpts o = default)
     {
         Ui ui = this;
@@ -70,6 +74,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_toast_action_clicked</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ToastActionClicked(int handle)
     {
         Ui ui = this;
@@ -78,6 +83,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_toast_dismiss</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ToastDismiss(int handle)
     {
         Ui ui = this;
@@ -85,6 +91,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Inline alert. Returns false once dismissed (when dismissible).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Alert(scoped UiText title, AlertOpts o = default)
     {
         Ui ui = this;

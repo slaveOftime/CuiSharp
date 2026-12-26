@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Menu bar: File / Edit / View along the top of a window. Each menu holds the usual menu items (cui_menu_item, cui_menu_separator, cui_menu_label). Once a menu is open, hovering another one switches to it. Alt (on its own) or F10 focuses the bar; arrows move between menus and items, Enter chooses, Esc steps back. Alt + a menu&apos;s mnemonic letter opens it (the first letter of its label unless `mnemonic` says otherwise).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope MenuBar(scoped UiText id, MenuBarOpts o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>One menu of the bar. Returns true while its items should be built; call cui_menu_bar_menu_end only then.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope MenuBarMenu(scoped UiText label, MenuBarMenuOpts o = default)
     {
         Ui ui = this;
@@ -39,6 +41,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Toolbar: a row of compact icon buttons, toggles, separators and small text buttons. Icon only buttons show their tooltip as their name. Items that do not fit collapse, from the end, into a &quot;more&quot; menu; an item chosen there returns true on the next frame. Tab moves through the items.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Toolbar(scoped UiText id, ToolbarOpts o = default)
     {
         Ui ui = this;
@@ -48,6 +51,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_toolbar_button_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ToolbarButton(scoped UiText icon, ref bool toggle, ToolOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +64,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_toolbar_separator</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ToolbarSeparator()
     {
         Ui ui = this;
@@ -67,6 +72,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>pushes the following items to the right</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ToolbarSpacer()
     {
         Ui ui = this;
@@ -74,6 +80,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A group of items: a raised well in the grouped style, set apart by separators in the others.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope ToolbarGroup()
     {
         Ui ui = this;
@@ -82,6 +89,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>An inset set of icons of which one is on, like a segmented control. Left and Right move the choice. Returns true when *index changed. In the overflow menu each icon is an item named by its label.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ToolbarRadio(scoped UiText id, scoped ReadOnlySpan<string> icons, ref int index, ToolbarRadioOpts o = default)
     {
         Ui ui = this;
@@ -94,6 +102,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The main action at the end of a grouped toolbar: a larger button filled with the text color.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ToolbarPrimary(scoped UiText icon, ref bool toggle, ToolOpts o = default)
     {
         Ui ui = this;
@@ -106,6 +115,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A small picker that steps through its choices on each click (&quot;1x&quot;, &quot;2x&quot;, &quot;4x&quot;). Returns true when *index changed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ToolbarCycle(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, ref bool toggle, ToolOpts o = default)
     {
         Ui ui = this;
@@ -118,6 +128,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A small triangle in the corner of the previous component (at the end side) that says it opens a flyout or a menu. Any button can take it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void FlyoutMark()
     {
         Ui ui = this;
@@ -125,6 +136,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Status bar: a thin bar along the bottom of a window, with a hairline on top and no fill of its own (put it in a box with the background you want). Items go left to right; cui_status_bar_spacer sends the rest to the right edge.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope StatusBar(scoped UiText id, StatusBarOpts o = default)
     {
         Ui ui = this;
@@ -134,6 +146,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_status_bar_spacer</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void StatusBarSpacer()
     {
         Ui ui = this;
@@ -141,6 +154,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A message; `tone` colors its icon.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void StatusBarText(scoped UiText text, StatusItemOpts o = default)
     {
         Ui ui = this;
@@ -150,6 +164,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A small clickable item (&quot;Ln 12, Col 4&quot;, &quot;UTF-8&quot;). Returns true when clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool StatusBarItem(scoped UiText label, StatusItemOpts o = default)
     {
         Ui ui = this;
@@ -160,6 +175,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A small progress bar with an optional label. value is 0..1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void StatusBarProgress(float value, StatusProgressOpts o = default)
     {
         Ui ui = this;
@@ -168,6 +184,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Document tabs: editor style tabs. Clicking selects (*selected is updated), the x or a middle click asks to close, dragging reorders, and the strip scrolls sideways when the tabs do not fit. A dirty tab shows a dot that turns into the close button under the pointer. The selected tab is filled with the surface color so it joins the content below; the strip itself has no fill, like the other bars. Tabs keep their state by title, so give two tabs with the same name a key: &quot;main.c##src&quot;. The component never removes or moves your tabs itself: it reports a close or a move in the result and you apply it (selection already follows a move). With keyboard focus on the strip, Left and Right select, Home and End jump, Shift+Left/Right move the tab and Delete closes it. With `shortcuts` set it also answers Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp/Down and Ctrl+W (Cmd+W on macOS) from anywhere in the window.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public DocTabsResult DocTabs(scoped UiText id, scoped ReadOnlySpan<DocTab> tabs, ref int selected, DocTabsOpts o = default)
     {
         Ui ui = this;

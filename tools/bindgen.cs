@@ -106,6 +106,7 @@ Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Structs.g.cs"), Emit.Str
 Write(Path.Combine(root, "src", "CuiSharp", "Rendering", "DrawTypes.g.cs"), Emit.Structs(api, overrides, rendering: true));
 Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Enums.g.cs"), Emit.Enums(api, overrides));
 Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Constants.g.cs"), Emit.Constants(api, overrides));
+Write(Path.Combine(root, "src", "CuiSharp", "Interop", "Provenance.g.cs"), Emit.Provenance(root));
 Write(Path.Combine(root, "src", "CuiSharp", "Icons.g.cs"), Emit.Icons(api, includeDir));
 Write(Path.Combine(root, "src", "CuiSharp.Tests", "Abi.g.cs"), Emit.AbiTests(api));
 Write(Path.Combine(root, "src", "CuiSharp", "Ui", "Options.g.cs"), idiomatic.Options());
@@ -1661,6 +1662,45 @@ internal static class Emit
         #nullable enable
 
         """;
+
+    public static string Provenance(string root)
+    {
+        string native = Path.Combine(root, "native", "CUI");
+        Match version = Regex.Match(File.ReadAllText(Path.Combine(native, "CMakeLists.txt")),
+            @"(?m)^\s*VERSION\s+(\d+\.\d+\.\d+)\s*$");
+        if (!version.Success)
+        {
+            throw new InvalidOperationException("Native CMake version is missing.");
+        }
+
+        ProcessStartInfo start = new("git") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in new[] { "-C", native, "rev-parse", "HEAD" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using Process process = Process.Start(start)!;
+        string revision = process.StandardOutput.ReadToEnd().Trim();
+        string error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0 || !Regex.IsMatch(revision, "^[0-9a-f]{40}$"))
+        {
+            throw new InvalidOperationException("Cannot identify the native pin: " + error);
+        }
+
+        return Header + $$"""
+            [assembly: System.Reflection.AssemblyMetadata("CuiNativeVersion", "{{version.Groups[1].Value}}")]
+            [assembly: System.Reflection.AssemblyMetadata("CuiNativeRevision", "{{revision}}")]
+
+            namespace CuiSharp.Interop;
+
+            internal static class NativeProvenance
+            {
+                internal const string Version = "{{version.Groups[1].Value}}";
+                internal const string Revision = "{{revision}}";
+            }
+            """;
+    }
 
     public static string Native(Api api)
     {
@@ -4133,6 +4173,7 @@ internal sealed class Idiomatic
                 Summary(sb, w.Native.Doc.Length == 0 ? w.Native.CName : w.Native.Doc, "        ");
                 string primary = $"{w.Return} {w.Name}({Signature(w.Params)})";
                 Note(primary);
+                sb.AppendLine("        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
                 sb.AppendLine($"        public {primary}\n        {{\n            Ui ui = this;");
                 foreach (string line in w.Prepare)
                 {
@@ -4221,6 +4262,7 @@ internal sealed class Idiomatic
                     IEnumerable<string> reducedWriteBack = w.WriteBack.Where(line => optional.All(i => i.WriteBack != line));
                     string reducedSignature = $"{w.Return} {w.Name}({Signature(reduced)})";
                     Note(reducedSignature);
+                    sb.AppendLine("        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
                     sb.AppendLine($"        public {reducedSignature}\n        {{\n            Ui ui = this;");
                     foreach (string line in reducedPrepare)
                     {
@@ -4551,6 +4593,7 @@ internal sealed class Idiomatic
             .Concat(w.Params.Where(p => p.Default is not null));
         string signature = $"{result.Type} {w.Name}({Signature(parameters)})";
         note(signature);
+        sb.AppendLine("        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
         sb.AppendLine($"        public {signature}\n        {{\n            Ui ui = this;");
         sb.AppendLine("            ArgumentNullException.ThrowIfNull(body);");
         foreach (string line in w.Prepare)

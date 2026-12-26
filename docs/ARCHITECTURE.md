@@ -37,6 +37,7 @@ Settled. Reopening one is a design change, not a refactor.
 src/CuiSharp/                 the library (package: CuiSharp)
   Interop/                    private generated P/Invoke, widget/context records and hand-written glue
   Rendering/                  the eight public advanced renderer/platform ABI records
+  Interop/Provenance.g.cs      native CMake version + exact git pin, assembly metadata and diagnostics
   Ui/                         Ui, options, scopes, drawing, text, hand-written controls
     *.g.cs                    generated wrappers - never edited
   Runtime/                    frame state, text-field pool, native-callback bridge, feature switches
@@ -181,7 +182,9 @@ Forwarding managed fields or stack locals at begin would leave native with dangl
   with `IUtf8SpanFormattable` straight into the frame arena, grows on demand, never truncates, and
   allocates nothing per frame.
 - One authoring model per widget. No `Textf`, no separate `u8` methods. Framework members live
-  directly on Ui; custom application controls can still use extension blocks.
+  directly on Ui; custom application controls can still use extension blocks. Generated bodies are
+  deliberately not inlined: the gallery link map showed duplicated widget bodies/GC information
+  growing pages, and shared bodies removed 107 520 B without changing checks or the frame budget.
 - Ui values cannot call native after their host was released or from another thread. A default Ui
   is not a context. Surface viewport/scale/buffer sizes are validated, and a changed viewport needs
   a completed frame before rendering.

@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Enter opens the list or picks the highlighted item. A searchable select returns focus to its trigger when its list closes.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Select(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SelectOpts o = default)
     {
         Ui ui = this;
@@ -23,6 +24,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_calendar</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Calendar(scoped UiText id, ref Date value)
     {
         Ui ui = this;
@@ -34,6 +36,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Draw the date trigger with a focus ring when reached by keyboard.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DatePicker(scoped UiText id, ref Date value, DateOpts o = default)
     {
         Ui ui = this;
@@ -46,6 +49,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Draw the color trigger and reconcile its HSV controls with the caller&apos;s RGB.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ColorPicker(scoped UiText id, ref Color value)
     {
         Ui ui = this;

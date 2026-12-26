@@ -89,6 +89,7 @@ try {
         'src/CuiSharp/Rendering/DrawTypes.g.cs'
         'src/CuiSharp/Interop/Enums.g.cs'
         'src/CuiSharp/Interop/Constants.g.cs'
+        'src/CuiSharp/Interop/Provenance.g.cs'
         'src/CuiSharp/Icons.g.cs'
         'src/CuiSharp.Tests/Abi.g.cs'
         'src/CuiSharp.Tests/OptionMappings.g.cs'

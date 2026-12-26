@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_status_tag_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool StatusTag(scoped UiText label, TagStatus status, StatusTagOpts o = default)
     {
         Ui ui = this;
@@ -22,6 +23,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Ratio slider: a whole split into two named parts, with a bar between them to drag. *ratio is the first part&apos;s share, 0..1. Both names and percentages stay readable: the split stops where a part would get too narrow for them. Arrows move one step (Shift: ten), Home and End go to the limits.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RatioSlider(scoped UiText first, scoped UiText second, ref float ratio, RatioSliderOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Edit a gradient slider without snapping a passive model value or an endpoint.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public WellEvents GradientSlider(scoped UiText label, ref float value, float min, float max, ref Color colorout, GradientSliderOpts o = default)
     {
         Ui ui = this;
@@ -44,6 +47,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref colorout, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public WellEvents GradientSlider(scoped UiText label, ref float value, float min, float max, GradientSliderOpts o = default)
     {
         Ui ui = this;
@@ -54,6 +58,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Step slider: a few discrete stops marked with dots; the thumb snaps to each and glides between them. Arrows move one stop, Home and End go to the ends. Returns CUI_WELL_* flags.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public WellEvents StepSlider(scoped UiText label, ref int value, int min, int max, StepSliderOpts o = default)
     {
         Ui ui = this;
@@ -72,6 +77,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_aspect_picker_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool AspectPicker(scoped UiText label, ref int index, AspectPickerOpts o = default)
     {
         Ui ui = this;
@@ -82,6 +88,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Option field with action: a compact segmented choice and the icon button of the action it feeds (save as png, jpg or webp, then download). Returns CUI_WELL_* flags.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public WellEvents OptionAction(scoped UiText label, scoped ReadOnlySpan<string> items, ref int index, scoped UiText icon, OptionActionOpts o = default)
     {
         Ui ui = this;
@@ -92,6 +99,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Seed field: a random seed in the monospaced font. The dice rolls a new one, its digits rolling into place, and the lock keeps it fixed (the dice is off while locked). Returns CUI_WELL_CHANGED when the seed or the lock changed and CUI_WELL_ACTION on a roll.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public WellEvents SeedField(scoped UiText label, ref uint seed, ref bool locked, SeedFieldOpts o = default)
     {
         Ui ui = this;

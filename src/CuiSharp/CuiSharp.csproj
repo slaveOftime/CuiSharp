@@ -31,7 +31,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>CuiSharp</PackageId>
     <Title>CuiSharp - CUI for .NET</Title>
-    <Description>Idiomatic C# bindings for CUI, the 160-component native UI library written in C99. Immediate-mode UI in C#, no XAML and no managed UI framework, with a 1.5 MB NativeAOT single-file output.</Description>
+    <Description>Idiomatic C# bindings for CUI, with over 200 native components. Immediate-mode desktop and browser UI in C#, no XAML, with NativeAOT, headless tests and CLI automation.</Description>
     <PackageTags>cui;ui;gui;native;nativeaot;win32;immediate-mode;interop;desktop</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeSymbols>true</IncludeSymbols>

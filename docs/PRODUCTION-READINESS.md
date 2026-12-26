@@ -5,7 +5,7 @@ blockers before proceeding. The user approved completing the remaining phases wi
 approval round; package publication and release tags are not authorized. Do not bump the package
 version until Phase 4. Native CUI stays pristine at the current pin.
 
-## Version policy proposed for Phase 4
+## Version policy adopted in Phase 4
 
 CuiSharp `1.6.x` targets the CUI `1.6` family. The patch is CuiSharp's own monotonic release
 counter, not a promise to equal CUI's patch. Record the exact native version and revision
@@ -158,7 +158,53 @@ maintenance and latency without hiding failure locations or deleting safety cove
 
 ## Phase 4 — packaged product and release
 
-Status: not started.
+Status: RC preparation and local dry run complete. Stable release is **not cleared**.
+
+### Phase 4 report
+
+- Set the four hand-edited stamps to 1.6.0-rc.1; README/catalog/dated notes agree. Release preflight
+  also rejects mismatched native major/minor families. It now checks out the submodule before that
+  check. No tag, push, package publication, Pages deployment or remote workflow dispatch was done.
+- Generated native CMake version (1.6.0) and exact revision into assembly metadata and diagnostics;
+  an independent source/Git identity test passes. Native revision/repository remain unchanged.
+- The API exporter self-test caught three stale carrier/scoped expectations; fixed those and emitted
+  static-member metadata explicitly. The exporter self-test and catalog parity/CLI tests pass.
+- Final warning-as-error net10/net11 build passed. Full Windows solution: 1 065 passed, 1 X11-only
+  skip, 1 066 total, approximately 61 s reported wall time. No retry or assertion relaxation.
+- The gallery initially grew to 3 621 888 B, over its unchanged 3.40 MiB ceiling. A same-SDK/native-pin
+  baseline worktree reproduced 3 535 360 B. Link maps showed duplicated page widget bodies and GC
+  information. Sharing generated bodies (NoInlining) reduced the gallery to **3 514 368 B**, and
+  both frame/allocation and size gates passed. Experiments on Handle inlining/readonly Ui did not
+  help and were reverted; access guards remain intact. No API, feature or budget was removed.
+- All final app-shape ceilings passed: hello 870 912, MIN 1 234 432, TABLE 1 265 664,
+  CHART 1 291 264, FORM 1 271 296, RICH 1 299 968 bytes. Frame: **0.96 ms**, **0 B/frame**.
+  Gallery NativeAOT had no IL2xxx/IL3xxx warnings. SIZE/PERFORMANCE record measured snapshots.
+- Packed exactly CuiSharp, Testing, Tools and Templates at the RC version. Inspected required
+  assemblies/XML, core symbols, analyzer/code-fix outputs, SDK/targets/browser sources/archive,
+  tool command, template files, Testing dependency and actual native hashes/provenance. Local native
+  package assets are win-x64 only; complete five-RID release assembly still needs remote runners.
+- Exact packed template consumers passed both variants (41 and 25 tests), analyzer delivery,
+  installed CLI/docs/API, headless sessions, Unicode diagnostics, NativeAOT and visible window/input.
+  App: 2 442 752 B; mini: 1 456 640 B. Both template browser flavors/renderers passed smoke.
+- Gallery NetWasm/.NET WebAssembly × WebGL2/software smokes passed on the final shared-wrapper build,
+  including clipboard/IME/touch. Full regeneration NoDiff, exporter --check, generator self-tests
+  (24), complete solution/sample/tool format verification and git diff --check passed.
+- Final isolated Linux/X11 on the RC/shared-wrapper source: **981 passed, 29 skipped, 3 failed**,
+  1 013 total, 32.6 s. The same three CJK creation routes failed; no new runtime/ABI/privacy failure.
+  Source identity uses read-only native Git metadata. Host-built native assets were not packaged.
+- Evidence: artifacts/phase4/final-gates.log, final-size.csv, frame.txt, linux-final.log, packages/;
+  map-diff.txt, baseline.map.xml and baseline-build.log retain the isolated size investigation;
+  the temporary baseline worktree was removed after its process exited. Owned workers were stopped
+  after releasing ownership; verification logs retained.
+
+### Release decision and outstanding gates
+
+**Do not publish stable 1.6.0.** The Linux CJK bootstrap discrepancy and historical terminal crash
+cause remain open; the fixed descriptor lifetime is not retrospective crash proof. macOS, native
+Wayland and ARM64 execution, full five-RID artifact assembly and remote release dry run still need
+independent evidence. Accessibility providers, broader IME coverage and macOS signing/notarization
+are documented limits, not features inferred from green local tests. The RC is prepared for further
+validation, not represented as an already-published or production-certified release.
 
 - Validate metadata, symbols, analyzer outputs, native/browser assets and exact-package consumers.
 - Consolidate version stamping according to the repository's release rules; add native provenance

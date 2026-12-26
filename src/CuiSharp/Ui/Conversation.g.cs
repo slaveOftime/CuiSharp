@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Chat message bubble. Consecutive messages from one person set grouped so they stack tightly and show the avatar once.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ChatMessage(scoped UiText text, ref MarkdownResult markdownResult, ChatOpts o = default)
     {
         Ui ui = this;
@@ -23,6 +24,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref markdownResult, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ChatMessage(scoped UiText text, ChatOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>&quot;Today&quot;</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ChatDivider(scoped UiText label)
     {
         Ui ui = this;
@@ -40,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>bouncing dots, still with reduced motion</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TypingIndicator(scoped UiText name)
     {
         Ui ui = this;
@@ -48,6 +52,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_comment_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public CommentEvents Comment(scoped UiText id, scoped UiText author, scoped UiText text, ref int likes, ref bool liked, CommentOpts o = default)
     {
         Ui ui = this;
@@ -62,6 +67,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Presence: who is here now. Overlapping avatars with a colored ring each, that spread out on hover and name themselves.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Presence(scoped UiText id, scoped ReadOnlySpan<PresenceUser> users, int maxVisible, float size)
     {
         Ui ui = this;

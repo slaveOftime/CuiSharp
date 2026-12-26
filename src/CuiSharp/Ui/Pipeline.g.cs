@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_pipeline_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public PipelineResult Pipeline(scoped UiText id, scoped ReadOnlySpan<string> stages, scoped ReadOnlySpan<PipelineJob> jobs, ref int selected, PipelineOpts o = default)
     {
         Ui ui = this;

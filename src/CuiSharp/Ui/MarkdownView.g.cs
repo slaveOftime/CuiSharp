@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Markdown view: renders your markdown text (UTF-8) as native content, every frame, without keeping a copy:</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public MarkdownResult Markdown(scoped UiText id, scoped UiText text, MarkdownOpts o = default)
     {
         Ui ui = this;

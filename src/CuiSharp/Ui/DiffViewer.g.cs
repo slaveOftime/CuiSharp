@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_diff_view_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public DiffResult DiffView(scoped UiText id, scoped UiText oldText, scoped UiText newText, ref int current, DiffOpts o = default)
     {
         Ui ui = this;

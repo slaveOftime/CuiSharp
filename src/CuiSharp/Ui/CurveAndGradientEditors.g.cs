@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_curve_editor_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public CurveResult CurveEditor(scoped UiText id, scoped Span<CurveKey> keys, ref int count, ref int selected, CurveOpts o = default)
     {
         Ui ui = this;
@@ -39,6 +40,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_gradient_editor_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public GradientResult GradientEditor(scoped UiText id, scoped Span<GradientStop> stops, ref int count, ref int selected, GradientOpts o = default)
     {
         Ui ui = this;

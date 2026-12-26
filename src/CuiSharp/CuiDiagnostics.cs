@@ -36,11 +36,18 @@ public sealed record CuiDiagnostics
     /// <summary>The package version whose managed and native halves are loaded together.</summary>
     public required string Version { get; init; }
 
+    /// <summary>The upstream CUI version this managed package was generated against.</summary>
+    public string NativeVersion { get; init; } = NativeProvenance.Version;
+
+    /// <summary>The exact upstream revision this managed package was generated against.</summary>
+    public string NativeRevision { get; init; } = NativeProvenance.Revision;
+
     /// <summary>Everything above as the lines a person or a bug report reads.</summary>
     public string Report()
     {
         StringBuilder text = new();
         text.AppendLine($"CuiSharp {Version} on {Platform}");
+        text.AppendLine($"  native CUI:  {NativeVersion} @ {NativeRevision}");
         text.AppendLine($"  backend:     {Backend}");
         text.AppendLine($"  renderer:    {(SoftwareRenderer ? "software" : "OpenGL")}");
         if (GlibcFloor.Length > 0)

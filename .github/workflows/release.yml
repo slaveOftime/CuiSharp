@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish, e.g. 0.1.0 (overrides Directory.Build.props)'
+        description: 'Exact checked-in version, e.g. 1.6.0-rc.1 (must match all stamps)'
         required: false
       dry_run:
         description: Build and verify everything without publishing (manual runs default to this)
@@ -43,6 +43,8 @@ jobs:
       version: ${{ steps.identity.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
       - uses: ./.github/actions/setup
       - name: Validate release identity before building
         id: identity

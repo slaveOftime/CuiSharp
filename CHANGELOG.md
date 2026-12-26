@@ -4,7 +4,12 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [Unreleased]
+## [1.6.0-rc.1] — 2026-12-26
+
+Pre-stable candidate for the CUI 1.6 family, pinned to
+`604c93f1564e63d082c2858aca7bfcb8209adbca` (native 1.6.0). Stable publication is blocked pending
+recorded Linux CJK/bootstrap and historical native-crash follow-up. See the production-readiness
+report and migration guide; package publishing and release tags were not performed.
 
 ### Changed
 
@@ -53,6 +58,10 @@ different things.
 
 ### Fixed
 
+- **Terminal descriptors outlive deferred native paint.** The descriptor now joins its text and
+  line ring in unmanaged storage; a managed-field P/Invoke pin ended before CUI finished reading it.
+  Disposal is idempotent. This unsafe lifetime is fixed, but the historical full-suite access
+  violation was not reproduced and is not retrospectively declared explained.
 - Diagnostics preserve the package's prerelease label.
 - Negative `Color.Series` indices wrap within the six series colors instead of selecting unrelated
   theme tokens.

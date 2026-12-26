@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Text with a highlight sweeping across it, for &quot;Thinking...&quot; states.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ShimmerText(scoped UiText text, TextFxOpts o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Types the text out. When the text grows (streamed tokens) it carries on from where it was; other changes start over. Returns true once complete.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Typewriter(scoped UiText id, scoped UiText text, TextFxOpts o = default)
     {
         Ui ui = this;
@@ -31,6 +33,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Words fade and rise into place one after another, when first shown and again whenever the text changes.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TextReveal(scoped UiText id, scoped UiText text, TextFxOpts o = default)
     {
         Ui ui = this;
@@ -40,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>One word at a time; the next one rolls up into place and the width follows.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void WordRotate(scoped UiText id, scoped ReadOnlySpan<string> words, float interval, TextFxOpts o = default)
     {
         Ui ui = this;
@@ -49,6 +53,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A figure whose changed digits roll into place: up when the value rises, down when it falls, a beat apart from the left; unchanged characters stay still. Pass the formatted text (&quot;$64,210&quot;, &quot;1.2k&quot;); digits are tabular.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void NumberRoll(scoped UiText id, scoped UiText text, TextFxOpts o = default)
     {
         Ui ui = this;
@@ -58,6 +63,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Text painted with a gradient from one color to another; animate makes it drift.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void GradientText(scoped UiText text, GradientTextOpts o = default)
     {
         Ui ui = this;
@@ -67,6 +73,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Spotlight card: a soft light follows the pointer across the card and lights the nearest stretch of its border. beam sends a light around the edge.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Spotlight(scoped UiText id, SpotlightOpts o = default)
     {
         Ui ui = this;
@@ -76,6 +83,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_loader_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Loader(LoaderOpts o = default)
     {
         Ui ui = this;
@@ -84,6 +92,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Dock: a row of icons that grow as the pointer passes, with labels and a dot under the running ones. Each item returns true when clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Dock(scoped UiText id, DockOpts o = default)
     {
         Ui ui = this;
@@ -93,6 +102,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_dock_item_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DockItem(scoped UiText icon, scoped UiText label, DockItemOpts o = default)
     {
         Ui ui = this;
@@ -103,6 +113,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_dock_separator</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void DockSeparator()
     {
         Ui ui = this;
@@ -110,6 +121,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Bottom tab bar for compact layouts, with a pill that glides to the selection. Move one tab per arrow press, keeping the move tied to the original focus.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TabBar(scoped UiText id, scoped ReadOnlySpan<TabBarItem> items, ref int selected, TabBarOpts o = default)
     {
         Ui ui = this;
@@ -122,6 +134,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Control tile: a large toggle with an icon, a label and a state line.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ControlTile(scoped UiText label, ref bool on, TileOpts o = default)
     {
         Ui ui = this;
@@ -134,6 +147,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Waveform: bars from peaks (0..1). With progress, the played part is colored and clicking or dragging seeks; returns true when it did.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Waveform(scoped UiText id, scoped ReadOnlySpan<float> peaks, ref float progress, WaveformOpts o = default)
     {
         Ui ui = this;
@@ -144,6 +158,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Now playing card: artwork, title, artist, a scrubber and transport buttons.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public PlayerEvents NowPlaying(scoped UiText id, ref NowPlayingState np, NowPlayingOpts o = default)
     {
         Ui ui = this;

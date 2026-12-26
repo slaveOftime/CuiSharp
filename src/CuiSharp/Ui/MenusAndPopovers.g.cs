@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Popover anchored to the previous component. Toggle it with cui_popover_toggle / cui_popover_open.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Popover(scoped UiText id, PopoverOpts o = default)
     {
         Ui ui = this;
@@ -30,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Guided tour: a spotlight on one control at a time, with a card beside it that says what the control does, for onboarding and &quot;what&apos;s new&quot;. The rest of the window dims; the spotlight glides from one control to the next. Call it after the controls it points at, every frame while *step is 0 or more; it sets *step to -1 when the tour ends. Right or Enter go to the next step, Left goes back and Esc ends the tour. What happened this frame: one of CUI_TOUR_*.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public TourAction Tour(scoped UiText id, scoped ReadOnlySpan<TourStep> steps, ref int step, TourOpts o = default)
     {
         Ui ui = this;
@@ -42,6 +44,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Open, close, toggle or read a popover by the id it began with, from its id scope. Close, toggle and read also work from inside its block and from the popovers in it; open there opens a popover of that id declared in the block. Once that one exists, all four use it, also while it is closed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void PopoverOpen(scoped UiText id)
     {
         Ui ui = this;
@@ -50,6 +53,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_popover_close</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void PopoverClose(scoped UiText id)
     {
         Ui ui = this;
@@ -58,6 +62,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Opens the popover named id if it is closed and closes it if it is open.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void PopoverToggle(scoped UiText id)
     {
         Ui ui = this;
@@ -66,6 +71,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Whether the popover named id is open.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PopoverIsOpen(scoped UiText id)
     {
         Ui ui = this;
@@ -75,6 +81,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Dropdown menu: a button that opens a menu. Items return true when chosen.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Menu(scoped UiText label, MenuOpts o = default)
     {
         Ui ui = this;
@@ -95,6 +102,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Context menu: opens on right click over the previous component.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope ContextMenu(scoped UiText id)
     {
         Ui ui = this;
@@ -112,6 +120,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_menu_item_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool MenuItem(scoped UiText label, MenuItemOpts o = default)
     {
         Ui ui = this;
@@ -122,6 +131,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_menu_separator</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void MenuSeparator()
     {
         Ui ui = this;
@@ -129,6 +139,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_menu_label</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void MenuLabel(scoped UiText text)
     {
         Ui ui = this;
@@ -137,6 +148,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Tooltip for the previous component. The first hover waits for the delay, measured in elapsed time even when the app sleeps between frames. The text is copied, up to 255 bytes, and ends before a UTF-8 character that does not fit whole.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Tooltip(scoped UiText text)
     {
         Ui ui = this;

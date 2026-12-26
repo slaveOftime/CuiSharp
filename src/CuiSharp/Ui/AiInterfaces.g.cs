@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Reasoning: a model&apos;s thinking. While thinking, the header shimmers and counts the seconds; afterwards it reads &quot;Thought for 12s&quot; and the body folds away. Click the header to open or close it. Put text inside.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Reasoning(scoped UiText id, ReasoningOpts o = default)
     {
         Ui ui = this;
@@ -30,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_tool_call_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ToolCall(scoped UiText id, scoped UiText name, ToolCallOpts o = default)
     {
         Ui ui = this;
@@ -39,6 +41,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Agent plan: steps with their status on a connected rail, and progress. Reduced motion holds the running glyph still, including in tool calls.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int AgentPlan(scoped UiText id, scoped ReadOnlySpan<PlanStep> steps, AgentPlanOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +54,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Agent status pill: what the agent is doing right now and for how long.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void AgentStatus(scoped UiText text, AgentStatusOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +64,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_source_list</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int SourceList(scoped UiText id, scoped ReadOnlySpan<Source> sources)
     {
         Ui ui = this;
@@ -71,6 +76,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_citation</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Citation(int number, in Source source)
     {
         Ui ui = this;
@@ -80,6 +86,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Context meter: a small ring of how full the context is; hover for a breakdown. It turns amber past 80% and red past 95%.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ContextMeter(scoped UiText id, float used, float limit, ContextOpts o = default)
     {
         Ui ui = this;
@@ -89,6 +96,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_response_actions_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public ResponseEvents ResponseActions(scoped UiText id, ref int vote, ResponseActionsOpts o = default)
     {
         Ui ui = this;
@@ -101,6 +109,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Prompt suggestions: cards to start a conversation with.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int PromptSuggestions(scoped UiText id, scoped ReadOnlySpan<PromptSuggestion> items, PromptSuggestionsOpts o = default)
     {
         Ui ui = this;
@@ -113,6 +122,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Model picker: the current model on a button; a list with details opens. Enter selects the highlighted model only while the menu is open and enabled.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ModelPicker(scoped UiText id, scoped ReadOnlySpan<Model> models, ref int selected, ModelPickerOpts o = default)
     {
         Ui ui = this;
@@ -125,6 +135,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Draw the chat composer, its field as tall as the wrapped draft up to max_lines.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public ComposerEvents ChatComposer(scoped UiText id, ref string buf, int cap, ref int removed, ref int model, ComposerOpts o = default)
     {
         Ui ui = this;
@@ -141,6 +152,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Deprecated: use the voice session (cui_voice_session), the voice waveform (cui_voice_wave) or the composer&apos;s recorder instead. Kept so existing code builds; it gets no new features. Voice orb: a living shape for voice modes. level is the input or output loudness (0..1). Returns true when clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool VoiceOrb(scoped UiText id, VoiceState state, float level, VoiceOrbOpts o = default)
     {
         Ui ui = this;

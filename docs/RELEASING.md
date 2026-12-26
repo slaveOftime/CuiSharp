@@ -5,14 +5,19 @@ number comes from a gate that can fail.
 
 ## 1. Decide the version
 
-`Directory.Build.props` holds the single `<Version>` that every package inherits. Pre-1.0 the minor
-number carries new surface and the patch carries fixes; the version stays `0.x` until the public
-surface is reviewed as a whole. 1.0 is the release where the public surface becomes a
-promise.
+`Directory.Build.props` holds the `<Version>` every package inherits. CuiSharp `1.6.x` targets the
+CUI 1.6 family: the patch is CuiSharp's independent monotonic counter, not CUI's patch. Exact native
+version/revision are recorded separately in generated assembly metadata and package provenance.
+Stable patches cannot break the public contract just to align upstream. Breaking changes need a
+new explicitly documented compatibility boundary.
 
 ```xml
-<Version>0.1.0</Version>
+<Version>1.6.0-rc.1</Version>
 ```
+
+The current candidate is not a stable release. [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
+records observed failures and unverified platforms; do not tag `1.6.0` until the blocking gates are
+resolved and reviewed. A local dry run does not prove remote five-RID execution or publication.
 
 Three more files carry the version and are edited by hand at a bump: both templates'
 `CuiSharpVersion.defaultValue` (`CuiSharp.App` and `CuiSharp.Mini`), which are the pins a scaffolded
@@ -20,11 +25,12 @@ app writes into its project or `#:sdk` directive (`TemplateVersionTests` fails i
 and the gallery's `ReleaseVersion`. `pwsh tools/regen.ps1` moves `catalog.json`, which is
 generated.
 
-Use NuGet SemVer prerelease versions such as `0.6.0-preview.1`, `0.6.0-preview.2` for previews.
-The backdrop fork is a preview-only pin; restore `.gitmodules` to the original CUI repository and
-verify the official CUI `v1.6.0` pin before tagging stable CuiSharp `0.6.0`. Both `cui-app` and
-`cui-mini` pin the version they shipped with; pass `--CuiSharpVersion 0.6.0-preview.1` to try
-another version.
+Use NuGet SemVer candidates such as `1.6.0-rc.1`, then `1.6.0` only after release approval.
+The submodule already points to official CUI master at the recorded 1.6.0-family revision; never
+patch it for release preparation. Both templates pin the version they shipped with; pass
+`--CuiSharpVersion 1.6.0-rc.1` to choose this candidate. Update the README's SDK example and dated
+changelog section alongside the four hand-edited stamps; regenerate the API catalog and native
+provenance source with `pwsh tools/regen.ps1`.
 
 ## 2. Run every gate
 
@@ -157,7 +163,7 @@ dotnet cui tree --project CuiSharp.App --no-build
 Exercise the whole release without pushing packages or deploying Pages:
 
 ```sh
-gh workflow run release.yml --ref main -f version=0.6.0-preview.12 -f dry_run=true
+gh workflow run release.yml --ref main -f version=1.6.0-rc.1 -f dry_run=true
 ```
 
 Manual runs default to `dry_run`; publication requires a tag. Confirm the native, browser and pack
@@ -168,7 +174,7 @@ contents, and pushes with NuGet trusted publishing (OIDC), so no key is stored i
 Tagging is the whole act:
 
 ```sh
-git tag -a v0.1.0 -m "CuiSharp 0.1.0" && git push --tags
+git tag -a v1.6.0 -m "CuiSharp 1.6.0" && git push --tags
 ```
 
 To publish by hand instead — a local dry run, or a yanked release — the order matters:

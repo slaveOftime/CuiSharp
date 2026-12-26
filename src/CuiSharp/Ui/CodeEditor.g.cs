@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_code_editor_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public CodeEditorResult CodeEditor(scoped UiText id, ref string buf, int cap, CodeEditorOpts o = default)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>On the editor&apos;s next frame: put the caret at a line and column (1 based), focus the editor and scroll there. Call from the same id scope.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void CodeEditorGoto(scoped UiText id, int line, int column)
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>On the next frame: select bytes anchor..cursor, focus and scroll there.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void CodeEditorSelect(scoped UiText id, int anchor, int cursor)
     {
         Ui ui = this;
@@ -40,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Opens the find bar with query and selects the next match (NULL closes).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void CodeEditorFind(scoped UiText id, scoped UiText query)
     {
         Ui ui = this;

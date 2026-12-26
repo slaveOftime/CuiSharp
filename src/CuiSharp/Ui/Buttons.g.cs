@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_button_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Button(scoped UiText label, ButtonOpts o = default)
     {
         Ui ui = this;
@@ -22,6 +23,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Square/round button with only an icon. Give it a tooltip so it has a name.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool IconButton(scoped UiText icon, ButtonOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Segmented control: a row of options with a gliding highlight.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Segmented(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, SegmentedOpts o = default)
     {
         Ui ui = this;

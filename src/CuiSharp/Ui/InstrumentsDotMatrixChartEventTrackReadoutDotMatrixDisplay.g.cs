@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Event track: moments on a time axis, as dots you drag along it. A click on an empty spot adds an event there and a double-click on one removes it. You own the array: the track keeps it sorted, edits it in place and never grows it past `capacity`.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public EventTrackResult EventTrack(scoped UiText id, scoped Span<double> times, ref int count, double min, double max, ref int selected, EventTrackOpts o = default)
     {
         Ui ui = this;
@@ -30,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Readout: one figure as an instrument shows it. A small label, the value in the monospaced font with its unit, and a muted line of context under it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Readout(scoped UiText label, scoped UiText value, ReadoutOpts o = default)
     {
         Ui ui = this;
@@ -39,6 +41,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Dot-matrix display: text drawn with a 5 by 7 dot font, for clocks, counters and status lines. Printable ASCII, the degree sign and the middle dot have glyphs; anything else is a box. Unlit dots show dimly unless `no_dim` is set. In a box narrower than the text, the dots shrink to fit, or with `marquee` the text scrolls.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void DotDisplay(scoped UiText text, DotDisplayOpts o = default)
     {
         Ui ui = this;
@@ -48,6 +51,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Returns CUI_FORMAT_* flags.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public FormatEvents FormatBar(scoped UiText id, ref TextFormat format, FormatBarOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +64,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_live_cursors_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void LiveCursors(scoped UiText id, scoped ReadOnlySpan<LiveUser> users, ref NodeView nodeview, LiveCursorsOpts o = default)
     {
         Ui ui = this;
@@ -73,6 +78,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Presence pill: who is here, as overlapping avatars in their colors. Whoever is speaking gets a ring, and the pill shows moving level bars and their name.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void PresencePill(scoped UiText id, scoped ReadOnlySpan<LiveUser> users, PresencePillOpts o = default)
     {
         Ui ui = this;
@@ -84,6 +90,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Selection ring: a ring in someone&apos;s color around the previous component, for &quot;this item is selected by Kate&quot;, with an optional name flag on its corner.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void SelectionRing(Color color, SelectionRingOpts o = default)
     {
         Ui ui = this;
@@ -92,6 +99,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Result card: a picture with rounded corners, an optional status chip in the top corner, and a title and caption on a soft fade at the bottom, for a render, an export or a generated image. Put its actions under it in a floating toolbar (cui_toolbar with CUI_TOOLBAR_FLOATING, cycle pickers for choices like 2x or PNG). The picture fills the card and is cropped to it. The card is focusable; a click, Enter or Space returns true (open it large).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ResultCard(scoped UiText id, ulong image, scoped UiText title, ResultCardOpts o = default)
     {
         Ui ui = this;

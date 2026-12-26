@@ -1255,6 +1255,7 @@ internal sealed class CatalogMember
             "\"kind\": " + Js(Kind),
             "\"id\": " + Js(Id),
             "\"signature\": " + Js(Signature),
+            "\"static\": " + (Static ? "true" : "false"),
         };
         if (ExtensionOn is not null)
         {
@@ -2019,11 +2020,12 @@ internal static class SelfTest
         if (hasUi)
         {
             List<JsonElement> buttons = MembersNamed(ui, "Button");
-            Check(buttons.Count == 1, $"the extension Button is hoisted onto Ui exactly once (found {buttons.Count})");
+            Check(buttons.Count == 1, $"the direct Button is catalogued on Ui exactly once (found {buttons.Count})");
             if (buttons.Count == 1)
             {
-                Check(Str(buttons[0], "kind") == "extension", "Button is marked as an extension");
-                Check(Str(buttons[0], "extensionOn") == "CuiSharp.Ui", "Button names the type it extends");
+                Check(Str(buttons[0], "kind") == "method", "Button is a direct method");
+                Check(Str(buttons[0], "extensionOn").Length == 0 && !buttons[0].GetProperty("static").GetBoolean(),
+                    "Button is an instance member without extension metadata");
                 Check(Str(buttons[0], "summary").Length > 0, "Button carries its documentation summary");
                 string signature = Str(buttons[0], "signature");
                 Check(signature.Length > 0 && !signature.Contains("CuiSharp.Ui ui") && !signature.Contains("Ui ui"),
@@ -2191,7 +2193,7 @@ internal static class SelfTest
                 ("CuiSharp.LogBuffer", "void AppendLine(string? text, LogLevel level = LogLevel.Info)", "a nonzero enum default names its type"),
                 ("CuiSharp.DrawFn", "DrawFn(object @object, nint method)", "a compiler-named keyword parameter is escaped in the declaration"),
                 ("CuiSharp.KeyFn`1", "KeyFn<T>(object @object, nint method)", "the generic delegate's constructor escapes too"),
-                ("CuiSharp.Ui", "bool FilePicker(UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)", "a source-named `out` parameter is escaped in the declaration"),
+                ("CuiSharp.Ui", "bool FilePicker(scoped UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)", "a source-named `out` parameter is escaped in the declaration"),
             ];
             foreach ((string type, string signature, string why) in goldens)
             {

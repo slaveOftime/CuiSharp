@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Signature pad: draw with the mouse or a pen. The strokes are kept for you; read them with cui_signature_points (stroke_ends[i] is one past the last point of stroke i).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool SignaturePad(scoped UiText id, SignatureOpts o = default)
     {
         Ui ui = this;
@@ -22,6 +23,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_signature_clear</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void SignatureClear(scoped UiText id)
     {
         Ui ui = this;
@@ -30,6 +32,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Build a dropzone and show drag feedback only while it can accept a drop.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Dropzone(scoped UiText id, DropzoneOpts o = default)
     {
         Ui ui = this;
@@ -40,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Avatar upload: a round avatar that takes a dropped image, with a camera badge on hover. Returns 1 when *image changed, -1 when clicked (browse), 0 otherwise. A dropped image is loaded with cui_image_load.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int AvatarUpload(scoped UiText id, scoped UiText name, ref ulong image, float size)
     {
         Ui ui = this;

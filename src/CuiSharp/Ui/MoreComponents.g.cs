@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Radio cards: larger selectable cards for choices that need a description (plans, templates).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RadioCards(scoped UiText id, scoped ReadOnlySpan<Choice> choices, ref int index, RadioCardsOpts o = default)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Connected buttons. Put buttons between begin and end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope ButtonGroup()
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Icon button that copies text to the clipboard and confirms with a check. Keyboard focus stays on the button when the check appears or disappears.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool CopyButton(scoped UiText id, scoped UiText text)
     {
         Ui ui = this;
@@ -41,6 +44,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Hold to confirm: a destructive action that fills while held and fires when full. Returns true once.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool HoldButton(scoped UiText label, HoldOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +55,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Password strength meter (0 weak .. 4 strong). Returns the score.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int PasswordStrength(scoped UiText password)
     {
         Ui ui = this;
@@ -60,6 +65,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_timeline_item_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TimelineItem(scoped UiText title, TimelineOpts o = default)
     {
         Ui ui = this;
@@ -69,6 +75,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Circular progress with the value in the middle.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ProgressRing(scoped UiText label, float value, float size = 104)
     {
         Ui ui = this;

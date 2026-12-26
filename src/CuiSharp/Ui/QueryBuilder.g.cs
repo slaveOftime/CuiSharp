@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Read-only and disabled builders preserve the input rules and count.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool QueryBuilder(scoped UiText id, scoped ReadOnlySpan<QueryField> fields, scoped Span<QueryNode> nodes, ref int count, QueryOpts o = default)
     {
         Ui ui = this;

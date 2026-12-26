@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>One or two months side by side; click a start and an end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RangeCalendar(scoped UiText id, ref DateRange range, int months)
     {
         Ui ui = this;
@@ -23,6 +24,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_date_range_picker_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DateRangePicker(scoped UiText id, ref DateRange range, DateRangeOpts o = default)
     {
         Ui ui = this;
@@ -35,6 +37,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Time picker: a field that opens hour and minute columns. hour is 0..23.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TimePicker(scoped UiText id, ref int hour, ref int minute, TimeOpts o = default)
     {
         Ui ui = this;
@@ -45,6 +48,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Build a wheel picker, apply input routed to its drum, and draw its focus ring with its rows.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool WheelPicker(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, WheelOpts o = default)
     {
         Ui ui = this;
@@ -55,6 +59,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Time dial: a clock face. Drag the hand to set hours, then minutes.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TimeDial(scoped UiText id, ref int hour, ref int minute, float size)
     {
         Ui ui = this;
@@ -64,6 +69,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Build a ruler slider: it takes vertical wheel input before the enclosing view and keeps every rounded value in range.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RulerSlider(scoped UiText label, ref float value, float min, float max, RulerOpts o = default)
     {
         Ui ui = this;
@@ -74,6 +80,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Range slider over a histogram of the data it filters.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool HistogramSlider(scoped UiText label, scoped ReadOnlySpan<float> bins, ref float lo, ref float hi, float min, float max, HistogramOpts o = default)
     {
         Ui ui = this;
@@ -84,6 +91,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Knob, fader and level meter: the controls of audio, synth and mixer panels.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Knob(scoped UiText id, ref float value, float min, float max, KnobOpts o = default)
     {
         Ui ui = this;
@@ -94,6 +102,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_fader_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Fader(scoped UiText id, ref float value, float min, float max, FaderOpts o = default)
     {
         Ui ui = this;
@@ -104,6 +113,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Returns true when the clip light was clicked to clear it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool LevelMeter(scoped UiText id, scoped ReadOnlySpan<float> levels, LevelMeterOpts o = default)
     {
         Ui ui = this;

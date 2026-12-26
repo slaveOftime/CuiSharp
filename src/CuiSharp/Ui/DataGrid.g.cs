@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>true when the row was clicked</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DataGridRow(int row)
     {
         Ui ui = this;
@@ -20,6 +21,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>next cell; put components inside</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void DataGridCell()
     {
         Ui ui = this;
@@ -27,6 +29,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_data_grid_cell_text</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void DataGridCellText(scoped UiText text)
     {
         Ui ui = this;
@@ -35,6 +38,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Editable text cell: double click (or Enter on the cursor row) to edit, Enter or clicking away commits, Esc reverts. True when committed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DataGridCellEdit(ref string buf, int cap)
     {
         Ui ui = this;
@@ -45,6 +49,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The same editable text, inside the current cell (after an avatar, say).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DataGridEdit(ref string buf, int cap)
     {
         Ui ui = this;
@@ -55,6 +60,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Tree cell: indentation, a disclosure chevron and a label, for tree tables (use it in a table or grid cell). Returns true when *open toggled.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool TreeCell(scoped UiText label, int depth, bool hasChildren, ref bool open, scoped UiText icon)
     {
         Ui ui = this;

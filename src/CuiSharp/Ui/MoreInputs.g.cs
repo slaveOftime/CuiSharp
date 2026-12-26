@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Inline edit: text that turns into a field in place. Click (or Enter when focused) to edit, Enter or clicking away saves, Esc cancels. Returns CUI_CHANGED when an edit is committed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int InlineEdit(scoped UiText id, ref string buf, int cap = 256, InlineEditOpts o = default)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Edit a bounded scrub value and accept only a complete, finite numeric draft.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Scrub(scoped UiText label, ref float value, float min, float max, ScrubOpts o = default)
     {
         Ui ui = this;
@@ -34,6 +36,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Edit an amount only if its grouped display can represent the result.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool MoneyInput(scoped UiText id, ref double value, MoneyOpts o = default)
     {
         Ui ui = this;
@@ -44,6 +47,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Shortcut recorder: click and press a key combination to record it. Backspace clears, Esc cancels. Returns true when the combination changed. cui_shortcut_label formats a combination (&quot;Ctrl Shift K&quot;).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ShortcutRecorder(scoped UiText id, ref KeyCombo combo, ShortcutRecorderOpts o = default)
     {
         Ui ui = this;
@@ -56,6 +60,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_shortcut_label</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public string? ShortcutLabel(KeyCombo combo)
     {
         Ui ui = this;

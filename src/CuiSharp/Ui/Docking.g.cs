@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Dockspace: an IDE style workspace that lays out your panels in a tree of resizable splits whose leaves hold one or more panels as document tabs. Submit every panel each frame between cui_dockspace_begin and cui_dockspace_end; the dockspace decides where it goes, and a panel&apos;s content is built only while its tab is the one showing:</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Dockspace(scoped UiText id, DockspaceOpts o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Returns true while the panel&apos;s content should be built; then call cui_dock_panel_end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope DockPanel(scoped UiText title, ref bool open, DockPanelOpts o = default)
     {
         Ui ui = this;
@@ -41,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Saved layout: one line, e.g. dock1 h0.22([*Scene tree,Assets],v0.7([*Viewport],[*Log,-Console])) h splits side by side and v stacks, the number is the first child&apos;s share, [..] is a leaf&apos;s tabs in order, * the selected tab, - a closed panel; a backslash escapes , [ ] ( ) and itself in names. cui_dock_save returns the full length (as snprintf does) and writes what fits, or 0 when there is no layout. cui_dock_load replaces the layout (and sets each panel&apos;s *open from it on its next frame); names it does not know yet are kept for when they appear. Malformed text returns false and changes nothing.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public ulong DockSave(scoped UiText id, ref string buf, int cap)
     {
         Ui ui = this;
@@ -52,6 +55,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_dock_load</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool DockLoad(scoped UiText id, scoped UiText text)
     {
         Ui ui = this;
@@ -61,6 +65,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Property inspector: labelled rows in folding groups, a label column on the left (drag the line between the columns to resize it) and an editor on the right. Every row returns true when its value changed. Groups end at the next group or at cui_inspector_end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Inspector(scoped UiText id, InspectorOpts o = default)
     {
         Ui ui = this;
@@ -79,6 +84,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A folding group header. Build its rows only when this returns true (it stays true while the group animates closed). open may be NULL for a plain section that does not fold.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool InspectorGroup(scoped UiText title, ref bool open)
     {
         Ui ui = this;
@@ -90,6 +96,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_prop_float_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropFloat(scoped UiText label, ref float value, PropOpts o = default)
     {
         Ui ui = this;
@@ -100,6 +107,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_prop_int_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropInt(scoped UiText label, ref int value, PropOpts o = default)
     {
         Ui ui = this;
@@ -110,6 +118,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_prop_text_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropText(scoped UiText label, ref string buf, int cap, PropOpts o = default)
     {
         Ui ui = this;
@@ -122,6 +131,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_prop_bool_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropBool(scoped UiText label, ref bool value, PropOpts o = default)
     {
         Ui ui = this;
@@ -134,6 +144,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_prop_enum_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropEnum(scoped UiText label, scoped ReadOnlySpan<string> items, ref int index, PropOpts o = default)
     {
         Ui ui = this;
@@ -144,6 +155,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A swatch and hex value that opens the color picker.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropColor(scoped UiText label, ref Color value, PropOpts o = default)
     {
         Ui ui = this;
@@ -156,6 +168,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Compact X, Y (Z, W) scrub fields side by side; value holds 2, 3 or 4 floats.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool PropVec(scoped UiText label, ref float value, int components, PropOpts o = default)
     {
         Ui ui = this;

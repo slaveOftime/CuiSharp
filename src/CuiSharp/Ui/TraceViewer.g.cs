@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>A tracing timeline: one lane per thread, process or service, each with its nested spans, on one time ruler, with markers (frames, GC pauses, deploys) drawn across every lane. Wheel scrolls the gutter or overflowing rows; the ruler, marker strip and a plot whose rows fit zoom at the pointer. Ctrl/Cmd plus vertical wheel zooms anywhere. Shift+wheel or sideways scroll pans time. Drag pans, click selects a span, Shift+drag measures a time range. A lane&apos;s name folds it. Keys: Left and Right step through the selected span&apos;s lane, + and - zoom, F fits, Esc clears. Spans must be sorted by track, depth and start (cui_trace_sort), with no overlap within a depth of a track. Like the flame graph, only what is in view is visited. Draw the trace and report changes to its range, scroll position, or measurement.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public TraceResult TraceView(scoped UiText id, scoped Span<TraceTrack> tracks, scoped ReadOnlySpan<TraceSpan> spans, ref TraceViewState view, ref int selected, TraceOpts o = default)
     {
         Ui ui = this;
@@ -37,6 +38,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Where a span is drawn, in points (zero size when out of view or in a folded lane below its top row): its time extent and row, as cui_flame_span_rect gives one; the bar inside is a point narrower, the gap between neighbours, and a selected sliver is widened to 3 points. trace is the view&apos;s id: cui_last_id(ui) right after the call. Asked right after the call, it answers at this frame&apos;s view in the rectangle of the previous frame, as this frame is not laid out yet; after cui_end_frame, where this frame drew it, until the next frame begins.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public RectF TraceSpanRect(uint trace, in TraceSpan span)
     {
         Ui ui = this;

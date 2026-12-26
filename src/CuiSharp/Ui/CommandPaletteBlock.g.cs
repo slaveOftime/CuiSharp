@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Spotlight style command palette. Returns the index of the chosen command, or -1. Open it with a shortcut: if (cui_shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int CommandPalette(ref bool open, scoped ReadOnlySpan<Command> commands)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The text typed into the palette&apos;s search field, or &quot;&quot; while it is closed. Call it in the same id scope as cui_command_palette; before that call it is the text as of the last frame. The string is the palette&apos;s own and changes with its next call.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public string? CommandPaletteQuery()
     {
         Ui ui = this;

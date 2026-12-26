@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Source with who last changed each line: lines from one commit share one gutter entry with its author, age and hash, and a bar at the edge shades newer changes stronger. Hover a gutter entry for the commit&apos;s summary and to mark its lines; click it to get the commit. Only the lines in view are built. On a phone the gutter keeps only the shade and initials.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public BlameResult Blame(scoped UiText id, scoped ReadOnlySpan<string> lines, scoped ReadOnlySpan<int> lineCommit, scoped ReadOnlySpan<BlameCommit> commits, BlameOpts o = default)
     {
         Ui ui = this;

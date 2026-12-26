@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_progress_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Progress(float value, ProgressOpts o = default)
     {
         Ui ui = this;
@@ -20,6 +21,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>most styles are square; upload and download are 25/32 as wide as tall, transfer 50/32, bounce 40/28, scan 28/32</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Spinner(float size, SpinnerOpts o = default)
     {
         Ui ui = this;
@@ -28,6 +30,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_spinner</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Spinner(float size = 16)
     {
         Ui ui = this;
@@ -35,6 +38,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_skeleton</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Skeleton(Size width, float height)
     {
         Ui ui = this;
@@ -42,6 +46,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Skeleton group: placeholders for content that is loading, built inside it with cui_skeleton (in rows and columns as the content will be), share one shine that passes over them together. With `dither` they are drawn in dots and a band of brighter dots travels over them, asking for 20 frames a second while on screen; reduced motion holds the band still. Groups nest.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope SkeletonGroup(SkeletonGroupOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +56,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_badge_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Badge(scoped UiText text, BadgeOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +66,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_avatar_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Avatar(scoped UiText name, AvatarOpts o = default)
     {
         Ui ui = this;
@@ -69,6 +76,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_avatar_group</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void AvatarGroup(scoped ReadOnlySpan<string> names, int maxVisible = 4, float size = 32)
     {
         Ui ui = this;
@@ -76,6 +84,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Empty state. Returns true when its action button is clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool EmptyState(scoped UiText title, EmptyOpts o = default)
     {
         Ui ui = this;
@@ -86,6 +95,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_metric_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Metric(scoped UiText label, scoped UiText value, MetricOpts o = default)
     {
         Ui ui = this;
@@ -95,6 +105,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_meter</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Meter(scoped UiText label, float used, float total, scoped UiText unit = default)
     {
         Ui ui = this;

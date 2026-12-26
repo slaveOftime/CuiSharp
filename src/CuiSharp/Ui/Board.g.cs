@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_board_begin_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Board(scoped UiText id, ref NodeView view, BoardOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +33,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>An item at *rect in canvas points, moved and resized in place. A width of 0 is 160; a height of 0 follows the content. Returns true when the item is in view: build its content then and call cui_board_item_end (the macro does both); otherwise it is only drawn as a box in the minimap and its lines still meet it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope BoardItem(int itemId, ref RectF rect, BoardItemOpts o = default)
     {
         Ui ui = this;
@@ -52,6 +54,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Inside a board: the item is selected.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardSelected(int itemId)
     {
         Ui ui = this;
@@ -60,6 +63,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A line between two items, drawn under them. Returns true while it is selected.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLink(int linkId, int fromItem, int toItem, ref string labelEdit, BoardLinkOpts o = default)
     {
         Ui ui = this;
@@ -71,6 +75,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref labelEdit, but without supplying the editable text buffer.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLink(int linkId, int fromItem, int toItem, BoardLinkOpts o = default)
     {
         Ui ui = this;
@@ -80,6 +85,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>What the user deleted, one id per call; call them right after cui_board_begin. Delete is weighed against the frame it was pressed in (its items, their locks and its lines) and reported in the next one. Deleting an item also removes its lines.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardItemDeleted(out int itemId)
     {
         Ui ui = this;
@@ -90,6 +96,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_board_link_removed</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLinkRemoved(out int linkId)
     {
         Ui ui = this;
@@ -100,6 +107,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A line whose `label_edit` was changed and kept, one per call, reported in the frame after; call it right after cui_board_begin, like the events below.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLabelChanged(out int linkId)
     {
         Ui ui = this;
@@ -110,6 +118,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A line pulled from an item&apos;s handle and dropped on another item: add it if you want it. The board does not report a second line between the same two items.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLinkCreated(out int fromItem, out int toItem)
     {
         Ui ui = this;
@@ -122,6 +131,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A line pulled from an item&apos;s handle and dropped on the empty canvas at (*x, *y), canvas points: the place for a new item joined to it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardLinkDropped(out int fromItem, out float x, out float y)
     {
         Ui ui = this;
@@ -136,6 +146,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>An item double-clicked or given Enter, with (*x, *y) the canvas point clicked (its centre for Enter), reported in the frame after; *item_id -1 for a double click on the empty canvas: the place for a new item.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool BoardActivated(out int itemId, out float x, out float y)
     {
         Ui ui = this;
@@ -150,6 +161,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The context menu of board `id` (after cui_board_end): true while it is open, with what it is for in *target; fill it with cui_menu_item and friends, then call cui_board_menu_end. A board whose caller builds no menu opens none.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope BoardMenu(scoped UiText id, ref BoardTarget target)
     {
         Ui ui = this;

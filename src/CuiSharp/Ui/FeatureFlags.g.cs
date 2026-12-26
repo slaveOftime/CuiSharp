@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_feature_flags_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public FeatureFlagsResult FeatureFlags(scoped UiText id, scoped Span<FeatureFlag> flags, scoped ReadOnlySpan<string> envs, FeatureFlagsOpts o = default)
     {
         Ui ui = this;

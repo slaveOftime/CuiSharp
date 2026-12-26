@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>The next row in view: returns its node, or -1 when done. Then build its cells: cui_tree_table_name first, then cui_data_grid_cell(_text).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int TreeTableRow()
     {
         Ui ui = this;
@@ -20,6 +21,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The first cell: indentation, guides, the chevron, an icon and the name (cut short with a tooltip of the whole name when it does not fit).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void TreeTableName(scoped UiText label, scoped UiText icon)
     {
         Ui ui = this;
@@ -28,6 +30,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>depth of the current row, 0 at the top</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int TreeTableDepth()
     {
         Ui ui = this;
@@ -36,6 +39,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The context menu of table `id` (after cui_tree_table_end): true while it is open, with the node it was opened for in *node; fill it with cui_menu_item and friends, then call cui_tree_table_menu_end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope TreeTableMenu(scoped UiText id, ref int node)
     {
         Ui ui = this;
@@ -53,6 +57,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Path bar: a breadcrumb for file and scene paths. Segments are clickable, the last one is the current place. Middle segments that do not fit collapse into a &quot;...&quot; menu. With .menus, the chevron after segment k opens a menu you fill with the children of segment k (cui_path_bar_menu_begin). Click the empty part (or the current segment), or press Ctrl+L, to type a path: Enter submits it, Esc or clicking away cancels.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public PathBarResult PathBar(scoped UiText id, scoped ReadOnlySpan<string> segments, PathBarOpts o = default)
     {
         Ui ui = this;
@@ -63,6 +68,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>True while the menu of separator *segment is showing: build menu items for the children of that segment, then call cui_path_bar_menu_end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope PathBarMenu(scoped UiText id, ref int segment)
     {
         Ui ui = this;
@@ -80,6 +86,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>path: the folder shown, yours; the browser writes it as you move around.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public FileBrowserResult FileBrowser(scoped UiText id, ref string path, int pathCap = 1024, FileBrowserOpts o = default)
     {
         Ui ui = this;
@@ -92,6 +99,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>True once, with the chosen path in out, when the dialog is confirmed; *open turns false then, or on Cancel and Esc.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool FilePicker(scoped UiText id, ref bool open, ref string @out, int outCap = 1024, FilePickerOpts o = default)
     {
         Ui ui = this;

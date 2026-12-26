@@ -36,6 +36,13 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 - **0 B per frame** in steady state. Labels, options, and interpolated strings format directly into a per-frame arena.
 - **Built for tests and AI agents.** Drive components in-memory without a window (`CuiSharp.Testing`), or inspect and click a live app from the shell (`dotnet cui`).
 
+## Release status
+
+`1.6.0-rc.1` is a pre-stable candidate for the CUI 1.6 family. CuiSharp patch numbers advance
+independently; the package records its exact native pin. See [migration](docs/MIGRATING-1.6.md)
+and [readiness evidence](docs/PRODUCTION-READINESS.md). No stable release is claimed while the
+recorded Linux font-bootstrap and historical native-crash questions remain open.
+
 ## Quick start
 
 **Full project template** — a two-page app with live feed, theme switch, frame profiler, test project, `AGENTS.md`, and desktop/NetWasm/WebAssembly publish targets:
@@ -62,7 +69,7 @@ The package is also the app's MSBuild SDK, so one project can publish to desktop
 WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/0.6.0-preview.12">
+<Project Sdk="CuiSharp/1.6.0-rc.1">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:
@@ -311,6 +318,20 @@ An app that wants the native Wayland path sets it in its project file:
 </PropertyGroup>
 ```
 
+## Production limits
+
+- **Accessibility:** the recorded semantic tree is for testing/automation. It is not an OS
+  accessibility provider: no UIA, AT-SPI or NSAccessibility integration is shipped. Password/OTP
+  nodes withhold values and masked lengths, but apps still own and must protect their real state.
+- **Input:** browser smoke covers the tested clipboard/IME/touch paths, not every IME, language,
+  assistive technology or browser. Static shaping and emoji/font support follow CUI's capabilities.
+- **Platforms:** Windows x64 and isolated Linux/X11 have local execution evidence. Native Wayland,
+  macOS and ARM64 execution need their own release-runner evidence; cross-linking is not execution.
+  This Linux host still fails three CJK creation-time bootstrap tests despite explicit fallback
+  working. The historical terminal crash's cause remains unproven after fixing a deferred lifetime.
+- **Distribution:** one native window per app; macOS signing/notarization and platform installers are
+  application release work. The four NuGet packages do not provide a signed application bundle.
+
 ## Documentation
 
 The [`skills/cui-dotnet/`](skills/cui-dotnet) folder is self-contained and ships inside both the NuGet package and `dotnet cui`:
@@ -341,7 +362,7 @@ dotnet run --project samples/CuiSharp.Gallery
 
 - **Standalone samples:** [`samples/`](samples/README.md) includes four single-file apps (Disk Usage, Global Market Cap, Music, Downloads).
 - **Gallery:** [`samples/CuiSharp.Gallery/`](samples/CuiSharp.Gallery/README.md) is one project that publishes the 33-page gallery as a desktop NativeAOT app, a NetWasm page, or a .NET WebAssembly page — `dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=netwasm` serves it on `localhost:5080`.
-- **Generated bindings:** `Interop/*.g.cs`, `Ui/*.g.cs`, `Icons.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, and the generated docs under `skills/cui-dotnet/` are produced from the CUI headers and built assembly. Never hand-edit them — change `tools/bindgen.cs` or `bindings/overrides.json` and run `pwsh tools/regen.ps1`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PLAN.md](docs/PLAN.md).
+- **Generated bindings:** `Interop/*.g.cs`, `Rendering/*.g.cs`, `Ui/*.g.cs`, `Icons.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, and the generated docs under `skills/cui-dotnet/` are produced from the CUI headers and built assembly. Never hand-edit them — change `tools/bindgen.cs` or `bindings/overrides.json` and run `pwsh tools/regen.ps1`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PLAN.md](docs/PLAN.md).
 
 ## License
 

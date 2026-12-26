@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Scroll a newly selected tab into view once the strip and the tab have been laid out.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Tabs(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index, TabsOpts o = default)
     {
         Ui ui = this;
@@ -25,6 +26,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Sidebar navigation item with a gliding selection highlight shared by all items in the same group.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NavItem(scoped UiText label, NavOpts o = default)
     {
         Ui ui = this;
@@ -35,6 +37,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_nav_section</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void NavSection(scoped UiText title)
     {
         Ui ui = this;
@@ -43,6 +46,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Ancestor links, which show keyboard focus. Returns the clicked index or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Breadcrumb(scoped ReadOnlySpan<string> items)
     {
         Ui ui = this;
@@ -51,6 +55,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Page buttons, which show keyboard focus; page is 0 based. The compact layout is chosen from the parent&apos;s inner width.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Pagination(scoped UiText id, ref int page, int pageCount)
     {
         Ui ui = this;
@@ -60,6 +65,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Process steps; labels collapse to fit the width of their own row.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Stepper(scoped ReadOnlySpan<string> steps, int current)
     {
         Ui ui = this;

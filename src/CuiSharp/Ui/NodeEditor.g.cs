@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Build the editor canvas and process gestures while it is enabled.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope NodeEditor(scoped UiText id, ref NodeView view, NodeEditorOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +33,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A node at canvas position (*x, *y), updated while it is dragged. Returns true while the node is selected.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Node(int nodeId, ref float x, ref float y, scoped UiText title, NodeOpts o = default)
     {
         Ui ui = this;
@@ -50,6 +52,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeInput(int pinId, scoped UiText label, PinOpts o = default)
     {
         Ui ui = this;
@@ -60,6 +63,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A row with a pin on the left (input) or right (output). type picks the pin color from the series palette and limits links to pins of the same type (0 connects to anything). Returns true when the pin has a link.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeOutput(int pinId, scoped UiText label, PinOpts o = default)
     {
         Ui ui = this;
@@ -70,6 +74,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A row for ordinary components. They are laid out at 100% and scaled with the view, so their text is sharpest at 100% zoom and below.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope NodeContent()
     {
         Ui ui = this;
@@ -78,6 +83,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>A link from an output pin to an input pin. Returns true while it is selected.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeLink(int linkId, int fromPin, int toPin)
     {
         Ui ui = this;
@@ -86,6 +92,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>What the user did this frame, one event per call; call them after cui_node_editor_begin (and up to the end of the frame).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeLinkCreated(ref int fromPin, ref int toPin)
     {
         Ui ui = this;
@@ -94,6 +101,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Part of cui_node_link — A link from an output pin to an input pin. Returns true while it is selected.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeLinkRemoved(ref int linkId)
     {
         Ui ui = this;
@@ -102,6 +110,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_node_deleted</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool NodeDeleted(ref int nodeId)
     {
         Ui ui = this;

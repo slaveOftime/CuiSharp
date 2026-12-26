@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Color emoji come from an emoji font: the system&apos;s (cui_emoji_font_load_system, which the picker calls by itself when nothing is loaded) or one the app ships. Bitmap color fonts (sbix as on macOS, CBDT as on Linux and Android) and layered ones (COLR version 0, as on Windows) are read, as is a plain outline font for one-color emoji. Sequences with skin tones, joined people and flags are looked up through the font&apos;s ligatures. Big fonts are read from the file as needed rather than loaded whole. Drawn emoji are kept in one texture and reused.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool EmojiFontLoadFile(scoped UiText path)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_emoji_font_load_memory</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool EmojiFontLoadMemory(scoped ReadOnlySpan<byte> data, bool copy)
     {
         Ui ui = this;
@@ -29,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_emoji_font_load_system</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool EmojiFontLoadSystem()
     {
         Ui ui = this;
@@ -37,6 +40,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>the font (or platform) can draw it</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool EmojiSupported(scoped UiText utf8)
     {
         Ui ui = this;
@@ -46,6 +50,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_draw_emoji</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void DrawEmoji(scoped UiText utf8, RectF r)
     {
         Ui ui = this;
@@ -54,6 +59,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>one emoji as a component</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Emoji(scoped UiText utf8, float size)
     {
         Ui ui = this;
@@ -62,6 +68,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Emoji picker: search, groups with tabs, recent emoji, skin tones and a preview with the name. Returns the emoji picked this frame (UTF-8, valid until the next frame) or NULL. Put it in a popover to open it from a button.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public string? EmojiPicker(scoped UiText id, ref string recent, ref int tone, EmojiPickerOpts o = default)
     {
         Ui ui = this;

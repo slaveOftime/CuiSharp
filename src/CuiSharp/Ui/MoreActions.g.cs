@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Split button: a main action with a menu of related actions on the chevron. Returns 0 when the main part is clicked, 1 + i when menu item i is chosen and -1 otherwise.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int SplitButton(scoped UiText label, scoped ReadOnlySpan<string> items, SplitButtonOpts o = default)
     {
         Ui ui = this;
@@ -22,6 +23,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Two step destructive button: the first click morphs it into a confirm state with a countdown, the second click confirms. Returns true once.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ConfirmButton(scoped UiText label, ConfirmOpts o = default)
     {
         Ui ui = this;
@@ -32,6 +34,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_status_button_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool StatusButton(scoped UiText label, Status status, StatusButtonOpts o = default)
     {
         Ui ui = this;
@@ -42,6 +45,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Status spinner: a dither ring while the status is busy that resolves when the work ends: it fills to a disc in the success color with a check, or the danger color with a cross, holds it for a moment and dissolves away. It keeps its space throughout. Returns true while it shows something, so an app can stop calling it after a result.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool StatusSpinner(scoped UiText id, Status status, StatusSpinnerOpts o = default)
     {
         Ui ui = this;
@@ -52,6 +56,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Reactions: icon pills with counts. Clicking toggles `active` and adjusts the count. Returns the index that changed, or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Reactions(scoped UiText id, scoped Span<Reaction> items)
     {
         Ui ui = this;
@@ -72,6 +77,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Speed dial: a round floating action button that fans out related actions. Returns the chosen action index, or -1. Balance the action scope even if an action closes the dial during the build.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int SpeedDial(scoped UiText id, scoped ReadOnlySpan<SpeedAction> actions, SpeedDialOpts o = default)
     {
         Ui ui = this;
@@ -84,6 +90,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Theme switcher: light, dark and (optionally) system, as a compact icon segmented control. mode is 0 light, 1 dark, 2 system. Light and dark are applied for you; for system call cui_set_theme with the OS setting. Returns true when mode changed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ThemeSwitcher(ref int mode, bool withSystem)
     {
         Ui ui = this;
@@ -92,6 +99,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Sun and moon icon button that toggles the theme with a morph.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool ThemeToggle()
     {
         Ui ui = this;
@@ -100,6 +108,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>User menu: an avatar, a name and a line of detail that opens a menu of account actions. Put menu items between begin and end.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope UserMenu(scoped UiText name, UserMenuOpts o = default)
     {
         Ui ui = this;
@@ -118,6 +127,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Swipe actions: drag a row sideways (or swipe on a trackpad) to reveal actions behind it. A long swipe triggers the first action. The row content goes between begin and end; end returns the chosen action: 0..left_count-1 for left actions, 100 + i for right actions, or -1. The end call reports which swipe action was taken, or -1, so the body overload returns it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int SwipeItem(scoped UiText id, scoped ReadOnlySpan<SwipeAction> left, scoped ReadOnlySpan<SwipeAction> right, DrawFn body)
     {
         Ui ui = this;

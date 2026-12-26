@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_voice_wave_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool VoiceWave(scoped UiText id, scoped ReadOnlySpan<float> levels, ref float progress, VoiceWaveOpts o = default)
     {
         Ui ui = this;
@@ -26,6 +27,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref progress, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool VoiceWave(scoped UiText id, scoped ReadOnlySpan<float> levels, VoiceWaveOpts o = default)
     {
         Ui ui = this;
@@ -38,6 +40,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Voice note: a recorded message in a bubble, with play and pause, its voice waveform as the seek bar (click or drag; the arrow keys step), the time played and the length, and a speed chip that cycles 1x, 1.5x and 2x. It plays nothing itself: you play the audio and pass the position on every frame. Returns CUI_PLAYER_TOGGLE, CUI_PLAYER_SEEK and CUI_PLAYER_SPEED.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public PlayerEvents VoiceNote(scoped UiText id, ref VoiceNoteState note, VoiceNoteOpts o = default)
     {
         Ui ui = this;
@@ -52,6 +55,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_voice_session_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public VoiceSessionEvents VoiceSession(scoped UiText id, VoiceState state, scoped ReadOnlySpan<float> levels, ref bool muted, VoiceSessionOpts o = default)
     {
         Ui ui = this;
@@ -66,6 +70,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref muted, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public VoiceSessionEvents VoiceSession(scoped UiText id, VoiceState state, scoped ReadOnlySpan<float> levels, VoiceSessionOpts o = default)
     {
         Ui ui = this;

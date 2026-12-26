@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_box_begin</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Box(Box o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_row_begin</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Row(Box o = default)
     {
         Ui ui = this;
@@ -30,6 +32,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_column_begin</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Column(Box o = default)
     {
         Ui ui = this;
@@ -39,6 +42,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>flexible space</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Spacer()
     {
         Ui ui = this;
@@ -46,6 +50,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>fixed space</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Gap(float size)
     {
         Ui ui = this;
@@ -53,6 +58,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>hairline, follows the parent direction</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Separator()
     {
         Ui ui = this;
@@ -60,6 +66,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>returns true when clicked (hoverable)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Card(Card o = default)
     {
         Ui ui = this;
@@ -78,6 +85,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Scroll area with smooth scrolling and overlay scrollbars.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Scroll(ScrollOpts o = default)
     {
         Ui ui = this;
@@ -87,6 +95,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_scroll_to</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ScrollTo(scoped UiText scrollId, float y)
     {
         Ui ui = this;
@@ -95,6 +104,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Scrolls the area the least that shows `row` (any id from cui_box_begin, cui_last_id or cui_make_id), comparing both rectangles from the latest layout: nothing when the row is wholly in view or either rectangle is not known yet, else just enough to show its clipped edge; a row taller than the view gets its top at the top. For keyboard selection in a list.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ScrollReveal(scoped UiText scrollId, uint row)
     {
         Ui ui = this;
@@ -103,6 +113,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Open a split with pane minimums that can fit the available main axis.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public LayoutScope Split(scoped UiText id, ref float ratio, SplitOpts o = default)
     {
         Ui ui = this;
@@ -115,6 +126,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_split_next</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void SplitNext()
     {
         Ui ui = this;

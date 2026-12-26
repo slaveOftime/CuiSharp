@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_request_bar_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public RequestBarResult RequestBar(scoped UiText id, ref HttpVerb method, ref string url, int cap = 2048, RequestBarOpts o = default)
     {
         Ui ui = this;
@@ -26,6 +27,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_response_status</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void ResponseStatus(int status, double seconds, double bytes)
     {
         Ui ui = this;

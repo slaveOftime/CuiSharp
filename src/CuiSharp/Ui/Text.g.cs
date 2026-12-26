@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_text_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Text(scoped UiText text, TextOpts o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>1..4</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Heading(scoped UiText text, int level = 2)
     {
         Ui ui = this;
@@ -29,6 +31,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>medium weight</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Label(scoped UiText text)
     {
         Ui ui = this;
@@ -37,6 +40,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>secondary color</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Secondary(scoped UiText text)
     {
         Ui ui = this;
@@ -45,6 +49,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>small, muted</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Muted(scoped UiText text)
     {
         Ui ui = this;
@@ -53,6 +58,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>inline code</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Code(scoped UiText text)
     {
         Ui ui = this;
@@ -61,6 +67,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>keyboard keycap, e.g. &quot;Ctrl K&quot;</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Kbd(scoped UiText keys)
     {
         Ui ui = this;
@@ -69,6 +76,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_link</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Link(scoped UiText text)
     {
         Ui ui = this;

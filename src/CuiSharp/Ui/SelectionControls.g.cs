@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>cui_checkbox_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Checkbox(scoped UiText label, ref bool value, CheckOpts o = default)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_switch_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Switch(scoped UiText label, ref bool value, CheckOpts o = default)
     {
         Ui ui = this;
@@ -36,6 +38,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_radio_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Radio(scoped UiText label, ref int value, int option, CheckOpts o = default)
     {
         Ui ui = this;
@@ -46,6 +49,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_radio_group</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RadioGroup(scoped UiText id, scoped ReadOnlySpan<string> items, ref int index)
     {
         Ui ui = this;
@@ -55,6 +59,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Elastic slider: the track stretches like rubber when dragged past its ends.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Slider(scoped UiText label, ref float value, float min, float max, SliderOpts o = default)
     {
         Ui ui = this;
@@ -65,6 +70,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Range slider with two non-crossing thumbs. Tab focuses the range, Space selects the other thumb, and the slider keys adjust the focused thumb.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool RangeSlider(scoped UiText label, ref float lo, ref float hi, float min, float max)
     {
         Ui ui = this;
@@ -74,6 +80,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_rating</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Rating(scoped UiText id, ref int value, int max = 5)
     {
         Ui ui = this;
@@ -83,6 +90,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_chip_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Chip(scoped UiText label, ref bool selected, ChipOpts o = default)
     {
         Ui ui = this;

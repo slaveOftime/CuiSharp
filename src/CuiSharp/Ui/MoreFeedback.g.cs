@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Announcement banner across the top of a view. Collapses smoothly when dismissed (*open becomes false). Returns true when the action is clicked.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool Banner(scoped UiText text, ref bool open, BannerOpts o = default)
     {
         Ui ui = this;
@@ -24,6 +25,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Countdown: days, hours, minutes and seconds as tiles whose digits roll.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void Countdown(scoped UiText id, double secondsLeft, CountdownOpts o = default)
     {
         Ui ui = this;
@@ -33,6 +35,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Onboarding checklist: a card with progress and steps. The first open step shows its description and action. Clicking a step&apos;s circle toggles done. Returns the index whose action was clicked, or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Checklist(scoped UiText id, scoped Span<CheckStep> steps, ChecklistOpts o = default)
     {
         Ui ui = this;
@@ -54,6 +57,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Draw the cover while leaving hit testing to other widgets when it is disabled.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public OpenScope Veil(scoped UiText id, ref bool revealed, VeilOpts o = default)
     {
         Ui ui = this;

@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Heatmap: a rows x cols matrix (values[row * cols + col]) in five steps from the empty surface to the accent, with the range and a Less / More key below.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Heatmap(scoped UiText id, scoped ReadOnlySpan<float> values, int rows, int cols, HeatmapOpts o = default)
     {
         Ui ui = this;
@@ -27,6 +28,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Calendar heatmap: one cell per day from start, weeks as columns, in five levels, with month and weekday labels and a Less / More legend.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int CalendarHeatmap(scoped UiText id, Date start, scoped ReadOnlySpan<float> values, CalendarHeatmapOpts o = default)
     {
         Ui ui = this;
@@ -37,6 +39,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_treemap_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, ref int selected, TreemapOpts o = default)
     {
         Ui ui = this;
@@ -51,6 +54,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Same as the overload with ref selected, but reports nothing back: the state pointer is null, so the widget stores no state the caller could read.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Treemap(scoped UiText id, scoped ReadOnlySpan<VizItem> items, TreemapOpts o = default)
     {
         Ui ui = this;
@@ -63,6 +67,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Radar chart: series over shared axes (series[i].values[axis]), light fills with crisp outlines on hairline rings. The last series shows its points, or the one nearest the pointer, with a chip of the hovered value.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int RadarChart(scoped UiText id, scoped ReadOnlySpan<Series> series, scoped ReadOnlySpan<string> axes, RadarOpts o = default)
     {
         Ui ui = this;
@@ -75,6 +80,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Funnel: stages narrowing by value, with the conversion between them.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Funnel(scoped UiText id, scoped ReadOnlySpan<VizItem> stages, FunnelOpts o = default)
     {
         Ui ui = this;
@@ -87,6 +93,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Sankey: flows between nodes; columns follow the links from the sources. Slim nodes in the colors you give them, flows shaded from source to target color, and hovering a node or a flow lights its whole path upstream and downstream. Returns the clicked node index, node_count + the clicked input link index, or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Sankey(scoped UiText id, scoped ReadOnlySpan<string> nodes, scoped ReadOnlySpan<SankeyLink> links, SankeyOpts o = default)
     {
         Ui ui = this;
@@ -101,6 +108,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Waffle: a 10 x 10 grid of squares split by share, with a legend.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Waffle(scoped UiText id, scoped ReadOnlySpan<VizItem> items, WaffleOpts o = default)
     {
         Ui ui = this;
@@ -113,6 +121,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Split bar: one bar split into parts, with a legend of values and shares.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int SplitBar(scoped UiText id, scoped ReadOnlySpan<VizItem> items, SplitBarOpts o = default)
     {
         Ui ui = this;
@@ -125,6 +134,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Bar list: ranked horizontal bars. Rows are keyed by label, so when the values change the bars grow and the rows slide to their new rank.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int BarList(scoped UiText id, scoped ReadOnlySpan<VizItem> items, BarListOpts o = default)
     {
         Ui ui = this;
@@ -137,6 +147,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Activity rings: concentric progress rings; values past 1 keep winding.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int ActivityRings(scoped UiText id, scoped ReadOnlySpan<VizItem> rings, RingsOpts o = default)
     {
         Ui ui = this;
@@ -149,6 +160,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Scatter (or bubble) chart: points per series, optional sizes.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int ScatterChart(scoped UiText id, scoped ReadOnlySpan<ScatterSeries> series, ScatterOpts o = default)
     {
         Ui ui = this;
@@ -161,6 +173,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>cui_radial_gauge_ex</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void RadialGauge(scoped UiText id, float value, float min, float max, RadialGaugeOpts o = default)
     {
         Ui ui = this;
@@ -170,6 +183,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>Candlestick chart: open, high, low and close per period with volume under it, for prices. The wheel zooms around the pointer, dragging (or Shift+wheel) pans, a crosshair shows each candle&apos;s values, and the price axis fits the candles in view. Zoomed out past a few points per candle, candles merge per pixel column, so a long history stays fast. When the view shows the newest candle it follows new ones as they are appended. With the chart focused, Left and Right move the crosshair (Shift: ten at a time), Home and End jump to the ends, + and - zoom and 0 fits everything. Returns the candle under the crosshair (pointer or keys), or -1.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public int Candlestick(scoped UiText id, scoped ReadOnlySpan<Candle> candles, CandlestickOpts o = default)
     {
         Ui ui = this;

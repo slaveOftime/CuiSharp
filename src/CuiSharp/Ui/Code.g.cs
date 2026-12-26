@@ -12,6 +12,7 @@ namespace CuiSharp;
 public unsafe ref partial struct Ui
 {
     /// <summary>Code block with syntax highlighting (lang: &quot;c&quot;, &quot;cpp&quot;, &quot;js&quot;, &quot;ts&quot;, &quot;python&quot;, &quot;rust&quot;, &quot;go&quot;, &quot;json&quot;, &quot;shell&quot;, &quot;sql&quot;, or &quot;text&quot; for none), line numbers, a title bar and a copy button. Long lines scroll sideways.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public void CodeBlock(scoped UiText id, scoped UiText code, CodeOpts o = default)
     {
         Ui ui = this;
@@ -21,6 +22,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>JSON viewer: a collapsible tree with typed colors and item counts. Returns false when the text is not valid JSON (and shows the error).</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public bool JsonView(scoped UiText id, scoped UiText json, JsonOpts o = default)
     {
         Ui ui = this;
@@ -31,6 +33,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The node a click selected in the JSON viewer, NULL until one is. Its path is dotted keys with [i] for array items, [&quot;...&quot;] for a key that isn&apos;t a plain name, and &quot;&quot; for the root: &quot;items[2].name&quot;. Its value is a string&apos;s text without the quotes and with its escapes decoded, a number, true, false or null as written, or the JSON text of an object or array. Call them in the same id scope as cui_json_view. Before that call in a frame they answer the selection as of the last frame. The strings are the viewer&apos;s own and change with its next call.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public string? JsonViewSelectedPath(scoped UiText id)
     {
         Ui ui = this;
@@ -40,6 +43,7 @@ public unsafe ref partial struct Ui
     }
 
     /// <summary>The selected node&apos;s value as text, or NULL when nothing is selected; see the header.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public string? JsonViewSelectedValue(scoped UiText id)
     {
         Ui ui = this;

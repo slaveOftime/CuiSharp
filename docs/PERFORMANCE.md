@@ -35,7 +35,7 @@ in [SIZE.md](SIZE.md): the floor on every pull request, every shape in the on-de
 | Gallery frame, real-time chart, 1280x720, software raster | **0.95 ms** mean (p50 0.78, p95 1.23, p99 1.70) | budget 1.00 ms, `--fps 900` |
 | Build only (a GPU would rasterize) | 0.07 ms | same run |
 | Managed allocation per frame | **0 B** | `FrameLifecycleTests`, `NewComponentTests` |
-| Gallery AOT executable, win-x64 | **3 535 360 B** | budget 3.40 MiB |
+| Gallery AOT executable, win-x64 | **3 514 368 B** | budget 3.40 MiB |
 | A million virtual list rows | ~12 µs | `--scale` |
 | A million chart points, undecimated | 45.9 ms | why decimation exists |
 | A million chart points, decimated to 800 | 0.018 ms | same |
@@ -51,6 +51,7 @@ the historical reference-machine frame row above is unchanged.
 
 | When | CUI | Gallery exe | Δ | Frame mean | Note |
 |---|---|---|---|---|---|
+| 1.6.0-rc.1 final verification | `604c93f` | 3 514 368 B | −20 992 B | 0.96 ms | SDK 11.0.100; shared generated widget bodies, unchanged size/frame ceilings, 0 B/frame; an intermediate direct-Ui build was over budget and was fixed rather than raising it |
 | 0.6.0-preview.12 review verification | `604c93f` | 3 535 360 B | +7 168 B | 0.97 ms | fullscreen composed-chrome fixes and cached gallery tab badges; SDK 11.0.100, not an isolated comparison with the initial sync measurement; existing ceilings unchanged |
 | 0.6.0-preview.12 initial sync | `604c93f` | 3 528 192 B | +19 968 B | — | fullscreen windows, tab badges, graph edge labels and styles, day-first dates and trace/flame hover readouts; the frame was not re-measured on the reference machine |
 | 0.6.0-preview.11 | `bb7793b` | 3 508 224 B | +20 480 B | — | group rows, image-from-memory decode and clock rulers; the frame was not re-measured on the reference machine |
