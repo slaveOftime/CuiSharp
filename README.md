@@ -38,11 +38,14 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 
 ## Release status
 
-`1.6.0-rc.1` is a pre-stable candidate for the CUI 1.6 family. CuiSharp patch numbers advance
-independently; the package records its exact native pin. See [migration](docs/MIGRATING-1.6.md)
-and [readiness evidence](docs/PRODUCTION-READINESS.md). No stable release is claimed while the
-remaining platform/release validation is pending. The Linux font-bootstrap discrepancy is fixed;
-the historical terminal fault was not reproduced after correcting its unsafe descriptor lifetime.
+`1.6.0-rc.1` is the published pre-stable candidate for the CUI 1.6 family
+([release](https://github.com/slaveOftime/CuiSharp/releases/tag/v1.6.0-rc.1)). CuiSharp patch
+numbers advance independently; the package records its exact native pin. See
+[migration](docs/MIGRATING-1.6.md) and [readiness evidence](docs/PRODUCTION-READINESS.md).
+It was verified by five-platform CI (including native Wayland and macOS ARM64 execution), a
+five-RID release dry run, and consumption of the published packages from nuget.org. No stable
+release is claimed yet: stable review still covers the unreproduced historical terminal fault, an
+intermittent hosted-runner allocation, and the documented accessibility, IME and signing limits.
 
 ## Quick start
 

@@ -248,8 +248,21 @@ The user authorized finishing the outstanding validation and publishing 1.6.0-rc
   Downloaded artifacts were re-verified locally: four packages plus core symbols, all five RIDs,
   both Wayland pairs, the wasm archive, pin `604c93f`, and **14/14 packaged native hashes matching
   provenance** (an earlier local "mismatch" was case handling in the ad-hoc checker).
-- Decision: the RC gates are met and `1.6.0-rc.1` is published as a pre-release. Stable `1.6.0`
-  still requires resolving or explicitly accepting the remaining stable-contract items below.
+- Decision: the RC gates were met and `1.6.0-rc.1` was published as a pre-release.
+- Release run `51951632279` (tag `v1.6.0-rc.1`) passed preflight, five native builds, browser
+  verification, pack-and-verify, NuGet push, the GitHub pre-release and Pages. All five pushes
+  returned HTTP 201; nuget.org served all four packages and the symbol package, and the browser
+  gallery responded 200 with its wasm payload.
+- The published packages were then consumed **from nuget.org** in an isolated template hive, package
+  cache and tool path: the template scaffolded `CuiSharp/1.6.0-rc.1`, its app and tests built with
+  `-warnaserror` and passed 41/41 tests, the NativeAOT app published at 2,444,800 B with no native
+  library beside it, the published tool answered `docs`/`api` offline and drove the published
+  headless build to a real semantic tree, and the downloaded package matched provenance for 14
+  native files across all five RIDs. The fixture's own retries were checker bugs (a quoted attribute,
+  the test project's package references, a missing build, `--no-build` paired with `--app`); the
+  product failed none of them, and the tool correctly rejected the invalid option pair.
+- Stable `1.6.0` still requires resolving or explicitly accepting the remaining stable-contract
+  items below.
 
 ## Corrections to the initial audit
 
