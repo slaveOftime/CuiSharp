@@ -32,6 +32,7 @@ public class LiveControlTests
         private readonly string? _previousLiveDir;
         private volatile Exception? _error;
         private nint _hwnd;
+        private CuiWindow? _window;
 
         private LiveWindow(bool live, DrawFn draw, LiveSession.Boundary? boundary = null)
         {
@@ -56,7 +57,11 @@ public class LiveControlTests
                             Height = 320,
                             Hidden = true,
                             LiveAttach = live,
-                            WindowCreated = window => Volatile.Write(ref _hwnd, window.NativeWindow),
+                            WindowCreated = window =>
+                            {
+                                Volatile.Write(ref _window, window);
+                                Volatile.Write(ref _hwnd, window.NativeWindow);
+                            },
                         },
                         draw);
                 }
@@ -119,9 +124,9 @@ public class LiveControlTests
             {
                 if (!_closed.Task.IsCompleted)
                 {
-                    if (WindowHandle != 0)
+                    if (Volatile.Read(ref _window) is { } window)
                     {
-                        Interop.Win32.RequestClose(WindowHandle);
+                        window.RequestClose();
                     }
                     else
                     {
@@ -356,14 +361,9 @@ public class LiveControlTests
         Assert.True(drawn <= 6, $"the idle window drew {drawn} frames across the sleep — that is continuous mode, not a wake");
     }
 
-    [Fact]
+    [DesktopFact]
     public void TheFrameCallbackBoundaryDrivesTheWindowAndCapturesTheFrameItDrew()
     {
-        if (!CanRun)
-        {
-            return;
-        }
-
         int count = 0;
         using LiveWindow window = LiveWindow.StartLive(
             ui =>
@@ -470,26 +470,37 @@ public class LiveControlTests
         Assert.Null(next.Pixels);
     }
 
-    [Fact]
-    public void TheFrameCallbackBoundaryWakesAnIdleWindowFromItsOwnHeartbeat()
+    [DesktopFact]
+    public void TheFrameCallbackBoundaryWakesAnIdleWindowWithoutAHeartbeat()
     {
-        if (!CanRun)
+        int frames = 0;
+        using LiveWindow window = LiveWindow.StartLive(ui =>
         {
-            return;
-        }
-
-        using LiveWindow window = LiveWindow.StartLive(
-            ui => ui.Secondary("nothing animates here either"),
-            LiveSession.Boundary.FrameCallback);
+            Interlocked.Increment(ref frames);
+            ui.Secondary("nothing animates here either");
+        }, LiveSession.Boundary.FrameCallback);
 
         LiveSnapshot settled = Await(window.Session.SnapshotAsync(pixels: false));
-        Thread.Sleep(TimeSpan.FromMilliseconds(1500));
-        LiveSnapshot woken = Await(window.Session.SnapshotAsync(pixels: false));
+        Stopwatch deadline = Stopwatch.StartNew();
+        Stopwatch quiet = Stopwatch.StartNew();
+        int baseline = Volatile.Read(ref frames);
+        while (quiet.Elapsed < TimeSpan.FromMilliseconds(300) && deadline.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Thread.Sleep(10);
+            int current = Volatile.Read(ref frames);
+            if (current != baseline)
+            {
+                baseline = current;
+                quiet.Restart();
+            }
+        }
+        Assert.True(quiet.Elapsed >= TimeSpan.FromMilliseconds(300));
+        Thread.Sleep(1100);
+        Assert.InRange(Volatile.Read(ref frames) - baseline, 0, 1);
 
-        // Nothing posts to this window, so only the idle heartbeat can have drawn these frames:
-        // a few of them (2 Hz), never the ninety a continuous loop would draw.
-        ulong drawn = woken.Frame - settled.Frame;
-        Assert.True(drawn <= 8, $"the idle window drew {drawn} frames across the sleep — that is continuous mode, not a heartbeat");
+        LiveSnapshot woken = Await(window.Session.SnapshotAsync(pixels: false));
+        Assert.True(woken.Frame > settled.Frame);
+        Assert.Contains(woken.Entries, widget => widget.Text == "nothing animates here either");
     }
 
     [Fact]

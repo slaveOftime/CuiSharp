@@ -31268,12 +31268,6 @@
           "CsName": "Super",
           "Value": "8",
           "Doc": "Command on macOS, Windows key elsewhere"
-        },
-        {
-          "CName": "Primary",
-          "CsName": "Primary",
-          "Value": "Ctrl",
-          "Doc": ""
         }
       ],
       "Doc": ""

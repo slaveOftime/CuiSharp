@@ -1,0 +1,118 @@
+# Production readiness and the 1.6.x transition
+
+This is the pre-stable review, not an upstream sync. Stop after each phase, report changes,
+evidence and blockers, and obtain approval before starting the next. Do not bump the package
+version or tag a release until Phase 4. Native CUI stays pristine at the current pin.
+
+## Version policy proposed for Phase 4
+
+CuiSharp `1.6.x` targets the CUI `1.6` family. The patch is CuiSharp's own monotonic release
+counter, not a promise to equal CUI's patch. Record the exact native version and revision
+separately. Use `1.6.0-rc.1` while validating the stable contract, then `1.6.0` after all gates.
+Breaking changes after the stable cut require an explicitly documented compatibility policy;
+upstream alignment cannot excuse a breaking patch release.
+
+## Phase 1 — native lifetime and runtime hardening
+
+Status: complete; stopped for review before Phase 2.
+
+- Resolve primary keyboard modifiers at runtime (`KeyMods.Primary`), not an enum alias compiled
+  into the caller. Migrate repository callers and keep Ctrl/Super native bits unchanged.
+- Own the native app handle through create, set-live-frame, frame and destroy. Keep CUI's
+  modal resize callback, native input wait and presentation; do not replace them with a render loop.
+- Gate worker/hot-reload/live-session wakes against destruction. Retire desktop idle heartbeats.
+- Consume native close interception on the window thread. Coalesce close requests, preserve vetoes,
+  and capture final placement before destruction. Announce Closed after cleanup, exactly once.
+- Contain exceptions at reverse P/Invoke boundaries; rethrow after native cleanup.
+- Expose Linux AppId, preserve prerelease labels in diagnostics, and wrap negative series indices.
+- Regenerate binding coverage and API documentation from their inputs, never by hand.
+
+Evidence must include real native frames, close/veto behavior, callback failure cleanup, wake
+latency against a deliberately long operation interval, and live capture/input. Record each
+backend as passed, skipped or untested; a Windows result is not Linux/macOS evidence.
+
+### Phase 1 report
+
+- `dotnet build CuiSharp.slnx -c Release -warnaserror`: passed for net10.0/net11.0, no warnings.
+- Full Windows solution tests: 1 363 passed, 1 X11-only test skipped (1 364 total).
+- Isolated Linux/X11 verification: 29 passed, 1 Win32-only test skipped (30 selected). Covers
+  owned handles/AppId, veto/coalescing/final placement, failure cleanup, worker and reload wakes,
+  no idle heartbeat, live input/pixel capture and ended-loop capture refusal. The isolated library
+  was built for the WSL host, not packaged; the production glibc-2.31 baseline is unchanged.
+- Regeneration and exporter checks: no diff; API baseline reviewed. Native CUI is unchanged at
+  `604c93f1564e63d082c2858aca7bfcb8209adbca`; Windows library/archive hashes match provenance.
+- Exact-package template gate: passed both app variants, tests, analyzer delivery, headless sessions,
+  NativeAOT, installed tool, file-based app and a visible native window.
+- Gallery win-x64 NativeAOT: no IL warnings, 3 535 360 B, unchanged from the previous snapshot.
+- All desktop shape ceilings passed without changes (see SIZE.md). Explicit identity removal from
+  the wake registry avoided 16 384 B of otherwise-rooted equality machinery on MIN.
+- 900-frame chart harness: 0.96 ms mean, 0 B managed allocation/frame; existing budget passed.
+- NetWasm and .NET WebAssembly: published successfully; Chrome smoke passed WebGL2 and software
+  rendering on both, including input/clipboard/IME/touch. The local wasm archive was rebuilt after
+  the pull because its old copy lacked the newly added touch-scroll helper exports.
+- Full solution/sample/tool format verification and `git diff --check`: passed.
+
+Additional teardown fixes release retained text buffers, reject recursive destruction, stop
+without presenting an unbuilt extra frame, and refuse screenshots after a manual loop ends.
+Regression fixtures were corrected for X11's mapped-window placement tracking and for the
+notification-before-task-completion wake race; no assertion or budget was relaxed.
+
+macOS, native Wayland and ARM64 execution are still untested locally. The previous native access
+violation remains open for Phase 3; successful suite runs do not explain it. No version bump,
+package publication or stable-contract freeze was performed.
+
+## Phase 2 — intentional stable public API
+
+Status: not started.
+
+- Review raw interop visibility against consumer-compiled browser sources and custom renderers.
+  Internalizing everything without a replacement contract would break those sources.
+- Evaluate direct partial Ui members versus generated extension carriers. Preserve trimming,
+  declaration grouping, analyzers and source generation; measure before claiming a size benefit.
+- Separate browser implementation/test hooks from application configuration.
+- Review reorder lifetimes, enum sentinels, compatibility constructors, naming, result semantics,
+  span inputs and value types. Make frame/thread/post-loop access rules explicit. Remove only APIs
+  whose replacement is demonstrably better.
+- Harden semantic-value privacy. Source inspection shows `Ui.TextField` records the managed value
+  even when `InputOpts.Password` is true; recording is opt-in, but sensitive input must not leak
+  into tree/CLI output. Pin redaction with a behavior test before changing the recording contract.
+- Produce a readable approved API baseline for every shipped assembly and browser contract.
+- Document each breaking change and migrate samples/templates in the same change.
+
+## Phase 3 — tests that provide evidence
+
+Status: not started.
+
+- Remove Windows-only guards from portable native/headless tests; use real skips for platform-only
+  tests and fail on missing required native assets in CI.
+- Classify suites by safety/ABI, runtime, compiler/analyzer, tool/protocol, package and documentation.
+- Review duplicate tests and self-tests of helpers declared only inside tests. Retain independent
+  ABI checks and tests capable of detecting a real regression.
+- Measure subprocess/build/pack costs and shared-resource ownership before consolidating fixtures.
+- Compile published examples and check meaningful pixels/state, not merely successful execution.
+- Investigate the previously recorded native access violation; passing reruns do not resolve it.
+
+There is no test-count quota or promised 15-second suite. In the initial audit 347 generated ABI
+cases took about 0.26 seconds, while subprocess-heavy suites were much more expensive. Summed
+per-test durations overlap under parallel execution and are not additive wall time. Reduce
+maintenance and latency without hiding failure locations or deleting safety coverage.
+
+## Phase 4 — packaged product and release
+
+Status: not started.
+
+- Validate metadata, symbols, analyzer outputs, native/browser assets and exact-package consumers.
+- Consolidate version stamping according to the repository's release rules; add native provenance
+  to diagnostics/assembly metadata and check upstream-family alignment.
+- Repair stale documentation and explicitly state accessibility, IME, platform and signing limits.
+- Run all build, test, regeneration, format, template, AOT, performance, size and browser gates.
+- Review the release dry run before choosing the stable tag. Do not infer production readiness
+  from a test count, a green local build, or a version change.
+
+## Corrections to the initial audit
+
+Background operations off Windows already armed timed frames: completions could be delayed,
+not necessarily lost forever. Native CUI already exposes the app's native window/display with
+NULL as the current app; retaining the actual app handle removes dependence on that global
+fallback and enables lifetime-safe cross-thread wakes and screenshots. Platform validation
+must support those capabilities before they are claimed as verified.

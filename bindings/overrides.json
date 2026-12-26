@@ -14,9 +14,6 @@
     "CUI_RENDERER_OPENGL": "OpenGL"
   },
   "extraEnumMembers": {
-    "cui_mod": [
-      "Primary = Ctrl"
-    ],
     "cui_file_dialog_kind": [
       "OpenOrCreate = 3"
     ],
@@ -701,8 +698,23 @@
     "cui_get_draw_data": {
       "why": "`CuiSurface.Render` consumes it (CuiSurface.cs)."
     },
+    "cui_app_create": {
+      "why": "CuiApp.CreateNative (CuiApp.cs) creates an opaque window without opting into composition."
+    },
+    "cui_app_set_live_frame": {
+      "why": "CuiApp.Run (CuiApp.cs) registers its frame callback for CUI's modal resize loop while retaining the app handle."
+    },
+    "cui_app_wake": {
+      "why": "Runtime/NativeAppWake.cs synchronizes worker, hot-reload and live-session wakes with CuiApp teardown."
+    },
+    "cui_app_set_intercept_close": {
+      "why": "CuiApp.InitializeWindow (CuiApp.cs) enables native close interception when Closing was supplied."
+    },
+    "cui_app_close_requested": {
+      "why": "Hosting/WindowLifecycle.cs consumes OS close requests on the owning frame thread, then invokes Closing."
+    },
     "cui_app_destroy": {
-      "why": "`CuiApp.Dispose` (CuiApp.cs)."
+      "why": "CuiApp.Dispose and CuiApp.Run (CuiApp.cs) destroy their owned handle after stopping every cross-thread wake."
     },
     "cui_app_frame": {
       "why": "`CuiApp.Frame`, the explicit loop for tools and tests (CuiApp.cs)."
@@ -1001,9 +1013,7 @@
     "cui_app_create_with_backdrop": {
       "why": "CuiApp.Create (CuiApp.cs) applies startup backdrop and opacity before showing a window for the explicit frame loop."
     },
-    "cui_app_run_with_backdrop": {
-      "why": "CuiApp.Run (CuiApp.cs) applies startup backdrop and opacity before the native loop starts invoking the managed draw callback."
-    },
+
     "cui_app_set_backdrop": {
       "why": "CuiWindow.SetBackdrop (CuiWindow.cs) requests a new role on the window thread and reports whether it was applied."
     },
@@ -1585,11 +1595,11 @@
     "cui_timeline_editor_ex": {
       "why": "A timeline track holds three nested arrays (keys, clips, selections), so the record would need array-of-record support one level deeper than the generator has. Available through the raw layer."
     },
-    "cui_app_create": {
-      "why": "The managed manual frame loop uses cui_app_create_with_backdrop so it can keep the requested opacity even when starting opaque; CUI's shorter entry point hard-codes zero opacity."
-    },
     "cui_app_run": {
-      "why": "The managed callback loop uses cui_app_run_with_backdrop because it must set startup backdrop and opacity before the first frame."
+      "why": "CuiApp.Run retains the handle through create, set_live_frame, frame and destroy so wakes, screenshots and final placement do not depend on recovering platform-private state."
+    },
+    "cui_app_run_with_backdrop": {
+      "why": "CuiApp.Run uses create_with_backdrop followed by set_live_frame and frame to retain ownership of the app handle."
     },
     "cui_title_bar_hit_test": {
       "why": "CUI's own Win32 backend calls it from WM_NCHITTEST for a window that draws `ui.TitleBar`, which is how the caption and maximize targets reach Windows; a host with a platform layer of its own calls `Native.TitleBarHitTest` directly. No managed host answers hit testing today, so nothing wraps it."

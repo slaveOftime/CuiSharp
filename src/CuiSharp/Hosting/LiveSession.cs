@@ -7,11 +7,11 @@
 //                 frame and beginning the next one (platform/cui_app_win32.c), so a message-only
 //                 window on that thread is a boundary per frame — and posting to it wakes an idle
 //                 loop from any thread.
-//  FrameCallback  every other backend. No managed code runs between frames there and nothing can
-//                 wake the wait, so the draw callback ends the frame, then runs the boundary. Input
+//  FrameCallback  every other backend. The owned app's native wake interrupts the wait; the
+//                 draw callback ends the frame, then runs the boundary. Input
 //                 injected there survives until cui_begin_frame processes it (including hover and
 //                 Tab navigation). The next callback records and ends the responding frame before
-//                 capturing it. An idle heartbeat lets queued work reach a sleeping window.
+//                 capturing it. An idle window draws only when input or a wake arrives.
 //
 // CUI still owns the loop and every cui_begin_frame; its later cui_end_frame is idempotent.
 using System.Diagnostics;
@@ -55,13 +55,6 @@ internal sealed class LiveSession : IDisposable
     /// machine where the message pump is the default. Null picks it by platform.
     /// </summary>
     [ThreadStatic] internal static Boundary? ForcedBoundary;
-
-    /// <summary>
-    /// Longest an idle window sleeps between frames when the queue is empty, in seconds. The
-    /// frame-callback boundary cannot be woken from another thread, so it wakes itself: this is the
-    /// cost of a command reaching an idle window, and the only CPU an attached but idle app uses.
-    /// </summary>
-    internal const float IdleHeartbeatSeconds = 0.5f;
 
     // Callback guards belong to the window thread, never to a background surface's painter.
     internal static LiveSession? CurrentThread => _threadSession;
@@ -395,9 +388,18 @@ internal sealed class LiveSession : IDisposable
     /// <summary>Wakes the window thread to look at the queue.</summary>
     internal void Kick()
     {
-        if (!_disposed && !_closing && _messageHwnd != 0)
+        if (_disposed || _closing)
+        {
+            return;
+        }
+
+        if (_messageHwnd != 0)
         {
             Win32.PostMessage(_messageHwnd, WmBoundary, 0, 0);
+        }
+        else
+        {
+            _frameState.Wake?.Wake();
         }
     }
 
@@ -420,7 +422,7 @@ internal sealed class LiveSession : IDisposable
             return Task.FromCanceled<LiveSnapshot>(cancellation);
         }
 
-        Command command = new(steps, pixels, _messageHwnd);
+        Command command = new(steps, pixels, _messageHwnd, _frameState.Wake);
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -444,14 +446,17 @@ internal sealed class LiveSession : IDisposable
             _queue.Enqueue(command);
         }
 
-        // The frame-callback boundary has nothing to post to: the command waits for the frame that
-        // FrameDrew keeps asking for (or, when the queue was empty, for the idle heartbeat).
+        // The message-pump boundary receives a post; other backends wake their owned app.
         if (_boundary == Boundary.MessagePump && Win32.PostMessage(_messageHwnd, WmBoundary, 0, 0) == 0)
         {
             RemoveOrCancel(command);
             throw new IOException("The live session's message window is gone; the app is closing.");
         }
 
+        if (_boundary == Boundary.FrameCallback)
+        {
+            Kick();
+        }
         return command.Tcs.Task;
     }
 
@@ -526,14 +531,7 @@ internal sealed class LiveSession : IDisposable
             if (_closeRequested)
             {
                 _closeRequested = false;
-                if (_cuiWindow != 0 && OperatingSystem.IsWindows())
-                {
-                    Win32.PostMessage(_cuiWindow, Win32.WmClose, 0, 0);
-                }
-                else
-                {
-                    Native.AppQuit(_app); // NULL names the current app, on its owning thread.
-                }
+                _frameState.Window?.RequestClose();
 
                 return;
             }
@@ -771,8 +769,7 @@ internal sealed class LiveSession : IDisposable
     }
 
     /// <summary>
-    /// Called at the end of the draw callback: a frame that just drew asks for the next one while a
-    /// command is still running, and for the idle heartbeat when nothing is left to do.
+    /// Called at the end of the draw callback: request another frame only while a command runs.
     /// </summary>
     internal void FrameDrew()
     {
@@ -787,7 +784,7 @@ internal sealed class LiveSession : IDisposable
             Native.RequestRedraw(_ctx);
         }
 
-        Native.RequestWakeup(_ctx, pending ? 0f : IdleHeartbeatSeconds);
+
     }
 
     private void FinishCapture()
@@ -831,13 +828,9 @@ internal sealed class LiveSession : IDisposable
     {
         if (_app == 0)
         {
-            // cui_app_screenshot is the only way to read a presented frame back, and it needs the
-            // cui_app* the app loop keeps private: on Windows the window's user data hands it back,
-            // and no other backend does. The tree, the rectangles and every input step still work
-            // there; only the photograph of the frame does not.
             throw new IOException(
-                "Pixel capture needs the native app, which only the Windows backend lets a live session recover on this " +
-                "platform. Describe the frame with `dotnet cui tree` or `layout`, or run the app headless for a picture.");
+                "Pixel capture needs an owned native app. Describe this windowless frame with " +
+                "`dotnet cui tree` or `layout`, or render the surface headlessly for a picture.");
         }
 
         nint data = Native.GetDrawData(_ctx);
@@ -940,7 +933,19 @@ internal sealed class LiveSession : IDisposable
 
     private void WakeAgainSoon()
     {
-        if (_timerArmed || _messageHwnd == 0 || _disposed || _closing)
+        if (_disposed || _closing)
+        {
+            return;
+        }
+        if (_messageHwnd == 0)
+        {
+            if (_bound)
+            {
+                Native.RequestRedraw(_ctx);
+            }
+            return;
+        }
+        if (_timerArmed)
         {
             return;
         }
@@ -1707,7 +1712,7 @@ internal sealed class LiveSession : IDisposable
         internal readonly MouseButton Button = Button;
     }
 
-    private sealed class Command(Step[] steps, bool pixels, nint messageHwnd)
+    private sealed class Command(Step[] steps, bool pixels, nint messageHwnd, NativeAppWake? wake)
     {
         internal readonly Step[] Steps = steps;
         internal readonly bool WantPixels = pixels;
@@ -1721,11 +1726,14 @@ internal sealed class LiveSession : IDisposable
         internal void Cancel()
         {
             CancelRequested = true;
-            // Nothing to post with the frame callback: the frame the command is running in asks for
-            // the next one while it is still pending, so the cancellation is seen anyway.
+            // The app owns the wake lifetime, including cancellation arriving during teardown.
             if (MessageHwnd != 0)
             {
                 Win32.PostMessage(MessageHwnd, WmBoundary, 0, 0);
+            }
+            else
+            {
+                wake?.Wake();
             }
         }
 

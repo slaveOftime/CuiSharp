@@ -37,8 +37,8 @@ public sealed class CuiApplication : IDisposable
     public IServiceProvider Services => _services;
 
     /// <summary>
-    /// The OS window supplied by <see cref="CuiAppOptions.WindowCreated"/> from the first frame
-    /// onward on Windows. Null before the loop starts, on other platforms, and when running headless.
+    /// The OS window supplied by <see cref="CuiAppOptions.WindowCreated"/> on every desktop backend.
+    /// Null before the loop starts and when running headless; retained windows are invalidated on teardown.
     /// </summary>
     public CuiWindow? Window { get; private set; }
 

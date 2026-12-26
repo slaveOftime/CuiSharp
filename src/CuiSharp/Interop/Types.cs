@@ -57,7 +57,7 @@ public readonly struct Color : IEquatable<Color>
     };
 
     /// <summary>CUI_COLOR_SERIES(n): cycles through the six chart colors.</summary>
-    public static Color Series(int n) => FromToken(Token.Series1 + n % 6);
+    public static Color Series(int n) => FromToken(Token.Series1 + ((n % 6) + 6) % 6);
 
     /// <summary>
     /// A color from an OKLCH triple: perceptual lightness 0..1, chroma, hue in degrees.

@@ -158,12 +158,12 @@ internal sealed class ThemeGenerator
 
         if (!ui.WantsKeyboard)
         {
-            if (ui.Shortcut(Mods.Primary, Key.J))
+            if (ui.Shortcut(KeyMods.Primary, Key.J))
             {
                 _state.SetTheme(ui, _state.Theme == Theme.Light ? Theme.Dark : Theme.Light);
             }
 
-            if (ui.Shortcut(Mods.Primary, Key.E))
+            if (ui.Shortcut(KeyMods.Primary, Key.E))
             {
                 _state.CodeOpen = !_state.CodeOpen;
             }

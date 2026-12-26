@@ -3244,7 +3244,7 @@ internal sealed class FileApp : IDisposable
                 ? _filteredFiles[_commitFileSelected]
                 : null;
             if (selectedFile is { } copyFile && _repoRoot is { } copyRoot && !ui.WantsKeyboard
-                && ui.Shortcut(Mods.Primary, Key.C))
+                && ui.Shortcut(KeyMods.Primary, Key.C))
             {
                 string fullPath = Path.Combine(copyRoot, copyFile.Path.Replace('/', Path.DirectorySeparatorChar));
                 ui.SetClipboard(fullPath);

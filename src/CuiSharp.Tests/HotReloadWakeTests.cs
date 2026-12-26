@@ -54,78 +54,19 @@ public class HotReloadWakeTests
     }
 
     [Fact]
-    public void AWindowsWindowNeverPollsEvenUnderAWatchSession()
+    public void ADisposedAppRejectsLateWorkerAndReloadWakes()
     {
         if (!CanOpenWindow)
         {
             return;
         }
 
-        using CuiSurface surface = CuiSurface.Create(160, 120);
-        surface.Draw(_ => { }, new byte[160 * 120 * 4]);
-
-        WithWatchSession(watch: true, () =>
-        {
-            Assert.True(HotReloadWake.WatchSession);
-
-            HotReloadWake.ForFrame(surface.Handle);
-
-            // Windows is woken by the notification, so it must not also poll: the frame loop's
-            // sleep stays unbounded and an idle developer window costs no CPU.
-            Assert.True(Native.NextWakeup(surface.Handle) < 0f,
-                "a watched window armed a wake-up it does not need on this platform");
-        });
-    }
-
-    [Fact]
-    public void APlainRunSleepsUntilInput()
-    {
-        if (!CanOpenWindow)
-        {
-            return;
-        }
-
-        using CuiSurface surface = CuiSurface.Create(160, 120);
-        surface.Draw(_ => { }, new byte[160 * 120 * 4]);
-
-        WithWatchSession(watch: false, () =>
-        {
-            Assert.False(HotReloadWake.WatchSession);
-
-            HotReloadWake.ForFrame(surface.Handle);
-
-            Assert.True(Native.NextWakeup(surface.Handle) < 0f,
-                "a plain window armed a wake-up: an idle app would pay for a feature it cannot use");
-        });
-    }
-
-    [Theory]
-    [InlineData(true, false, true)]    // watching, and the loop cannot be woken: poll
-    [InlineData(true, true, false)]    // watching, and it can be: the reload wakes it
-    [InlineData(false, false, false)]  // not watching: sleep until something real happens
-    [InlineData(false, true, false)]
-    public void TheHeartbeatOnlyArmsWhereTheLoopCannotBeWoken(bool watchSession, bool windows, bool expected) =>
-        Assert.Equal(expected, HotReloadWake.HeartbeatArmedFor(watchSession, windows));
-
-    /// <summary>
-    /// Runs the check with <c>DOTNET_WATCH</c> forced either way. The variable is what
-    /// <c>dotnet watch</c> itself sets, and the answer is cached like the process would cache it,
-    /// so both the variable and the cache are put back afterwards.
-    /// </summary>
-    private static void WithWatchSession(bool watch, Action check)
-    {
-        string? saved = Environment.GetEnvironmentVariable("DOTNET_WATCH");
-        try
-        {
-            Environment.SetEnvironmentVariable("DOTNET_WATCH", watch ? "1" : null);
-            HotReloadWake.Reset();
-            check();
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("DOTNET_WATCH", saved);
-            HotReloadWake.Reset();
-        }
+        CuiApp? app = CuiApp.Create(new CuiAppOptions { Hidden = true, Renderer = Renderer.Software });
+        Assert.NotNull(app);
+        NativeAppWake wake = app.Window.Wake!;
+        app.Dispose();
+        Assert.False(wake.Wake());
+        Assert.False(HotReloadWake.Wake());
     }
 
     /// <summary>

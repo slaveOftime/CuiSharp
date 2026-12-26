@@ -12,18 +12,17 @@ namespace CuiSharp;
 /// window exists.
 /// </para>
 /// <para>
-/// The app loop keeps its <c>cui_app*</c> to itself, and Windows is the one platform where the
-/// window can be asked for it back (its user data is that pointer). A window this framework made
-/// for a loop it could not hook carries no pointer at all: CUI's own accessors then answer for the
-/// app that is running, which is how the same object works on every backend. The state calls below
-/// go through CUI, so they work wherever the window manager carries them out; the handle-only
-/// members (<see cref="NativeWindow"/>) stay 0 where there is none to give.
+/// CuiApp owns the <c>cui_app*</c> through creation, every frame and destruction. This object
+/// borrows that handle on every desktop backend; it is invalidated after teardown so a retained
+/// window cannot reach freed memory or accidentally address CUI's current app.
 /// </para>
 /// </summary>
 public sealed class CuiWindow
 {
     private nint _app;
     private bool _alive = true;
+    private int _closeRequested;
+    internal NativeAppWake? Wake;
     private readonly int _windowThreadId = Environment.CurrentManagedThreadId;
 
     internal bool IsOnWindowThread => Environment.CurrentManagedThreadId == _windowThreadId;
@@ -301,7 +300,8 @@ public sealed class CuiWindow
         }
     }
 
-    /// <summary>Closes the window, exactly as its own close button would.</summary>
+    /// <summary>Requests a close at the next frame boundary, honoring <see cref="CuiAppOptions.Closing"/>.</summary>
+    /// <remarks>May be called from another thread. It does not dispose the window or bypass a veto.</remarks>
     public void RequestClose()
     {
         if (!_alive)
@@ -309,14 +309,8 @@ public sealed class CuiWindow
             return;
         }
 
-        if (OperatingSystem.IsWindows())
-        {
-            Win32.RequestClose(NativeWindow);
-        }
-        else
-        {
-            Native.AppQuit(_app);
-        }
+        Interlocked.Exchange(ref _closeRequested, 1);
+        Wake?.Wake();
     }
 
     /// <summary>
@@ -345,6 +339,10 @@ public sealed class CuiWindow
         ArgumentException.ThrowIfNullOrEmpty(url);
         return Native.AppOpenUrl(Utf8.Get(url)) != 0;
     }
+
+    // A caller may request close from a watchdog or pipe thread. Only the frame thread
+    // consumes the request and calls CUI; a stopped wake never dereferences a freed app.
+    internal bool TakeCloseRequest() => Interlocked.Exchange(ref _closeRequested, 0) != 0;
 
     /// <summary>The <c>cui_app*</c> the native calls need.</summary>
     internal nint App => _app;

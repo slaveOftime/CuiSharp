@@ -554,7 +554,7 @@ public static class HeadlessLoop
     /// <c>CUI_MOD_PRIMARY</c>, which is Command on macOS and Ctrl everywhere else; the managed
     /// enum cannot carry that, because it is compiled once for every RID.
     /// </summary>
-    internal static Mods Primary => OperatingSystem.IsMacOS() ? Mods.Super : Mods.Ctrl;
+    internal static Mods Primary => KeyMods.Primary;
 
     internal static MouseButton ParseButton(string? text) =>
         TryButtonName(text, out MouseButton button)

@@ -146,14 +146,14 @@ internal sealed class ShortcutBinding
 
 internal sealed class ShortcutSettings
 {
-    public ShortcutBinding NewTask { get; set; } = Shortcut(Mods.Primary, Key.N);
-    public ShortcutBinding Search { get; set; } = Shortcut(Mods.Primary, Key.F);
-    public ShortcutBinding Board { get; set; } = Shortcut(Mods.Primary, Key.D1);
-    public ShortcutBinding Month { get; set; } = Shortcut(Mods.Primary, Key.D2);
-    public ShortcutBinding Week { get; set; } = Shortcut(Mods.Primary, Key.D3);
-    public ShortcutBinding Settings { get; set; } = Shortcut(Mods.Primary, Key.Comma);
-    public ShortcutBinding Save { get; set; } = Shortcut(Mods.Primary, Key.S);
-    public ShortcutBinding SyncCalendar { get; set; } = Shortcut(Mods.Primary | Mods.Shift, Key.C);
+    public ShortcutBinding NewTask { get; set; } = Shortcut(KeyMods.Primary, Key.N);
+    public ShortcutBinding Search { get; set; } = Shortcut(KeyMods.Primary, Key.F);
+    public ShortcutBinding Board { get; set; } = Shortcut(KeyMods.Primary, Key.D1);
+    public ShortcutBinding Month { get; set; } = Shortcut(KeyMods.Primary, Key.D2);
+    public ShortcutBinding Week { get; set; } = Shortcut(KeyMods.Primary, Key.D3);
+    public ShortcutBinding Settings { get; set; } = Shortcut(KeyMods.Primary, Key.Comma);
+    public ShortcutBinding Save { get; set; } = Shortcut(KeyMods.Primary, Key.S);
+    public ShortcutBinding SyncCalendar { get; set; } = Shortcut(KeyMods.Primary | Mods.Shift, Key.C);
 
     private static ShortcutBinding Shortcut(Mods mods, Key key) => new() { Mods = (int)mods, Key = key };
 }
@@ -4658,14 +4658,14 @@ internal sealed class KanbanApp
         _data.Settings.Calendar.DaysAfter = Math.Clamp(_data.Settings.Calendar.DaysAfter, 1, 730);
         _data.Settings.Accent = (int)_data.Settings.Accent is >= 0 and < 8 ? _data.Settings.Accent : Accent.Violet;
         _data.Settings.Radius = Math.Clamp(_data.Settings.Radius, 0, 16);
-        _data.Settings.Shortcuts.NewTask ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.N };
-        _data.Settings.Shortcuts.Search ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.F };
-        _data.Settings.Shortcuts.Board ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.D1 };
-        _data.Settings.Shortcuts.Month ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.D2 };
-        _data.Settings.Shortcuts.Week ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.D3 };
-        _data.Settings.Shortcuts.Settings ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.Comma };
-        _data.Settings.Shortcuts.Save ??= new ShortcutBinding { Mods = (int)Mods.Primary, Key = Key.S };
-        _data.Settings.Shortcuts.SyncCalendar ??= new ShortcutBinding { Mods = (int)(Mods.Primary | Mods.Shift), Key = Key.C };
+        _data.Settings.Shortcuts.NewTask ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.N };
+        _data.Settings.Shortcuts.Search ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.F };
+        _data.Settings.Shortcuts.Board ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.D1 };
+        _data.Settings.Shortcuts.Month ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.D2 };
+        _data.Settings.Shortcuts.Week ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.D3 };
+        _data.Settings.Shortcuts.Settings ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.Comma };
+        _data.Settings.Shortcuts.Save ??= new ShortcutBinding { Mods = (int)KeyMods.Primary, Key = Key.S };
+        _data.Settings.Shortcuts.SyncCalendar ??= new ShortcutBinding { Mods = (int)(KeyMods.Primary | Mods.Shift), Key = Key.C };
         NormalizeShortcut(_data.Settings.Shortcuts.NewTask);
         NormalizeShortcut(_data.Settings.Shortcuts.Search);
         NormalizeShortcut(_data.Settings.Shortcuts.Board);

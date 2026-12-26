@@ -4,6 +4,38 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [Unreleased]
+
+### Changed
+
+- **Primary shortcuts resolve on the running platform.** Replace `Mods.Primary` with
+  `KeyMods.Primary`: Command on macOS, Ctrl elsewhere. The enum alias was compiled as Ctrl into
+  every caller, including portable assemblies running on macOS. Native modifier bits are unchanged.
+- **The desktop host retains its native app handle.** Window handles, worker/hot-reload wakes and
+  live-window screenshots no longer depend on Win32 handle recovery. Live attach and hot reload
+  do not arm an idle heartbeat on non-Windows desktop backends.
+- **Close confirmation runs at a frame boundary on every desktop backend.** Caption/keyboard
+  requests and CUI's own title-bar close button reach `CuiAppOptions.Closing`; requests coalesce
+  before the next boundary. `RequestClose` queues the request and may be called from another thread.
+  `Quit` and disposal still bypass the veto. An accepted close destroys directly rather than
+  presenting an empty extra frame. `Closed` runs once after native teardown with placement
+  captured beforehand. Draw/close callback exceptions propagate after cleanup rather than unwinding
+  through a reverse P/Invoke.
+
+### Added
+
+- `CuiAppOptions.AppId` sets Linux X11/Wayland desktop identity (the `.desktop` name without its
+  extension), ignored elsewhere.
+
+### Fixed
+
+- Diagnostics preserve the package's prerelease label.
+- Negative `Color.Series` indices wrap within the six series colors instead of selecting unrelated
+  theme tokens.
+- Context teardown releases retained text-input buffers. A native state disposer cannot recursively
+  destroy the same manual-loop app twice. Once a manual loop ends, `Frame` stays false and
+  `Screenshot` refuses capture; window state and placement remain readable until disposal.
+
 ## [0.6.0-preview.12] — 2026-12-25
 
 This preview pins upstream CUI to `604c93f`, one test-only commit after `v1.6.0` (`29d34e4`), and

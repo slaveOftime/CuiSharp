@@ -94,13 +94,13 @@ public class EnumContractTests
     }
 
     [Fact]
-    public void ModsAreBitFlagsWithCtrlAsPrimaryOnWindows()
+    public void ModsAreBitFlagsAndPrimaryResolvesOnTheRunningPlatform()
     {
         Assert.Equal(1, (int)Mods.Shift);
         Assert.Equal(2, (int)Mods.Ctrl);
         Assert.Equal(4, (int)Mods.Alt);
         Assert.Equal(8, (int)Mods.Super);
-        Assert.Equal(Mods.Ctrl, Mods.Primary);
+        Assert.Equal(OperatingSystem.IsMacOS() ? Mods.Super : Mods.Ctrl, KeyMods.Primary);
     }
 
     [Fact]

@@ -30,6 +30,58 @@ public class AppSupportTests
     }
 
     [Fact]
+    public unsafe void DestroyingASurfaceReleasesItsRetainedTextBuffers()
+    {
+        CuiSurface surface = CuiSurface.Create(160, 120);
+        surface.BeginFrame();
+        string text = "retained text";
+        surface.Ui.Input("field", ref text);
+        TextFieldPool.Slot slot = surface.Ui.FrameState.Text.Rent(surface.Ui.MakeId("field"), text, 256);
+        Assert.True(slot.Buffer is not null);
+        surface.EndFrame();
+
+        surface.Dispose();
+        Assert.True(slot.Buffer is null);
+        surface.Dispose();
+    }
+
+    [Fact]
+    public void DiagnosticsPreserveThePackagePrereleaseLabel()
+    {
+        string version = System.Xml.Linq.XDocument.Load(Path.Combine(TestPaths.RepositoryRoot, "Directory.Build.props"))
+            .Descendants("Version").Single().Value;
+        Assert.Equal(version, CuiDiagnostics.Report().Version);
+    }
+
+    [Theory]
+    [InlineData(-1, 5)]
+    [InlineData(-6, 0)]
+    [InlineData(-7, 5)]
+    [InlineData(int.MinValue, 4)]
+    [InlineData(int.MaxValue, 1)]
+    public void SeriesColorsWrapNegativeAndPositiveIndices(int index, int expected)
+    {
+        Assert.Equal(Color.FromToken(Token.Series1 + expected), Color.Series(index));
+    }
+
+    [Fact]
+    public void PrimaryShortcutsMatchTheRunningPlatformsModifier()
+    {
+        using CuiSurface surface = CuiSurface.Create(160, 120);
+        Mods primary = OperatingSystem.IsMacOS() ? Mods.Super : Mods.Ctrl;
+        surface.KeyDown(Key.K, primary | Mods.Shift);
+        surface.BeginFrame();
+        Assert.True(surface.Ui.Shortcut(KeyMods.Primary | Mods.Shift, Key.K));
+        Assert.False(surface.Ui.Shortcut(KeyMods.Primary, Key.K));
+        surface.EndFrame();
+        surface.KeyUp(Key.K);
+        surface.KeyDown(Key.K, primary == Mods.Super ? Mods.Ctrl : Mods.Super);
+        surface.BeginFrame();
+        Assert.False(surface.Ui.Shortcut(KeyMods.Primary, Key.K));
+        surface.EndFrame();
+    }
+
+    [Fact]
     public void AGoldenImageAcceptsItsOwnFrameAndRejectsADifferentOne()
     {
         Counter page = new();

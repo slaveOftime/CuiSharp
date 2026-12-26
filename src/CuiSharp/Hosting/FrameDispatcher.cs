@@ -1,9 +1,7 @@
-using CuiSharp.Interop;
-
 namespace CuiSharp.Hosting;
 
 /// <summary>Completion delivery and redraw demand for one window or surface.</summary>
-internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
+internal sealed class FrameDispatcher(NativeAppWake? wake) : IFrameWork
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<OperationState.Run, float> _running = [];
@@ -34,7 +32,7 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
     {
         UiFrameState frame = UiFrameState.Drawing ?? throw new InvalidOperationException(
             "Start a background operation while drawing its window or surface, for example from a click or OnInitialized.");
-        return (FrameDispatcher)(frame.Work ??= new FrameDispatcher(frame.WakeWindow));
+        return (FrameDispatcher)(frame.Work ??= new FrameDispatcher(frame.Wake));
     }
 
     internal void Start(OperationState.Run run, float seconds)
@@ -83,12 +81,11 @@ internal sealed class FrameDispatcher(nint wakeWindow) : IFrameWork
             // handles it must not still show loading, and a callback can safely start again.
             run.Running = false;
 
-            // Off Windows the last active frame already armed the next wake. On Windows
-            // interrupt that wait without touching a CUI context from the worker. The platform
-            // guard also keeps this Win32 interop unreachable in browser builds.
-            if (open && wakeWindow != 0 && OperatingSystem.IsWindows())
+            // The owning app stops this wake before freeing its pointer. No worker touches
+            // a context, and a completion interrupts an idle wait on every desktop backend.
+            if (open)
             {
-                Win32.PostMessage(wakeWindow, Win32.WmNull, 0, 0);
+                wake?.Wake();
             }
         }
     }

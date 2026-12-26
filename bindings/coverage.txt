@@ -684,18 +684,18 @@ MANUAL cui_state_on_free: `ui.State<T>(id, onFree)` (Ui.Draw.cs) reserves a stat
 MANUAL cui_animate: `ui.Animate` (Ui.Draw.cs).
 MANUAL cui_animate_spring: `ui.AnimateSpring` (Ui.Draw.cs).
 MANUAL cui_get_draw_data: `CuiSurface.Render` consumes it (CuiSurface.cs).
-EXCLUDED cui_app_create: The managed manual frame loop uses cui_app_create_with_backdrop so it can keep the requested opacity even when starting opaque; CUI's shorter entry point hard-codes zero opacity.
+MANUAL cui_app_create: CuiApp.CreateNative (CuiApp.cs) creates an opaque window without opting into composition.
 MANUAL cui_app_create_with_backdrop: CuiApp.Create (CuiApp.cs) applies startup backdrop and opacity before showing a window for the explicit frame loop.
-MANUAL cui_app_destroy: `CuiApp.Dispose` (CuiApp.cs).
+MANUAL cui_app_destroy: CuiApp.Dispose and CuiApp.Run (CuiApp.cs) destroy their owned handle after stopping every cross-thread wake.
 MANUAL cui_app_frame: `CuiApp.Frame`, the explicit loop for tools and tests (CuiApp.cs).
 MANUAL cui_app_ui: `CuiApp.Ui` wraps the context (CuiApp.cs).
-EXCLUDED cui_app_wake: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
-EXCLUDED cui_app_run: The managed callback loop uses cui_app_run_with_backdrop because it must set startup backdrop and opacity before the first frame.
-MANUAL cui_app_run_with_backdrop: CuiApp.Run (CuiApp.cs) applies startup backdrop and opacity before the native loop starts invoking the managed draw callback.
-EXCLUDED cui_app_set_live_frame: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
+MANUAL cui_app_wake: Runtime/NativeAppWake.cs synchronizes worker, hot-reload and live-session wakes with CuiApp teardown.
+EXCLUDED cui_app_run: CuiApp.Run retains the handle through create, set_live_frame, frame and destroy so wakes, screenshots and final placement do not depend on recovering platform-private state.
+EXCLUDED cui_app_run_with_backdrop: CuiApp.Run uses create_with_backdrop followed by set_live_frame and frame to retain ownership of the app handle.
+MANUAL cui_app_set_live_frame: CuiApp.Run (CuiApp.cs) registers its frame callback for CUI's modal resize loop while retaining the app handle.
 MANUAL cui_app_quit: `CuiApp.Quit` and `CuiApp.RequestClose` (CuiApp.cs).
-EXCLUDED cui_app_set_intercept_close: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
-EXCLUDED cui_app_close_requested: Window/app ownership belongs to CuiApp; CuiSurface exposes the supported subset.
+MANUAL cui_app_set_intercept_close: CuiApp.InitializeWindow (CuiApp.cs) enables native close interception when Closing was supplied.
+MANUAL cui_app_close_requested: Hosting/WindowLifecycle.cs consumes OS close requests on the owning frame thread, then invokes Closing.
 MANUAL cui_app_set_title: `CuiAppOptions.Title`; `CuiApplicationBuilder.Window` updates it (CuiApp.cs).
 MANUAL cui_app_set_custom_title_bar: CuiWindow.SetCustomTitleBar (CuiWindow.cs) switches the caption on the window thread and moves the frame's cached caption state with it.
 MANUAL cui_app_custom_title_bar: CuiWindow.CustomTitleBar (CuiWindow.cs) reads which caption the window uses.

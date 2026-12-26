@@ -85,7 +85,9 @@
     alone, and an in-repo build imports this file against the source project instead.
   -->
   <PropertyGroup>
-    <_CuiSharpPackageVersion>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::TrimEndingDirectorySeparator('$(MSBuildThisFileDirectory)'))))))</_CuiSharpPackageVersion>
+    <!-- GetFullPath also works in the .NET Framework MSBuild host used by IDE/format workspaces;
+         TrimEndingDirectorySeparator is unavailable there and hid gallery references from analysis. -->
+    <_CuiSharpPackageVersion>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))))</_CuiSharpPackageVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(UseLocalCuiSharp)' != 'true' And '@(PackageReference->AnyHaveMetadataValue('Identity', 'CuiSharp'))' != 'true'">
     <PackageReference Include="CuiSharp" Version="$(_CuiSharpPackageVersion)" />

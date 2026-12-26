@@ -24,7 +24,7 @@ internal sealed class UiFrameState
     // Installed by the first background operation this host starts. The interface leaves the
     // dispatcher and its queues out of a plain window's AOT image.
     internal IFrameWork? Work;
-    internal nint WakeWindow;
+    internal NativeAppWake? Wake;
     internal CuiWindow? Window;
     internal bool HasCustomTitleBar;
     internal CuiWindow? CaptionWindow;
@@ -176,6 +176,7 @@ internal sealed class UiFrameState
         SystemFontFallbacks = null;
         Callbacks?.Release();
         Callbacks = null;
+        Text.Clear();
         FreeRetired();
     }
 

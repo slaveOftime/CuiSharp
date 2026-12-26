@@ -10,12 +10,12 @@ internal sealed partial class GalleryApp
     {
         if (!ui.WantsKeyboard)
         {
-            if (ui.Shortcut(Mods.Primary, Key.K))
+            if (ui.Shortcut(KeyMods.Primary, Key.K))
             {
                 _paletteOpen = !_paletteOpen;
             }
 
-            if (ui.Shortcut(Mods.Primary, Key.J))
+            if (ui.Shortcut(KeyMods.Primary, Key.J))
             {
                 ui.ToggleTheme();
             }

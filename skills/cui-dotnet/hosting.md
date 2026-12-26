@@ -103,16 +103,20 @@ void Draw(Ui ui)
 
 | What happened | `Closing` | `Closed` |
 |---|---|---|
-| caption close, Alt+F4, taskbar close, `CuiWindow.RequestClose` | yes — return false to keep the window open | afterwards, with the placement |
-| the app-drawn title bar's own close button (`ui.TitleBar`), `CuiApp.Quit` | no: the app asked for it | afterwards, with the placement |
+| caption close, Alt+F4/Cmd-Q, taskbar close, `ui.TitleBar`, `CuiWindow.RequestClose` | yes — return false to keep the window open | afterwards, with the final placement |
+| `CuiApp.Quit` | no: the app decided to quit | afterwards, with the final placement |
 | manual loop: `CuiApp.Dispose` | no | yes, with the placement |
-| `CuiApp.Run` returning on any backend | — | yes, with the placement of the last frame |
+| `CuiApp.Run` returning on any backend | — | yes, with placement captured before destruction |
 | headless `quit`, end of input | — | yes, with null |
 | the window could not be created at all | — | not called |
 
-`Closing` is Windows-only, because the close request is a window message the framework only sees
-through the same window-procedure hook it uses for resizing. `Closed` runs once, on the frame
-thread, while CUI is finishing its own teardown: record the placement and leave the UI alone.
+`Closing` runs on the owning frame thread at the next frame boundary on every desktop backend.
+Native interception keeps the window alive while the app decides; requests before the boundary
+coalesce, and returning false consumes that request without closing. `RequestClose` may be called
+from another thread; it queues a request and wakes the owner, never touching CUI's context there.
+`Closed` runs once after native teardown, with placement captured beforehand: record it and leave
+the UI alone. Exceptions in window/draw/close callbacks propagate after native cleanup; they never
+unwind through a reverse P/Invoke during live resizing.
 
 ### Monitors
 
@@ -135,10 +139,10 @@ keeps the size and lets the system pick a screen.
 
 Use `CuiApp.Create` for direct access to the window on supported desktop backends. The `WindowCreated`
 callback also supplies a `CuiWindow` under `CuiApp.Run` or `CuiApplication.Run` on every backend, at
-the first frame, and never in a headless run. Off Windows the handle members stay 0
-(`NativeWindow`), because this framework has no window procedure to borrow the handle from; the
-state calls, the placement and the monitors still answer, since CUI's own accessors take the running
-app when they are handed nothing. On the frame thread, call `window.SetFollowSystemTheme(true)` for
+creation, before the first frame, and never in a headless run. The host owns the native app handle,
+so `NativeWindow` and `NativeDisplay` return CUI's borrowed platform handles on every desktop
+backend; never destroy or close them yourself. Set `CuiAppOptions.AppId` to the Linux `.desktop`
+file name without its extension for X11/Wayland desktop identity. On the frame thread, call `window.SetFollowSystemTheme(true)` for
 System. For Light or Dark, stop following first, then set the theme via `Ui.Theme` in a hosted frame
 or `app.SetTheme(...)` in a manual loop.
 
@@ -227,8 +231,9 @@ Finish reporting before the worker task ends. `Latest` is one reference read, no
 once into a local if multiple controls need to agree. A new run starts with `null` unless you pass
 `initial`. `FrameRate` is the cadence this operation requests while active, not an FPS cap. `0`
 asks for every frame, `5` asks for a wake after about 200 ms; input, animation or other work can
-draw sooner. A worker finishing during a Windows timer wait can post a wake immediately; on other
-backends the already scheduled wake is the fallback.
+draw sooner. A worker completion interrupts the native wait on every desktop backend, even when
+the next scheduled frame is far away. The host stops and joins in-flight wakes before destroying
+the native pointer; abandoned runs never wake a closed window.
 
 ### Ownership and cancellation
 

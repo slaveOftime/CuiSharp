@@ -11,7 +11,7 @@ internal sealed partial class GalleryApp
     private string _issueOwner = "Jonas Berg";
     private float _opacity = 80, _radius = 12, _blur = 24;
     private double _amount = 1249.5, _salary = 98000;
-    private KeyCombo _paletteKey = new((int)(Mods.Primary | Mods.Shift), Key.P);
+    private KeyCombo _paletteKey = new((int)(KeyMods.Primary | Mods.Shift), Key.P);
     private KeyCombo _searchKey;
     private string _affixUrl = "cui.dev", _weight = "72";
     private string _emojiMessage = "Release notes are up ";

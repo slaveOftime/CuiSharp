@@ -859,6 +859,7 @@ class CuiSharp.CuiAppOptions
   property Int32 Width { get; set; }
   property Nullable<WindowPlacement> Placement { get; set; }
   property Renderer Renderer { get; set; }
+  property String AppId { get; set; }
   property String Title { get; set; }
   property Theme Theme { get; set; }
 class CuiSharp.CuiCron
@@ -5480,6 +5481,8 @@ class CuiSharp.KeyFn`1 : MulticastDelegate
   Int32 EndInvoke(in T, IAsyncResult)
   Int32 Invoke(in T)
   ctor(Object, IntPtr)
+class CuiSharp.KeyMods
+  property Mods Primary { get; }
 struct CuiSharp.KeyValue
   ctor(String, String, Boolean, Boolean)
   field Boolean Enabled
@@ -5771,7 +5774,6 @@ struct CuiSharp.ModelPickerOpts
 enum CuiSharp.Mods
   Alt
   Ctrl
-  Primary
   Shift
   Super
 struct CuiSharp.MoneyOpts

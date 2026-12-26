@@ -209,7 +209,8 @@ placement saved while fullscreen holds the size and place underneath it. `ui.Win
 close it), and `ui.Window?.SetSoftwareThreads(n)` changes the software renderer's thread count on a
 window (1..32, ignored on GPU renderers).
 
-`Closing` can veto a close and `Closed` hands over the last placement; `Monitors` answers which
+`Closing` can veto a close at the next frame boundary on every desktop backend (including CUI's
+own title-bar close button), and `Closed` hands over the final placement after teardown; `Monitors` answers which
 display a window is on (Windows today), and `ui.Window?.Monitor` is the one this window is on. A
 placement's fields are not all one unit — `X`/`Y` are pixels on Windows, `Width`/`Height` are
 points — so read `dotnet cui docs read hosting` before converting one.
@@ -229,7 +230,7 @@ points — so read `dotnet cui docs read hosting` before converting one.
 | a million rows | `ui.VirtualList(id, count, rowHeight, height, out first, out last)` |
 | a custom drawing | `ui.Canvas(id, w, h, (paint, box) => …)` or an `extension(Ui ui)` control |
 | a dialog / menu / popover | `using var d = ui.Dialog("Title", ref open); if (d) { … }` |
-| a shortcut | `if (!ui.WantsKeyboard && ui.Shortcut(Mods.Primary, Key.K)) …` |
+| a shortcut | `if (!ui.WantsKeyboard && ui.Shortcut(KeyMods.Primary, Key.K)) …` |
 | async work from a click | `_mutation.Run()` and draw `_mutation.IsRunning` |
 | a page that changes by itself | `WantsFrames => true` on the component, or `ui.RequestRedraw()` |
 | to look at the frame without a window | `TestApp.Start(page)` · `dotnet cui tree` |
@@ -764,7 +765,7 @@ Every component is keyboard operable already: Tab moves focus, arrows move withi
 activates, Esc closes overlays. Do not re-implement navigation.
 
 ```csharp
-if (!ui.WantsKeyboard && ui.Shortcut(Mods.Primary, Key.K))
+if (!ui.WantsKeyboard && ui.Shortcut(KeyMods.Primary, Key.K))
     paletteOpen = !paletteOpen;      // Ctrl+K, Cmd+K on macOS
 ```
 
@@ -1112,10 +1113,8 @@ not in the app's folder.
   pass `-a <pid|title>` to any command, or a bare `-a` when only one window is open
   (`dotnet cui tree -a 15036`, `dotnet cui click Save -a`, `dotnet cui quit -a`). Commands travel over
   a user-only local named pipe (`cui-live-<pid>-<nonce>`) and leave the window open between calls.
-  Driving works on every platform; `png` does not, because reading a presented frame back needs a
-  handle only the Windows backend exposes, so a live `png` off Windows answers with that reason. Off
-  Windows nothing can wake a sleeping window, so the app wakes itself twice a second and a command
-  that arrives while it is idle can take half a second; Windows wakes immediately.
+  Desktop hosts own the native app handle, so `png` can capture the live frame on every backend.
+  Commands wake the native loop rather than polling it: an attached idle window needs no heartbeat.
   Published AOT apps omit the listener by default: publish with `-p:CuiSharpLive=true` to retain it,
   then opt in at runtime with `--live` or `LiveAttach`. Disconnecting abandons pending commands;
   already-consumed input cannot be undone, but injected held input is released before the next

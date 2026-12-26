@@ -181,7 +181,6 @@ public enum Mods
     Alt = 4,
     /// <summary>Command on macOS, Windows key elsewhere</summary>
     Super = 8,
-    Primary = Ctrl,
 }
 
 /// <summary>cui_cursor</summary>

@@ -6,6 +6,11 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 
 ## 1. Open work
 
+- **Production readiness before `1.6.x`.** Execute [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
+  one phase at a time, reporting evidence and blockers before continuing. Phase 1 owns native
+  lifetime, runtime primary modifiers, desktop wake/close behavior and failure cleanup. The version
+  bump, stable API review and test consolidation are later phases, not part of this runtime change.
+
 - **Remaining analyzer code fixes** for CUI001, CUI006â€“CUI008. CUI002/CUI003 rewrite scope disposal
   and guards; CUI004 keys repeated widgets in simple for/foreach loops. IDE-only fixes ship in
   a separate assembly so command-line analyzers do not depend on Workspaces. Still needed: safe rewrites for the remaining rules and sequential
@@ -77,25 +82,12 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 - **Complete layout introspection.** `cui layout` can report verified named rectangles and
   lower-bound unions, but CUI exposes neither id-0 container rectangles nor authoritative
   scroll/content extents. A read-only layout walk and scroll-info API belong upstream.
-- **A wake for an idle window off Windows, and pixels for a live one.** Live attach works on every
-  backend, but two things still need the Win32 backend. Only it can be woken from another thread â€”
-  CUI pumps messages inside `cui__plat_wait` there, so a post is a frame â€” while the other backends
-  are reached by a half-second heartbeat the frame loop arms itself (`LiveSession.FrameDrew`), which
-  is why a command that arrives at a sleeping X11 or Cocoa window can take that long to answer. And
-  only it hands back the `cui_app*`: `cui_app_screenshot` takes no `NULL` for "the running app" the
-  way the other `cui_app_*` calls do, so `dotnet cui png -a` answers with that reason off Windows
-  while the tree, the rectangles and every input step work. A backend that can be woken from another
-  thread â€” an X11 client message, `glfwPostEmptyEvent`, `SDL_PushEvent`, a main-queue dispatch on
-  Cocoa â€” has arrived (`cui_app_wake`, pinned but not yet wrapped — `CuiApp` owns the app handle): calling it from the dispatcher's wake off Windows replaces the half-second heartbeat, backend by backend, and retires the 500 ms idle cap
-  `Hosting/HotReloadWake` arms under `dotnet watch` off Windows. A `cui_app_screenshot` that honours
-  `NULL` retires the second, and both belong upstream, not in `native/patches/`. Do not substitute a
-  background render loop or silently start a headless app.
-- **Cross-platform close confirmation.** `Closing` is Windows-only today, because the veto rides the
-  window-procedure hook (D16). Upstream now has `cui_app_set_intercept_close` and
-  `cui_app_close_requested` on every backend (pinned, but `EXCLUDED` — window ownership stays with
-  `CuiApp`). Driving the managed veto through them means asking on the next frame rather than inside
-  the close message, then quitting through `cui_app_quit` — a behaviour change that wants its own
-  design and per-backend checks, not a sync drive-by.
+- **Remaining desktop backend verification.** The owned app handle now enables native wakes,
+  live capture and frame-boundary close interception without a heartbeat. Windows x64 and an
+  isolated Linux/X11 run exercise these paths; macOS, native Wayland and ARM64 execution still
+  need their own evidence. The Linux/X11 fixture must map its window when testing changed restored
+  bounds: CUI deliberately does not track them for a hidden window. Do not count cross-linking
+  or a Windows run as execution on another backend.
 - **One intermittent allocation in a steady-state frame.** Located, and answered by the assertion
   rather than by a fix, because it is not the app's cost. Attributed by instrumenting the draw: over
   20 000 frames of the Collaboration page, one frame in about five thousand allocated exactly 32 B

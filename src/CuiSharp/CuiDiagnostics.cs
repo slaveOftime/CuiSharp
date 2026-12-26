@@ -76,7 +76,9 @@ public sealed record CuiDiagnostics
             DialogHelper = OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("PATH") is { } searchPath
                 ? LinuxFileDialog.FindHelper(searchPath) ?? ""
                 : "",
-            Version = typeof(CuiDiagnostics).Assembly.GetName().Version?.ToString(3) ?? "unknown",
+            Version = System.Reflection.CustomAttributeExtensions
+                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(CuiDiagnostics).Assembly)
+                ?.InformationalVersion.Split('+')[0] ?? "unknown",
         };
     }
 

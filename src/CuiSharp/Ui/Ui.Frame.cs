@@ -158,7 +158,7 @@ public unsafe ref partial struct Ui
     /// decides it. Reading it costs one call, and is what a theme switch's selected item wants.
     /// </remarks>
     /// <example><code>
-    /// if (ui.Shortcut(Mods.Primary, Key.J)) ui.ToggleTheme();
+    /// if (ui.Shortcut(KeyMods.Primary, Key.J)) ui.ToggleTheme();
     ///
     /// int mode = ui.Theme == Theme.Dark ? 1 : 0;
     /// if (ui.Segmented("theme", Modes, ref mode)) ui.Theme = mode == 1 ? Theme.Dark : Theme.Light;

@@ -82,7 +82,7 @@ jobs:
           path: native
       - name: Linux runtime dependencies
         if: runner.os == 'Linux'
-        run: bash tools/ci-linux-deps.sh libx11-dev
+        run: bash tools/ci-linux-deps.sh libx11-dev xvfb
       - name: Linux dependency helper checks
         if: matrix.rid == 'linux-x64'
         run: bash tools/test-ci-linux-deps.sh
@@ -94,6 +94,12 @@ jobs:
             if (-not (Test-Path "src/CuiSharp/bin/Release/$tfm/CuiSharp.dll")) { throw "missing $tfm" }
           }
       - run: dotnet test CuiSharp.slnx -c Release --no-build --blame-hang-timeout 6m --blame-hang-dump-type full --results-directory artifacts/tests
+      - name: Linux owned-window lifetime, wake and live capture
+        if: runner.os == 'Linux'
+        env:
+          CUISHARP_WINDOW_TESTS: '1'
+        run: |
+          xvfb-run -a dotnet test src/CuiSharp.Tests/CuiSharp.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~WindowRuntimeTests|FullyQualifiedName~TheFrameCallbackBoundaryDrivesTheWindowAndCapturesTheFrameItDrew|FullyQualifiedName~TheFrameCallbackBoundaryWakesAnIdleWindowWithoutAHeartbeat' --blame-hang-timeout 1m --results-directory artifacts/tests
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
