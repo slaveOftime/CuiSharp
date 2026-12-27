@@ -455,8 +455,8 @@ async function runSmoke() {
     key('keyup', 'ControlLeft');
   };
   const paste = text => {
-    const data = new DataTransfer();
-    if (text !== null) data.setData('text/plain', text);
+    const data = text === null ? null : new DataTransfer();
+    if (data) data.setData('text/plain', text);
     const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data });
     if (event.clipboardData !== data) Object.defineProperty(event, 'clipboardData', { value: data });
     keyboardSink.dispatchEvent(event);
@@ -531,6 +531,14 @@ async function runSmoke() {
     paste(null);
     await frame();
     check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'copy/paste did not round-trip the field value');
+    await selectAll();
+    input('insertText', 'replaced');
+    await frame();
+    await selectAll();
+    paste('');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'replaced',
+      'an empty clipboard pasted stale cached text');
     await selectAll();
     paste('Pasted from the clipboard');
     await frame();
@@ -1168,6 +1176,11 @@ export async function start(exports) {
         }
         if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
           pasteMods = modifiers(event);
+          // The browser only delivers a paste event to an editable target. Restore the
+          // hidden textarea if focus drifted while CUI still owns a text caret.
+          if (caret && document.activeElement !== keyboardSink) {
+            keyboardSink.focus({ preventScroll: true });
+          }
           return;   // the browser's paste event follows with the clipboard text
         }
         held.add(event.code);
@@ -1197,8 +1210,8 @@ export async function start(exports) {
       element.addEventListener('paste', event => {
         if (composing) return;
         event.preventDefault();
-        const text = event.clipboardData?.getData('text/plain') ?? '';
-        pasteText(text || clipboardText);
+        const text = event.clipboardData?.getData('text/plain') ?? clipboardText;
+        pasteText(text);
       });
     }
     window.addEventListener('blur', () => {
@@ -1280,8 +1293,8 @@ export async function start(exports) {
           event.preventDefault();
           flushComposition();
           if (type === 'insertFromPaste') {
-            const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
-            pasteText(text || clipboardText);
+            const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? clipboardText;
+            pasteText(text);
           } else {
             typeText(event.data);
           }
@@ -1315,8 +1328,8 @@ export async function start(exports) {
         warmCjkFallback();
       } else if (type === 'insertFromPaste') {
         event.preventDefault();
-        const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
-        pasteText(text || clipboardText);
+        const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? clipboardText;
+        pasteText(text);
       } else if (type.startsWith('delete')) {
         event.preventDefault();
         sendDelete(type);
