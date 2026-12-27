@@ -356,6 +356,7 @@ internal static unsafe partial class CuiBrowserInterop
         ui.AddFontFallback(Font.Medium, face);
         ui.AddFontFallback(Font.Display, face);
         ui.AddFontFallback(Font.Mono, face);
+        ui.RequestRedraw();
         return (int)face;
     }
 

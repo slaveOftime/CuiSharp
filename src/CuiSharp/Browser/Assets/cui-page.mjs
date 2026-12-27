@@ -282,20 +282,26 @@ function placeIme() {
 
 function setCaret(x, y, height, focused) {
   caret = focused ? { x, y, height } : null;
+  if (caret) warmCjkFallback();
   placeIme();
 }
 
-// Text is drawn by CUI, not CSS. Download a known SFNT face only when needed and
+// Text is drawn by CUI, not CSS. Download a known SFNT face when text entry begins and
 // install it between frames; never block startup or defer input to a different field.
 let cjkFont;
 let emojiFont;
 function loadEmojiFallback() {
   return emojiFont ??= loadFallbackFont('emojiFont');
 }
+function warmCjkFallback() {
+  if (settings.cjkFont) cjkFont ??= loadFallbackFont('cjkFont');
+}
 
 function typeText(text) {
   if (!text) return;
-  if (/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(text)) cjkFont ??= loadFallbackFont('cjkFont');
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u.test(text)) {
+    warmCjkFallback();
+  }
   if (/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(text)) loadEmojiFallback();
   host.TypeText(text);
 }
@@ -476,11 +482,39 @@ async function runSmoke() {
     check(document.activeElement === keyboardSink && anchor.left >= rect.left + x
       && anchor.left <= rect.left + x + width && anchor.top >= rect.top + y
       && anchor.top < rect.top + y + height, `IME proxy is not anchored inside the name field (${anchor.left}, ${anchor.top})`);
+    if (settings.cjkFont) check(cjkFont, 'the CJK fallback did not start loading when the field took focus');
 
     await selectAll();
     input('insertText', 'Browser Input');
     await frame();
     check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input', 'ordinary input did not replace the field value');
+
+    // Soft keyboards send Backspace/Delete through beforeinput, often with keyCode 229 on
+    // keydown, so the edit has to reach CUI from the input event.
+    input('deleteContentBackward', null);
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Inpu',
+      'a soft-keyboard Backspace did not delete from the field');
+    input('insertText', 't');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input',
+      'the field did not accept text after a soft-keyboard delete');
+
+    // A hardware Backspace reaches CUI from keydown; canceling the DOM default keeps it
+    // from being applied twice.
+    const backspace = new KeyboardEvent('keydown', {
+      bubbles: true, cancelable: true, code: 'Backspace', key: 'Backspace',
+    });
+    check(!keyboardSink.dispatchEvent(backspace), 'hardware Backspace did not cancel the DOM default');
+    await frame();
+    key('keyup', 'Backspace');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Inpu',
+      'a hardware Backspace did not delete exactly one character');
+    input('insertText', 't');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === 'Browser Input',
+      'the field did not recover after hardware Backspace');
 
     // Copy/paste goes through CUI's clipboard hooks and the browser paste event.
     await selectAll();
@@ -518,6 +552,84 @@ async function runSmoke() {
     await frame();
     check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文', 'IME commit was lost or duplicated');
     check(hasTextInk(x, y, height), 'the committed Chinese text did not paint');
+
+    // Firefox can dispatch a final composition input after compositionend; it is the
+    // same commit and must not append the text twice.
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('beforeinput', {
+      bubbles: true, cancelable: true, inputType: 'insertCompositionText', data: '中文', isComposing: false,
+    }));
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: false,
+    }));
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文',
+      'a final input after compositionend duplicated the committed text');
+
+    // Gboard can leave compositionend until the field blurs. Enter must commit the visible
+    // preedit immediately, and the late compositionend/input pair must be ignored.
+    await selectAll();
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: true,
+    }));
+    input('insertLineBreak', null, true);
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文',
+      'Enter did not commit an open IME composition');
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionend', { data: '中文' }));
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: false,
+    }));
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文',
+      'a delayed composition end duplicated text');
+
+    // Some Gboard commits describe the final IME payload as a space while the textarea
+    // already holds the chosen characters; the visible text must win.
+    await selectAll();
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: true,
+    }));
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionend', { data: ' ' }));
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文',
+      'an IME commit described as a space lost the visible text');
+    input('insertText', '中文');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文中文',
+      'a repeated plain candidate insertion was mistaken for a composition echo');
+
+    // If the IME ends the composition after clearing its DOM value, the last visible
+    // composition still holds the chosen characters; a trailing space describes it.
+    await selectAll();
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: true,
+    }));
+    keyboardSink.value = '';
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionend', { data: ' ' }));
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文',
+      'a whitespace composition end lost the committed preedit text');
+
+    // Gboard also commits a word with punctuation: the preedit must be committed before
+    // the punctuation is inserted, not merged into the DOM composition.
+    await selectAll();
+    keyboardSink.dispatchEvent(new CompositionEvent('compositionstart'));
+    keyboardSink.value = '中文';
+    keyboardSink.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertCompositionText', data: '中文', isComposing: true,
+    }));
+    input('insertText', '!');
+    await frame();
+    check(host.WidgetValue(`Input ${JSON.stringify(inputId)}`) === '中文!',
+      'punctuation during composition did not commit the word before the punctuation');
 
     await selectAll();
     input('insertText', '🙂');
@@ -826,6 +938,8 @@ export async function start(exports) {
     });
     canvas.addEventListener('pointerdown', event => {
       if (event.pointerType === 'mouse' && event.button > 2) return;
+      // Tapping elsewhere commits an active IME preedit before CUI can move focus.
+      flushComposition();
       if (event.pointerType === 'touch') {
         if (touch) {   // the first finger owns the press and any scroll gesture
           event.preventDefault();
@@ -923,6 +1037,101 @@ export async function start(exports) {
     const ownsKeyboard = element => element === canvas || element === keyboardSink;
     const held = new Set();
     let pasteMods = 0;
+    // The hidden textarea owns the IME preedit; CUI receives one committed string per
+    // composition. Android keyboards vary in when (or whether) compositionend arrives and
+    // may report Enter/Backspace only through beforeinput, so commits are reconciled from
+    // the DOM value, flushed on explicit commit/focus loss, and echoed input is ignored.
+    let compositionData = '';
+    let compositionCommitted = false;
+    let compositionEcho = '';
+    let compositionEchoTimer = 0;
+    function clearCompositionEcho() {
+      compositionEcho = '';
+      if (compositionEchoTimer) {
+        clearTimeout(compositionEchoTimer);
+        compositionEchoTimer = 0;
+      }
+    }
+    function rememberCompositionEcho(text) {
+      clearCompositionEcho();
+      if (!text) return;
+      compositionEcho = text;
+      compositionEchoTimer = setTimeout(() => {
+        compositionEcho = '';
+        compositionEchoTimer = 0;
+      }, 200);
+    }
+    function consumeCompositionEcho(text, inputType) {
+      if (!compositionEcho) return false;
+      const echo = compositionEcho;
+      const fromComposition = inputType === 'insertCompositionText' || inputType === 'insertFromComposition';
+      const plainText = inputType === 'insertText' || inputType === 'insertReplacementText';
+      const sameText = text === echo
+        || (typeof text === 'string' && text.startsWith(echo) && !/\S/.test(text.slice(echo.length)));
+      // A plain insertText is a fresh edit (for example the next Gboard candidate), not a
+      // repeated composition event, even when it happens to carry the same characters.
+      if (fromComposition || (!plainText && sameText)) return true;
+      clearCompositionEcho();
+      return false;
+    }
+    function tapKey(code, mods = 0) {
+      host.KeyDown(code, mods);
+      host.KeyUp(code, mods);
+    }
+    function sendDelete(inputType) {
+      tapKey(inputType.includes('Forward') ? 'Delete' : 'Backspace',
+        inputType.includes('Word') ? 2 : 0);
+    }
+    function compositionText(data) {
+      const dom = keyboardSink.value.replace(/\r?\n+$/, '');
+      const typed = typeof data === 'string' ? data : '';
+      const known = compositionData.replace(/\r?\n+$/, '');
+      if (/\S/.test(dom)) {
+        if (/\S/.test(typed) && dom.startsWith(typed) && !/\S/.test(dom.slice(typed.length))) {
+          return typed;
+        }
+        return dom;
+      }
+      if (/\S/.test(typed)) return typed;
+      if (/\S/.test(known)) return known;
+      return typed || dom || known;
+    }
+    function commitComposition(text) {
+      if (!text || compositionCommitted) return false;
+      compositionCommitted = true;
+      rememberCompositionEcho(text);
+      if (caret) typeText(text);
+      return true;
+    }
+    function clearCompositionView() {
+      keyboardSink.classList.remove('composing');
+      keyboardSink.value = '';
+      keyboardSink.style.width = '';
+    }
+    function flushComposition() {
+      if (!composing) return false;
+      const committed = commitComposition(compositionText());
+      composing = false;
+      compositionCommitted = false;
+      compositionData = '';
+      clearCompositionView();
+      placeIme();
+      return committed;
+    }
+    function finishComposition(data) {
+      if (!composing) {
+        clearCompositionView();
+        placeIme();
+        return;
+      }
+      const text = compositionText(data);
+      if (!compositionCommitted && text) commitComposition(text);
+      composing = false;
+      compositionCommitted = false;
+      compositionData = '';
+      clearCompositionView();
+      placeIme();
+    }
     function pasteText(text) {
       const mods = pasteMods || 2;
       pasteMods = 0;
@@ -931,6 +1140,7 @@ export async function start(exports) {
       host.KeyUp('KeyV', mods);
     }
     function loseFocus() {
+      flushComposition();
       held.clear();
       host.Focus(false);
     }
@@ -940,17 +1150,33 @@ export async function start(exports) {
         if (!ownsKeyboard(event.relatedTarget)) host.Focus(true);
       });
       element.addEventListener('blur', event => {
+        flushComposition();
         if (!ownsKeyboard(event.relatedTarget)) loseFocus();
       });
       element.addEventListener('keydown', event => {
-        // Some IMEs send their first key before compositionstart with keyCode 229.
-        if (composing || event.isComposing || event.keyCode === 229) return;
+        // A fresh key is a new edit, not a late echo of the last composition commit.
+        clearCompositionEcho();
+        const enter = event.key === 'Enter' || event.code === 'Enter' || event.keyCode === 13;
+        // Some IMEs send their first key before compositionstart with keyCode 229, and
+        // Gboard keeps Enter/Backspace inside the composition even when keyCode is 229.
+        if (composing || event.isComposing || event.keyCode === 229) {
+          if (composing && enter) {
+            event.preventDefault();
+            if (!flushComposition()) tapKey('Enter', modifiers(event));
+          }
+          return;
+        }
         if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
           pasteMods = modifiers(event);
           return;   // the browser's paste event follows with the clipboard text
         }
         held.add(event.code);
         host.KeyDown(event.code, modifiers(event));
+        // These keys edit CUI through KeyDown; canceling the hidden textarea default keeps
+        // the browser from also sending a beforeinput edit for a hardware keyboard.
+        if (event.code === 'Backspace' || event.code === 'Delete' || event.code === 'Enter') {
+          event.preventDefault();
+        }
         // CUI copies through its platform hook; stop the browser's empty DOM selection from
         // clearing the clipboard first.
         if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyC' || event.code === 'KeyX')) {
@@ -976,8 +1202,9 @@ export async function start(exports) {
       });
     }
     window.addEventListener('blur', () => {
-      // Switching apps, pulling down system UI or moving focus away ends the touch gesture
-      // and any fling instead of resuming it or leaving the first finger owning the canvas.
+      // Switching apps, pulling down system UI or moving focus away commits a preedit,
+      // ends the touch gesture and drops any fling instead of resuming it later.
+      flushComposition();
       cancelTouchGesture();
       loseFocus();
     });
@@ -990,36 +1217,112 @@ export async function start(exports) {
     });
     keyboardSink.addEventListener('compositionstart', () => {
       composing = true;
+      compositionCommitted = false;
+      compositionData = '';
+      clearCompositionEcho();
       keyboardSink.classList.add('composing');
-    });
-    keyboardSink.addEventListener('compositionend', event => {
-      composing = false;
-      keyboardSink.classList.remove('composing');
-      keyboardSink.value = '';
       keyboardSink.style.width = '';
-      if (caret && document.activeElement === keyboardSink) typeText(event.data);
-      placeIme();
+      warmCjkFallback();
     });
-    keyboardSink.addEventListener('input', () => {
-      if (composing) {
+    keyboardSink.addEventListener('compositionupdate', event => {
+      if (!composing) {
+        composing = true;
+        compositionCommitted = false;
+        clearCompositionEcho();
+        keyboardSink.classList.add('composing');
+        warmCjkFallback();
+      }
+      compositionData = keyboardSink.value || event.data || compositionData;
+    });
+    keyboardSink.addEventListener('compositionend', event => finishComposition(event.data));
+    keyboardSink.addEventListener('input', event => {
+      if (!composing && event.isComposing) {
+        composing = true;
+        compositionCommitted = false;
+        clearCompositionEcho();
+        keyboardSink.classList.add('composing');
+        warmCjkFallback();
+      }
+      if (composing || event.isComposing) {
+        compositionData = keyboardSink.value || event.data || compositionData;
         keyboardSink.style.width = '1px';
         keyboardSink.style.width = `${keyboardSink.scrollWidth + 2}px`;
-      } else {
-        keyboardSink.value = '';
+        return;
       }
+      const text = keyboardSink.value;
+      keyboardSink.value = '';
+      keyboardSink.style.width = '';
+      if (!text) return;
+      if (consumeCompositionEcho(text, event.inputType)) return;
+      // Dictation, autofill and some IME commits mutate the field without a cancelable
+      // beforeinput; whatever remains in the DOM is text the user committed.
+      typeText(text);
     });
     keyboardSink.addEventListener('beforeinput', event => {
-      // Preedit belongs to the DOM. Only compositionend sends the committed text to CUI.
-      if (composing || event.isComposing) return;
-      if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+      const type = event.inputType;
+      if (!composing && event.isComposing) {
+        composing = true;
+        compositionCommitted = false;
+        clearCompositionEcho();
+        compositionData = keyboardSink.value || event.data || '';
+        keyboardSink.classList.add('composing');
+        warmCjkFallback();
+      }
+      const editing = composing || event.isComposing;
+      if (editing) {
+        if (type === 'insertLineBreak' || type === 'insertParagraph') {
+          event.preventDefault();
+          if (!flushComposition()) tapKey('Enter');
+        } else if (type === 'insertText' || type === 'insertReplacementText' || type === 'insertFromPaste') {
+          // A plain text insertion while the IME still holds a composition is a commit
+          // (Gboard sends the confirming space or punctuation this way). Commit the
+          // preedit first instead of merging it into the DOM composition.
+          event.preventDefault();
+          flushComposition();
+          if (type === 'insertFromPaste') {
+            const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
+            pasteText(text || clipboardText);
+          } else {
+            typeText(event.data);
+          }
+        } else if (type.startsWith('delete') && !keyboardSink.value) {
+          // Gboard can keep an empty composition open while the next Backspace should
+          // delete committed text behind it.
+          event.preventDefault();
+          sendDelete(type);
+        }
+        // Other preedit edits belong to the DOM; input events track the visible preedit.
+        return;
+      }
+      if ((type === 'insertText' || type === 'insertReplacementText'
+           || type === 'insertCompositionText' || type === 'insertFromComposition')
+          && consumeCompositionEcho(event.data ?? keyboardSink.value, type)) {
+        event.preventDefault();
+        keyboardSink.value = '';
+        keyboardSink.style.width = '';
+        return;
+      }
+      if (type === 'insertText' || type === 'insertReplacementText') {
         typeText(event.data);
         event.preventDefault();
-      } else if (event.inputType === 'insertFromPaste') {
+      } else if (type === 'insertCompositionText' || type === 'insertFromComposition') {
+        // Some Android IMEs dispatch the first composition update before compositionstart.
+        composing = true;
+        compositionCommitted = false;
+        clearCompositionEcho();
+        compositionData = event.data || keyboardSink.value || compositionData;
+        keyboardSink.classList.add('composing');
+        warmCjkFallback();
+      } else if (type === 'insertFromPaste') {
         event.preventDefault();
         const text = event.dataTransfer?.getData('text/plain') ?? event.data ?? '';
         pasteText(text || clipboardText);
-      } else if (event.inputType.startsWith('delete') || event.inputType === 'insertLineBreak') {
+      } else if (type.startsWith('delete')) {
         event.preventDefault();
+        sendDelete(type);
+      } else if (type === 'insertLineBreak' || type === 'insertParagraph') {
+        event.preventDefault();
+        tapKey('Enter');
       }
     });
     window.addEventListener('pagehide', () => {
