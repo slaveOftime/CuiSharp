@@ -90,15 +90,16 @@ The current `samples/CuiSharp.Gallery` WebAssembly (`wasm`) target, published fo
 | Pages tree after dropping sidecars (with `.nojekyll`) | 6,862,768 |
 
 The fonts add to the deploy tree, not to the default startup payload. The Chinese font is
-fetched on Chinese text entry; the outline emoji font is fetched on emoji entry or when a
-picker renders. The earlier .NET 10 Pages tree without either fallback was 3,973,466 bytes.
+warmed when a CUI text field takes focus or on Chinese text entry; the outline emoji font is fetched
+on emoji entry or when a picker renders. The earlier .NET 10 Pages tree without either fallback was
+3,973,466 bytes.
 
 The checked-in Pages workflow builds this tree, strips the redundant compression sidecars, and runs
 `tools/test-browser-smoke.py` against the exact deploy tree before upload. The smoke verifies
 non-background canvas pixels and exercises pointer focus, Ctrl+A, and text insertion into the real
-Full name field. It checks that the browser's textarea follows CUI's caret, that composition commits
-once and paints Chinese glyphs, that typed emoji paint in a regular input, and that the picker
-shows color emoji.
+Full name field. It checks that the browser's textarea follows CUI's caret, that soft-keyboard
+Backspace and Enter reach CUI, that composition commits once and paints Chinese glyphs, that typed
+emoji paint in a regular input, and that the picker shows color emoji.
 The site is live at <https://slaveoftime.github.io/CuiSharp/>, republished by
 `release.yml` once a release is published, and never by a merge to `main`; the served `index.html`,
 `cui-app.mjs`, `cui-browser.mjs`, `cui-page.mjs`, `site.css` and fingerprinted
