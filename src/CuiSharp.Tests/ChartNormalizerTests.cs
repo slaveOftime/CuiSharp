@@ -187,20 +187,15 @@ public class ChartNormalizerTests
 
         ChartNormalizer.Normalize(source, destination, NormalizeMode.Index100); // warm the paths
 
-        // One batch can catch a one-off runtime allocation (a tiered-compilation switch, for
-        // example); a real per-call allocation moves every batch. The median is the steady state.
-        long[] perBatch = new long[5];
-        for (int batch = 0; batch < perBatch.Length; batch++)
+        // Retire this thread's allocation context so a concurrent collection cannot charge its
+        // unused tail to the measured calls (dotnet/runtime#134724).
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int pass = 0; pass < 100; pass++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int pass = 0; pass < 100; pass++)
-            {
-                ChartNormalizer.Normalize(source, destination, NormalizeMode.Index100);
-            }
-
-            perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
+            ChartNormalizer.Normalize(source, destination, NormalizeMode.Index100);
         }
 
-        Assert.Equal(0, perBatch.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }

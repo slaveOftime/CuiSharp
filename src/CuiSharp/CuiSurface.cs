@@ -58,7 +58,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
     private bool _incremental;
     private bool _recordWidgets;
     private bool _disposed;
-    private long _frameAllocated;
+    private FrameStats.FrameStart _frameAllocated;
     private readonly FrameRecorder _recorder = new();
 
     private UiFrameState.DrawScope _drawScope;

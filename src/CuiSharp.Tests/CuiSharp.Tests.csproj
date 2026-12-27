@@ -7,6 +7,12 @@
     <IsTestProject>true</IsTestProject>
     <AssemblyName>CuiSharp.Tests</AssemblyName>
     <RootNamespace>CuiSharp.Tests</RootNamespace>
+    <!--
+      Dynamic PGO can materialize the managed P/Invoke library-name string once on a tier-1 slow
+      path, inside a measured frame. Allocation tests measure the app's draw, not that runtime lazy
+      load, so keep PGO out of the test host.
+    -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>

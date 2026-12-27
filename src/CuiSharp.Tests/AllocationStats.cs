@@ -3,31 +3,33 @@ using CuiSharp.Testing;
 namespace CuiSharp.Tests;
 
 /// <summary>
-/// Reading a per-frame allocation budget out of a noisy process: tests run in parallel, so one
-/// batch can straddle an allocation that has nothing to do with the frame being measured.
+/// Per-frame allocation assertions after separating runtime bookkeeping from the app's draw.
+/// The test host disables dynamic PGO and each measured frame retires the thread's allocation
+/// context, so a nonzero <c>LastFrame.AllocatedBytes</c> is the frame's own cost.
 /// </summary>
 internal static class AllocationStats
 {
     /// <summary>
-    /// Requires that a frame in steady state allocates nothing: after settling, the median of nine
-    /// ten-frame batches must be zero.
+    /// Requires that every frame in steady state allocates nothing. The current thread's
+    /// allocation context is retired with a blocking generation-0 collection before each measured
+    /// frame, because the test harness records widgets after a frame's own window.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Two things move a single frame's number off zero without the page doing anything. A first use
-    /// anywhere in the process — a formatter cache, a font probe, the UTF-8 arena growing a chunk —
-    /// is charged to whichever draw reaches it first; the settle loop separates those from a
-    /// per-frame cost.
+    /// A first use anywhere in the process — a formatter cache, a font probe, the UTF-8 arena
+    /// growing a chunk — is charged to whichever draw reaches it first; the settle loop separates
+    /// those from a per-frame cost.
     /// </para>
     /// <para>
-    /// The other is the runtime's own bookkeeping. Measured over 20 000 frames of the Collaboration
-    /// page, one frame in about five thousand allocated exactly 32 bytes with every mark inside the
-    /// page reading zero: the allocation lands inside a <c>[LibraryImport]</c> call
-    /// (<c>cui_pop_disabled</c>, <c>cui_pop_id</c>), where the page has already finished drawing and
-    /// no app code runs — the same 200 000 calls of those stubs allocate 32 bytes once and never
-    /// again. A macOS runner once charged 2 040 bytes the same way. So the assertion is the page's
-    /// own cost at the resolution this harness can honestly measure: a batch of ten frames, where a
-    /// page that allocates even eight bytes a frame fails every batch and has a nonzero median.
+    /// The old intermittent 32 B inside a settled P/Invoke call was a runtime lazy allocation: a
+    /// dynamic-PGO tier-1 P/Invoke slow path materialized the managed library-name string
+    /// (<c>"cui"</c>) once. <c>TieredPGO</c> is off for this test project, so that runtime state
+    /// is not created during a measured frame. Separately, a concurrent collection can retire the
+    /// unused tail of a thread's allocation context without crediting it (dotnet/runtime#134724,
+    /// fixed by dotnet/runtime#134855); retiring the context before the frame leaves a
+    /// zero-allocation draw with no unused remainder for a background collection to abandon. With
+    /// <c>FrameStats</c> now snapshotting each frame locally instead of reading another surface's
+    /// static fields, every measured frame must read zero again.
     /// </para>
     /// </remarks>
     internal static void AssertSteadyStateAllocatesNothing(this TestApp app)
@@ -41,24 +43,35 @@ internal static class AllocationStats
 
         Assert.True(quiet == 2, "the frames never settled: two consecutive frames allocated nothing at most after 120");
 
-        long[] batches = new long[9];
-        for (int batch = 0; batch < batches.Length; batch++)
+        long total = 0;
+        int firstNonzeroFrame = -1;
+        long firstNonzeroBytes = 0;
+        for (int frame = 0; frame < 90; frame++)
         {
-            for (int frame = 0; frame < 10; frame++)
+            RetireAllocationContext();
+            app.Frame();
+            long allocated = app.Surface.LastFrame.AllocatedBytes;
+            if (allocated != 0)
             {
-                app.Frame();
-                batches[batch] += app.Surface.LastFrame.AllocatedBytes;
+                if (firstNonzeroFrame < 0)
+                {
+                    firstNonzeroFrame = frame;
+                    firstNonzeroBytes = allocated;
+                }
+
+                total += allocated;
             }
         }
 
-        Assert.Equal(0, batches.Median());
+        Assert.True(total == 0,
+            $"steady-state frames allocated {total} bytes (first nonzero: frame {firstNonzeroFrame}, {firstNonzeroBytes} bytes)");
     }
 
-    /// <summary>The middle value: one noisy batch cannot move it.</summary>
-    internal static long Median(this long[] samples)
-    {
-        long[] sorted = (long[])samples.Clone();
-        Array.Sort(sorted);
-        return sorted[sorted.Length / 2];
-    }
+    /// <summary>
+    /// Retires this thread's allocation context so a background collection cannot charge its
+    /// unused remainder to the measured work. A thread that allocates nothing afterwards has no
+    /// context to lose; keep the measured region itself allocation-free.
+    /// </summary>
+    internal static void RetireAllocationContext() =>
+        GC.Collect(0, GCCollectionMode.Forced, blocking: true, compacting: false);
 }

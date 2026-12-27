@@ -109,24 +109,18 @@ public class FrameLifecycleTests
         // below is only meaningful with it off.
         Assert.False(WidgetRecorder.Enabled, "a recorder leaked onto this thread");
 
-        // Five batches distinguish a steady allocation from a one-off runtime allocation: require
-        // the median to be zero, and report every batch so a failure shows its pattern. The batches
-        // matter because "2 B per frame" alone says little: 40 B collected in one 20-frame batch
-        // reports 2 here, not 40.
-        long[] perFrame = new long[5];
-        for (int batch = 0; batch < perFrame.Length; batch++)
+        // Retire this thread's allocation context so a concurrent collection cannot charge its
+        // unused tail to a frame (dotnet/runtime#134724); every measured frame must read zero.
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 20; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 20; i++)
-            {
-                Frame();
-            }
-
-            perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+            Frame();
         }
 
-        Assert.True(perFrame.Median() == 0,
-            $"allocation per frame by batch: {string.Join(", ", perFrame)} B");
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(allocated == 0,
+            $"allocation per frame: {allocated / 20.0} B");
     }
 }
 

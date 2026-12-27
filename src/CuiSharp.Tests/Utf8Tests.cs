@@ -49,26 +49,20 @@ public class Utf8Tests
     {
         // The point of the handler is that formatting cost is independent of how
         // many values are appended: no string, no boxed argument, no growing buffer.
-        // Each size is the median of several runs, so a one-off runtime allocation cannot
-        // masquerade as a formatting cost.
         static long CostOf(int values)
         {
-            long[] samples = new long[5];
-            for (int sample = 0; sample < samples.Length; sample++)
+            AllocationStats.RetireAllocationContext();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Utf8Handler h = new(16, values);
+            h.AppendLiteral("n=");
+            for (int i = 0; i < values; i++)
             {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                Utf8Handler h = new(16, values);
-                h.AppendLiteral("n=");
-                for (int i = 0; i < values; i++)
-                {
-                    h.AppendFormatted(i);
-                }
-
-                samples[sample] = GC.GetAllocatedBytesForCurrentThread() - before;
-                Assert.True(h.Ptr[0] != 0);
+                h.AppendFormatted(i);
             }
 
-            return samples.Median();
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True(h.Ptr[0] != 0);
+            return allocated;
         }
 
         _ = CostOf(4);            // warm Encoding.UTF8 and any pooled encoder

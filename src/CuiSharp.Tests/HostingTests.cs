@@ -270,6 +270,7 @@ public class HostingTests
         long frames = surface.LastFrame.Frames;
         surface.Draw(quiet.Render, pixels);
         Assert.True(surface.LastFrame.Frames > frames);
+        AllocationStats.RetireAllocationContext();
         surface.Draw(quiet.Render, pixels);
         Assert.Equal(0, surface.LastFrame.AllocatedBytes);
         surface.Draw(noisy.Render, pixels);

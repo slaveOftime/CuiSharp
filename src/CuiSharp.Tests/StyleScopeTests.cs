@@ -258,11 +258,13 @@ public class StyleScopeTests
             surface.EndFrame();
         }
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 3; i++)
         {
             Frame();
         }
 
+        AllocationStats.RetireAllocationContext();
+        Frame();
         Assert.Equal(0, surface.LastFrame.AllocatedBytes);
     }
 

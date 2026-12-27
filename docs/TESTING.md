@@ -43,6 +43,33 @@ One owner runs builds, formatters and package experiments. Tests sharing process
 state or allocation counters use ProcessWindowState; the dark pickers regression belongs there
 rather than an unclassified probe. Temporary fixture directories are isolated and removed.
 
+## Allocation assertions
+
+The intermittent allocation assertions had three causes, all runtime bookkeeping rather than app
+costs:
+
+- **The 32 B inside a settled P/Invoke call.** Instrumenting a frame and dumping the heap showed
+  it was a `System.String` with value `"cui"` — the `[LibraryImport]` library name, materialized
+  once by a dynamic-PGO tier-1 P/Invoke slow path. It disappears with `DOTNET_TieredPGO=0` and
+  `DOTNET_TieredCompilation=0`. `CuiSharp.Tests` disables `TieredPGO` for its test host so this
+  one-time runtime allocation cannot land in a measured draw.
+- **Larger phantom deltas (up to ~8 KB) from background GC.** A concurrent collection could retire
+  a thread's allocation context without crediting its unused tail to
+  `GC.GetAllocatedBytesForCurrentThread()` ([dotnet/runtime#134724](https://github.com/dotnet/runtime/issues/134724),
+  fixed by [dotnet/runtime#134855](https://github.com/dotnet/runtime/pull/134855)).
+  `AllocationStats.RetireAllocationContext()` runs a blocking generation-0 collection before each
+  measured frame; a thread that allocates nothing during the measured window has no remainder to
+  abandon.
+- **Cross-surface leakage from `FrameStats`.** `FrameStats.End` assigned its static properties and
+  then returned a `FrameSample` built from those same static properties. Parallel tests drawing on
+  another thread overwrote them between the assignment and the read, so one surface's
+  `LastFrame.AllocatedBytes` could report another surface's frame cost. `FrameStats` now computes
+  every field of the returned sample into locals; the public static properties remain the last
+  frame on the UI thread.
+
+With those separated, steady-state tests assert strict zero on every measured frame again rather
+than taking a median of batches.
+
 ## The terminal investigation
 
 CUI's `cui_terminal_ex` stores the supplied buffer descriptor pointer in deferred paint data.

@@ -171,12 +171,15 @@ public class HitRegionSemanticsTests
             surface.Draw(draw, pixels);
         }
 
+        long allocated = 0;
         for (int i = 0; i < 10; i++)
         {
+            AllocationStats.RetireAllocationContext();
             surface.Draw(draw, pixels);
-            Assert.Equal(0, surface.LastFrame.AllocatedBytes);
+            allocated += surface.LastFrame.AllocatedBytes;
         }
 
+        Assert.Equal(0, allocated);
         Assert.Single(surface.Widgets);
     }
 }

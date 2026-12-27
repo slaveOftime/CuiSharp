@@ -236,12 +236,29 @@ public class InOutArrayWriteBackTests
             }
 
             Assert.True(quiet == 2, $"{name} never settled: two consecutive frames allocated nothing in 120");
+            long allocated = 0;
+            int firstNonzero = -1;
+            long firstBytes = 0;
             for (int i = 0; i < 10; i++)
             {
+                AllocationStats.RetireAllocationContext();
                 surface.Draw(draw, pixels);
-                Assert.Empty(surface.Faults);
-                Assert.True(surface.LastFrame.AllocatedBytes == 0, $"{name} allocated {surface.LastFrame.AllocatedBytes} bytes after settling");
+                long bytes = surface.LastFrame.AllocatedBytes;
+                if (bytes != 0)
+                {
+                    if (firstNonzero < 0)
+                    {
+                        firstNonzero = i;
+                        firstBytes = bytes;
+                    }
+
+                    allocated += bytes;
+                }
             }
+
+            Assert.Empty(surface.Faults);
+            Assert.True(allocated == 0,
+                $"{name} allocated {allocated} bytes after settling (first nonzero: frame {firstNonzero}, {firstBytes} bytes)");
         }
 
         Assert.Equal(1, pairCount);

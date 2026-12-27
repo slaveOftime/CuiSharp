@@ -258,22 +258,16 @@ public class TestingHarnessTests
         Assert.Equal(2, surface.Widgets.Count);
         Assert.Equal(["one", "two"], surface.Widgets.Select(w => w.Text));
 
-        // Steady state with recording off allocates nothing per frame; use the median of five
-        // batches so a one-off tiered-JIT promotion on the test thread does not masquerade as
-        // a per-frame allocation.
+        // Steady state with recording off allocates nothing per frame. Retire this thread's
+        // allocation context first so the strict zero is the draw's own cost.
         surface.RecordWidgets = false;
-        long[] batches = new long[5];
-        for (int b = 0; b < batches.Length; b++)
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                surface.Draw(draw, pixels);
-            }
-
-            batches[b] = GC.GetAllocatedBytesForCurrentThread() - before;
+            surface.Draw(draw, pixels);
         }
 
-        Assert.Equal(0, batches.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }

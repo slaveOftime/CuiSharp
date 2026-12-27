@@ -78,20 +78,16 @@ public class UiTextTests
             Format();
         }
 
-        // Median of several batches: a one-off runtime allocation is not a formatting cost.
-        long[] perBatch = new long[5];
-        for (int batch = 0; batch < perBatch.Length; batch++)
+        // Retire this thread's allocation context so a concurrent collection cannot charge its
+        // unused tail to the formatter (dotnet/runtime#134724).
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 200; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 200; i++)
-            {
-                Format();
-            }
-
-            perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
+            Format();
         }
 
-        Assert.Equal(0, perBatch.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     private static unsafe string Read(UiText text)

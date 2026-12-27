@@ -350,21 +350,16 @@ public class FontCoverageTests
             Draw();
         }
 
-        // Median of several batches: a one-off runtime allocation is not a frame cost, while a
-        // real per-frame allocation moves every batch.
-        long[] perBatch = new long[5];
-        for (int batch = 0; batch < perBatch.Length; batch++)
+        // Retire this thread's allocation context so a concurrent collection cannot charge its
+        // unused tail to the draw (dotnet/runtime#134724); the draw itself must allocate nothing.
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++)
-            {
-                Draw();
-            }
-
-            perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
+            Draw();
         }
 
-        Assert.Equal(0, perBatch.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.Equal(0, changed);
         // Native handles are sequential: even a hidden reload changes the next handle.
         Assert.Equal((int)marker + 1, (int)surface.Ui.LoadFont(inter));
@@ -413,19 +408,15 @@ public class FontCoverageTests
         Assert.Equal(0, (int)surface.Ui.UseSystemFontFallback(""));
         Assert.Throws<ArgumentNullException>(() => surface.Ui.UseSystemFontFallback(null!));
 
-        long[] perBatch = new long[5];
-        for (int batch = 0; batch < perBatch.Length; batch++)
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++)
-            {
-                surface.Ui.UseSystemFontFallback(missing);
-                surface.Ui.UseSystemFontFallback(" \t\n\u200D");
-            }
-            perBatch[batch] = GC.GetAllocatedBytesForCurrentThread() - before;
+            surface.Ui.UseSystemFontFallback(missing);
+            surface.Ui.UseSystemFontFallback(" \t\n\u200D");
         }
 
-        Assert.Equal(0, perBatch.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     [Fact]

@@ -27,6 +27,7 @@ public sealed class FrameCallbacksTests
             FrameCallbacks.BeginFrame();
             object? liveHolder = HolderOf(FrameCallbacks.Rent(live, callback));
 
+            AllocationStats.RetireAllocationContext();
             long before = GC.GetAllocatedBytesForCurrentThread();
             FrameCallbacks.BeginFrame();
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

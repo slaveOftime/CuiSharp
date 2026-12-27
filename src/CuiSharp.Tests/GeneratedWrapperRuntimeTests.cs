@@ -58,22 +58,17 @@ public class GeneratedWrapperRuntimeTests
         };
 
         surface.Draw(draw, pixels);
-        // Steady state: nothing changed, so nothing is decoded and nothing allocates. Several
-        // batches, median asserted: a one-off runtime allocation is not a frame cost.
-        long[] perFrame = new long[5];
-        for (int batch = 0; batch < perFrame.Length; batch++)
+        // Steady state: nothing changed, so nothing is decoded and nothing allocates. Retire the
+        // thread's allocation context before measuring so the strict zero is the draw's own cost.
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 25; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 5; i++)
-            {
-                surface.Draw(draw, pixels);
-            }
-
-            perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 5;
+            surface.Draw(draw, pixels);
         }
 
         Assert.Equal("hello", text);
-        Assert.Equal(0, perFrame.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.Empty(surface.Faults);
     }
 
