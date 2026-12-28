@@ -44,7 +44,6 @@ public static class FrameStats
     /// </summary>
     private const double IdleMs = 250;
 
-    private static long _lastFrame;
     private static long _lastDrawnFrame;
 
     /// <summary>Number of frames rendered since the process started.</summary>
@@ -75,37 +74,48 @@ public static class FrameStats
     /// </summary>
     public static bool IsLive { get; private set; }
 
+    /// <summary>The allocation counter and clock state captured when a frame opens.</summary>
+    internal readonly record struct FrameStart(long AllocatedAtStart, long Timestamp, long FrameNumber, double FrameMs);
+
     /// <summary>Opens a frame. Called by the host before the root component renders.</summary>
-    internal static long Begin()
+    internal static FrameStart Begin()
     {
         long now = Stopwatch.GetTimestamp();
+        double frameMs = FrameMs;
         if (_lastDrawnFrame is not 0)
         {
-            FrameMs = Elapsed(_lastDrawnFrame, now);
+            frameMs = Elapsed(_lastDrawnFrame, now);
         }
 
-        Frames++;
-        _lastFrame = now;
-        return GC.GetAllocatedBytesForCurrentThread();
+        long frameNumber = ++Frames;
+        FrameMs = frameMs;
+        return new FrameStart(GC.GetAllocatedBytesForCurrentThread(), now, frameNumber, frameMs);
     }
 
     /// <summary>Closes a frame and returns its numbers. Called by the host after the component rendered.</summary>
-    internal static FrameSample End(long allocatedAtStart, bool live)
+    internal static FrameSample End(FrameStart start, bool live)
     {
-        AllocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedAtStart;
-        DrawMs = Elapsed(_lastFrame, Stopwatch.GetTimestamp());
-        IsLive = live;
+        // Compute every field into a local before touching the process-wide FrameStats snapshot:
+        // parallel surfaces (tests draw on several threads) must not read each other's values
+        // through the static properties while constructing their own FrameSample.
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start.AllocatedAtStart;
+        double drawMs = Elapsed(start.Timestamp, Stopwatch.GetTimestamp());
+        double fps = Fps;
 
         // The first frame of a run has no previous frame to measure against, and the frame after
         // a sleep measures the sleep. Both leave the average alone rather than dragging it to 0.
-        if (FrameMs > 0 && FrameMs <= IdleMs)
+        if (start.FrameMs > 0 && start.FrameMs <= IdleMs)
         {
-            double instant = 1000.0 / FrameMs;
-            Fps = Fps == 0 ? instant : (Fps * 0.9) + (instant * 0.1);
+            double instant = 1000.0 / start.FrameMs;
+            fps = fps == 0 ? instant : (fps * 0.9) + (instant * 0.1);
+            Fps = fps;
         }
 
-        _lastDrawnFrame = _lastFrame;
-        return new FrameSample(Frames, FrameMs, DrawMs, AllocatedBytes, Fps, IsLive);
+        AllocatedBytes = allocated;
+        DrawMs = drawMs;
+        IsLive = live;
+        _lastDrawnFrame = start.Timestamp;
+        return new FrameSample(start.FrameNumber, start.FrameMs, drawMs, allocated, fps, live);
     }
 
     private static double Elapsed(long from, long to) => (to - from) * 1000.0 / Stopwatch.Frequency;

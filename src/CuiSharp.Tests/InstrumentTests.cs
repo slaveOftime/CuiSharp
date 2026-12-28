@@ -5,10 +5,9 @@ namespace CuiSharp.Tests;
 /// wrong pointer, count or option field fails here rather than in an app, and what the component
 /// reports back is checked against what was passed in.
 /// </summary>
-// The warm-up allocation assertion in this class reads the thread's allocation counter.
-// GalleryPageTests joined this collection after parallel-run flakes; CachedAxisLabelsAllocateNothing
-// AfterWarmup also failed on both hosted Windows runners while measuring 0 locally and on Linux
-// (see its comment) — the collection is kept for both anyway.
+// The warm-up allocation assertion in this class reads the thread's allocation counter and retires
+// its allocation context before measuring (see AllocationStats). GalleryPageTests shares the
+// collection for parallel-run counter noise.
 [Collection("ProcessWindowState")]
 public class InstrumentTests
 {
@@ -232,11 +231,9 @@ public class InstrumentTests
             Draw();
         }
 
-        // Hosted Windows runners charge a thread-wide allocation here now and then that is not the
-        // frame's cost (a 0 B first batch followed by 3368 B in the next, as one run showed). Settle
-        // on the frame's own draw reading zero, then require the median of nine ten-frame batches to
-        // be zero — the same measurement AllocationStats.AssertSteadyStateAllocatesNothing uses: one
-        // noisy frame or batch cannot fail it, while a real per-frame allocation moves every batch.
+        // The old few-thousand-frame charge was background GC losing an allocation context's
+        // unused tail (dotnet/runtime#134724, fixed by dotnet/runtime#134855). Retire the context
+        // before measuring so the strict per-frame zero is the draw's own cost.
         int quiet = 0;
         for (int i = 0; i < 120 && quiet < 2; i++)
         {
@@ -247,18 +244,29 @@ public class InstrumentTests
         Assert.True(quiet == 2, "the instrument frames never settled: two consecutive frames allocated nothing");
 
         int beforeCalls = calls;
-        long[] perBatch = new long[9];
-        for (int batch = 0; batch < perBatch.Length; batch++)
+        long allocatedTotal = 0;
+        int firstNonzero = -1;
+        long firstBytes = 0;
+        for (int frame = 0; frame < 90; frame++)
         {
-            for (int frame = 0; frame < 10; frame++)
+            AllocationStats.RetireAllocationContext();
+            Draw();
+            long allocated = surface.LastFrame.AllocatedBytes;
+            if (allocated != 0)
             {
-                Draw();
-                perBatch[batch] += surface.LastFrame.AllocatedBytes;
+                if (firstNonzero < 0)
+                {
+                    firstNonzero = frame;
+                    firstBytes = allocated;
+                }
+
+                allocatedTotal += allocated;
             }
         }
 
         Assert.True(calls > beforeCalls);
-        Assert.Equal(0, perBatch.Median());
+        Assert.True(allocatedTotal == 0,
+            $"the cache drew {allocatedTotal} bytes across 90 frames (first nonzero: frame {firstNonzero}, {firstBytes} bytes)");
         Assert.Empty(surface.Faults);
     }
 }

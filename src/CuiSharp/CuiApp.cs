@@ -578,11 +578,11 @@ public sealed unsafe class CuiApp : IDisposable
     // applying finished work and keeping the loop awake — belongs to RunThunk.
     private static void HostComponent(Component root, Ui ui)
     {
-        long allocated = FrameStats.Begin();
+        FrameStats.FrameStart frame = FrameStats.Begin();
 
         root.Render(ui);
 
-        FrameStats.End(allocated, ui.FrameState.IsLive);
+        FrameStats.End(frame, ui.FrameState.IsLive);
 
         FrameTrace.Frame();
     }

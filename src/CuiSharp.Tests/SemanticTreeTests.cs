@@ -888,21 +888,16 @@ public class SemanticTreeTests
             surface.Draw(draw, pixels);
         }
 
-        // Five batches, median: the first batch of any surface can still carry a warm-up.
-        long[] batches = new long[5];
-        for (int b = 0; b < batches.Length; b++)
+        // The snapshot itself is data that outlives the frame, so it allocates — the frame does not.
+        long reported = 0;
+        for (int i = 0; i < 10; i++)
         {
-            long reported = 0;
-            for (int i = 0; i < 10; i++)
-            {
-                surface.Draw(draw, pixels);
-                reported += surface.LastFrame.AllocatedBytes;
-            }
-            batches[b] = reported;
+            AllocationStats.RetireAllocationContext();
+            surface.Draw(draw, pixels);
+            reported += surface.LastFrame.AllocatedBytes;
         }
 
-        // The snapshot itself is data that outlives the frame, so it allocates — the frame does not.
-        Assert.Equal(0, batches.Median());
+        Assert.Equal(0, reported);
         Assert.NotEmpty(surface.Widgets);
         Assert.Empty(surface.Faults);
     }

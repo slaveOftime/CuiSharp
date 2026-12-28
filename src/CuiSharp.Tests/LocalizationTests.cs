@@ -413,19 +413,14 @@ public class LocalizationTests
             FrameOnce();   // JIT, arena growth, font atlas
         }
 
-        long[] perFrame = new long[5];
-        for (int batch = 0; batch < perFrame.Length; batch++)
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 20; i++)
-            {
-                FrameOnce();
-            }
-
-            perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+            FrameOnce();
         }
 
-        Assert.Equal(0, perFrame.Median());
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     private static Localization Spanish() => new()

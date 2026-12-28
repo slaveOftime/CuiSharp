@@ -93,11 +93,13 @@ public class BoardTests
             surface.EndFrame();
         }
 
-        for (int i = 0; i < 15; i++)
+        for (int i = 0; i < 14; i++)
         {
             Frame();
         }
 
+        AllocationStats.RetireAllocationContext();
+        Frame();
         Assert.Equal(0, surface.LastFrame.AllocatedBytes);
         RectF label = surface.Ui.RectOf(firstLabel);
         Assert.True(label.W > 0 && label.H > 0);

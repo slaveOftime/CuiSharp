@@ -193,21 +193,19 @@ public class ChartNormalizeIntegrationTests
             Frame();
         }
 
-        // Several batches, median asserted: a one-off runtime allocation is not a frame cost,
-        // while a real per-frame allocation moves every batch.
-        long[] perFrame = new long[5];
-        for (int batch = 0; batch < perFrame.Length; batch++)
+        // The runtime's intermittent charge was background GC losing an allocation context's
+        // unused tail (dotnet/runtime#134724); retire this thread's context so every frame is
+        // measured directly.
+        long total = 0;
+        for (int i = 0; i < 25; i++)
         {
+            AllocationStats.RetireAllocationContext();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 5; i++)
-            {
-                Frame();
-            }
-
-            perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 5;
+            Frame();
+            total += GC.GetAllocatedBytesForCurrentThread() - before;
         }
 
-        Assert.Equal(0, perFrame.Median());
+        Assert.Equal(0, total);
     }
 
     [Fact]

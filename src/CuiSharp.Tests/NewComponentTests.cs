@@ -149,22 +149,16 @@ public class NewComponentTests
             surface.Draw(draw, pixels);
         }
 
-        // Batches with a median, like the frame-lifecycle check: a batch that straddles a
-        // one-off says nothing about the frame, a real per-frame allocation moves every batch.
-        long[] perFrame = new long[5];
-        for (int batch = 0; batch < perFrame.Length; batch++)
+        AllocationStats.RetireAllocationContext();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10; i++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                surface.Draw(draw, pixels);
-            }
-
-            perFrame[batch] = (GC.GetAllocatedBytesForCurrentThread() - before) / 10;
+            surface.Draw(draw, pixels);
         }
 
-        Assert.True(perFrame.Median() == 0,
-            $"a steady frame allocated {perFrame.Median()} B (recorder on: {WidgetRecorder.Enabled})");
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(allocated == 0,
+            $"a steady frame allocated {allocated / 10.0} B (recorder on: {WidgetRecorder.Enabled})");
 
         terminal.Clear();
         Assert.Equal(1, terminal.LineCount);

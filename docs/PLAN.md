@@ -12,8 +12,8 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   stable storage through deferred paint. `1.6.0-rc.1` is published: five-platform CI (including
   native Wayland and macOS ARM64 execution), a five-RID release dry run and consumption of the
   published packages from nuget.org all passed, with unchanged budgets. Stable is not cleared: the
-  unreproduced historical crash, the intermittent hosted-runner allocation, and the documented
-  accessibility/IME/signing limits still need a stable-release decision.
+  unreproduced historical crash and the documented accessibility/IME/signing limits still need a
+  stable-release decision.
 
 - **Remaining analyzer code fixes** for CUI001, CUI006â€“CUI008. CUI002/CUI003 rewrite scope disposal
   and guards; CUI004 keys repeated widgets in simple for/foreach loops. IDE-only fixes ship in
@@ -55,16 +55,6 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
 
 ## 3. Tracked gaps, not planned
 
-- **A per-frame allocation on hosted Windows runners that this repository's machines and Linux do
-  not make.** `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` measured ~571 B per frame
-  drawing a `DotChart` and an `EventTrack` with a cached label callback on windows-11-arm and ~116 B
-  on windows-latest — across four runs, inside the isolation collection and out — while x64 Windows
-  locally and every Linux leg measure 0 B. A later windows-latest run read 0 B in the first
-  ten-frame batch and 3368 B in the next, so it is the same runtime-side intermittent allocation
-  `AllocationStats.AssertSteadyStateAllocatesNothing` describes, not the widget. The test now reads
-  the frame's own draw (`LastFrame.AllocatedBytes`) and requires the median of nine ten-frame
-  batches to be zero; a dotnet-counters or dump run on a hosted runner would still say which type
-  is allocated.
 - **Historical terminal access violation, cause not proven.** A full-suite run faulted in
   Native.EndFrame while Terminal drew. Phase 3 found that CUI retains the buffer descriptor for
   deferred paint but the wrapper lent a managed field whose pin ended at P/Invoke return. The
@@ -95,20 +85,6 @@ in [ARCHITECTURE.md](ARCHITECTURE.md). Every item here passes the same gates as 
   need their own evidence. The Linux/X11 fixture must map its window when testing changed restored
   bounds: CUI deliberately does not track them for a hidden window. Do not count cross-linking
   or a Windows run as execution on another backend.
-- **One intermittent allocation in a steady-state frame.** Located, and answered by the assertion
-  rather than by a fix, because it is not the app's cost. Attributed by instrumenting the draw: over
-  20 000 frames of the Collaboration page, one frame in about five thousand allocated exactly 32 B
-  with every mark inside the page reading zero. The bytes land inside a `[LibraryImport]` call —
-  `cui_pop_disabled` on the shell's disabled gate, `cui_pop_id` inside the `ui.Id(Page)` scope — i.e.
-  after the page finished drawing, where no app code runs; 200 000 calls of those same two stubs in
-  isolation allocate 32 B once and never again, and a forced `GC.Collect()` does not re-arm them. A
-  macOS runner charged 2 040 B the same way. `AllocationStats.AssertSteadyStateAllocatesNothing` now
-  measures nine ten-frame batches after settling and requires their median to be zero: a page that
-  allocates even 8 B a frame fails every batch, while the runtime's rare few bytes cannot fail a run.
-  The earlier 2 256 B on `windows-11-arm`, the 5 712 B in
-  `InstrumentTests.CachedAxisLabelsAllocateNothingAfterWarmup` and the 88 B the `FrameCallbacks`
-  sweep used to cost belong to the same family — the frame's own draw reading zero is what the harness
-  can honestly measure.
 - **Board tiles in the semantic tree.** A `BoardItem`'s children are recorded, but their rectangles
   come back empty on a surface, so neither a test nor `dotnet cui click` can aim at a tile by what it
   drew; the widget has to publish the rectangles it laid out.
