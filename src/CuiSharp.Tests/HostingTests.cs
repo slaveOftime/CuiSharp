@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CuiSharp.Hosting;
 
 namespace CuiSharp.Tests;
@@ -275,6 +276,103 @@ public class HostingTests
         Assert.Equal(0, surface.LastFrame.AllocatedBytes);
         surface.Draw(noisy.Render, pixels);
         Assert.True(surface.LastFrame.AllocatedBytes > 0);
+    }
+
+    [Fact]
+    public async Task OverlappingFramesKeepTheirOwnAllocationTimingAndLiveState()
+    {
+        const int frameCount = 32;
+        FrameSample[] quietSamples = new FrameSample[frameCount];
+        FrameSample[] noisySamples = new FrameSample[frameCount];
+        double[] minimumDrawMs = new double[frameCount];
+        int quietPhase = 0;
+        int noisyPhase = 0;
+
+        // Blocking waits can allocate their own state inside the quiet draw. Each thread owns
+        // one phase counter instead, with bounded, allocation-free waits for the other's phase.
+        static void Meet(ref int ownPhase, ref int otherPhase)
+        {
+            int phase = ownPhase + 1;
+            Volatile.Write(ref ownPhase, phase);
+            long started = Stopwatch.GetTimestamp();
+            while (Volatile.Read(ref otherPhase) < phase)
+            {
+                if (Stopwatch.GetElapsedTime(started) >= Timeout)
+                {
+                    throw new TimeoutException("the overlapping frames did not reach their boundary");
+                }
+
+                Thread.SpinWait(64);
+            }
+        }
+
+        Task noisy = Task.Run(() =>
+        {
+            using CuiSurface surface = CuiSurface.Create(120, 80);
+            using Live live = new();
+            for (int i = 0; i < 4; i++)
+            {
+                surface.BeginFrame();
+                live.Render(surface.Ui);
+                surface.EndFrame();
+                Meet(ref noisyPhase, ref quietPhase);
+            }
+
+            for (int i = 0; i < frameCount; i++)
+            {
+                // The quiet frame opens first; neither frame can finish before both are open.
+                Meet(ref noisyPhase, ref quietPhase);
+                surface.BeginFrame();
+                byte[] allocation = new byte[64];
+                live.Render(surface.Ui);
+                Meet(ref noisyPhase, ref quietPhase);
+                surface.EndFrame();
+                noisySamples[i] = surface.LastFrame;
+                GC.KeepAlive(allocation);
+                Meet(ref noisyPhase, ref quietPhase);
+            }
+        });
+
+        try
+        {
+            using CuiSurface surface = CuiSurface.Create(120, 80);
+            for (int i = 0; i < 4; i++)
+            {
+                surface.BeginFrame();
+                surface.EndFrame();
+                Meet(ref quietPhase, ref noisyPhase);
+            }
+
+            for (int i = 0; i < frameCount; i++)
+            {
+                AllocationStats.RetireAllocationContext();
+                surface.BeginFrame();
+                long opened = Stopwatch.GetTimestamp();
+                Meet(ref quietPhase, ref noisyPhase);
+                Meet(ref quietPhase, ref noisyPhase);
+                // This observed interval must be included, regardless of how either thread is
+                // scheduled. A shared start timestamp loses the part before the noisy frame.
+                minimumDrawMs[i] = Stopwatch.GetElapsedTime(opened).TotalMilliseconds;
+                surface.EndFrame();
+                quietSamples[i] = surface.LastFrame;
+                Meet(ref quietPhase, ref noisyPhase);
+            }
+        }
+        finally
+        {
+            await noisy.WaitAsync(Timeout + Timeout);
+        }
+
+        for (int i = 0; i < frameCount; i++)
+        {
+            Assert.Equal(0, quietSamples[i].AllocatedBytes);
+            Assert.True(noisySamples[i].AllocatedBytes > 0);
+            Assert.False(quietSamples[i].IsLive);
+            Assert.True(noisySamples[i].IsLive);
+            Assert.True(quietSamples[i].DrawMs >= minimumDrawMs[i],
+                $"frame {i} lost part of its draw: {quietSamples[i].DrawMs} ms < {minimumDrawMs[i]} ms");
+            Assert.True(quietSamples[i].Frames < noisySamples[i].Frames);
+        }
     }
 
     private sealed class Asleep : Component
