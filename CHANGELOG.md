@@ -4,6 +4,10 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [Unreleased]
+
+- Add `public void Center(CuiSharp.MonitorInfo? monitor = null)` for CuiWindow and CuiApp
+
 ## [1.6.0-rc.2] — 2026-12-29
 
 Second pre-stable candidate for the CUI 1.6 family. The native pin remains

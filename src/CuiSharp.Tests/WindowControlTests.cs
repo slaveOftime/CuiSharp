@@ -904,9 +904,12 @@ public partial class WindowControlTests
         window.ToggleMaximize();
         window.RequestClose();
         window.SetTitle("Gone");
+        window.Center();
+        window.Center(new MonitorInfo { Id = "gone", WorkArea = new ScreenRectangle(0, 0, 800, 600) });
         app.Minimize();
         app.ToggleMaximize();
         app.RequestClose();
+        app.Center();
         Assert.False(app.Screenshot(new byte[320 * 240 * 4], 320, 240));
         Assert.False(app.TryGetPlacement(out _));
         Assert.False(window.TryGetPlacement(out _));
@@ -961,6 +964,63 @@ public partial class WindowControlTests
         Assert.Equal(120, second.Y);
         Assert.True(second.HasPosition);
         Assert.Equal(WindowState.Maximized, second.State);
+    }
+
+    [Fact]
+    public void CenterPlacesTheContentInTheMiddleOfTheChosenWorkArea()
+    {
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Title = "CenterWindow",
+            Width = 440,
+            Height = 320,
+            Hidden = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+        (int width, int height) = app.Window.PixelSize;
+        MonitorInfo chosen = new()
+        {
+            Id = "center-test",
+            WorkArea = new ScreenRectangle(120, 80, 1200, 800),
+        };
+
+        app.Center(chosen);
+
+        Assert.True(app.TryGetPlacement(out WindowPlacement placed));
+        Assert.Equal(120 + (1200 - width) / 2, placed.X);
+        Assert.Equal(80 + (800 - height) / 2, placed.Y);
+    }
+
+    [Fact]
+    public void CenterDefaultsToTheWindowMonitorAndLeavesThePositionForAnEmptyArea()
+    {
+        using CuiApp? app = CuiApp.Create(new CuiAppOptions
+        {
+            Title = "CenterDefault",
+            Width = 360,
+            Height = 280,
+            Hidden = true,
+            Renderer = Renderer.Software,
+        });
+        Assert.NotNull(app);
+        CuiWindow window = app.Window;
+        MonitorInfo? on = window.Monitor;
+        Assert.NotNull(on);
+        (int width, int height) = window.PixelSize;
+
+        window.Center();
+
+        Assert.True(window.TryGetPlacement(out WindowPlacement placed));
+        ScreenRectangle work = on.WorkArea;
+        Assert.Equal(work.X + (work.Width - width) / 2, placed.X);
+        Assert.Equal(work.Y + (work.Height - height) / 2, placed.Y);
+
+        window.SetPosition(140, 120);
+        window.Center(new MonitorInfo { Id = "empty" });
+        Assert.True(window.TryGetPlacement(out WindowPlacement unchanged));
+        Assert.Equal(140, unchanged.X);
+        Assert.Equal(120, unchanged.Y);
     }
 
     [Theory]

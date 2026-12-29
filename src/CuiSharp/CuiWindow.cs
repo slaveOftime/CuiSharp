@@ -147,6 +147,36 @@ public sealed class CuiWindow
     }
 
     /// <summary>
+    /// Centers the window's content in the work area of <paramref name="monitor"/>, or of
+    /// <see cref="Monitor"/> when null. Does nothing when no display is known, the window is gone,
+    /// or the work area has no size.
+    /// </summary>
+    /// <remarks>
+    /// The content size and the work area are both in physical pixels, matching
+    /// <see cref="SetPosition"/>. Passing a monitor works wherever windows can place themselves,
+    /// even where <see cref="Monitors"/> does not answer.
+    /// </remarks>
+    public void Center(MonitorInfo? monitor = null)
+    {
+        MonitorInfo? screen = monitor ?? Monitor;
+        if (screen is null)
+        {
+            return;
+        }
+
+        (int width, int height) = PixelSize;
+        ScreenRectangle work = screen.WorkArea;
+        if (width <= 0 || height <= 0 || work.Width <= 0 || work.Height <= 0)
+        {
+            return;
+        }
+
+        SetPosition(
+            work.X + (work.Width - width) / 2,
+            work.Y + (work.Height - height) / 2);
+    }
+
+    /// <summary>
     /// Reads the window's normal size and position, and whether it is (or comes back) maximized,
     /// even while it is maximized or minimized — what an app saves when it closes and hands back as
     /// <see cref="CuiAppOptions.Placement"/>. False when the window is gone.

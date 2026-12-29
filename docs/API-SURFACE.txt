@@ -584,6 +584,7 @@ public sealed class CuiSharp.CuiApp : System.IDisposable
   public static System.Int32 Run(CuiSharp.CuiAppOptions options, CuiSharp.Hosting.Component root)
   public static System.Int32 Run(CuiSharp.DrawFn draw)
   public static System.Int32 Run(CuiSharp.Hosting.Component root)
+  public void Center(CuiSharp.MonitorInfo? monitor = null)
   public void Dispose()
   public void Fullscreen()
   public void Minimize()
@@ -753,6 +754,7 @@ public sealed class CuiSharp.CuiWindow
   public System.String Backend { get; }
   public System.ValueTuple<System.Int32, System.Int32> PixelSize { get; }
   public static System.Boolean OpenUrl(System.String url)
+  public void Center(CuiSharp.MonitorInfo? monitor = null)
   public void Fullscreen()
   public void Minimize()
   public void RequestClose()
