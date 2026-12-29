@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.8
+#:package CuiSharp@1.6.0-rc.2
 
 // Kanban — a native board and calendar over one JSON file, with optional Git sync and Microsoft 365.
 //
@@ -1422,7 +1422,8 @@ internal sealed class KanbanApp
     {
         // Fit the whole day when the window allows it, like the old app grid; a short window
         // still gets a readable hour and scrolls instead of squeezing 24 rows into nothing.
-        float hourHeight = Math.Clamp((ui.ViewportSize().Y - 140f) / 24f, 40f, 52f);
+        float viewportY = ui.ViewportSize().Y;
+        float hourHeight = Math.Clamp(viewportY / 24f, 40f, 52f);
         int activated = -1;
 
         using (ui.Box(new Box { Dir = Dir.Stack, Width = Size.Fill, Height = Size.Fill }))
@@ -1432,9 +1433,9 @@ internal sealed class KanbanApp
                 StartHour = 0f,
                 EndHour = 24f,
                 HourHeight = hourHeight,
-                Height = Size.Fill,
+                Height = Size.Px(viewportY - 124),
                 ReadOnly = false,
-                Plain = true,
+                Plain = false,
             });
 
             HandleWeekPointer(ui, hourHeight);

@@ -1,6 +1,7 @@
-// #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.8
+#:project ../src/CuiSharp/CuiSharp.csproj
+// #:package CuiSharp@1.6.0-rc.2
 #:property PublishAot=true
+#:property CuiSharpStaticLink=true
 #:property OutputType=WinExe
 #:property ApplicationIcon=hotkey.ico
 #:property OptimizationPreference=Size
@@ -141,6 +142,18 @@ internal sealed class HotkeyApp : IDisposable
                 // fonts are then warm by the time Ctrl+Space arrives. In headless runs this
                 // callback never fires, so no second message loop is started there.
                 _launcher.Start();
+            },
+            Closing = window =>
+            {
+                // Closing the manager hides it while the tray icon can bring it back; the hotkeys
+                // keep firing on their own thread. Quit removes the icon first, so its close goes through.
+                if (_tray is { Visible: true, Exiting: false })
+                {
+                    Win32.ShowWindow(window.NativeWindow, ShowWindowCommand.Hide);
+                    return false;
+                }
+
+                return true;
             },
         };
 
@@ -3098,6 +3111,8 @@ internal sealed class TrayIcon : IDisposable
 
     public bool Visible => _added;
 
+    public bool Exiting => _exiting;
+
     private void Add()
     {
         Win32.NOTIFYICONDATAW data = new()
@@ -3134,15 +3149,6 @@ internal sealed class TrayIcon : IDisposable
 
     private nint OnMessage(nint hwnd, uint message, nint wParam, nint lParam)
     {
-        // The window's close button hides it: the hotkeys live on their own thread and keep
-        // firing, and the tray icon is the way back. Without an icon the window must close for
-        // real, or the app would be left running with no way to reach it.
-        if (message == Win32.WmClose && !_exiting && _added)
-        {
-            Win32.ShowWindow(hwnd, ShowWindowCommand.Hide);
-            return 0;
-        }
-
         if (message == Win32.TrayMessage)
         {
             int mouse = (int)(lParam & 0xFFFF);
@@ -3298,12 +3304,9 @@ internal sealed class LauncherBridge
 
 internal sealed class LauncherWindow : IDisposable
 {
-    // Matches Win32.ColorKey: the theme background the window is keyed out against.
-    private static readonly Color TransparentKey = Color.Rgb(0x0B0B0B);
-
     // The dark theme's violet accent. The window itself is neutral (see Options), so the hue the
     // palette is designed around has to be put back by hand.
-    private static readonly Color PaletteAccent = Color.Rgb(0xA78BFF);
+    private static readonly Color PaletteAccent = Color.Rgba(0xA78BFFA0);
 
     private const string EditCommand = "Edit captured text";
 
@@ -3317,7 +3320,6 @@ internal sealed class LauncherWindow : IDisposable
     private nint _hwnd;
     private nint _previousForeground;
     private WindowProcedure? _hook;
-    private volatile bool _armed;
     private bool _started;
     private bool _disposed;
 
@@ -3327,6 +3329,14 @@ internal sealed class LauncherWindow : IDisposable
     private bool _hadFiles;
     private int _generation;
     private LauncherView _view = LauncherView.Palette;
+
+    // Work the hotkey thread hands to the launcher thread under _gate: only the owning window
+    // thread may show, move or focus the window.
+    private bool _pendingShow;
+    private bool _pendingFocus;
+
+    // Owned by the launcher thread: it changes on WM_SETFOCUS/WM_KILLFOCUS and when showing or hiding.
+    private bool _armed;
 
     private enum LauncherView { Palette, Edit }
 
@@ -3355,7 +3365,16 @@ internal sealed class LauncherWindow : IDisposable
         }
     }
 
-    public nint Handle => _hwnd;
+    public nint Handle
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _hwnd;
+            }
+        }
+    }
 
     /// <summary>Creates the hidden window ahead of the first hotkey so opening feels instant.</summary>
     public void Start()
@@ -3389,6 +3408,7 @@ internal sealed class LauncherWindow : IDisposable
         { _ready.Wait(TimeSpan.FromSeconds(2)); }
         catch (ObjectDisposedException) { return; }
 
+        nint hwnd;
         lock (_gate)
         {
             if (_disposed)
@@ -3404,32 +3424,23 @@ internal sealed class LauncherWindow : IDisposable
             // A new generation gives the search box and the text area fresh state.
             _generation++;
             _previousForeground = Win32.GetForegroundWindow();
-            _armed = false;
+
+            // A focus request left from the previous open belongs to that generation.
+            _pendingFocus = false;
+            _pendingShow = true;
+            hwnd = _hwnd;
         }
 
-        nint hwnd = _hwnd;
-        if (hwnd == 0 || _window is not { } window)
+        if (hwnd != 0)
         {
-            return;
+            Win32.PostMessage(hwnd, Win32.LauncherMessage, 0, 0);
         }
-
-        CenterOnScreen(window);
-
-        // Showing raises the window without taking the foreground, so the app underneath keeps its
-        // selection until the capture in Complete() has read it.
-        Win32.ShowWindow(hwnd, ShowWindowCommand.ShowNoActivate);
-        Win32.PostMessage(hwnd, 0, 0, 0); // wake the idle loop so the first frame is prompt
     }
 
     /// <summary>Delivers the captured selection and makes the window ready for typing.</summary>
     public void Complete(Payload payload)
     {
-        nint hwnd = _hwnd;
-        if (hwnd == 0)
-        {
-            return;
-        }
-
+        nint hwnd;
         lock (_gate)
         {
             if (_disposed)
@@ -3439,14 +3450,51 @@ internal sealed class LauncherWindow : IDisposable
 
             _hadFiles = payload.Files.Length > 0;
             _payloadText = _hadFiles ? string.Join("\n", payload.Files) : payload.Text;
+            _pendingFocus = true;
+            hwnd = _hwnd;
         }
 
-        Win32.SetForegroundWindow(hwnd);
-        Win32.PostMessage(hwnd, 0, 0, 0); // redraw with the captured text
+        if (hwnd != 0)
+        {
+            Win32.PostMessage(hwnd, Win32.LauncherMessage, 0, 0);
+        }
     }
 
     private nint OnMessage(nint hwnd, uint message, nint wParam, nint lParam)
     {
+        if (message == Win32.LauncherMessage)
+        {
+            bool show;
+            bool focus;
+            lock (_gate)
+            {
+                show = _pendingShow;
+                focus = _pendingFocus;
+                _pendingShow = false;
+                _pendingFocus = false;
+            }
+
+            if (show)
+            {
+                _armed = false;
+                if (_window is { } window)
+                {
+                    CenterOnScreen(window);
+                }
+
+                // Showing raises the window without taking the foreground, so the app underneath
+                // keeps its selection until the capture in Complete() has read it.
+                Win32.ShowWindow(hwnd, ShowWindowCommand.ShowNoActivate);
+            }
+
+            if (focus)
+            {
+                Win32.SetForegroundWindow(hwnd);
+            }
+
+            return 0;
+        }
+
         // Arm on real focus, not on Show(): the window is first shown without activation so the
         // foreground application keeps its selection long enough to be captured.
         if (message == Win32.WmSetFocus)
@@ -3463,41 +3511,19 @@ internal sealed class LauncherWindow : IDisposable
         return _hook?.CallPrevious(hwnd, message, wParam, lParam) ?? 0;
     }
 
-    /// <summary>Centers the window in the work area of the monitor the cursor is on.</summary>
+    /// <summary>
+    /// Centers the window in the work area of the monitor the cursor is on, falling back to the
+    /// window's own monitor when the cursor cannot be read.
+    /// </summary>
     private static void CenterOnScreen(CuiWindow window)
     {
-        (int width, int height) = window.PixelSize;
-        if (width <= 0 || height <= 0)
+        MonitorInfo? monitor = null;
+        if (Win32.GetCursorPos(out Win32.POINT cursor) != 0)
         {
-            return;
+            monitor = Monitors.ForPoint(cursor.X, cursor.Y);
         }
 
-        Win32.GetCursorPos(out Win32.POINT cursor);
-        nint monitor = Win32.MonitorFromPoint(cursor, MonitorDefault.ToNearest);
-        if (monitor == 0)
-        {
-            return;
-        }
-
-        Win32.MONITORINFO info = new()
-        { cbSize = Marshal.SizeOf<Win32.MONITORINFO>() };
-        if (!Win32.GetMonitorInfoW(monitor, ref info))
-        {
-            return;
-        }
-
-        int workWidth = info.rcWork.Right - info.rcWork.Left;
-        int workHeight = info.rcWork.Bottom - info.rcWork.Top;
-        if (workWidth <= 0 || workHeight <= 0)
-        {
-            return;
-        }
-
-        // Content coordinates: SetPosition adds the window's frame, so this stays centered whatever
-        // chrome the window carries.
-        window.SetPosition(
-            info.rcWork.Left + (workWidth - width) / 2,
-            info.rcWork.Top + (workHeight - height) / 2);
+        window.Center(monitor);
     }
 
     private void Loop()
@@ -3509,8 +3535,28 @@ internal sealed class LauncherWindow : IDisposable
         catch (Exception error)
         {
             _log.Add("Quick launcher", "Window failed: " + error.Message, false);
-            _ready.Set();
+            SignalReady();
         }
+        finally
+        {
+            // CUI destroys the window before Run returns; restore the subclass on the thread that
+            // installed it before dropping the native handles.
+            _hook?.Dispose();
+            _hook = null;
+            SignalReady();
+            lock (_gate)
+            {
+                _window = null;
+                _hwnd = 0;
+            }
+        }
+    }
+
+    private void SignalReady()
+    {
+        try
+        { _ready.Set(); }
+        catch (ObjectDisposedException) { }
     }
 
     private CuiAppOptions Options() => new()
@@ -3531,27 +3577,38 @@ internal sealed class LauncherWindow : IDisposable
         // TextSecondary — the only way to keep a focused field from drawing an outline of its own.
         Accent = Accent.Neutral,
 
-        // Same reason as the manager window: a second GPU context costs another ~30 MB, and this
-        // palette is 380 x 340. Its transparency is the window's colour key, not the renderer's.
+        // Always-on blur behind the palette: only the panel is opaque, the rest shows and blurs the
+        // desktop through the window itself. The software renderer also avoids a second GPU context
+        // (another ~30 MB) for this 380 x 340 window.
+        Backdrop = Backdrop.BlurAlways,
         Renderer = Renderer.Software,
         WindowCreated = PrepareWindow,
     };
 
     private void PrepareWindow(CuiWindow window)
     {
-        _window = window;
-        _hwnd = window.NativeWindow;
+        bool disposed;
+        lock (_gate)
+        {
+            disposed = _disposed;
+            if (!disposed)
+            {
+                _window = window;
+                _hwnd = window.NativeWindow;
+            }
+        }
+
+        if (disposed)
+        {
+            // Dispose ran before the window existed; close it on its own thread and let Run exit.
+            window.RequestClose();
+            SignalReady();
+            return;
+        }
 
         // Watch WM_KILLFOCUS so clicking another window dismisses the launcher.
         _hook = new WindowProcedure(_hwnd, OnMessage);
-
-        // The palette draws its own panel on a colour-keyed canvas: the window is layered, and the
-        // one colour the panel never paints is the desktop showing through.
-        int exStyle = Win32.GetWindowLong(_hwnd, WindowLong.ExStyle);
-        Win32.SetWindowLongPtr(_hwnd, WindowLong.ExStyle, exStyle | Win32.WsExLayered);
-        Win32.SetLayeredWindowAttributes(_hwnd, Win32.ColorKey, 0, Win32.LwaColorKey);
-
-        _ready.Set();
+        SignalReady();
     }
 
     private void Draw(Ui ui)
@@ -3570,7 +3627,7 @@ internal sealed class LauncherWindow : IDisposable
 
         // The selected row takes a hint of the accent, so the palette reads as one piece; the
         // stock neutral overlay would leave it looking like just another grey.
-        style[Token.Active] = Color.Rgb(0x2E2A3C);
+        style[Token.Active] = Color.Rgba(0x2E2A3CA0);
 
         // The palette shows focus through the highlighted row and the flat fields, so a ring
         // drawn around whichever control has the keyboard is noise rather than a cue.
@@ -3581,10 +3638,10 @@ internal sealed class LauncherWindow : IDisposable
         // the beam, the icons and the selected row read.
         style[Token.Accent] = PaletteAccent;
 
-        // The spotlight paints a SURFACE background; key it out so only its glow and border show.
-        // The token is restored as soon as the card begins, before the panel and its text area draw.
+        // The spotlight paints a SURFACE background; clear it so only its glow and border show over
+        // the blurred desktop. Both tokens are restored before the panel and its text area draw.
         Color surface = style[Token.Surface];
-        style[Token.Background] = TransparentKey;
+        style[Token.Background] = Color.Transparent;
 
         LauncherView view;
         string payloadText;
@@ -3619,7 +3676,7 @@ internal sealed class LauncherWindow : IDisposable
 
         // The launcher window is the palette: one spotlight and one panel fill it with a 1 point
         // inset. Both views share that box, so switching between them moves nothing.
-        using (ui.Box(new Box { Bg = TransparentKey, Width = Size.Fill, Height = Size.Fill }))
+        using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill }))
         {
             // Read Enter, Esc and the view switch before a field or the text area can consume them.
             if (view == LauncherView.Edit)
@@ -3645,7 +3702,7 @@ internal sealed class LauncherWindow : IDisposable
 
             if (!close)
             {
-                style[Token.Surface] = TransparentKey;
+                style[Token.Surface] = Color.Transparent;
 
                 using (ui.Spotlight("launcher-spotlight", new SpotlightOpts
                 {
@@ -3662,7 +3719,6 @@ internal sealed class LauncherWindow : IDisposable
                     {
                         Width = Size.Fill,
                         Height = Size.Fill,
-                        Bg = Color.SurfaceRaised,
                         Clip = true,
                     }))
                     using (ui.Id(generation * 8 + _viewEpoch))
@@ -3686,10 +3742,10 @@ internal sealed class LauncherWindow : IDisposable
                 }
             }
 
-            // Leave a keyed framebuffer behind, so the next Show does not flash the last panel.
+            // Clear the framebuffer to transparent, so the next Show does not flash the last panel.
             if (close || triggeredId.Length > 0)
             {
-                using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill, Bg = TransparentKey }))
+                using (ui.Box(new Box { Width = Size.Fill, Height = Size.Fill, Bg = Color.Transparent }))
                 { }
             }
         }
@@ -4024,7 +4080,6 @@ internal sealed class LauncherWindow : IDisposable
             PadY = 10,
             Gap = 16,
             Wrap = true,
-            Bg = Color.SurfaceMuted,
             Justify = Justify.End,
         }))
         {
@@ -4043,7 +4098,6 @@ internal sealed class LauncherWindow : IDisposable
             PadY = 10,
             Gap = 16,
             Wrap = true,
-            Bg = Color.SurfaceMuted,
         }))
         {
             Hint(ui, "Enter", "back");
@@ -4094,9 +4148,11 @@ internal sealed class LauncherWindow : IDisposable
     private void Close(bool restoreFocus)
     {
         _armed = false;
+        nint previous;
         lock (_gate)
         {
             _view = LauncherView.Palette;
+            previous = _previousForeground;
         }
 
         nint hwnd = _hwnd;
@@ -4106,14 +4162,15 @@ internal sealed class LauncherWindow : IDisposable
         }
 
         Win32.ShowWindow(hwnd, ShowWindowCommand.Hide);
-        if (restoreFocus && _previousForeground != 0)
+        if (restoreFocus && previous != 0)
         {
-            Win32.SetForegroundWindow(_previousForeground);
+            Win32.SetForegroundWindow(previous);
         }
     }
 
     public void Dispose()
     {
+        CuiWindow? window;
         lock (_gate)
         {
             if (_disposed)
@@ -4122,20 +4179,17 @@ internal sealed class LauncherWindow : IDisposable
             }
 
             _disposed = true;
+            window = _window;
         }
 
-        _hook?.Dispose();
-        _hook = null;
-        if (_started)
+        if (!_started)
         {
-            _window?.RequestClose();
+            _ready.Dispose();
+            return;
         }
 
-        if (_started)
-        {
-            _thread.Join(1000);
-        }
-
+        window?.RequestClose();
+        _thread.Join(1000);
         _ready.Dispose();
     }
 }
@@ -4156,7 +4210,6 @@ internal enum ShowWindowCommand
 internal enum WindowLong
 {
     WndProc = -4,
-    ExStyle = -20,
 }
 
 internal enum ClipboardFormat : uint
@@ -4164,13 +4217,6 @@ internal enum ClipboardFormat : uint
     Text = 1,
     UnicodeText = 13,
     HDrop = 15,
-}
-
-internal enum MonitorDefault : uint
-{
-    ToNull = 0,
-    ToPrimary = 1,
-    ToNearest = 2,
 }
 
 internal static class Win32
@@ -4184,6 +4230,7 @@ internal static class Win32
     internal const uint WmApp = 0x8000;
     internal const uint WmHookHotkey = 0x8001;
     internal const uint TrayMessage = 0x8001; // a different window from WmHookHotkey
+    internal const uint LauncherMessage = 0x8002;
 
     internal const int WmLButtonUp = 0x0202;
     internal const int WmLButtonDblClk = 0x0203;
@@ -4193,15 +4240,6 @@ internal static class Win32
     internal const nint WmKeyUp = 0x0101;
     internal const nint WmSysKeyDown = 0x0104;
     internal const nint WmSysKeyUp = 0x0105;
-
-    // ---- layered launcher window -----------------------------------------
-
-    internal const int WsExLayered = 0x80000;
-    internal const uint LwaColorKey = 0x1;
-
-    // The dark theme's Background token (#1F1F1F) under the palette's 70% scrim lands on #0B0B0B.
-    // Keying that colour out leaves only the palette panel on the desktop.
-    internal const uint ColorKey = 0x0B0B0B;
 
     // ---- hook and input ---------------------------------------------------
 
@@ -4297,24 +4335,6 @@ internal static class Win32
     {
         public int X;
         public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct RECT
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct MONITORINFO
-    {
-        public int cbSize;
-        public RECT rcMonitor;
-        public RECT rcWork;
-        public uint dwFlags;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -4443,16 +4463,7 @@ internal static class Win32
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     internal static extern nint GetModuleHandle(string? moduleName);
 
-    // ---- windows, monitors and subclassing --------------------------------
-
-    [DllImport("user32.dll")]
-    internal static extern nint MonitorFromPoint(POINT point, MonitorDefault flags);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    internal static extern bool GetMonitorInfoW(nint monitor, ref MONITORINFO info);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-    internal static extern int GetWindowLong(nint hWnd, WindowLong index);
+    // ---- windows and subclassing -----------------------------------------
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static extern nint SetWindowLongPtr64(nint hWnd, WindowLong index, nint value);
@@ -4472,9 +4483,6 @@ internal static class Win32
 
     [DllImport("user32.dll")]
     internal static extern int IsIconic(nint hWnd);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    internal static extern bool SetLayeredWindowAttributes(nint hWnd, uint colorKey, byte alpha, uint flags);
 
     // ---- tray icon and menus ---------------------------------------------
 
