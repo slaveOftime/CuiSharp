@@ -5,7 +5,7 @@
 **Native desktop UI in plain C#.** No XAML, no WPF, no Avalonia, no web view.
 
 ![.NET](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4?style=flat-square&labelColor=24292f)
-![NativeAOT](https://img.shields.io/badge/one%20file-3.3%20MB-success?style=flat-square&labelColor=24292f)
+![NativeAOT](https://img.shields.io/badge/one%20file-1.4%20MB-success?style=flat-square&labelColor=24292f)
 ![Allocations](https://img.shields.io/badge/steady--state-0%20B%2Fframe-success?style=flat-square&labelColor=24292f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-57606a?style=flat-square&labelColor=24292f)](LICENSE)
 
@@ -41,11 +41,8 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 `1.6.0-rc.1` is the published pre-stable candidate for the CUI 1.6 family
 ([release](https://github.com/slaveOftime/CuiSharp/releases/tag/v1.6.0-rc.1)). CuiSharp patch
 numbers advance independently; the package records its exact native pin. See
-[migration](docs/MIGRATING-1.6.md) and [readiness evidence](docs/PRODUCTION-READINESS.md).
-It was verified by five-platform CI (including native Wayland and macOS ARM64 execution), a
-five-RID release dry run, and consumption of the published packages from nuget.org. No stable
-release is claimed yet: stable review still covers the unreproduced historical terminal fault, an
-intermittent hosted-runner allocation, and the documented accessibility, IME and signing limits.
+[migration](docs/MIGRATING-1.6.md), [release gates](docs/RELEASING.md) and
+[production limits](#production-limits). Stable `1.6.0` awaits final verification and approval.
 
 ## Quick start
 

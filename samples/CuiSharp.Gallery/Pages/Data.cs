@@ -15,7 +15,7 @@ internal sealed partial class GalleryApp
     {
         Section(ui, "Table", "Sortable columns, row selection and components in cells.");
 
-        int[] order = [0, 1, 2, 3, 4];
+        Span<int> order = stackalloc int[] { 0, 1, 2, 3, 4 };
         for (int i = 1; i < 5; i++)
         {
             int v = order[i], j = i - 1;
@@ -264,7 +264,6 @@ internal sealed partial class GalleryApp
     private readonly TreeNode[] _nodes = new TreeNode[7];
     private readonly string[] _nodeNames = ["src", "components", "assets", "main.c", "button.c", "dialog.c", "logo.png"];
     private readonly string[] _nodeKinds = ["folder", "folder", "folder", "file", "file", "file", "image"];
-    private readonly bool[] _nodeLoaded = [true, true, true, true, false, false, false];
     private TableSort _treeSort;
     private int _treeCursor;
     private int _menuNode = -1;
@@ -381,11 +380,6 @@ internal sealed partial class GalleryApp
                 continue;
             }
 
-            if (_nodes[i].NextSibling >= 0 && _nodes[i].Parent == parent && parent == i)
-            {
-                continue;
-            }
-
             if (first < 0)
             {
                 first = i;
@@ -402,7 +396,6 @@ internal sealed partial class GalleryApp
         _nodes[parent].FirstChild = first;
         _nodes[parent].Flags &= ~TreeNodeFlags.Loading;
         _nodes[parent].Flags |= TreeNodeFlags.HasChildren | TreeNodeFlags.Open;
-        _nodeLoaded[parent] = true;
     }
 
     private string DescribeSelection()

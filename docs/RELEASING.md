@@ -15,9 +15,9 @@ new explicitly documented compatibility boundary.
 <Version>1.6.0-rc.1</Version>
 ```
 
-The current candidate is not a stable release. [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
-records observed failures and unverified platforms; do not tag `1.6.0` until the blocking gates are
-resolved and reviewed. A local dry run does not prove remote five-RID execution or publication.
+The current candidate is not a stable release. Complete the gates below and review the
+[production limits](../README.md#production-limits) before approving `1.6.0`.
+A local dry run does not prove remote five-RID execution or publication.
 
 Three more files carry the version and are edited by hand at a bump: both templates'
 `CuiSharpVersion.defaultValue` (`CuiSharp.App` and `CuiSharp.Mini`), which are the pins a scaffolded

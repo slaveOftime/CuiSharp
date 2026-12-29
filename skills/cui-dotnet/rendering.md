@@ -119,8 +119,7 @@ WebAssembly (`-p:CuiTarget=netwasm` or `-p:CuiTarget=wasm`). CuiSharp's browser 
 `surface.GetDrawData()` once per frame, and its shared `cui-page.mjs` is the WebGL2 renderer — the
 same shaders and blending as upstream's `cui_render_gl.c`, reading vertices from typed-array views.
 The second reference is upstream's software rasterizer, `src/render/cui_render_sw.c`: the same math
-in plain C. The browser story itself — the AOT blocker it hit, what is verified — lives in
-`docs/WASM-NOTES.md`.
+in plain C. The shipped browser configuration is described below.
 
 ## Browser targets
 
