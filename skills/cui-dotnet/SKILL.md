@@ -211,9 +211,12 @@ window (1..32, ignored on GPU renderers).
 
 `Closing` can veto a close at the next frame boundary on every desktop backend (including CUI's
 own title-bar close button), and `Closed` hands over the final placement after teardown; `Monitors` answers which
-display a window is on (Windows today), and `ui.Window?.Monitor` is the one this window is on. A
-placement's fields are not all one unit — `X`/`Y` are pixels on Windows, `Width`/`Height` are
-points — so read `dotnet cui docs read hosting` before converting one.
+display a window is on (Windows today), and `ui.Window?.Monitor` is the one this window is on.
+`ui.Window?.Center()` puts the content in the middle of that display's work area, and
+`Center(monitor)` targets another `MonitorInfo`. A placement's fields are not all one unit — `X`/`Y`
+are pixels on Windows, `Width`/`Height` are points — so read `dotnet cui docs read hosting` before
+converting one. A second top-level window is a second `CuiApp.Run` on its own thread; see
+[Hosting: A second window](hosting.md#a-second-window) for the handoff and teardown pattern.
 
 ## Cheat sheet
 
@@ -235,6 +238,7 @@ points — so read `dotnet cui docs read hosting` before converting one.
 | a page that changes by itself | `WantsFrames => true` on the component, or `ui.RequestRedraw()` |
 | to look at the frame without a window | `TestApp.Start(page)` · `dotnet cui tree` |
 | per-widget scratch that survives frames | `ui.State<T>(id)` |
+| the window centered on a display | `ui.Window?.Center()` or `Center(monitor)` |
 | the window to reopen where it was | `WindowPlacementStore` (`Placement`, `Observe`, `Closed`) |
 
 ## Frame-local types and text

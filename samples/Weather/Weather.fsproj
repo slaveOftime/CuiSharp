@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CuiSharp" Version="0.6.0-preview.8" />
+    <PackageReference Include="CuiSharp" Version="1.6.0-rc.2" />
   </ItemGroup>
 
   <!-- Single-file NativeAOT: dotnet publish -c Release -r win-x64 -->

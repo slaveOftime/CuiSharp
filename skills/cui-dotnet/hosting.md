@@ -130,6 +130,12 @@ never "there is no display". CUI still opens a window at a saved position there,
 `HasPosition = false` is how the system is asked to place it. macOS (`NSScreen`) and X11 (RANDR)
 identities would each need an upstream CUI API, so nothing is guessed.
 
+`window.Center()` centers the window's content in the work area of its current `Monitor`, and
+`window.Center(monitor)` does the same on a chosen `MonitorInfo` — for example
+`window.Center(Monitors.ForPoint(x, y))` for the display under a point. Work area and content size
+are physical pixels, like `SetPosition`; without a monitor it does nothing where `Monitors` does
+not answer, while an explicit monitor works wherever windows can place themselves.
+
 The id is the OS device name (`\\.\DISPLAY2`): stable across restarts and across the desktop
 being rearranged, but assigned by Windows rather than read from the monitor, so unplugging two
 cables into different ports can swap two displays' names. A saved id that is not there any more
@@ -145,6 +151,32 @@ backend; never destroy or close them yourself. Set `CuiAppOptions.AppId` to the 
 file name without its extension for X11/Wayland desktop identity. On the frame thread, call `window.SetFollowSystemTheme(true)` for
 System. For Light or Dark, stop following first, then set the theme via `Ui.Theme` in a hosted frame
 or `app.SetTheme(...)` in a manual loop.
+
+### A second window
+
+`CuiApp.Run` owns one native `cui_app` and one window; CuiSharp does not manage a window group.
+When an app needs a second top-level window — a launcher, a preview, a tool window — run a second
+`CuiApp.Run` on a thread of its own and keep every native operation on its owning thread:
+
+- **Own the thread.** Create, draw, move, center, hide and dispose the window on the thread that
+  created it. A `CuiWindow` rejects native access from another thread; `RequestClose()` is the one
+  call meant to cross threads.
+- **Post requests through a small bridge.** Share only the state the other side needs behind a
+  lock, cache the native handle while on its owning thread, and signal it by posting a message to
+  that handle (`PostMessage`) or with `RequestClose()`. Read and apply the request inside the
+  owning thread's window procedure or frame; never touch the `CuiWindow` from the sender.
+- **Restore native hooks on their thread.** A subclassed window procedure or other native hook is
+  installed on the owning thread; dispose it there as its loop exits.
+- **Tear down explicitly.** At shutdown ask the second window to close, join its thread, then
+  release the bridge. If the main window can hide to a tray icon, let its `Closing` callback hide
+  it instead of closing, while the tray's Quit action removes the icon and lets its close proceed.
+
+CUI has no owner, parent or show/hide/activate API for a second window, so those stay platform
+calls in the app while `Center`, `TryGetPlacement`, `Closing` and `RequestClose` cover geometry and
+lifetime. Dialogs, popovers and overlays cover most secondary UI inside one window; reach for a
+second top-level window only when it has to float above the main window or outlive it on the
+desktop, and keep the thread, bridge and teardown explicit rather than sharing UI objects across
+threads.
 
 ## Async work
 

@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@0.6.0-preview.8
+#:package CuiSharp@1.6.0-rc.2
 #:package MonoTorrent@3.0.2
 
 // The properties below are what make `dotnet publish download.cs -c Release -o .`

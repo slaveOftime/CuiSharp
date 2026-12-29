@@ -272,6 +272,9 @@ public sealed unsafe class CuiApp : IDisposable
     /// </summary>
     public void SetPosition(int x, int y) => _window.SetPosition(x, y);
 
+    /// <inheritdoc cref="CuiWindow.Center"/>
+    public void Center(MonitorInfo? monitor = null) => _window.Center(monitor);
+
     /// <summary>
     /// Reads this window's normal size and position, and whether it is (or comes back) maximized,
     /// for <see cref="CuiAppOptions.Placement"/>. False after the window is disposed.
