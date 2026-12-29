@@ -31,8 +31,8 @@ when something is odd, or before debugging anything you are about to blame on th
   passed: that is the C struct's width, not a bug.
 - **Two comment blocks above one declaration.** libclang attaches only the adjacent one, so the
   paragraph above it is orphaned and unreachable — `cui_code_editor_ex`'s description sits between
-  `cui_text_mark`'s own one-liner and the struct it follows. It is in `docs/PLAN.md` §3, not a
-  generator bug to chase.
+  `cui_text_mark`'s own one-liner and the struct it follows. This is an upstream documentation
+  gap, not a generator bug to chase.
 
 ## PowerShell
 
@@ -65,8 +65,9 @@ when something is odd, or before debugging anything you are about to blame on th
 
 - **Charts, texture handles, text-buffer inputs and reorder are hand-written.** `coverage.txt` names
   the member and the file for each; `EXCLUDED` and `MANUAL` are decisions, not gaps.
-- **`cui_set_strings` / `cui_get_strings` stay `EXCLUDED`.** CUI keeps the pointer and reads it every
-  frame; the `Localization` owner that makes it safe is written up in `docs/PLAN.md`.
+- **Raw `cui_set_strings` / `cui_get_strings` are not application API.** CUI keeps the pointer and
+  reads it every frame; `Localization` and `ui.SetLocalization` own that lifetime. The owner,
+  replacement and frame-boundary rules are documented in `docs/ARCHITECTURE.md`.
 - **A section titled as a group** ("Instruments: dot-matrix chart, event track, readout, dot-matrix
   display") is one extension class with four widgets: the section is the file, not the component.
 - **An option struct with no `why` on its rename** means it took its default name (`CardOpts`), which

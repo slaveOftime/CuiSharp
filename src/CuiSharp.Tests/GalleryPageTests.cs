@@ -96,11 +96,12 @@ public class GalleryPageTests
 
     [Theory]
     [InlineData(4, "Navigation")]
+    [InlineData(7, "Data display")]
     [InlineData(29, "Creative controls")]
     [InlineData(30, "Collaboration")]
     [InlineData(31, "Voice")]
     [InlineData(32, "Boards")]
-    public void TheNewGalleryPagesDrawWithoutAllocating(int page, string heading)
+    public void TheGalleryPagesDrawWithoutAllocating(int page, string heading)
     {
         using GalleryApp gallery = new()
         { Page = page };
@@ -110,6 +111,23 @@ public class GalleryPageTests
         app.Frame(30);
         app.AssertSteadyStateAllocatesNothing();
         Assert.Empty(app.Faults);
+    }
+
+    [Fact]
+    public void TheDataPageKeepsEveryPersonInNameOrderAcrossFrames()
+    {
+        using GalleryApp gallery = new() { Page = 7 };
+        using TestApp app = TestApp.Start(gallery.Frame, 1240, 820);
+        string[] expected = ["Aiko Tanaka", "Jonas Berg", "Lena Fischer", "Priya Nair", "Tomas Rivera"];
+        for (int frame = 0; frame < 3; frame++)
+        {
+            string[] names = app.Tree.Find("Table \"people\"").Descendants()
+                .Where(node => node.Kind == "Text" && !node.Text.Contains('@'))
+                .Select(node => node.Text).ToArray();
+            Assert.Equal(expected, names);
+            Assert.Empty(app.Faults);
+            app.Frame();
+        }
     }
 
     [Fact]

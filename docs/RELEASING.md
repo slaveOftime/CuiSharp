@@ -12,12 +12,12 @@ Stable patches cannot break the public contract just to align upstream. Breaking
 new explicitly documented compatibility boundary.
 
 ```xml
-<Version>1.6.0-rc.1</Version>
+<Version>1.6.0-rc.2</Version>
 ```
 
-The current candidate is not a stable release. [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)
-records observed failures and unverified platforms; do not tag `1.6.0` until the blocking gates are
-resolved and reviewed. A local dry run does not prove remote five-RID execution or publication.
+The current candidate is not a stable release. Complete the gates below and review the
+[production limits](../README.md#production-limits) before approving `1.6.0`.
+A local dry run does not prove remote five-RID execution or publication.
 
 Three more files carry the version and are edited by hand at a bump: both templates'
 `CuiSharpVersion.defaultValue` (`CuiSharp.App` and `CuiSharp.Mini`), which are the pins a scaffolded
@@ -25,10 +25,10 @@ app writes into its project or `#:sdk` directive (`TemplateVersionTests` fails i
 and the gallery's `ReleaseVersion`. `pwsh tools/regen.ps1` moves `catalog.json`, which is
 generated.
 
-Use NuGet SemVer candidates such as `1.6.0-rc.1`, then `1.6.0` only after release approval.
+Use NuGet SemVer candidates such as `1.6.0-rc.2`, then `1.6.0` only after release approval.
 The submodule already points to official CUI master at the recorded 1.6.0-family revision; never
 patch it for release preparation. Both templates pin the version they shipped with; pass
-`--CuiSharpVersion 1.6.0-rc.1` to choose this candidate. Update the README's SDK example and dated
+`--CuiSharpVersion 1.6.0-rc.2` to choose this candidate. Update the README's SDK example and dated
 changelog section alongside the four hand-edited stamps; regenerate the API catalog and native
 provenance source with `pwsh tools/regen.ps1`.
 
@@ -163,7 +163,7 @@ dotnet cui tree --project CuiSharp.App --no-build
 Exercise the whole release without pushing packages or deploying Pages:
 
 ```sh
-gh workflow run release.yml --ref main -f version=1.6.0-rc.1 -f dry_run=true
+gh workflow run release.yml --ref main -f version=1.6.0-rc.2 -f dry_run=true
 ```
 
 Manual runs default to `dry_run`; publication requires a tag. Confirm the native, browser and pack

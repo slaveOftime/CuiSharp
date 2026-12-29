@@ -31,6 +31,15 @@ Settled. Reopening one is a design change, not a refactor.
 | D18 | **CUI chooses its Linux window backend when it is compiled, so a package that serves both display servers ships both builds, and the app names the one it wants.** The X11 library cannot open a Wayland surface — the Wayland build links no Xlib at all — and XWayland is what makes the X11 pair run on most Wayland desktops, not on a session where it is off, and never with the compositor's own fractional scale or decorations. `native/build-native.sh` therefore builds `libcui-wayland.{so,a}` beside the X11 pair, inside the same glibc-2.31 image and through the same floor check, and `CuiSharpBackend` (`auto` \| `x11` \| `wayland`) decides which pair reaches an app's output and which archive an AOT publish links, because a statically linked executable can only hold one. The Wayland pair is packed outside `runtimes/` — NuGet copies that folder into every app, and a second 2 MB library in every Linux output is not what "unused" should cost — and takes the X11 library's place wherever the app loads it — beside the executable for one RID, in place under `runtimes/<rid>/native/` for a portable build, the path `deps.json` already names — under its `libcui` name, with the X11 asset removed from the copy lists rather than left to win or lose by order. Runtime selection was rejected: `[DllImport("cui")]` is one name the loader resolves, a resolver would hide the choice from NativeAOT's static linking (D7), and a framework that guessed the session would ship the wrong library to one of the two. |
 | D19 | **Browser support ships with the package, and one project selects its target flavor through the package's MSBuild SDK.** `src/CuiSharp/Browser/` holds the shared frame host, default page assets and the two JavaScript bridges (pointer/`HEAPU8` for .NET WebAssembly, `Span<byte>` views for NetWasm). `CuiSharp.Browser.targets` compiles the host and the matching bridge into a browser app, links the wasm32 archive, and publishes the assets automatically; the boundary source is compiled by the consumer's browser SDK because .NET WebAssembly rejects `Span` JSImport signatures and NetWasm needs them. Target selection lives in `src/CuiSharp/Sdk/Sdk.props` and `Sdk/Sdk.targets`: an app names `<Project Sdk="CuiSharp/<version>">` or `#:sdk CuiSharp@<version>`, so MSBuild picks the flavor before evaluation from `CuiTarget` (`desktop` by default, `netwasm`, or `wasm`) on the command line; desktop RIDs stay on `-r`. The SDK adds the package reference itself; no template carries targeting files. The in-repo gallery imports the same SDK files directly so it builds against the source project. Targeting also carries desktop RID/NativeAOT defaults and selects `*.Browser.cs`/`*.Desktop.cs` files, so the repository keeps one gallery project and no per-runtime samples. CuiBrowserHost exposes application Configure only; internal JS exports own transport. LocationChanged carries path/query/fragment for app routing, and the gallery owns its test fixture in its index page rather than package options. |
 
+## Maintenance scope
+
+CuiSharp stays a thin, idiomatic wrapper over native CUI for small cross-platform .NET GUI tools.
+Maintain the shipped API, lightweight hosting, testing and CLI; do not grow another application
+framework, renderer/backend implementation or service/daemon. Native behavior stays upstream.
+New feature programs are not release prerequisites: fix reproducible defects, preserve the stable
+contract and existing budgets, and keep product limits explicit. The bounded checklist is
+[PLAN.md](PLAN.md).
+
 ## Layout
 
 ```
@@ -148,7 +157,7 @@ caveat about Enter. Constant and field comments become enum-member and field sum
 documentation and are dropped: a section title bar (`---- Terminal ----`), which libclang attaches to
 the declaration beneath it, and a note written to CUI's next reader (`left to right in any
 interface: see cui__keep_ltr`), which would otherwise stand in for the description the header has.
-What stays uncommented is counted in `docs/PLAN.md` rather than filled in by hand.
+What stays uncommented is left for upstream rather than filled in by hand.
 
 A `parameterStorage: value` record can mix output scalars with caller-owned const arrays, as
 `VoiceNoteState` does. Write-back preserves those managed array references while copying the scalar
