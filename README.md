@@ -38,8 +38,8 @@ CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI
 
 ## Release status
 
-`1.6.0-rc.1` is the published pre-stable candidate for the CUI 1.6 family
-([release](https://github.com/slaveOftime/CuiSharp/releases/tag/v1.6.0-rc.1)). CuiSharp patch
+`1.6.0-rc.2` is the published pre-stable candidate for the CUI 1.6 family
+([release](https://github.com/slaveOftime/CuiSharp/releases/tag/v1.6.0-rc.2)). CuiSharp patch
 numbers advance independently; the package records its exact native pin. See
 [migration](docs/MIGRATING-1.6.md), [release gates](docs/RELEASING.md) and
 [production limits](#production-limits). Stable `1.6.0` awaits final verification and approval.
@@ -70,7 +70,7 @@ The package is also the app's MSBuild SDK, so one project can publish to desktop
 WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/1.6.0-rc.1">
+<Project Sdk="CuiSharp/1.6.0-rc.2">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:

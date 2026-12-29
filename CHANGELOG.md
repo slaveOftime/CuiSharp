@@ -4,6 +4,30 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [1.6.0-rc.2] — 2026-12-29
+
+Second pre-stable candidate for the CUI 1.6 family. The native pin remains
+`604c93f1564e63d082c2858aca7bfcb8209adbca`; no public API changes or native patches.
+
+### Fixed
+
+- **Mobile browser text editing.** Soft-keyboard Backspace, Delete and Enter reach CUI even when
+  the IME reports them only through `beforeinput`. Composition commits are reconciled from the
+  hidden textarea, flushed on focus changes and not duplicated by echo input. The CJK fallback
+  is warmed on text-field focus so the first Chinese commit paints without another focus change.
+- **Browser clipboard paste.** Paste remains tied to the focused CUI field after DOM focus drift,
+  and an empty clipboard no longer reuses stale cached text.
+- **Frame measurements stay with their surface.** Overlapping frames retain their own start time,
+  allocation count and live state instead of constructing samples from shared static properties.
+  Allocation tests separate runtime bookkeeping from the measured draw and assert strict zero.
+- **The Data gallery page no longer allocates its sorting array each frame.** A small stack buffer
+  preserves the sorted rows; allocation and rendered-row regressions cover the page.
+
+### Changed
+
+- The maintenance plan is limited to release work. Obsolete readiness and browser-investigation
+  documents and the standalone probe were removed; shipped APIs, tools and platforms are unchanged.
+
 ## [1.6.0-rc.1] — 2026-12-26
 
 Pre-stable candidate for the CUI 1.6 family, pinned to
