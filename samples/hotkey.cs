@@ -1,5 +1,5 @@
-#:project ../src/CuiSharp/CuiSharp.csproj
-// #:package CuiSharp@1.6.0-rc.2
+// #:project ../src/CuiSharp/CuiSharp.csproj
+#:package CuiSharp@1.6.0
 #:property PublishAot=true
 #:property CuiSharpStaticLink=true
 #:property OutputType=WinExe

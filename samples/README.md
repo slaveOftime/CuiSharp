@@ -1,7 +1,7 @@
 # File-based samples
 
 Eight self-contained CuiSharp apps, one `.cs` file each. Each pins either
-`#:package CuiSharp@1.6.0-rc.2` or `#:project ../src/CuiSharp/CuiSharp.csproj`, with the other line
+`#:package CuiSharp@1.6.0` or `#:project ../src/CuiSharp/CuiSharp.csproj`, with the other line
 kept commented out beside it for local development, and they share the same run / publish / headless
 recipe. The icon beside each file is what the published window uses. [`publish.cs`](publish.cs) is a
 file-based script that publishes all eight apps as release native-AOT binaries
@@ -94,7 +94,7 @@ published package, while the tool only changes when you update it.
 
 [`Weather/Weather.fs`](Weather/Weather.fs) is a weather widget written in F#;
 [`Weather/Weather.fsproj`](Weather/Weather.fsproj) is a standalone project using
-the `CuiSharp` NuGet package `1.6.0-rc.2`. It reads Open-Meteo (no API key) and caches the
+the `CuiSharp` NuGet package `1.6.0`. It reads Open-Meteo (no API key) and caches the
 last response, so it paints before the network answers.
 
 ```sh
