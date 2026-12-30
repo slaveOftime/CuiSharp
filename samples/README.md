@@ -16,7 +16,7 @@ and the commands that verify a sample before you say it works.
 | [`stock.cs`](stock.cs) | A global market-cap dashboard over Eastmoney or TradingView + Yahoo, switchable in the footer, with a live tracker and cache. |
 | [`music.cs`](music.cs) | A music player over your folders: library, transport, seek bar and real-audio visualizers. |
 | [`download.cs`](download.cs) | A magnet + HTTP download manager: newest-first queue, peers, speed and a details pane. |
-| [`file.cs`](file.cs) | A file preview: markdown with inline images, CSV grids, images to zoom, and git-tracked text edited with the HEAD diff beside it. |
+| [`file.cs`](file.cs) | A file preview: markdown with inline images, CSV grids, images to zoom, git-tracked text edited with the HEAD diff beside it, no-argument launch as an autosaving untitled Markdown draft, and per-file window placement with a footer tint picker. |
 | [`hotkey.cs`](hotkey.cs) | A Windows hotkey manager: bind a global key to an app, optionally capturing the foreground selection first. |
 | [`theme-generator.cs`](theme-generator.cs) | A theme generator: every design token CUI draws with — radii, control heights, the type scale, motion, all 34 palette colours with their alpha, the four tones and the six shadow layers — edited live beside a preview of the controls that carry them, with the window's own backdrop, opacity and caption, and the state copied out as `CuiAppOptions` and `Design.Apply(ui)` C#. Publishes to one self-contained executable. |
 
@@ -41,7 +41,7 @@ dotnet run theme-generator.cs
 ```
 
 `disk.cs` also takes folders: `dotnet run disk.cs -- <folder> [folder...]`.
-`file.cs` takes the files to preview: `dotnet run file.cs -- <file> [more files...]`.
+`file.cs` takes the files to preview: `dotnet run file.cs -- <file> [more files...]`. With no path it opens an untitled Markdown draft that autosaves under `<state>/CuiFile/drafts`, restores leftover drafts on the next no-argument launch, and asks to save or discard before closing.
 `hotkey.cs` is Windows-only: a global hotkey is a RegisterHotKey, and no other platform offers one.
 
 ## Publish
@@ -69,7 +69,7 @@ dotnet cui tree --app artifacts/disk/disk --state artifacts/cui-run
 ```
 
 The apps read `CUISHARP_STATE_HOME`: `music` uses `<root>/CuiMusic`, `download` uses
-`<root>/CuiDownload`, and `stock` uses `<root>/GlobalMarketCap`. `CUISHARP_VIEWPORT` is read by the
+`<root>/CuiDownload`, `file` uses `<root>/CuiFile`, and `stock` uses `<root>/GlobalMarketCap`. `CUISHARP_VIEWPORT` is read by the
 library itself, so `--size` reports the viewport it really used whatever the sample references.
 
 `dotnet cui` is the companion tool (`dotnet tool install -g CuiSharp.Tools`). Every app repeats the
