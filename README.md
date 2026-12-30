@@ -29,48 +29,47 @@
 
 <br>
 
-CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI library written in C99 that draws every component itself. You describe the screen with plain C# calls each frame; CUI lays it out, handles input, and renders it with OpenGL or its own software rasterizer on Windows, macOS, Linux, or in the browser via WebAssembly.
+CuiSharp binds [CUI](https://github.com/yappologistic/CUI), an immediate-mode UI library written in C99
+that draws every component itself. You rebuild the screen in plain C# every frame; CUI lays it out,
+handles input, and renders it with OpenGL or its software rasterizer on Windows, macOS, Linux, or in
+the browser via WebAssembly.
 
-- **Over 200 components**, from buttons and inputs to a virtualized data grid, charts, a code editor, docking panels, and AI conversation views.
-- **One native executable.** NativeAOT links CUI statically — no runtime, no `cui.dll`, no VC++ redistributable. A single-file app is ~1.4 MB; the 33-page gallery is 3.3 MB.
-- **0 B per frame** in steady state. Labels, options, and interpolated strings format directly into a per-frame arena.
-- **Built for tests and AI agents.** Drive components in-memory without a window (`CuiSharp.Testing`), or inspect and click a live app from the shell (`dotnet cui`).
+- **Over 200 components** — inputs, virtualized data grids, charts, editors, docking, and AI views.
+- **One native executable.** NativeAOT links CUI statically with no runtime, `cui.dll`, or VC++
+  redistributable. A single-file app is ~1.4 MB; the 33-page gallery is 3.4 MB.
+- **0 B per frame** in steady state: labels, options, and interpolated strings format into a
+  per-frame arena.
+- **Built for tests and agents.** Drive components in memory with `CuiSharp.Testing`, or inspect
+  and click a running app from the shell with `dotnet cui`.
 
-## Release status
-
-`1.6.0-rc.2` is the published pre-stable candidate for the CUI 1.6 family
-([release](https://github.com/slaveOftime/CuiSharp/releases/tag/v1.6.0-rc.2)). CuiSharp patch
-numbers advance independently; the package records its exact native pin. See
-[migration](docs/MIGRATING-1.6.md), [release gates](docs/RELEASING.md) and
-[production limits](#production-limits). Stable `1.6.0` awaits final verification and approval.
+`1.6.0` is the current stable release for the CUI 1.6 family. CuiSharp patch numbers advance
+independently and each package records its exact native pin. See [migration](docs/MIGRATING-1.6.md),
+[release gates](docs/RELEASING.md), and [production limits](#production-limits).
 
 ## Quick start
 
-**Full project template** — a two-page app with live feed, theme switch, frame profiler, test project, `AGENTS.md`, and desktop/NetWasm/WebAssembly publish targets:
+**Project template** — a two-page app with live data, theming, tests, `AGENTS.md`, and desktop,
+NetWasm, and WebAssembly publishing:
 
 ```sh
 dotnet new install CuiSharp.Templates
 dotnet new cui-app -n MyApp && cd MyApp
 dotnet watch run --project MyApp
-dotnet run --project MyApp -p:CuiTarget=netwasm   # or wasm on localhost:5000
 ```
 
-**Single-file app** — no `.csproj` or solution required:
+**Single-file app** — no project or solution required:
 
 ```sh
 dotnet new cui-mini -n demo1
-dotnet watch run demo1.cs                                        # JIT build in a second or two
-dotnet publish demo1.cs -c Release -p:DebugType=none -o .  # ~1.4 MB native binary
-dotnet run demo1.cs -p:CuiTarget=netwasm                  # or wasm, published from the same file
+dotnet watch run demo1.cs
+dotnet publish demo1.cs -c Release -p:DebugType=none -o .
 ```
 
-**Existing project** (`net10.0` or `net11.0`):
-
-The package is also the app's MSBuild SDK, so one project can publish to desktop, NetWasm or
-WebAssembly without extra targeting files:
+**Existing project** (`net10.0` or `net11.0`). CuiSharp is also the app's MSBuild SDK, so one
+project can publish to desktop, NetWasm, or WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/1.6.0-rc.2">
+<Project Sdk="CuiSharp/1.6.0">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:
@@ -99,39 +98,16 @@ return CuiApp.Run(new() { Title = "Hello", Width = 420, Height = 300 }, ui =>
 });
 ```
 
-- **A frame reads and edits your fields.** No retained managed control tree, no data binding, no invalidation: conditional UI is an `if`, a list is a `for`.
-- **`Ui` and every container scope are `ref struct`.** The compiler rejects heap fields and lambda capture. Do not retain them across frames or `await`; native state belongs to its host's thread.
-- **String interpolation is zero-allocation.** `ui.Text("Saved")`, `ui.Text("Saved"u8)`, and `ui.Text($"Clicked {clicks,6:D3}")` share one overload; interpolation formats straight into the frame arena.
-
-## Size and speed
-
-| | |
-|---|---|
-| **One executable** | NativeAOT links `cui.lib` / `libcui.a` statically. A single-file app publishes at ~1.4 MB; the full 33-page gallery with embedded fonts is 3.3 MB. |
-| **Sub-millisecond frames** | 0.85 ms mean for the live gallery on the software rasterizer at 1240×820 (`--fps 900`). |
-| **0 B per frame** | Arena-backed text and stack option structs keep GC pressure at zero, even on live charts with a million samples. |
-| **0% CPU when idle** | The window sleeps until an input event, a background mutation, or an animation requests a frame. |
-| **Virtualized data** | Lists virtualize (~12 µs for 1M rows); charts decimate long feeds automatically (`ChartOpts.MaxPoints`). |
-| **Hot reload** | The frame loop is managed, so `dotnet watch` patches your UI between frames. |
-
-Methodology and benchmarks: [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Per-widget binary cost: [docs/SIZE.md](docs/SIZE.md).
-
-## Gallery
-
-Eleven of the 33 gallery pages ([all snapshots](docs/images/gallery), regenerated by `dotnet run tools/snapshots.cs`):
-
-| | | |
-|---|---|---|
-| [![Overview](docs/images/gallery/01-overview.png)](docs/images/gallery/01-overview.png) **Overview** | [![Buttons](docs/images/gallery/02-buttons.png)](docs/images/gallery/02-buttons.png) **Buttons** | [![Inputs](docs/images/gallery/03-inputs.png)](docs/images/gallery/03-inputs.png) **Inputs** |
-| [![Selection](docs/images/gallery/04-selection.png)](docs/images/gallery/04-selection.png) **Selection** | [![Navigation](docs/images/gallery/05-navigation.png)](docs/images/gallery/05-navigation.png) **Navigation** | [![Overlays](docs/images/gallery/06-overlays.png)](docs/images/gallery/06-overlays.png) **Overlays** |
-| [![Feedback](docs/images/gallery/07-feedback.png)](docs/images/gallery/07-feedback.png) **Feedback** | [![Data display](docs/images/gallery/08-data.png)](docs/images/gallery/08-data.png) **Data display** | [![Charts](docs/images/gallery/09-charts.png)](docs/images/gallery/09-charts.png) **Charts** |
-| [![Studio](docs/images/gallery/10-studio.png)](docs/images/gallery/10-studio.png) **Studio** | [![Tools](docs/images/gallery/11-tools.png)](docs/images/gallery/11-tools.png) **Tools** | [![Dark](docs/images/gallery/10-studio-dark.png)](docs/images/gallery/10-studio-dark.png) **Dark** |
+- A frame reads and edits your fields; conditional UI is an `if` and a list is a `for`.
+- `Ui` and container scopes are `ref struct` values: do not store them, capture them, or hold them
+  across frames or `await`.
+- String interpolation writes straight into the frame arena; `"text"`, `"text"u8`, and `$"..."` share
+  one overload.
 
 ## Writing UI
 
-### Layout and interactive controls
-
-Containers are `using` scopes; interactive widgets mutate your state by `ref` and return `true` when changed or clicked:
+Containers are `using` scopes. Interactive widgets mutate state by `ref` and return `true` when the
+user acts:
 
 ```csharp
 using (ui.Column(new() { Pad = 16, Gap = 8 }))          // vertical stack
@@ -149,13 +125,13 @@ using (ui.Card(new() { Id = "editor", Width = Size.Fill }))
 }
 ```
 
-- **Options** are plain structs of public fields (`ButtonOpts`, `InputOpts`, `Box`), defaulted to CUI's defaults.
-- **Stable IDs** identify state across frames; `ui.Keyed(items, key)` keeps list row IDs stable across reordering.
-- **Theme tokens** (`Color.Accent`, `ui.ColorOf(color)`, `ui.TokenColor(token)`) adapt to light and dark modes automatically.
+Options are plain structs of public fields defaulted to CUI's values. Stable IDs keep focus and
+state across frames (`ui.Keyed(items, key)` for lists), and theme tokens (`Color.Accent`,
+`ui.TokenColor(token)`) follow light, dark, accent, and style overrides automatically.
 
-### Components and async work
-
-Group state and frame logic into a `Component`. Compose children with `ui.Component(child)`:
+Group state and frame logic in a `Component`; background work uses `Mutation<T>` for one result or
+`Progressive<T>` for snapshots, and the host schedules frames as results arrive. See
+[Hosting](skills/cui-dotnet/hosting.md#async-work).
 
 ```csharp
 using CuiSharp;
@@ -167,7 +143,7 @@ sealed class CounterPage : Component
 
     protected override void Draw(Ui ui)
     {
-        if (ui.Button("Count")) 
+        if (ui.Button("Count"))
         {
             _clicks++;
         }
@@ -176,13 +152,8 @@ sealed class CounterPage : Component
 }
 ```
 
-For background work, use `Mutation` for a single result or `Progressive<T>` for streaming updates; the host schedules frames as results arrive. See [Hosting: Async work](skills/cui-dotnet/hosting.md#async-work).
-
-### Custom controls
-
-Custom controls can be `static` extension blocks on `Ui`. Cache paint delegates on an owner and
-use reusable arrays: spans cannot be captured by a deferred painter. This allocates the owner and
-delegate once, not on each frame:
+Custom controls are extension blocks on `Ui`. Cache paint delegates and reusable arrays on the owner,
+since a deferred painter cannot capture a span:
 
 ```csharp
 using CuiSharp;
@@ -219,25 +190,14 @@ sealed class SparkPage : Component
 }
 ```
 
-### Compile-time analyzers
+Roslyn analyzers and IDE fixes ship in the `CuiSharp` package (`CUI001`–`CUI008`) to catch blocking
+frames, leaked scopes, unstable ids, `async void`, per-frame allocations, and reflection JSON under
+NativeAOT.
 
-Roslyn analyzers and IDE code fixes ship inside the `CuiSharp` package to catch immediate-mode and AOT mistakes at build time:
+## Testing and automation
 
-| Rule | Catches |
-|---|---|
-| `CUI001` | Blocking I/O or sleep inside a frame |
-| `CUI002` | Container scope opened without `using` *(has quick fix)* |
-| `CUI003` | `OpenScope` body that never checks `.Open` *(has quick fix)* |
-| `CUI004` | Constant widget ID inside a loop *(has quick fix)* |
-| `CUI006` | `async void` in a component (use `Mutation` instead) |
-| `CUI007` | Heap allocation inside a frame |
-| `CUI008` | Reflection-based JSON serialization under NativeAOT |
-
-## Testing and CLI automation
-
-### In-memory tests (`CuiSharp.Testing`)
-
-Run any component headlessly in milliseconds — find controls by role or label, click, type, and assert on state or rendered pixels:
+Drive any `Component` without a window — find controls by label or role, click, type, and assert on
+state or rendered pixels:
 
 ```csharp
 var page = new TodoPage(service);
@@ -250,52 +210,28 @@ Assert.Empty(app.Faults);
 Assert.True(app.PaintedAnything());
 ```
 
-### Driving apps and serving docs (`dotnet cui`)
-
-Install the CLI tool to inspect live apps, automate headless runs, and browse offline documentation:
+`dotnet cui` inspects and drives apps headlessly or live, and carries the full guide, component
+documentation, and API catalog offline:
 
 ```sh
 dotnet tool install -g CuiSharp.Tools
+dotnet cui tree                          # controls in the last frame
+dotnet cui click Save                    # click a control and print the new frame
+dotnet cui png shot.png --size 420x720   # render a frame to a PNG
+dotnet cui session --script script.txt   # run a batch of commands
+dotnet cui docs read testing             # read a guide topic
+dotnet cui api ChartOpts                 # exact API declarations
 ```
-
-Every CuiSharp app supports headless inspection out of the box (`CUISHARP_HEADLESS=1`) — no debug build or instrumentation required:
-
-```sh
-dotnet cui tree                          # semantic control tree of the last frame
-dotnet cui tree --details                # include role, automation id, value and state
-dotnet cui find --role button Save       # find by semantic role and label
-dotnet cui click Save                    # click a control and print the resulting frame
-dotnet cui click "editor > Save"         # disambiguate by container path
-dotnet cui type Milk                     # type into the focused field
-dotnet cui png shot.png --size 420x720   # render the frame to a PNG at a given viewport
-dotnet cui tree -a 15036                 # attach to a live windowed process by PID
-dotnet cui session --script script.txt   # run a batch of commands against one process
-dotnet cui doctor                        # verify project and tool setup
-```
-
-`dotnet cui` also carries the full guide, component documentation, and API catalog offline for coding agents and developers:
-
-```sh
-dotnet cui docs                          # list all topics and bundled documents
-dotnet cui docs read testing             # read a topic
-dotnet cui docs search "decimate chart"  # search ranked sections across all docs
-dotnet cui api ChartOpts                 # exact C# declarations and field summaries
-dotnet cui icons chart                   # search built-in Lucide icon glyphs
-```
-
-To onboard an AI coding assistant in your repository, add this paragraph to your project's `AGENTS.md`:
-
-> This project uses CuiSharp. Run `dotnet cui docs` before writing UI code. Use `dotnet cui docs search "<question>"` and `dotnet cui docs read <topic>` for rules and pitfalls, `dotnet cui api <Name>` for exact signatures, and `dotnet cui tree` / `find` / `click` / `png` to verify what the build draws. Put checks that must keep holding in the test project with `CuiSharp.Testing`.
 
 ## Install and publish
 
 ```sh
-dotnet add package CuiSharp              # library + analyzers + native binaries
+dotnet add package CuiSharp              # library, analyzers, native binaries
 dotnet add package CuiSharp.Testing      # headless test driver
-dotnet tool install -g CuiSharp.Tools    # `dotnet cui` CLI
+dotnet tool install -g CuiSharp.Tools    # dotnet cui CLI
 ```
 
-Enable NativeAOT when publishing with a Runtime Identifier (already set in `cui-app` and `cui-mini` templates):
+Enable NativeAOT for publishing with a Runtime Identifier (the templates already do this):
 
 ```xml
 <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
@@ -307,50 +243,45 @@ Enable NativeAOT when publishing with a Runtime Identifier (already set in `cui-
 dotnet publish -c Release -r win-x64     # or win-arm64, linux-x64, linux-arm64, osx-arm64
 ```
 
-NativeAOT links `cui.lib` / `libcui.a` statically into a single executable with no external `cui.dll` or `libcui.so`. Publish on the target OS (Linux requires `libx11-dev` at build time and **glibc 2.31+** at runtime; see [native-abi.md](skills/cui-dotnet/native-abi.md)).
-
-On Linux the package carries both window backends, because CUI picks one when it is compiled: the
-default X11 library (which also runs on a Wayland desktop through XWayland) and a native Wayland one.
-An app that wants the native Wayland path sets it in its project file:
-
-```xml
-<PropertyGroup>
-  <CuiSharpBackend>wayland</CuiSharpBackend>
-</PropertyGroup>
-```
+NativeAOT links `cui.lib` / `libcui.a` statically into one executable with no `cui.dll` or
+`libcui.so` beside it. Publish on the target OS; Linux needs `libx11-dev` at build time and
+**glibc 2.31+** at runtime (see [native-abi.md](skills/cui-dotnet/native-abi.md)). On Linux the
+package carries both X11 and Wayland builds; set `<CuiSharpBackend>wayland</CuiSharpBackend>` in the
+project to use native Wayland.
 
 ## Production limits
 
-- **Accessibility:** the recorded semantic tree is for testing/automation. It is not an OS
-  accessibility provider: no UIA, AT-SPI or NSAccessibility integration is shipped. Password/OTP
-  nodes withhold values and masked lengths, but apps still own and must protect their real state.
-- **Input:** browser smoke covers the tested clipboard/IME/touch paths, not every IME, language,
-  assistive technology or browser. Static shaping and emoji/font support follow CUI's capabilities.
-- **Platforms:** Windows x64 and isolated Linux/X11 have local execution evidence. Native Wayland,
-  macOS and ARM64 execution need their own release-runner evidence; cross-linking is not execution.
-  Linux CJK creation also covers Droid fallback and local Noto paths. The historical terminal
-  crash's cause remains unproven after fixing a deferred lifetime; collection/teardown stress passes.
-- **Distribution:** one native window per app; macOS signing/notarization and platform installers are
-  application release work. The four NuGet packages do not provide a signed application bundle.
+- **Accessibility:** the recorded semantic tree is for testing and automation, not an OS
+  accessibility provider. No UIA, AT-SPI, or NSAccessibility integration ships. Password/OTP nodes
+  withhold values and masked lengths, but apps own and must protect their real state.
+- **Input:** browser smoke covers tested clipboard, IME, and touch paths, not every IME, language,
+  assistive technology, or browser. Static shaping and emoji/font support follow CUI's capabilities.
+- **Platforms:** CI executes the suite on Windows x64/ARM64, Linux x64/ARM64, and macOS x64, native
+  Wayland under Weston, and macOS ARM64 tests plus a real window screenshot; cross-linking alone is
+  not execution. Local evidence covers Windows x64 and isolated Linux/X11; Linux CJK creation also
+  covers Droid fallback and local Noto paths. The historical terminal crash's cause remains unproven
+  after fixing a deferred lifetime; collection/teardown stress passes.
+- **Distribution:** one native window per app. macOS signing/notarization and installers are
+  application release work; the four NuGet packages do not provide a signed application bundle.
 
 ## Documentation
 
-The [`skills/cui-dotnet/`](skills/cui-dotnet) folder is self-contained and ships inside both the NuGet package and `dotnet cui`:
+The [`skills/cui-dotnet/`](skills/cui-dotnet) folder is self-contained and ships in both the NuGet
+package and `dotnet cui`:
 
-| Guide | What it covers |
+| Guide | Contents |
 |---|---|
-| [Authoring guide (`SKILL.md`)](skills/cui-dotnet/SKILL.md) | **Start here:** frame model, workflow, layout, state, and common pitfalls |
-| [One-line reference (`llms.txt`)](skills/cui-dotnet/llms.txt) | Every widget and signature on a single line |
-| [API reference (`api/`)](skills/cui-dotnet/api/) | Per-section component signatures, `Options`, `Records`, and `Ui` members |
-| [Hosting (`hosting.md`)](skills/cui-dotnet/hosting.md) | `Component`, `Mutation<T>`, `Progressive<T>`, dependency injection |
-| [Components (`widgets.md`)](skills/cui-dotnet/widgets.md) & [more](skills/cui-dotnet/widgets-more.md) | Visual behavior, options, and keyboard shortcuts for every widget |
-| [Rendering (`rendering.md`)](skills/cui-dotnet/rendering.md) | OpenGL vs. software rasterizer and custom draw-data integration |
-| [Native ABI (`native-abi.md`)](skills/cui-dotnet/native-abi.md) | Packaged RIDs, glibc floor, and native build provenance |
-| [Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) | Binding pipeline, design rules, and maintainer invariants |
+| [Authoring guide](skills/cui-dotnet/SKILL.md) | Frame model, layout, state, styling, pitfalls — start here |
+| [API reference](skills/cui-dotnet/api/) | Generated signatures, options, records, and `Ui` members |
+| [Components](skills/cui-dotnet/widgets.md) | Behavior, options, and keyboard shortcuts for every widget |
+| [Hosting](skills/cui-dotnet/hosting.md) | `Component`, `Mutation<T>`, `Progressive<T>`, dependency injection |
+| [Rendering](skills/cui-dotnet/rendering.md) | OpenGL vs. software rasterizer and custom draw data |
+| [Native ABI](skills/cui-dotnet/native-abi.md) | RIDs, glibc floor, and native provenance |
+| [Architecture](docs/ARCHITECTURE.md) | Binding pipeline and maintainer invariants |
 
 ## Building from source
 
-Building this repository requires **both** the .NET 10 SDK and the .NET 11 SDK (`dotnet --list-sdks` must list `10.0.*` and `11.0.*`).
+Requires the **.NET 10 and .NET 11 SDKs** (`dotnet --list-sdks`).
 
 ```sh
 git clone --recurse-submodules https://github.com/Slaveoftime/CuiSharp.git
@@ -361,10 +292,14 @@ dotnet test  CuiSharp.slnx -c Release
 dotnet run --project samples/CuiSharp.Gallery
 ```
 
-- **Standalone samples:** [`samples/`](samples/README.md) includes four single-file apps (Disk Usage, Global Market Cap, Music, Downloads).
-- **Gallery:** [`samples/CuiSharp.Gallery/`](samples/CuiSharp.Gallery/README.md) is one project that publishes the 33-page gallery as a desktop NativeAOT app, a NetWasm page, or a .NET WebAssembly page — `dotnet run --project samples/CuiSharp.Gallery -p:CuiTarget=netwasm` serves it on `localhost:5080`.
-- **Generated bindings:** `Interop/*.g.cs`, `Rendering/*.g.cs`, `Ui/*.g.cs`, `Icons.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, and the generated docs under `skills/cui-dotnet/` are produced from the CUI headers and built assembly. Never hand-edit them — change `tools/bindgen.cs` or `bindings/overrides.json` and run `pwsh tools/regen.ps1`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PLAN.md](docs/PLAN.md).
+- **Samples:** [`samples/`](samples/README.md) has eight single-file apps and the F# weather sample.
+- **Gallery:** [`samples/CuiSharp.Gallery/`](samples/CuiSharp.Gallery/README.md) publishes the same
+  33-page project as a desktop NativeAOT app, NetWasm page, or .NET WebAssembly page.
+- **Generated bindings:** never edit `.g.cs`, `bindings/{api.json,docs-plan.json,coverage.txt}`, or
+  generated files under `skills/cui-dotnet/`; change `tools/bindgen.cs` or
+  `bindings/overrides.json` and run `pwsh tools/regen.ps1`.
 
 ## License
 
-MIT. [CUI](https://github.com/yappologistic/CUI) is MIT. Icons are [Lucide](https://lucide.dev) (ISC). Fonts are [Inter](https://rsms.me/inter/) and [Geist](https://vercel.com/font) (OFL 1.1).
+MIT. [CUI](https://github.com/yappologistic/CUI) is MIT. Icons are [Lucide](https://lucide.dev)
+(ISC). Fonts are [Inter](https://rsms.me/inter/) and [Geist](https://vercel.com/font) (OFL 1.1).

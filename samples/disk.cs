@@ -98,7 +98,7 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
 
         // Folder and file names come from whatever the disk holds: any script, and emoji; the
         // bundled faces are Latin, and a missing glyph draws nothing. Cached after the first call.
-        // ui.UseSystemFontFallbacks();
+        ui.UseSystemFontFallbacks();
 
         ThemeStyle theme = ui.Style;
         theme[Token.Surface] = new Color(18, 18, 18, 50);

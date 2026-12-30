@@ -254,8 +254,8 @@ ui.LineChart("live", _series, new ChartOpts { Height = 300 });
 ## Real time
 
 `--fps` runs a 600-point window over a one-million-sample feed, one new sample per frame, decimated
-and rasterized, 900 frames at 1280x720. An earlier revision measured 1.38 ms — the difference is
-the 1240x820 window the harness now draws.
+and rasterized, 900 frames at 1280x720; an earlier revision measured 1.38 ms before the harness
+settled on that window.
 
 | | mean | p50 | p95 | p99 |
 |---|---|---|---|---|

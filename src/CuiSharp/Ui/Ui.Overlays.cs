@@ -1,6 +1,5 @@
-// Transitional wrappers that stay hand-written until Phase 2, Step 3.
-// Charts, texture handles, text-buffer inputs and reorder keep ownership or
-// pooling concerns the mechanical mapping cannot express yet.
+// Hand-written wrappers for operations the mechanical mapping cannot express:
+// ownership, pooling, recording and keyed scopes.
 using CuiSharp.Interop;
 
 namespace CuiSharp;

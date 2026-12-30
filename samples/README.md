@@ -1,11 +1,11 @@
 # File-based samples
 
-Eight self-contained CuiSharp apps, one `.cs` file each. Each starts with
-`#:package CuiSharp@1.6.0-rc.2`, so it builds against that published package, with
-`#:project ../src/CuiSharp/CuiSharp.csproj` kept commented out beside it for local development,
-and they share the same run / publish / headless recipe. The icon beside each file is what the
-published window uses. [`publish.cs`](publish.cs) is a file-based script that publishes all eight
-apps as release native-AOT binaries (`dotnet run samples/publish.cs`); it is not itself an app.
+Eight self-contained CuiSharp apps, one `.cs` file each. Each pins either
+`#:package CuiSharp@1.6.0-rc.2` or `#:project ../src/CuiSharp/CuiSharp.csproj`, with the other line
+kept commented out beside it for local development, and they share the same run / publish / headless
+recipe. The icon beside each file is what the published window uses. [`publish.cs`](publish.cs) is a
+file-based script that publishes all eight apps as release native-AOT binaries
+(`dotnet run samples/publish.cs`); it is not itself an app.
 
 Changing one? [AGENTS.md](AGENTS.md) is the conventions page: file shape, C# style, frame rules,
 and the commands that verify a sample before you say it works.
@@ -18,10 +18,11 @@ and the commands that verify a sample before you say it works.
 | [`download.cs`](download.cs) | A magnet + HTTP download manager: newest-first queue, peers, speed and a details pane. |
 | [`file.cs`](file.cs) | A file preview: markdown with inline images, CSV grids, images to zoom, git-tracked text edited with the HEAD diff beside it, no-argument launch as an autosaving untitled Markdown draft, and per-file window placement with a footer tint picker. |
 | [`hotkey.cs`](hotkey.cs) | A Windows hotkey manager: bind a global key to an app, optionally capturing the foreground selection first. |
+| [`kanban.cs`](kanban.cs) | A native board and calendar over one JSON file, with optional Git sync, Microsoft 365 sign-in and subscribed ICS calendars. |
 | [`theme-generator.cs`](theme-generator.cs) | A theme generator: every design token CUI draws with — radii, control heights, the type scale, motion, all 34 palette colours with their alpha, the four tones and the six shadow layers — edited live beside a preview of the controls that carry them, with the window's own backdrop, opacity and caption, and the state copied out as `CuiAppOptions` and `Design.Apply(ui)` C#. Publishes to one self-contained executable. |
 
-The six packaged samples that print what the machine holds call `ui.UseSystemFontFallbacks()` every frame: the bundled faces are Latin, and a
-folder name, a download name, a music tag or a file path can be written in any script — or carry an
+The packaged samples that display names or paths from the machine call `ui.UseSystemFontFallbacks()` every frame: the bundled faces are Latin, and a
+folder name, a download name, a music tag, a file path or an app name can be written in any script — or carry an
 emoji — so
 the apps install the faces the machine has instead of drawing those glyphs as nothing. Asking is
 pixels, so the search runs on the pool: the first frames draw every label in the bundled faces, the

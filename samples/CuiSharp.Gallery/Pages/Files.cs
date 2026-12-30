@@ -1,4 +1,4 @@
-// Page 28 of 28: a file browser, open and save dialogs, and a small shell over
+// Page 28 of 33: a file browser, open and save dialogs, and a small shell over
 // the same folder.
 // Part of the CuiSharp.Gallery sample: Files
 using CuiSharp;

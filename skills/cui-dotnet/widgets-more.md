@@ -596,7 +596,7 @@ cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER) {
 }
 ```
 
-It takes the same `cui_status` as the status button. While the status is `CUI_STATUS_BUSY` it is the comet ring of the [dither spinners](components.md#dither-spinners). When the status turns to `CUI_STATUS_SUCCESS` a disc in the success color dissolves in over 0.35 seconds with a check cut out of it in the background color; `CUI_STATUS_ERROR` does the same in the danger color with a cross. The result holds until 1.8 seconds after the change, then dissolves away over 0.6 seconds. `keep` holds it for as long as you call it. `CUI_STATUS_IDLE` shows nothing. It keeps its space throughout, so the text beside it does not move.
+It takes the same `cui_status` as the status button. While the status is `CUI_STATUS_BUSY` it is the comet ring of the [dither spinners](widgets.md#dither-spinners). When the status turns to `CUI_STATUS_SUCCESS` a disc in the success color dissolves in over 0.35 seconds with a check cut out of it in the background color; `CUI_STATUS_ERROR` does the same in the danger color with a cross. The result holds until 1.8 seconds after the change, then dissolves away over 0.6 seconds. `keep` holds it for as long as you call it. `CUI_STATUS_IDLE` shows nothing. It keeps its space throughout, so the text beside it does not move.
 
 Returns true while it shows something, so after a result you can stop calling it once it returns false. The id keeps the time of the last change; a status that changes again starts over. Options: `size` in points (20) and `color` for the ring. It asks for 30 frames a second while the ring turns and while the disc dissolves in or away, one frame at the end of the hold, and none after that. Under reduced motion the ring holds still, and the result shows at once and goes at once when the hold and the dissolve would have ended.
 
@@ -644,7 +644,7 @@ if (cui_data_grid_begin(ui, "people", cols, 3, 2000, &first, &last, .height = CU
 }
 ```
 
-Only the rows in view are built, so the row count barely matters. When rows are removed, the scroll position and visible range are adjusted in the same frame. Headers are sticky; drag a header edge to resize a column; click a sortable header to set `sort` (you reorder your data); a column with `descending_first` starts high to low, as in the [table](components.md#table). With `selected`, a checkbox column appears and rows select like a spreadsheet: click, Shift+click for a range, Ctrl+click to toggle, Ctrl+A for all, arrows to move the cursor, Esc to clear. Editable cells start on double click or Enter and commit on Enter or clicking away.
+Only the rows in view are built, so the row count barely matters. When rows are removed, the scroll position and visible range are adjusted in the same frame. Headers are sticky; drag a header edge to resize a column; click a sortable header to set `sort` (you reorder your data); a column with `descending_first` starts high to low, as in the [table](widgets.md#table). With `selected`, a checkbox column appears and rows select like a spreadsheet: click, Shift+click for a range, Ctrl+click to toggle, Ctrl+A for all, arrows to move the cursor, Esc to clear. Editable cells start on double click or Enter and commit on Enter or clicking away.
 
 The filter bar keeps one bit mask per field in `selected`. Each active field shows as a chip. Choosing a field in "Filter" adds its chip and opens its value list. Click a chip to reopen the list, or "Clear all" to reset the filters. `cui_tree_cell` draws a disclosure chevron and indentation inside any table or grid cell for tree tables.
 
@@ -1662,7 +1662,7 @@ You own the graph: node, pin and link ids are your integers, the editor moves th
 
 ### Board
 
-Boxes placed freely on a canvas, holding anything, joined by lines from box to box: mind maps, concept maps and whiteboards. [`examples/mindmap.c`](../examples/mindmap.c) is a whole mind map built on it: ideas with notes, lists, pictures and video links, a panel that edits what is selected, and a context menu.
+Boxes placed freely on a canvas, holding anything, joined by lines from box to box: mind maps, concept maps and whiteboards. `examples/mindmap.c` is a whole mind map built on it: ideas with notes, lists, pictures and video links, a panel that edits what is selected, and a context menu.
 
 ```c
 static cui_node_view view;                                   /* pan and zoom, kept by you */
@@ -1699,7 +1699,7 @@ The wheel zooms around the pointer (10% to 400%). Dragging the empty canvas pans
 
 ## More charts
 
-These follow the same rules as the [core charts](components.md#charts): a tooltip on hover, an intro animation, theme colors. Each returns the index of the mark that was clicked, or -1. Series colors come from a palette checked for color blindness in both modes: neighbouring series stay apart for protanopia and deuteranopia, and the palette rotates so the first series sits next to your accent. Charts that compare amounts on one scale use one color instead: the heatmaps step up to the accent, the bar list uses shades of one hue, and the treemap uses neutral tiles with the accent only on the tile you point at or select.
+These follow the same rules as the [core charts](widgets.md#charts): a tooltip on hover, an intro animation, theme colors. Each returns the index of the mark that was clicked, or -1. Series colors come from a palette checked for color blindness in both modes: neighbouring series stay apart for protanopia and deuteranopia, and the palette rotates so the first series sits next to your accent. Charts that compare amounts on one scale use one color instead: the heatmaps step up to the accent, the bar list uses shades of one hue, and the treemap uses neutral tiles with the accent only on the tile you point at or select.
 
 ### Heatmap
 
@@ -1889,7 +1889,7 @@ cui_loader(ui, .style = CUI_LOADER_DOTS);    /* also BARS, PULSE, ORBIT, GRID */
 cui_loader(ui, .style = CUI_LOADER_PULSE, .size = 32, .color = CUI_COLOR_ACCENT);
 ```
 
-A loader returns nothing, takes no `id` and keeps no state: it draws for as long as you call it, so call it only while the work is running. The five styles are `CUI_LOADER_DOTS` (the default), `CUI_LOADER_BARS`, `CUI_LOADER_PULSE`, `CUI_LOADER_ORBIT` and `CUI_LOADER_GRID`. `size` is the width in points and defaults to 24; every style is square except the dots, which are half as tall. `color` defaults to the secondary text color. While a loader is on screen the window redraws every frame, so an idle app does not sleep until it is gone. A loader says that something is happening, not how much is done: use `cui_progress` when you know the fraction, and `cui_spinner` for the plain ring or for loading animations in dots (see [Dither spinners](components.md#dither-spinners)).
+A loader returns nothing, takes no `id` and keeps no state: it draws for as long as you call it, so call it only while the work is running. The five styles are `CUI_LOADER_DOTS` (the default), `CUI_LOADER_BARS`, `CUI_LOADER_PULSE`, `CUI_LOADER_ORBIT` and `CUI_LOADER_GRID`. `size` is the width in points and defaults to 24; every style is square except the dots, which are half as tall. `color` defaults to the secondary text color. While a loader is on screen the window redraws every frame, so an idle app does not sleep until it is gone. A loader says that something is happening, not how much is done: use `cui_progress` when you know the fraction, and `cui_spinner` for the plain ring or for loading animations in dots (see [Dither spinners](widgets.md#dither-spinners)).
 
 ### Dock
 
@@ -2088,7 +2088,7 @@ cui_title_bar(ui, "title", .icon = CUI_ICON_NOTEBOOK_PEN, .title = "Notes") {
 
 The bar is 40 points high, with an optional `icon` in the accent color and a `title`, then the app's controls, and minimize, maximize or restore, and close at the end. Give the controls `CUI_SIZE_SM`. The empty space and the title move the window and a double click there maximizes or restores it; the controls stay controls, and while one is pressed the bar does not move the window. Close turns red under the pointer, a fixed-size window has no maximize button, a fullscreen one has a restore button that leaves fullscreen, and the window buttons are not in the Tab order, as on the system's title bar. While the window is in the background the title and the window buttons dim. Like the other bars it has no fill of its own and a hairline under it (`.no_border` drops it).
 
-The window buttons appear only where the system's title bar is gone: on Windows with [`custom_title_bar`](apps.md#your-own-title-bar). Everywhere else, and in an app without the option, the system keeps its title bar and `cui_title_bar` is the same bar without window buttons, so one layout serves both. A sidebar can reach up into the title bar: give the sidebar's column a segment of its own with `.no_window_buttons` and put the main one at the top of the content beside it. Each segment moves the window; up to four make up the title bar of one frame. [`examples/titlebar.c`](../examples/titlebar.c) shows both.
+The window buttons appear only where the system's title bar is gone: on Windows with `custom_title_bar`. Everywhere else, and in an app without the option, the system keeps its title bar and `cui_title_bar` is the same bar without window buttons, so one layout serves both. A sidebar can reach up into the title bar: give the sidebar's column a segment of its own with `.no_window_buttons` and put the main one at the top of the content beside it. Each segment moves the window; up to four make up the title bar of one frame. `examples/titlebar.c` shows both.
 
 ### Menu bar
 
@@ -2209,7 +2209,7 @@ The layout uses the previous frame's size, so a panel that appears or reopens sh
 
 ## Instruments
 
-Components for an interface that reads like an instrument: values drawn as dots, labels in the monospaced font, hairlines and one accent. They work together, and [`examples/caffeine.c`](../examples/caffeine.c) puts all five on one screen: drag a cup along the time axis and the curve, the peak and the verdict follow.
+Components for an interface that reads like an instrument: values drawn as dots, labels in the monospaced font, hairlines and one accent. They work together, and `examples/caffeine.c` puts all five on one screen: drag a cup along the time axis and the curve, the peak and the verdict follow.
 
 ### Dot-matrix chart
 
@@ -2250,7 +2250,7 @@ cui_dot_chart(ui, "spent", series, 1, 12, .x_min = 1, .x_max = 12, .x_step = 1,
 
 The result reports the sample under the pointer or the keyboard cursor (`hovered`, its `x` and the stacked `value`, or -1), and `clicked` with the exact `x` of a click. The readout beside the cursor shows the time and the value with `unit`; `no_readout` hides it.
 
-In a right-to-left interface the chart keeps time running left to right, like the other time-based components, and Right still moves later. Its labels and readout are drawn with the library's text, so Persian and Arabic labels are shaped when CUI is built with `CUI_TEXT_SHAPING` and a font that covers them is loaded ([Text in other languages](integration.md#text-in-other-languages)).
+In a right-to-left interface the chart keeps time running left to right, like the other time-based components, and Right still moves later. Its labels and readout are drawn with the library's text, so Persian and Arabic labels are shaped when CUI is built with `CUI_TEXT_SHAPING` and a font that covers them is loaded (Text in other languages).
 
 Keyboard: Tab focuses the chart, Left and Right move the readout a sample (Shift: ten), Home and End jump to the first and last sample, Enter clicks at the cursor, and Esc hides the readout. When neither the pointer nor the keys have picked a sample, Enter or Space puts the cursor on the middle sample and clicks there.
 
@@ -2454,7 +2454,7 @@ if (cui_option_action(ui, "Save as", formats, 3, &fmt, CUI_ICON_DOWNLOAD, .toolt
     save(fmt);
 ```
 
-The choice is the [segmented control](components.md#segmented-control) in its small size, filling the row, and the button is a ghost icon button named by `tooltip`. The call returns `CUI_WELL_CHANGED` when the choice changed and `CUI_WELL_ACTION` when the button was pressed. `action_on` shows the button pressed, `action_disabled` turns it off, and `value` puts text at the right of the label, such as the file size of the chosen format.
+The choice is the [segmented control](widgets.md#segmented-control) in its small size, filling the row, and the button is a ghost icon button named by `tooltip`. The call returns `CUI_WELL_CHANGED` when the choice changed and `CUI_WELL_ACTION` when the button was pressed. `action_on` shows the button pressed, `action_disabled` turns it off, and `value` puts text at the right of the label, such as the file size of the chosen format.
 
 Keyboard: Tab reaches the choice, then the button. Left and Right move the choice, Enter or Space presses the button.
 

@@ -1,4 +1,4 @@
-// Page 24 of 28: heatmap, calendar heatmap, treemap, radar, funnel, split bar,
+// Page 24 of 33: heatmap, calendar heatmap, treemap, radar, funnel, split bar,
 // waffle, sankey, bar list, activity rings, scatter, radial gauges and candles.
 // Part of the CuiSharp.Gallery sample: More charts
 using CuiSharp;

@@ -149,12 +149,15 @@ public class PackagedDocsTests
             Assert.StartsWith("<!-- Copied from " + source, bundled, StringComparison.Ordinal);
             string body = bundled[(bundled.IndexOf("-->", StringComparison.Ordinal) + 3)..].TrimStart();
 
-            // The only difference is the one this folder cannot carry: the screenshots, and the
-            // names the two pages use for each other.
+            // The only differences are the things this folder cannot carry: the screenshots,
+            // links to CUI's other documentation pages, links to CUI's examples, and the names
+            // the two pages use for each other.
             string expected = Regex.Replace(original, "<picture>.*?</picture>\\s*", "", RegexOptions.Singleline);
             expected = Regex.Replace(expected, "<img[^>]*>\\s*", "");
             expected = Regex.Replace(expected, @"!\[[^\]]*\]\(images/[^)]*\)\s*", "");
-            expected = expected.Replace("](components-more.md)", "](widgets-more.md)").Replace("](components.md)", "](widgets.md)");
+            expected = expected.Replace("](components-more.md", "](widgets-more.md").Replace("](components.md", "](widgets.md");
+            expected = Regex.Replace(expected, @"\[([^\]]+)\]\((?:integration|layout|apps)\.md(?:#[^)]*)?\)", "$1");
+            expected = Regex.Replace(expected, @"\[([^\]]+)\]\(\.\./examples/([^)]+)\)", "`examples/$2`");
 
             Assert.Equal(expected.ReplaceLineEndings("\n").TrimEnd(), body.ReplaceLineEndings("\n").TrimEnd());
             Assert.DoesNotContain("images/", body, StringComparison.Ordinal);

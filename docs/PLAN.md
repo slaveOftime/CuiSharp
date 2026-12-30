@@ -1,4 +1,4 @@
 # Remaining work
 
-- Complete the release gates in [RELEASING.md](RELEASING.md).
-- Prepare the `1.6.0` release notes and version stamps; publish after approval.
+- No pending release work for `1.6.0`. For the next release, complete the gates in
+  [RELEASING.md](RELEASING.md).

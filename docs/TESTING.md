@@ -34,7 +34,7 @@ coverage. The old per-record discovery cost was small (about 0.26 s in the origi
 is primarily a simpler maintenance/reporting boundary, not a promised speedup.
 
 Subprocess-heavy package/tool suites remain independent where they prove different published
-contracts. Full Windows Phase 2 reported 61.9 s test wall time, including the isolated window/
+contracts. The full Windows suite reported 61.9 s test wall time, including the isolated window/
 allocation collection. Sum of parallel TRX test durations is **not** wall time. Do not convert a
 slow real package consumer into a source-shape assertion or relax size/allocation budgets to
 reach a test-count or latency quota.
@@ -78,7 +78,7 @@ while paint is still pending. Text and line storage were unmanaged already; the 
 too. Compacting-collection tests assert scrollback and real pixel consistency through deferred
 paint, then verify clearing changes the pixels. Disposal is idempotent.
 
-The isolated old-wrapper experiments completed without an access violation and did not observe
+The isolated old-wrapper tests completed without an access violation and did not observe
 descriptor movement on this runtime. This is a verified unsafe lifetime by source, **not** proof
 that it caused the historical full-suite crash. Keep that distinction in the release report;
 passing repeated suites is useful evidence but cannot retrospectively identify a fault's cause.

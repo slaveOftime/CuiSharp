@@ -1,4 +1,4 @@
-// Page 11 of 28: the workspace tools: terminal, file browser, image viewer and
+// Page 11 of 33: the workspace tools: terminal, file browser, image viewer and
 // cropper, emoji picker and a guided tour.
 // Part of the CuiSharp.Gallery sample: Tools
 using CuiSharp;

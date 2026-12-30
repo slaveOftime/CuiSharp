@@ -1,4 +1,4 @@
-// Page 25 of 28: text effects, gradient text and spotlight cards, loaders,
+// Page 25 of 33: text effects, gradient text and spotlight cards, loaders,
 // a dock, control tiles, a now-playing card, a waveform and a tab bar.
 // Part of the CuiSharp.Gallery sample: Motion
 using CuiSharp;

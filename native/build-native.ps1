@@ -51,9 +51,8 @@ function Find-CMake {
 $cmake = Find-CMake
 . (Join-Path $here 'msvc-env.ps1') -Architecture $Architecture
 
-function Invoke-NativePatches {
-    # The pinned submodule stays untouched, so the build runs against a patched
-    # copy. tools/bindgen.cs reads the same staged headers.
+function StageCuiSource {
+    # The pinned submodule stays untouched, so CMake builds on a clean staged copy.
     $repoRoot = Split-Path -Parent $here
     $stage = Join-Path $repoRoot 'artifacts\native-src'
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
@@ -65,16 +64,6 @@ function Invoke-NativePatches {
     $null = robocopy $CuiSource $stage /E /NFL /NDL /NJH /NJS /NP /XD @exclude
     if ($LASTEXITCODE -ge 8) { throw "could not stage the CUI checkout (robocopy $LASTEXITCODE)" }
     $global:LASTEXITCODE = 0
-
-    $patchDir = Join-Path $here 'patches'
-    if (Test-Path $patchDir) {
-        foreach ($patch in Get-ChildItem $patchDir -Filter '*.patch' | Sort-Object Name) {
-            Write-Host "==> patch $($patch.Name)" -ForegroundColor Cyan
-            Push-Location $stage
-            try { & git apply $patch.FullName } finally { Pop-Location }
-            if ($LASTEXITCODE) { throw "native patch failed to apply: $($patch.Name)" }
-        }
-    }
     return $stage
 }
 
@@ -83,7 +72,7 @@ $flags = if ($Configuration -eq 'Release') { '/MT /O2 /Ob2 /DNDEBUG' } else { '/
 $cuiRev = (& git -C $CuiSource rev-parse --short HEAD 2>$null)
 if (-not $cuiRev) { $cuiRev = 'unknown' }
 
-$CuiSource = Invoke-NativePatches
+$CuiSource = StageCuiSource
 
 Push-Location $CuiSource
 try {

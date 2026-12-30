@@ -1,4 +1,4 @@
-// Page 27 of 28: knobs, a level meter, channel faders with meters, and a tour
+// Page 27 of 33: knobs, a level meter, channel faders with meters, and a tour
 // that points at them.
 // Part of the CuiSharp.Gallery sample: Audio
 using CuiSharp;

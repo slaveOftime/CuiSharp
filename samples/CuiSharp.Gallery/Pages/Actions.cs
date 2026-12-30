@@ -1,4 +1,4 @@
-// Page 14 of 28: split buttons, toggle groups, morphing buttons, reactions,
+// Page 14 of 33: split buttons, toggle groups, morphing buttons, reactions,
 // theme switches, a user menu, swipe rows and a speed dial.
 // Part of the CuiSharp.Gallery sample: Actions
 using CuiSharp;

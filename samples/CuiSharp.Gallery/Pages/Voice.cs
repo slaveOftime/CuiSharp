@@ -1,4 +1,4 @@
-// Page 32 of 32: the voice components CUI added after 1.4 — a waveform you can seek, a recorded
+// Page 32 of 33: the voice components CUI added after 1.4 — a waveform you can seek, a recorded
 // message in a bubble, a spoken conversation on one timeline — and the small busy indicators that
 // arrived beside them: spinners, a status spinner and a typing indicator.
 // Part of the CuiSharp.Gallery sample: Voice

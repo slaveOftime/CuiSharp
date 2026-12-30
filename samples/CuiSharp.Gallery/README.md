@@ -1,6 +1,6 @@
 # CuiSharp.Gallery
 
-Every component the binding wraps, in twenty-eight pages, one file per page. It is the integration test
+Every component the binding wraps, in thirty-three pages, one file per page. It is the integration test
 and the size/performance canary at the same time: it uses no hosting, no DI and no test project, so
 it measures the library a person gets.
 
@@ -155,6 +155,12 @@ media** (chat, comments, presence, carousel, image viewer/cropper/compare, card 
 radar, funnel, waffle, sankey, activity rings, candlestick…), **Motion** (shimmer, typewriter,
 spotlight, dock, now playing, waveform), **AI** (composer, reasoning, tool calls, sources, plan,
 voice orb), **Audio** (knobs, faders, meters, tour) and **Files** (browser, dialogs, terminal).
+
+The remaining pages cover CUI 1.4 and later additions: **Instruments** (dot-matrix chart,
+annotations, event track, readouts), **Creative controls** (status tags, well sliders, palette,
+aspect picker, seed, pattern meter, veil, skeleton), **Collaboration** (presence, live cursors,
+selection rings, canvas rail, text format bar), **Voice** (seekable waveform, voice note, spoken
+timeline, busy indicators) and **Boards** (a freeform board with tiles, edges and handles).
 
 Some nav items sit below the sidebar's fold; `dotnet cui wheel 120 400 -8` scrolls it before the
 click, which is also how `tools/snapshots.cs` reaches them.

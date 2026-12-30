@@ -1,4 +1,4 @@
-// Page 15 of 28: inline edit, scrub fields, money inputs, affixed text fields,
+// Page 15 of 33: inline edit, scrub fields, money inputs, affixed text fields,
 // a shortcut recorder and the emoji picker.
 // Part of the CuiSharp.Gallery sample: Smart inputs
 using CuiSharp;

@@ -1,4 +1,4 @@
-// Page 22 of 28: chat, comments, presence, a counter, a ticker, a carousel,
+// Page 22 of 33: chat, comments, presence, a counter, a ticker, a carousel,
 // an image viewer, a cropper, a before/after compare and a card stack.
 // Part of the CuiSharp.Gallery sample: Social and media
 using CuiSharp;

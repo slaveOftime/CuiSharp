@@ -1,4 +1,4 @@
-// Page 16 of 28: multi-select, date ranges, time, wheel pickers, a time dial,
+// Page 16 of 33: multi-select, date ranges, time, wheel pickers, a time dial,
 // a ruler slider and a histogram slider.
 // Part of the CuiSharp.Gallery sample: Pickers
 using CuiSharp;

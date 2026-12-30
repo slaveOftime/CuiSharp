@@ -1,4 +1,4 @@
-// Page 23 of 28: a kanban board with drag moves, a week calendar with draggable
+// Page 23 of 33: a kanban board with drag moves, a week calendar with draggable
 // events, a gantt with dependencies, and a month calendar.
 // Part of the CuiSharp.Gallery sample: Planning
 using CuiSharp;

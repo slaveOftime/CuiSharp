@@ -74,8 +74,13 @@ try {
             $text = [regex]::Replace($text, '<img[^>]*>\s*', '')
             $text = [regex]::Replace($text, '!\[[^\]]*\]\(images/[^)]*\)\s*', '')
 
-            # The pages name each other as `components.md`; here they are widgets.md.
-            $text = $text.Replace('](components-more.md)', '](widgets-more.md)').Replace('](components.md)', '](widgets.md)')
+            # The pages name each other as `components.md` / `components-more.md`, including
+            # fragment links; here they are widgets.md / widgets-more.md. Links to CUI's other
+            # documentation pages, which are not in this bundle, become plain text, and example
+            # paths stay as code spans so nothing points outside the folder.
+            $text = $text.Replace('](components-more.md', '](widgets-more.md').Replace('](components.md', '](widgets.md')
+            $text = [regex]::Replace($text, '\[([^\]]+)\]\((?:integration|layout|apps)\.md(?:#[^)]*)?\)', '$1')
+            $text = [regex]::Replace($text, '\[([^\]]+)\]\(\.\./examples/([^)]+)\)', '`examples/$2`')
             [System.IO.File]::WriteAllText((Join-Path $bundle $doc.To), $header + $text)
         }
     }

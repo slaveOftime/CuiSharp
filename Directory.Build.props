@@ -2,7 +2,6 @@
 
   <!--
     Settings shared by every project in the repository.
-    Update the repository URL below before publishing the package.
   -->
 
   <PropertyGroup>
@@ -20,7 +19,7 @@
 
   <!-- Package metadata, inherited by every packable project. -->
   <PropertyGroup>
-    <Version>1.6.0-rc.2</Version>
+    <Version>1.6.0</Version>
     <Authors>slaveoftime</Authors>
     <Copyright>Copyright (c) 2026 slaveoftime</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -4,9 +4,27 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [Unreleased]
+## [1.6.0] — 2026-12-30
 
-- Add `public void Center(CuiSharp.MonitorInfo? monitor = null)` for CuiWindow and CuiApp
+Stable release for the CUI 1.6 family, carrying every change from `1.6.0-rc.1` and `1.6.0-rc.2`
+below. The native pin remains `604c93f1564e63d082c2858aca7bfcb8209adbca` (CUI 1.6.0 plus one
+test-only commit); no native patches.
+
+### Added
+
+- `CuiWindow.Center(MonitorInfo? monitor = null)` and `CuiApp.Center(...)` center the window's
+  content in the work area of a monitor, defaulting to the window's current monitor.
+
+### Fixed
+
+- Carries the `1.6.0-rc.2` fixes for mobile browser IME and clipboard paste, per-surface frame
+  measurements, and the Data gallery page's per-frame allocation.
+
+### Changed
+
+- Samples pin CuiSharp `1.6.0` and `disk` again installs the machine's system font fallbacks.
+- The README and bundled guides are simplified and corrected; broken relative links and stale
+  coverage, gallery-page, and performance figures are fixed.
 
 ## [1.6.0-rc.2] — 2026-12-29
 
@@ -42,7 +60,7 @@ finds no face; the earlier failures are resolved. Terminal collection/teardown s
 correcting descriptor ownership, although the original fault's exact cause was never reproduced and
 is not claimed as explained. Stable still needs its own review of that, the intermittent
 hosted-runner allocation, and the documented accessibility/IME/signing limits. See the
-production-readiness report and migration guide.
+migration guide.
 
 ### Changed
 

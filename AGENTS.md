@@ -29,8 +29,8 @@ registered in `.pi/settings.json`, so `pi` offers it as `/skill:cui-sync`.
 - **A version bump has four hand-edited copies.** `Directory.Build.props` is the source; edit both
   templates' `CuiSharpVersion.defaultValue` and the gallery's `ReleaseVersion` beside it.
   `pwsh tools/regen.ps1` moves the generated `catalog.json`.
-- **Never edit `native/CUI/`** — it is a pinned upstream submodule, and `native/patches/` is empty on
-  purpose. Native behaviour belongs upstream; if you think you need a patch, stop and ask.
+- **Never edit `native/CUI/`** — it is a pinned upstream submodule and the build has no native patch
+  step. Native behaviour belongs upstream; if you think you need a patch, stop and ask.
 - **`Ui` and every scope are `ref struct`.** No fields, no capture, no boxing, no `await`. A frame
   allocates 0 B in steady state, and that is a test, not an aspiration.
 - **One API per task.** If a call site needs a workaround, the fix belongs in the framework, not in

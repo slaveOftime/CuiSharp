@@ -1,4 +1,4 @@
-// Page 26 of 28: a conversation with reasoning, tool calls and sources, the
+// Page 26 of 33: a conversation with reasoning, tool calls and sources, the
 // composer, an agent plan, a voice orb and prompt suggestions.
 // Part of the CuiSharp.Gallery sample: AI
 using CuiSharp;

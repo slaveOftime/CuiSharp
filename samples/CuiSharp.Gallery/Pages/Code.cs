@@ -1,4 +1,4 @@
-// Page 21 of 28: syntax-highlighted code blocks and a collapsible JSON viewer.
+// Page 21 of 33: syntax-highlighted code blocks and a collapsible JSON viewer.
 // Part of the CuiSharp.Gallery sample: Code
 using CuiSharp;
 

@@ -1,4 +1,4 @@
-// Page 29 of 29: the instruments CUI 1.4 added: a dot-matrix chart with annotations, an
+// Page 29 of 33: the instruments CUI 1.4 added: a dot-matrix chart with annotations, an
 // event track lined up under it, readouts and a dot-matrix display.
 // Part of the CuiSharp.Gallery sample: Instruments
 using CuiSharp;

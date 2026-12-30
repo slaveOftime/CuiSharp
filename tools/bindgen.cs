@@ -210,57 +210,10 @@ static string FindRepoRoot(string start)
 }
 
 /// <summary>
-/// Stages the pinned submodule headers and applies <c>native/patches/*.patch</c>
-/// so <c>bindgen</c> always parses the exact headers the native build compiles,
-/// even on a clean checkout where <c>artifacts/native-src</c> does not exist yet.
+/// Returns the pinned submodule's include directory. The submodule is pristine upstream:
+/// bindgen and the native build read the same headers without applying local patches.
 /// </summary>
-static string StageHeaders(string root)
-{
-    string upstream = Path.Combine(root, "native", "CUI", "include", "cui");
-    string patchDir = Path.Combine(root, "native", "patches");
-    string[] patches = Directory.Exists(patchDir)
-        ? Directory.GetFiles(patchDir, "*.patch").OrderBy(p => p, StringComparer.Ordinal).ToArray()
-        : [];
-    if (patches.Length == 0)
-    {
-        return Path.Combine(root, "native", "CUI", "include");
-    }
-
-    string stageRoot = Path.Combine(root, "artifacts", "bindgen-headers");
-    string stagedCui = Path.Combine(stageRoot, "include", "cui");
-    if (Directory.Exists(stageRoot))
-    {
-        Directory.Delete(stageRoot, recursive: true);
-    }
-
-    Directory.CreateDirectory(stagedCui);
-    foreach (string file in Directory.GetFiles(upstream))
-    {
-        File.Copy(file, Path.Combine(stagedCui, Path.GetFileName(file)), overwrite: true);
-    }
-
-    foreach (string patch in patches)
-    {
-        ProcessStartInfo psi = new("git")
-        {
-            WorkingDirectory = root,
-            RedirectStandardError = true,
-        };
-        psi.ArgumentList.Add("apply");
-        psi.ArgumentList.Add("--directory=artifacts/bindgen-headers");
-        psi.ArgumentList.Add("--include=artifacts/bindgen-headers/include/*");
-        psi.ArgumentList.Add(patch);
-        using Process proc = Process.Start(psi)!;
-        string err = proc.StandardError.ReadToEnd();
-        proc.WaitForExit();
-        if (proc.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"Failed to apply {Path.GetFileName(patch)}: {err}");
-        }
-    }
-
-    return Path.Combine(stageRoot, "include");
-}
+static string StageHeaders(string root) => Path.Combine(root, "native", "CUI", "include");
 
 /// <summary>
 /// Comments that sit above a function's definition. Many CUI functions are declared with no

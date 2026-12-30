@@ -84,11 +84,6 @@ cui_rev="${CUI_SOURCE_REVISION:-$(git -c safe.directory="$src" -C "$src" rev-par
 stage="$(mktemp -d "${TMPDIR:-/tmp}/cui-native-src.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 tar -C "$src" --exclude='build-*' --exclude=.git -cf - . | tar -C "$stage" -xf -
-for patch in "$here"/patches/*.patch; do
-  [[ -e "$patch" ]] || continue
-  echo "==> patch $(basename "$patch")"
-  ( cd "$stage" && git apply "$patch" ) || { echo "native patch failed to apply: $patch" >&2; exit 1; }
-done
 src="$stage"
 
 # nproc is GNU coreutils; getconf works on both Linux and macOS.

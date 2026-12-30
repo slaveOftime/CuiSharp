@@ -1,4 +1,4 @@
-// Page 18 of 28: banner, hover card, confirm popover, expandable text and
+// Page 18 of 33: banner, hover card, confirm popover, expandable text and
 // cards, countdown, onboarding checklist and an undo toast.
 // Part of the CuiSharp.Gallery sample: Disclosure
 using CuiSharp;

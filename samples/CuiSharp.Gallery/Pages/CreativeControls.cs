@@ -1,4 +1,4 @@
-// Page 30 of 32: the creative controls CUI added after 1.4 — status tags, the three well
+// Page 30 of 33: the creative controls CUI added after 1.4 — status tags, the three well
 // sliders, a palette strip, an aspect picker, an option with an action, a seed field and a
 // pattern meter, plus the veil and the skeleton group that hide what is not ready.
 // Part of the CuiSharp.Gallery sample: Creative controls

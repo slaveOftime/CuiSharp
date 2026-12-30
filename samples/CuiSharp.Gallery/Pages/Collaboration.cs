@@ -1,4 +1,4 @@
-// Page 31 of 32: several people in one document — presence, live cursors, a selection ring and
+// Page 31 of 33: several people in one document — presence, live cursors, a selection ring and
 // a selection bar, a result card, the canvas controls rail and the text format bar.
 // Part of the CuiSharp.Gallery sample: Collaboration
 using CuiSharp;

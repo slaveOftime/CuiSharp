@@ -1,4 +1,4 @@
-// Page 17 of 28: dropzones, an avatar upload and a signature pad.
+// Page 17 of 33: dropzones, an avatar upload and a signature pad.
 // Part of the CuiSharp.Gallery sample: Capture
 using CuiSharp;
 

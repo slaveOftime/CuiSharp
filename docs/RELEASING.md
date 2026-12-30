@@ -12,12 +12,12 @@ Stable patches cannot break the public contract just to align upstream. Breaking
 new explicitly documented compatibility boundary.
 
 ```xml
-<Version>1.6.0-rc.2</Version>
+<Version>1.6.0</Version>
 ```
 
-The current candidate is not a stable release. Complete the gates below and review the
-[production limits](../README.md#production-limits) before approving `1.6.0`.
-A local dry run does not prove remote five-RID execution or publication.
+Before approving a stable release, complete the gates below and review the
+[production limits](../README.md#production-limits). A local dry run does not prove remote
+five-RID execution or publication.
 
 Three more files carry the version and are edited by hand at a bump: both templates'
 `CuiSharpVersion.defaultValue` (`CuiSharp.App` and `CuiSharp.Mini`), which are the pins a scaffolded
@@ -28,7 +28,7 @@ generated.
 Use NuGet SemVer candidates such as `1.6.0-rc.2`, then `1.6.0` only after release approval.
 The submodule already points to official CUI master at the recorded 1.6.0-family revision; never
 patch it for release preparation. Both templates pin the version they shipped with; pass
-`--CuiSharpVersion 1.6.0-rc.2` to choose this candidate. Update the README's SDK example and dated
+`--CuiSharpVersion <version>` to choose another. Update the README's SDK example and dated
 changelog section alongside the four hand-edited stamps; regenerate the API catalog and native
 provenance source with `pwsh tools/regen.ps1`.
 
@@ -54,7 +54,7 @@ what `release.yml` and `ci.yml` pin; `build-native.sh` fails if the produced `li
 |---|---|
 | `-warnaserror` | a warning appeared, including a nullable or doc-comment regression |
 | `dotnet test` | behaviour changed; includes ABI, enum contract, frame allocation and doc drift tests |
-| `format --verify-no-changes` | formatting drifted (`dotnet format CuiSharp.slnx` fixes it) |
+| `format -Verify` | formatting drifted (`dotnet run tools/format.cs` fixes it) |
 | `regen -NoDiff` | a generated file is stale, or a generator contract check broke |
 | `api-surface.ps1` | the public surface changed — read the diff, that is the review |
 | `verify-template.ps1` | what a user gets from `dotnet new` no longer builds, tests, publishes, or is drivable |
@@ -163,7 +163,7 @@ dotnet cui tree --project CuiSharp.App --no-build
 Exercise the whole release without pushing packages or deploying Pages:
 
 ```sh
-gh workflow run release.yml --ref main -f version=1.6.0-rc.2 -f dry_run=true
+gh workflow run release.yml --ref main -f version=1.6.0 -f dry_run=true
 ```
 
 Manual runs default to `dry_run`; publication requires a tag. Confirm the native, browser and pack

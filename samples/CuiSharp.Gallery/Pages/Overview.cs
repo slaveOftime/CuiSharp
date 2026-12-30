@@ -1,4 +1,4 @@
-// Page 1 of 28: metrics, a form card and a team card.
+// Page 1 of 33: metrics, a form card and a team card.
 // Part of the CuiSharp.Gallery sample: Overview
 using CuiSharp;
 

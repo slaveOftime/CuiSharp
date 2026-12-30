@@ -1,4 +1,4 @@
-// Page 19 of 28: a docs page with a scroll-spy table of contents.
+// Page 19 of 33: a docs page with a scroll-spy table of contents.
 // Part of the CuiSharp.Gallery sample: Reader
 using CuiSharp;
 

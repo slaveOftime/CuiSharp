@@ -1,4 +1,4 @@
-// Page 20 of 28: a filter bar, a 2,000-row virtualized data grid, and a tree
+// Page 20 of 33: a filter bar, a 2,000-row virtualized data grid, and a tree
 // table: tree cells inside a table.
 // Part of the CuiSharp.Gallery sample: Data grid
 using CuiSharp;
