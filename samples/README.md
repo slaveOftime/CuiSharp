@@ -42,7 +42,7 @@ dotnet run theme-generator.cs
 ```
 
 `disk.cs` also takes folders: `dotnet run disk.cs -- <folder> [folder...]`.
-`file.cs` takes the files to preview: `dotnet run file.cs -- <file> [more files...]`. With no path it opens an untitled Markdown draft that autosaves under `<state>/CuiFile/drafts`, restores leftover drafts on the next no-argument launch, and asks to save or discard before closing.
+`file.cs` takes the files to preview: `dotnet run file.cs -- <file> [more files...]`. With no path it opens a uniquely named untitled Markdown draft that autosaves under `<state>/CuiFile/drafts`. Leftover drafts restore on the next no-argument launch, while another running instance keeps its own draft; closing asks to save or discard only when an untitled document has changes.
 `hotkey.cs` is Windows-only: a global hotkey is a RegisterHotKey, and no other platform offers one.
 
 ## Publish

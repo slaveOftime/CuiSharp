@@ -629,6 +629,8 @@ internal sealed class FileApp : IDisposable
 
     internal bool IsDirty => _dirty;
 
+    internal string DraftName => _path is { } path ? _drafts.NameOf(path) ?? "Untitled" : "Untitled";
+
     internal bool IsSaving => _drafts.IsSaving;
 
     internal string? TextContent => _text;
@@ -840,8 +842,6 @@ internal sealed class FileApp : IDisposable
 
         using (ui.Column(new Box
         {
-            PadBottom = 4,
-            Gap = 4,
             Height = Size.Fill,
             Bg = _chrome.Background,
         }))
@@ -890,7 +890,7 @@ internal sealed class FileApp : IDisposable
     /// A close request with a draft still around is held back so the dialog can
     /// offer Save, Discard or Cancel; the window stays open until one is chosen.
     /// </summary>
-    private bool OnClosing(CuiWindow window) => _drafts.AllowClosing(_isDraft);
+    private bool OnClosing(CuiWindow window) => _drafts.AllowClosing(_isDraft && _dirty);
 
     /// Opens a file as a new page, remembering the one on screen so Back can
     /// return to it. A link, and the arrows in the header, both come here.
@@ -975,7 +975,7 @@ internal sealed class FileApp : IDisposable
             _typeOverride = null;
             _releaseViewer = true;
             _dir = Directory.GetCurrentDirectory();
-            Options.Title = "Untitled";
+            Options.Title = draft.Name;
             _scrollId = "md:" + path;
             _csv.Id = "csv:" + path;
             _kind = FileKind.Markdown;
@@ -1990,16 +1990,76 @@ internal sealed class FileApp : IDisposable
 
 internal sealed class DraftDoc
 {
-    public DraftDoc(string path, string text, bool dirty)
+    public DraftDoc(string path, string name, string text, bool dirty)
     {
         Path = path;
+        Name = name;
         Text = text;
         Dirty = dirty;
     }
 
     public string Path { get; }
+    public string Name { get; }
     public string Text { get; set; }
     public bool Dirty { get; set; }
+}
+
+/// <summary>
+/// Holds an exclusive lock beside an open draft so another app instance does
+/// not restore the same draft. The lock file is removed when released, but a
+/// stale one left by a crash is harmless: the OS has already released its lock.
+/// </summary>
+internal sealed class DraftClaim : IDisposable
+{
+    private readonly string _lockPath;
+    private FileStream? _stream;
+
+    public DraftClaim(string lockPath, FileStream stream, string? existingName)
+    {
+        _lockPath = lockPath;
+        _stream = stream;
+        ExistingName = existingName;
+    }
+
+    public string? ExistingName { get; }
+
+    public void WriteName(string name)
+    {
+        if (_stream is null)
+        {
+            return;
+        }
+
+        byte[] bytes = Encoding.UTF8.GetBytes(name);
+        _stream.Position = 0;
+        _stream.SetLength(bytes.Length);
+        _stream.Write(bytes, 0, bytes.Length);
+        _stream.Flush();
+    }
+
+    public void Dispose()
+    {
+        Dispose(deleteFile: true);
+    }
+
+    public void Dispose(bool deleteFile)
+    {
+        _stream?.Dispose();
+        _stream = null;
+        if (!deleteFile)
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(_lockPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A leftover lock file is harmless; the next claim reuses it.
+        }
+    }
 }
 
 internal sealed record FileSave(string Path, string Text);
@@ -2633,6 +2693,7 @@ internal sealed class DraftWorkspace : IDisposable
 
     private readonly string _folder;
     private readonly Dictionary<string, DraftDoc> _drafts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DraftClaim> _claims = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _pending = new(StringComparer.OrdinalIgnoreCase);
     private Mutation<FileSave>? _fileSave;
     private Mutation<DraftWrite>? _draftSave;
@@ -2660,9 +2721,25 @@ internal sealed class DraftWorkspace : IDisposable
 
     public int Count => _drafts.Count;
 
+    public int UnsavedCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (DraftDoc draft in _drafts.Values)
+            {
+                if (draft.Dirty)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+    }
+
     public void Restore(List<string> documents)
     {
-        DraftStore.Restore(_folder, documents, _drafts);
+        DraftStore.Restore(_folder, documents, _drafts, _claims);
     }
 
     public void CreateNew(List<string> documents)
@@ -2673,9 +2750,23 @@ internal sealed class DraftWorkspace : IDisposable
         }
 
         string path = DraftStore.NewPath(_folder);
-        _drafts[path] = new DraftDoc(path, string.Empty, dirty: false);
+        if (DraftStore.TryClaim(path, out DraftClaim? claim) && claim is not null)
+        {
+            string name = DraftStore.NextUntitledName(_folder, path + ".lock");
+            claim.WriteName(name);
+            _claims[path] = claim;
+            _drafts[path] = new DraftDoc(path, name, string.Empty, dirty: false);
+        }
+        else
+        {
+            string name = DraftStore.NextUntitledName(_folder, null);
+            _drafts[path] = new DraftDoc(path, name, string.Empty, dirty: false);
+        }
         documents.Add(path);
     }
+
+    public string? NameOf(string path) =>
+        _drafts.TryGetValue(path, out DraftDoc? draft) ? draft.Name : null;
 
     public bool TryGet(string path, out DraftDoc? draft) => _drafts.TryGetValue(path, out draft);
 
@@ -2753,13 +2844,16 @@ internal sealed class DraftWorkspace : IDisposable
             return new DraftSaveStart(false, "Save needs a desktop window.");
         }
 
+        string defaultName = _drafts.TryGetValue(draftPath, out DraftDoc? draftDoc)
+            ? DraftStore.DefaultFileName(draftDoc.Name)
+            : "untitled.md";
         FilePickResult pick = window.PickFile(new FileDialogOpts
         {
             Kind = FileDialogKind.Save,
             Title = "Save Markdown",
             FilterName = "Markdown",
             Filter = "md;markdown",
-            DefaultName = "untitled.md",
+            DefaultName = defaultName,
         });
         if (pick.Error is { } pickError)
         {
@@ -2837,11 +2931,12 @@ internal sealed class DraftWorkspace : IDisposable
             _draftError = false;
             _drafts.Remove(result.DraftPath);
             _pending.Remove(result.DraftPath);
+            ReleaseClaim(result.DraftPath);
             bool requestClose = false;
             if (_closeAfterSave)
             {
                 _closeAfterSave = false;
-                if (_drafts.Count == 0)
+                if (UnsavedCount == 0)
                 {
                     _allowClose = true;
                 }
@@ -2953,6 +3048,10 @@ internal sealed class DraftWorkspace : IDisposable
         discard.Dispose();
         string[] removed = new string[_drafts.Count];
         _drafts.Keys.CopyTo(removed, 0);
+        for (int i = 0; i < removed.Length; i++)
+        {
+            ReleaseClaim(removed[i]);
+        }
         _drafts.Clear();
         bool requestClose = false;
         if (_closeAfterDiscard)
@@ -2986,17 +3085,18 @@ internal sealed class DraftWorkspace : IDisposable
             return false;
         }
 
-        if (_drafts.Count == 0)
+        int unsaved = UnsavedCount;
+        if (unsaved == 0)
         {
             return true;
         }
 
         CloseConfirmOpen = true;
-        _closeDescription = _drafts.Count == 1
+        _closeDescription = unsaved == 1
             ? isCurrentDraft
                 ? CloseOneDescription
                 : "An untitled draft has not been saved to a file yet. Discard it and close, or cancel and save it first."
-            : $"{_drafts.Count} untitled drafts have not been saved to a file. Save the current draft, or discard them all and close.";
+            : $"{unsaved} untitled drafts have not been saved to a file. Save the current draft, or discard them all and close.";
         return false;
     }
 
@@ -3008,10 +3108,26 @@ internal sealed class DraftWorkspace : IDisposable
 
     public void Dispose()
     {
+        foreach (KeyValuePair<string, DraftClaim> entry in _claims)
+        {
+            // Keep the named claim beside a draft that outlives this run so a
+            // restored draft keeps the name it had, and remains claimable.
+            bool keepClaim = _drafts.ContainsKey(entry.Key) && File.Exists(entry.Key);
+            entry.Value.Dispose(deleteFile: !keepClaim);
+        }
+        _claims.Clear();
         _fileSave?.Dispose();
         _draftSave?.Dispose();
         _draftCommit?.Dispose();
         _draftDiscard?.Dispose();
+    }
+
+    private void ReleaseClaim(string path)
+    {
+        if (_claims.Remove(path, out DraftClaim? claim))
+        {
+            claim.Dispose();
+        }
     }
 
     private void StartDraftSave()
@@ -3244,7 +3360,7 @@ internal sealed class HeaderBar
                 // A movie's name is often a paragraph. Leave room for the arrows,
                 // badges and buttons, and let the path ellipsize in what is left.
                 string title = _app.IsDraft
-                    ? "Untitled"
+                    ? _app.DraftName
                     : _app.Mode is ViewMode.Blame && _app.History.BlameTitle.Length > 0
                         ? _app.History.BlameTitle
                         : _app.Mode is ViewMode.Compare && _app.ComparePath is { } right
@@ -3625,11 +3741,148 @@ internal static class DraftStore
         return Path.Combine(folder, name);
     }
 
-    public static void Restore(string folder, List<string> documents, Dictionary<string, DraftDoc> drafts)
+    /// <summary>Reserves the next number in the shared untitled-draft sequence.</summary>
+    public static string NextUntitledName(string folder, string? ownLockPath)
+    {
+        int number = 0;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string counterPath = Path.Combine(folder, ".untitled");
+            for (int attempt = 0; attempt < 100; attempt++)
+            {
+                try
+                {
+                    using FileStream stream = new(counterPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                    byte[] buffer = new byte[32];
+                    int read = stream.Read(buffer, 0, buffer.Length);
+                    int current = 0;
+                    if (read > 0)
+                    {
+                        string text = Encoding.UTF8.GetString(buffer, 0, read).Trim();
+                        _ = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out current);
+                    }
+
+                    bool hasOtherDrafts = false;
+                    try
+                    {
+                        foreach (string file in Directory.EnumerateFiles(folder))
+                        {
+                            if (ownLockPath is not null
+                                && string.Equals(file, ownLockPath, StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+                            if (file.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+                                || file.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasOtherDrafts = true;
+                                break;
+                            }
+                        }
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    {
+                        // If the folder cannot be listed, keep the previous counter.
+                    }
+                    if (!hasOtherDrafts)
+                    {
+                        current = 0;
+                    }
+
+                    number = current + 1;
+                    byte[] output = Utf8.GetBytes(number.ToString(CultureInfo.InvariantCulture));
+                    stream.Position = 0;
+                    stream.SetLength(output.Length);
+                    stream.Write(output, 0, output.Length);
+                    stream.Flush(true);
+                    break;
+                }
+                catch (IOException)
+                {
+                    Thread.Sleep(5);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            number = 0;
+        }
+
+        if (number <= 0)
+        {
+            number = (int)(DateTime.UtcNow.Ticks % int.MaxValue);
+        }
+        return number == 1 ? "Untitled" : $"Untitled {number}";
+    }
+
+    public static string DefaultFileName(string draftName)
+    {
+        string slug = draftName.Trim().ToLowerInvariant().Replace(' ', '-');
+        return slug.Length == 0 ? "untitled.md" : slug + ".md";
+    }
+
+    public static bool TryClaim(string draftPath, out DraftClaim? claim)
+    {
+        claim = null;
+        string lockPath = draftPath + ".lock";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(draftPath) ?? ".");
+            FileStream stream = new(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            string? existingName = null;
+            try
+            {
+                byte[] buffer = new byte[128];
+                int read = stream.Read(buffer, 0, buffer.Length);
+                if (read > 0)
+                {
+                    string text = Encoding.UTF8.GetString(buffer, 0, read).Trim();
+                    existingName = text.Length > 0 ? text : null;
+                }
+            }
+            catch (IOException)
+            {
+                // A corrupt claim still locks the draft; the name is re-issued.
+            }
+            claim = new DraftClaim(lockPath, stream, existingName);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public static void Restore(
+        string folder, List<string> documents,
+        Dictionary<string, DraftDoc> drafts, Dictionary<string, DraftClaim> claims)
     {
         if (!Directory.Exists(folder))
         {
             return;
+        }
+
+        // Remove claim files for drafts that are no longer on disk; an active
+        // app still holds its lock, so this only succeeds for a stale claim.
+        try
+        {
+            foreach (string lockFile in Directory.GetFiles(folder, "*.md.lock", SearchOption.TopDirectoryOnly))
+            {
+                string draftPath = lockFile[..^".lock".Length];
+                if (File.Exists(draftPath))
+                {
+                    continue;
+                }
+                if (TryClaim(draftPath, out DraftClaim? stale) && stale is not null)
+                {
+                    stale.Dispose(deleteFile: true);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Orphan claims are harmless; they only advance the untitled names.
         }
 
         string[] files;
@@ -3651,15 +3904,27 @@ internal static class DraftStore
                 continue;
             }
 
+            if (!TryClaim(path, out DraftClaim? claim) || claim is null)
+            {
+                continue;   // another app instance owns this draft
+            }
+
             try
             {
                 string text = File.ReadAllText(path, Encoding.UTF8);
-                drafts[path] = new DraftDoc(path, text, dirty: true);
+                string name = claim.ExistingName ?? NextUntitledName(folder, path + ".lock");
+                if (claim.ExistingName is null)
+                {
+                    claim.WriteName(name);
+                }
+                drafts[path] = new DraftDoc(path, name, text, dirty: true);
+                claims[path] = claim;
                 documents.Add(path);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 // A draft that cannot be read is left where it is for the next launch.
+                claim.Dispose();
             }
         }
     }
