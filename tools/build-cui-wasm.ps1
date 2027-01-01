@@ -175,6 +175,7 @@ $cflags = @(
     $Optimization
     '-std=c99'
     '-DNDEBUG'
+    '-DCUI_TEXT_SHAPING'
     # One function and one datum per section: the browser link dead-strips whole
     # widgets, which is most of why the archive is 1.4 MB rather than 1.6 MB.
     '-ffunction-sections'

@@ -84,7 +84,7 @@ try {
     & $cmake -B build-shared -G 'NMake Makefiles' `
         "-DCMAKE_BUILD_TYPE=$Configuration" `
         -DCUI_BUILD_TESTS=OFF -DCUI_BUILD_EXAMPLES=OFF `
-        -DCUI_BUILD_SHARED=ON -DCUI_WITH_APP=ON `
+        -DCUI_BUILD_SHARED=ON -DCUI_WITH_APP=ON -DCUI_TEXT_SHAPING=ON `
         "-DCMAKE_C_FLAGS_$($Configuration.ToUpper())=$flags"
     if ($LASTEXITCODE) { throw 'cmake configure (shared) failed' }
     & $cmake --build build-shared
@@ -94,7 +94,7 @@ try {
     & $cmake -B build-static -G 'NMake Makefiles' `
         "-DCMAKE_BUILD_TYPE=$Configuration" `
         -DCUI_BUILD_TESTS=OFF -DCUI_BUILD_EXAMPLES=OFF `
-        -DCUI_WITH_APP=ON `
+        -DCUI_WITH_APP=ON -DCUI_TEXT_SHAPING=ON `
         "-DCMAKE_C_FLAGS_$($Configuration.ToUpper())=$flags"
     if ($LASTEXITCODE) { throw 'cmake configure (static) failed' }
     & $cmake --build build-static
@@ -125,6 +125,7 @@ $provenance = Join-Path $here 'native-provenance.txt'
     "rid=win-$Architecture"
     "cc=$cl"
     "config=$Configuration"
+    "text-shaping=on"
 ) | Set-Content -Path $provenance -Encoding utf8
 
 foreach ($name in 'cui.dll', 'cui.lib') {

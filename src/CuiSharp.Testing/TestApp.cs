@@ -30,6 +30,7 @@ public sealed class TestApp : HeadlessApp
     /// <param name="theme">The theme the surface starts with.</param>
     /// <param name="accent">The accent the surface starts with.</param>
     /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
+    /// <param name="direction">Base reading direction inherited by the whole frame, as <see cref="CuiAppOptions.Direction"/> does for a window.</param>
     public static new TestApp Start(
         DrawFn draw,
         int width = 1024,
@@ -37,11 +38,12 @@ public sealed class TestApp : HeadlessApp
         float scale = 1f,
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral,
-        bool loadSystemCjk = false)
+        bool loadSystemCjk = false,
+        Direction direction = Direction.Inherit)
     {
         ArgumentNullException.ThrowIfNull(draw);
         TestApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk),
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk, direction: direction),
             root: null, draw);
         app.Frame();
         return app;
@@ -55,6 +57,7 @@ public sealed class TestApp : HeadlessApp
     /// <param name="theme">The theme the surface starts with.</param>
     /// <param name="accent">The accent the surface starts with.</param>
     /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
+    /// <param name="direction">Base reading direction inherited by the whole frame, as <see cref="CuiAppOptions.Direction"/> does for a window.</param>
     public static new TestApp Start(
         Component root,
         int width = 1024,
@@ -62,11 +65,12 @@ public sealed class TestApp : HeadlessApp
         float scale = 1f,
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral,
-        bool loadSystemCjk = false)
+        bool loadSystemCjk = false,
+        Direction direction = Direction.Inherit)
     {
         ArgumentNullException.ThrowIfNull(root);
         TestApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk), root);
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk, direction: direction), root);
         app.Frame();
         return app;
     }

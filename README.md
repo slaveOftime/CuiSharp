@@ -255,7 +255,11 @@ project to use native Wayland.
   accessibility provider. No UIA, AT-SPI, or NSAccessibility integration ships. Password/OTP nodes
   withhold values and masked lengths, but apps own and must protect their real state.
 - **Input:** browser smoke covers tested clipboard, IME, and touch paths, not every IME, language,
-  assistive technology, or browser. Static shaping and emoji/font support follow CUI's capabilities.
+  assistive technology, or browser. Right-to-left layout mirrors and RTL text shaping is compiled in
+  (an experimental OpenType subset; the bundled faces are Latin-only, so load a covering face or use
+  the system fallback search); single-line fields edit by reading order, while text areas, IME
+  composition and some custom-drawn components do not mirror yet. Emoji/font support follow CUI's
+  capabilities.
 - **Platforms:** CI executes the suite on Windows x64/ARM64, Linux x64/ARM64, and macOS x64, native
   Wayland under Weston, and macOS ARM64 tests plus a real window screenshot; cross-linking alone is
   not execution. Local evidence covers Windows x64 and isolated Linux/X11; Linux CJK creation also

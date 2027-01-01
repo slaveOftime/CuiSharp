@@ -4,6 +4,27 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
+## [1.6.1] — unreleased
+
+### Added
+
+- **Right-to-left apps and text.** `CuiAppOptions.Direction`, `CuiBrowserOptions.Direction` and a
+  `direction:` parameter on `CuiSurface.Create`, `CuiSurface.CreateGpu`, `HeadlessApp.Start` and
+  `TestApp.Start` set the base reading direction once, inherited by the whole app. Rows, columns,
+  grids, stacks, alignment and padding mirror with clicks and keyboard order; code, numbers and
+  components that draw their own axes keep left to right. CUI's `CUI_TEXT_SHAPING` build flag is now
+  compiled in, so `Direction.Auto` picks the first strong character, Unicode bidi orders mixed text,
+  Arabic-script text shapes and joins, and single-line fields edit RTL by reading order. Load a face
+  that covers the script with `ui.UseSystemFontFallbacks()` or `ui.LoadFont(...)`/`SetFont(...)`:
+  the bundled faces are Latin-only. Text areas, IME composition and some custom-drawn components
+  (charts, gauges, mixer controls, node editor) do not mirror yet.
+
+### Changed
+
+- **Every native build shapes RTL text.** Text shaping adds 46–55 KB to published app shapes and
+  45 056 B to the gallery (3 559 424 B, still under the 3.40 MiB ceiling); Latin-only text keeps its
+  earlier path and frames stay at 0 B allocated. `docs/SIZE.md` records the updated measurements.
+
 ## [1.6.0] — 2026-12-30
 
 Stable release for the CUI 1.6 family, carrying every change from `1.6.0-rc.1` and `1.6.0-rc.2`

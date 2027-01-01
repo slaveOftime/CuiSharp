@@ -332,6 +332,7 @@ public class HeadlessApp : IDisposable
     /// <param name="theme">The theme the window would have used.</param>
     /// <param name="accent">The accent the window would have used.</param>
     /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
+    /// <param name="direction">Base reading direction inherited by the whole frame, as <see cref="CuiAppOptions.Direction"/> does for a window.</param>
     public static HeadlessApp Start(
         DrawFn draw,
         int width = 1024,
@@ -339,11 +340,12 @@ public class HeadlessApp : IDisposable
         float scale = 1f,
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral,
-        bool loadSystemCjk = false)
+        bool loadSystemCjk = false,
+        Direction direction = Direction.Inherit)
     {
         ArgumentNullException.ThrowIfNull(draw);
         HeadlessApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk),
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk, direction: direction),
             root: null, draw);
         app.Frame();
         return app;
@@ -357,6 +359,7 @@ public class HeadlessApp : IDisposable
     /// <param name="theme">The theme the window would have used.</param>
     /// <param name="accent">The accent the window would have used.</param>
     /// <param name="loadSystemCjk">Load the system's CJK face at creation, as <see cref="CuiAppOptions.LoadSystemCjk"/> does for a window.</param>
+    /// <param name="direction">Base reading direction inherited by the whole frame, as <see cref="CuiAppOptions.Direction"/> does for a window.</param>
     public static HeadlessApp Start(
         Component root,
         int width = 1024,
@@ -364,11 +367,12 @@ public class HeadlessApp : IDisposable
         float scale = 1f,
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral,
-        bool loadSystemCjk = false)
+        bool loadSystemCjk = false,
+        Direction direction = Direction.Inherit)
     {
         ArgumentNullException.ThrowIfNull(root);
         HeadlessApp app = new(
-            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk), root);
+            CuiSurface.Create(width, height, scale, theme: theme, accent: accent, loadSystemCjk: loadSystemCjk, direction: direction), root);
         // The component initializes on its first draw, exactly as ui.Component() would do.
         app.Frame();
         return app;

@@ -48,6 +48,13 @@ public sealed record CuiAppOptions
     /// <summary>Initial accent color.</summary>
     public Accent Accent { get; set; } = Accent.Neutral;
 
+    /// <summary>
+    /// Base reading direction inherited by the whole window: <see cref="Direction.Rtl"/> mirrors
+    /// rows, columns, grids, stacks and the other horizontal layout. Default
+    /// <see cref="Direction.Inherit"/>, which is left to right at the root.
+    /// </summary>
+    public Direction Direction { get; set; } = Direction.Inherit;
+
     /// <summary>Use the OS light/dark setting where available.</summary>
     public bool FollowSystemTheme { get; set; }
 
@@ -178,7 +185,9 @@ public sealed unsafe class CuiApp : IDisposable
     private readonly UiFrameState _frame = new();
     private readonly WindowLifecycle _lifecycle;
     private readonly NativeAppWake _wake;
+    private readonly Direction _direction;
     private UiFrameState.DrawScope _drawScope;
+    private bool _rootBox;
 
     private CuiApp(nint handle, CuiAppOptions options)
     {
@@ -188,6 +197,7 @@ public sealed unsafe class CuiApp : IDisposable
         _ctx = Native.AppUi(handle);
         _theme = options.Theme;
         _accent = options.Accent;
+        _direction = options.Direction;
         _lifecycle = new WindowLifecycle(options, () => _window);
     }
 
@@ -385,6 +395,7 @@ public sealed unsafe class CuiApp : IDisposable
         // Schedule what the caller's last draw asked for before entering the native wait.
         if (_inFrame)
         {
+            CloseRootBox();
             _drawScope.Dispose();
             _inFrame = false;
         }
@@ -427,6 +438,7 @@ public sealed unsafe class CuiApp : IDisposable
         {
             _drawScope = _frame.EnterDraw(_ctx, window: true);
             _inFrame = true;
+            OpenRootBox();
         }
         else
         {
@@ -435,6 +447,32 @@ public sealed unsafe class CuiApp : IDisposable
         }
 
         return alive;
+    }
+
+    private void OpenRootBox()
+    {
+        if (_direction == Direction.Inherit)
+        {
+            return;
+        }
+
+        Box options = new() { Direction = _direction, Width = Size.Fill, Height = Size.Fill };
+        NativeBox native = options.ToNative();
+        uint id = Native.BoxBegin(_ctx, in native);
+        WidgetRecorder.Push(_ctx, "Box", options.Id, id);
+        _rootBox = true;
+    }
+
+    private void CloseRootBox()
+    {
+        if (!_rootBox)
+        {
+            return;
+        }
+
+        _rootBox = false;
+        WidgetRecorder.Pop();
+        Native.BoxEnd(_ctx);
     }
 
     /// <summary>Asks the loop to stop after the current frame.</summary>
@@ -577,6 +615,17 @@ public sealed unsafe class CuiApp : IDisposable
         }
     }
 
+    // CUI's window context has no reading-direction field in its app description, so a window
+    // gets its base direction from a full-window box around the app's frame. Headless contexts
+    // set the direction on their context description instead.
+    private static DrawFn WithRootDirection(DrawFn draw, Direction direction) => ui =>
+    {
+        using (ui.Box(new Box { Direction = direction, Width = Size.Fill, Height = Size.Fill }))
+        {
+            draw(ui);
+        }
+    };
+
     // One frame of a root component: draw the tree, record what it cost. The frame boundary —
     // applying finished work and keeping the loop awake — belongs to RunThunk.
     private static void HostComponent(Component root, Ui ui)
@@ -606,6 +655,11 @@ public sealed unsafe class CuiApp : IDisposable
         if (Features.Headless && Hosting.HeadlessLoop.Requested(args))
         {
             return Hosting.HeadlessLoop.Run(draw, options);
+        }
+
+        if (options.Direction != Direction.Inherit)
+        {
+            draw = WithRootDirection(draw, options.Direction);
         }
 
         RunState state = new(draw);
@@ -855,6 +909,7 @@ public sealed unsafe class CuiApp : IDisposable
         _frame.CloseWork();
         if (_inFrame)
         {
+            CloseRootBox();
             _drawScope.Dispose();
         }
 

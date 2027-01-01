@@ -136,8 +136,8 @@ public class PublicSurfaceFormatTests
             "public static void Configure(CuiSharp.DrawFn draw, System.Action? dispose = null, CuiSharp.Browser.CuiBrowserOptions? options = null)");
         AssertLists(
             "public sealed class CuiSharp.Testing.TestApp : CuiSharp.Hosting.HeadlessApp",
-            "public static CuiSharp.Testing.TestApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)",
-            "public static CuiSharp.Testing.TestApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)");
+            "public static CuiSharp.Testing.TestApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)",
+            "public static CuiSharp.Testing.TestApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)");
     }
 
     [Fact]
