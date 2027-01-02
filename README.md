@@ -42,7 +42,7 @@ the browser via WebAssembly.
 - **Built for tests and agents.** Drive components in memory with `CuiSharp.Testing`, or inspect
   and click a running app from the shell with `dotnet cui`.
 
-`1.6.0` is the current stable release for the CUI 1.6 family. CuiSharp patch numbers advance
+`1.6.1` is the current stable release for the CUI 1.6 family. CuiSharp patch numbers advance
 independently and each package records its exact native pin. See [migration](docs/MIGRATING-1.6.md),
 [release gates](docs/RELEASING.md), and [production limits](#production-limits).
 
@@ -69,7 +69,7 @@ dotnet publish demo1.cs -c Release -p:DebugType=none -o .
 project can publish to desktop, NetWasm, or WebAssembly without extra targeting files:
 
 ```xml
-<Project Sdk="CuiSharp/1.6.0">
+<Project Sdk="CuiSharp/1.6.1">
 ```
 
 Or add the package to an ordinary SDK project for desktop use:

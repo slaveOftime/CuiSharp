@@ -12,7 +12,7 @@ pwsh tools/size-report.ps1 -All -Csv .tmp/size.csv
 ## Current snapshot (RTL shaping, CUI `604c93f`)
 
 Enabling CUI's `CUI_TEXT_SHAPING` in every native build adds Unicode bidi data and the Arabic
-shaper to every app: the five shapes grew by 46–55 KB and the gallery to 3 559 424 B (+45 056 B),
+shaper to every app: the five shapes grew by 46–55 KB and the gallery to 3 559 936 B (+45 568 B),
 which still fits the unchanged 3.40 MiB gallery ceiling. The shape ceilings moved with the feature
 (see the history row); every app now shapes and orders right-to-left text and resolves
 `Direction.Auto`, while Latin-only text keeps its earlier path. Measured on Windows x64, SDK
@@ -62,9 +62,9 @@ below says. Those ceilings moved with the initial sync measurement; the review r
 | `CHART` | budget 1 345 000 B | 1 339 904 B | a line chart of 200 points (tightest row) |
 | `FORM` | budget 1 335 000 B | 1 327 104 B | an inline edit, a checkbox and a slider |
 | `RICH` | budget 1 355 000 B | 1 347 072 B | Markdown and a code block |
-| gallery | budget 3.40 MiB | 3 559 424 B | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
+| gallery | budget 3.40 MiB | 3 559 936 B | all 33 pages ([PERFORMANCE.md](PERFORMANCE.md)) |
 | `dotnet new cui-app`, published | 2 497 536 B | — | the scaffolded template, with text shaping |
-| `dotnet new cui-mini`, published | 1 504 256 B | — | the file-based template, with text shaping |
+| `dotnet new cui-mini`, published | 1 504 768 B | — | the file-based template, with text shaping |
 
 Every pull request measures the floor and the gallery (`hello`, `MIN`, and the gallery's row);
 every shape, with `-RequireAll` so a shape that stopped being measured fails instead of passing
@@ -79,7 +79,7 @@ pwsh tools/budget-check.ps1 -SizeCsv artifacts/size.csv -RequireAll
 
 | Pin / release | MIN | CHART | Gallery | Ceilings moved | Cause |
 |---|---|---|---|---|---|
-| RTL shaping, `604c93f` | 1 283 584 | 1 339 904 | 3 559 424 | MIN 1 240 000→1 290 000, TABLE 1 275 000→1 325 000, CHART 1 295 000→1 345 000, FORM 1 280 000→1 335 000, RICH 1 305 000→1 355 000; gallery kept at 3.40 MiB | `CUI_TEXT_SHAPING` compiled in: Unicode 17 bidi data and the Arabic shaper linked into every app; +45 056 B gallery, +47 104–55 808 B shapes |
+| RTL shaping, `604c93f` | 1 283 584 | 1 339 904 | 3 559 936 | MIN 1 240 000→1 290 000, TABLE 1 275 000→1 325 000, CHART 1 295 000→1 345 000, FORM 1 280 000→1 335 000, RICH 1 305 000→1 355 000; gallery kept at 3.40 MiB | `CUI_TEXT_SHAPING` compiled in: Unicode 17 bidi data and the Arabic shaper linked into every app; +45 568 B gallery, +47 104–55 808 B shapes |
 | 1.6.0-rc.1, `604c93f` | 1 234 432 | 1 291 264 | 3 514 368 | none | direct Ui, protected recording and lifetime checks; shared generated bodies recover the initial gallery-only inlining regression |
 | Phase 1 pre-stable runtime hardening, `604c93f` | 1 233 408 | 1 290 752 | — | none | owned native app lifetime, wake/close handling and exception containment; +512 B MIN/CHART and +1 024 B TABLE/FORM/RICH versus the prior review snapshot |
 | `604c93f` review verification | 1 232 896 | 1 290 240 | 3 535 360 | none | fullscreen composed-chrome fixes and cached tab badges, SDK 11.0.100; differences from the initial sync are not an isolated comparison |

@@ -12,7 +12,7 @@ Stable patches cannot break the public contract just to align upstream. Breaking
 new explicitly documented compatibility boundary.
 
 ```xml
-<Version>1.6.0</Version>
+<Version>1.6.1</Version>
 ```
 
 Before approving a stable release, complete the gates below and review the
@@ -25,7 +25,7 @@ app writes into its project or `#:sdk` directive (`TemplateVersionTests` fails i
 and the gallery's `ReleaseVersion`. `pwsh tools/regen.ps1` moves `catalog.json`, which is
 generated.
 
-Use NuGet SemVer candidates such as `1.6.0-rc.2`, then `1.6.0` only after release approval.
+Use NuGet SemVer candidates such as `1.6.0-rc.2`, then `1.6.1` only after release approval.
 The submodule already points to official CUI master at the recorded 1.6.0-family revision; never
 patch it for release preparation. Both templates pin the version they shipped with; pass
 `--CuiSharpVersion <version>` to choose another. Update the README's SDK example and dated
@@ -163,7 +163,7 @@ dotnet cui tree --project CuiSharp.App --no-build
 Exercise the whole release without pushing packages or deploying Pages:
 
 ```sh
-gh workflow run release.yml --ref main -f version=1.6.0 -f dry_run=true
+gh workflow run release.yml --ref main -f version=1.6.1 -f dry_run=true
 ```
 
 Manual runs default to `dry_run`; publication requires a tag. Confirm the native, browser and pack
@@ -174,7 +174,7 @@ contents, and pushes with NuGet trusted publishing (OIDC), so no key is stored i
 Tagging is the whole act:
 
 ```sh
-git tag -a v1.6.0 -m "CuiSharp 1.6.0" && git push --tags
+git tag -a v1.6.1 -m "CuiSharp 1.6.1" && git push --tags
 ```
 
 To publish by hand instead — a local dry run, or a yanked release — the order matters:

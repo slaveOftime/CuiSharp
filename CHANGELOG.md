@@ -4,7 +4,7 @@ Every user-visible change, newest first. Pre-1.0 the minor number carries new su
 carries fixes. The section for a tag is what the GitHub release publishes, so the two cannot say
 different things.
 
-## [1.6.1] — unreleased
+## [1.6.1] — 2027-01-02
 
 ### Added
 
@@ -18,6 +18,10 @@ different things.
   that covers the script with `ui.UseSystemFontFallbacks()` or `ui.LoadFont(...)`/`SetFont(...)`:
   the bundled faces are Latin-only. Text areas, IME composition and some custom-drawn components
   (charts, gauges, mixer controls, node editor) do not mirror yet.
+- **Persian RTL sample.** `samples/rtl.cs` is a single-file right-to-left reference app with a
+  mirrored dashboard, forms, localized Persian date names, a searchable orders table, Persian
+  shaping and mixed bidi; it references the CuiSharp source project directly and loads a Persian
+  face from `CUISHARP_RTL_FONT` or the system fallback.
 
 ### Changed
 
