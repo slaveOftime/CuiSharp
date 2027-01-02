@@ -448,10 +448,16 @@ the layout cannot say it for you.
 left to right, inherited down the tree. `Direction.Rtl` on the outermost container mirrors every
 row, wrapped row, column, grid and stack inside it — start/end alignment and horizontal padding
 follow the direction, vertical positions do not — and `Direction.Ltr` overrides an RTL parent.
-`Direction.Auto` picks the first strong character in descendant text only when upstream's
-`CUI_TEXT_SHAPING` build flag is on; CuiSharp's native build leaves it off, so `Auto` resolves to
-LTR — keep RTL explicit. Draw calls stay in physical coordinates (`DrawRect` x grows right in both
-directions), and code, hex and number views keep left to right on purpose.
+For the whole app set `Direction.Rtl` once: `CuiAppOptions.Direction` on a window or headless run,
+`CuiBrowserOptions.Direction` in the browser, or `direction:` on `CuiSurface.Create`,
+`CuiSurface.CreateGpu`, `HeadlessApp.Start` or `TestApp.Start`. CuiSharp compiles CUI with
+`CUI_TEXT_SHAPING`, so `Direction.Auto` picks the first strong character in descendant text and a
+container's direction is the paragraph base for bidi text; single-line fields edit RTL and mixed
+text by reading order. Load a face with the script's glyphs with `ui.UseSystemFontFallbacks()` or
+`ui.LoadFont(...)`/`SetFont(...)` — the bundled faces are Latin-only. Layout mirrors, while code,
+hex, numbers and components that draw their own axes keep left to right on purpose; text areas,
+charts, gauges, the mixer and the node editor do not mirror yet. Draw calls stay in physical
+coordinates (`DrawRect` x grows right in both directions).
 
 ## Options are structs of fields
 

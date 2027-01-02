@@ -112,12 +112,12 @@ for backend in "${selected[@]}"; do
   # directory would only reconfigure the first backend instead of building the second.
   cmake -S "$src" -B "$src/build-$backend-shared" -G "Unix Makefiles" \
         -DCMAKE_BUILD_TYPE=Release -DCUI_BUILD_TESTS=OFF -DCUI_BUILD_EXAMPLES=OFF \
-        -DCUI_WITH_APP=ON -DCUI_PLATFORM="$backend" -DCUI_BUILD_SHARED=ON "${backends[@]}"
+        -DCUI_WITH_APP=ON -DCUI_TEXT_SHAPING=ON -DCUI_PLATFORM="$backend" -DCUI_BUILD_SHARED=ON "${backends[@]}"
   cmake --build "$src/build-$backend-shared" -j"$jobs"
   echo "==> $backend (static, for NativeAOT)"
   cmake -S "$src" -B "$src/build-$backend-static" -G "Unix Makefiles" \
         -DCMAKE_BUILD_TYPE=Release -DCUI_BUILD_TESTS=OFF -DCUI_BUILD_EXAMPLES=OFF \
-        -DCUI_WITH_APP=ON -DCUI_PLATFORM="$backend" "${backends[@]}"
+        -DCUI_WITH_APP=ON -DCUI_TEXT_SHAPING=ON -DCUI_PLATFORM="$backend" "${backends[@]}"
   cmake --build "$src/build-$backend-static" -j"$jobs"
 
   # VERSION/SOVERSION turn the shared build into libcui.so.1.5.0 plus symlinks; cp follows the
@@ -153,6 +153,7 @@ provenance="$out/native-provenance.txt"
     *) echo "ERROR: unsupported native build host" >&2; exit 1 ;;
   esac
   echo "backends=${selected[*]}"
+  echo "text-shaping=on"
   echo "built-on=$( . /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}" || echo unknown)"
   echo "cc=$("${CC:-cc}" --version 2>/dev/null | head -1)"
 } > "$provenance"

@@ -9,6 +9,9 @@ public sealed class CuiBrowserOptions
     /// <summary>The accent the surface starts with.</summary>
     public Accent Accent { get; set; } = Accent.Neutral;
 
+    /// <summary>Base reading direction inherited by the whole page. Default left to right.</summary>
+    public Direction Direction { get; set; } = Direction.Inherit;
+
     /// <summary>The document title, or null to keep the page's title.</summary>
     public string? Title { get; set; }
 

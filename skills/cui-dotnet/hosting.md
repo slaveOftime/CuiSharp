@@ -32,6 +32,13 @@ in initialization and drawing appear inline. There is no data binding or synchro
 `TestApp` and `HeadlessApp`) instead draws only when driven. `FrameStats` reports the cost of app
 drawing, not native layout and paint; a surface exposes its sample as `LastFrame`.
 
+Set `CuiAppOptions.Direction = Direction.Rtl` once for a right-to-left app. A window wraps its
+frames in a full-window RTL box because CUI's window description has no direction field; a headless
+run sets the direction on its context instead. `CuiSurface.Create(..., direction: ...)`,
+`TestApp.Start(..., direction: ...)` and `CuiBrowserOptions.Direction` take the same value, and
+`Box.Direction` overrides it for a subtree. Load a font with the script's glyphs (the bundled faces
+are Latin-only).
+
 ## Window placement, monitors and units
 
 `CuiWindow.TryGetPlacement(out WindowPlacement)` reads the normal size and place while the window

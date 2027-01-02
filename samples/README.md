@@ -1,10 +1,10 @@
 # File-based samples
 
-Eight self-contained CuiSharp apps, one `.cs` file each. Each pins either
+Nine self-contained CuiSharp apps, one `.cs` file each. Each pins either
 `#:package CuiSharp@1.6.0` or `#:project ../src/CuiSharp/CuiSharp.csproj`, with the other line
 kept commented out beside it for local development, and they share the same run / publish / headless
 recipe. The icon beside each file is what the published window uses. [`publish.cs`](publish.cs) is a
-file-based script that publishes all eight apps as release native-AOT binaries
+file-based script that publishes all nine apps as release native-AOT binaries
 (`dotnet run samples/publish.cs`); it is not itself an app.
 
 Changing one? [AGENTS.md](AGENTS.md) is the conventions page: file shape, C# style, frame rules,
@@ -20,6 +20,7 @@ and the commands that verify a sample before you say it works.
 | [`hotkey.cs`](hotkey.cs) | A Windows hotkey manager: bind a global key to an app, optionally capturing the foreground selection first. |
 | [`kanban.cs`](kanban.cs) | A native board and calendar over one JSON file, with optional Git sync, Microsoft 365 sign-in and subscribed ICS calendars. |
 | [`theme-generator.cs`](theme-generator.cs) | A theme generator: every design token CUI draws with — radii, control heights, the type scale, motion, all 34 palette colours with their alpha, the four tones and the six shadow layers — edited live beside a preview of the controls that carry them, with the window's own backdrop, opacity and caption, and the state copied out as `CuiAppOptions` and `Design.Apply(ui)` C#. Publishes to one self-contained executable. |
+| [`rtl.cs`](rtl.cs) | A Persian, right-to-left reference app: mirrored dashboard, forms, Persian date names, searchable orders table, Persian shaping and mixed bidi. References the CuiSharp source project directly and loads a Persian face (`CUISHARP_RTL_FONT` or the system fallback). |
 
 The packaged samples that display names or paths from the machine call `ui.UseSystemFontFallbacks()` every frame: the bundled faces are Latin, and a
 folder name, a download name, a music tag, a file path or an app name can be written in any script — or carry an
@@ -39,6 +40,7 @@ dotnet run download.cs
 dotnet run file.cs
 dotnet run hotkey.cs
 dotnet run theme-generator.cs
+dotnet run rtl.cs
 ```
 
 `disk.cs` also takes folders: `dotnet run disk.cs -- <folder> [folder...]`.

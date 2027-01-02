@@ -145,8 +145,9 @@ internal static class Host
 }
 ```
 
-`CuiBrowserOptions` sets the starting theme/accent, title, optional CJK and emoji fallback font URLs,
-software incremental rendering, and `LocationChanged` for application-owned routing. The callback
+`CuiBrowserOptions` sets the starting theme/accent, reading direction, title, optional CJK and emoji
+fallback font URLs, software incremental rendering, and `LocationChanged` for application-owned
+routing. The callback
 receives the page's path, query and fragment at startup and browser navigation. JavaScript exports
 are internal transport, not managed application API. Gallery test configuration belongs to the
 gallery's index page, not the options of every shipped application. `CuiTarget` picks the

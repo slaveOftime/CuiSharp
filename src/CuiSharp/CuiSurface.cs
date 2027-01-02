@@ -25,7 +25,7 @@ public enum RendererKind
 
 /// <summary>
 /// A CUI context with no window, rendered by the built-in software rasterizer or handed to a
-/// GPU renderer as draw data (<see cref="CreateGpu"/>).
+/// GPU renderer as draw data (<see cref="CreateGpu(int, int, in NativeRendererIface, float, Theme, Accent, Direction)"/>).
 /// <para>
 /// This is the piece that makes UI code testable: the same <see cref="CuiApp"/>
 /// draw callback can run here, produce real pixels, and be asserted on in a unit
@@ -164,6 +164,17 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// </summary>
     public IReadOnlyList<Exception> Faults => _faults;
 
+    /// <summary>Creates a software surface with the default reading direction.</summary>
+    // Keep the pre-direction CLR signature; only the longer overload has optional parameters.
+    public static CuiSurface Create(
+        int width,
+        int height,
+        float scale,
+        int threads,
+        Theme theme,
+        Accent accent,
+        bool loadSystemCjk) => Create(width, height, scale, threads, theme, accent, loadSystemCjk, Direction.Inherit);
+
     /// <summary>Creates a windowless context backed by the software rasterizer.</summary>
     /// <remarks>
     /// <paramref name="theme"/> and <paramref name="accent"/> are the same two a window takes, so
@@ -171,6 +182,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// <paramref name="loadSystemCjk"/> is the same opt-in as
     /// <see cref="CuiAppOptions.LoadSystemCjk"/>: it loads the system's CJK face (17 to 20 MB)
     /// as a text fallback when the context is made.
+    /// <paramref name="direction"/> is the context's base reading direction, inherited by the
+    /// whole tree; <see cref="Direction.Inherit"/> leaves the root left to right.
     /// </remarks>
     public static CuiSurface Create(
         int width,
@@ -179,7 +192,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
         int threads = 1,
         Theme theme = Theme.Light,
         Accent accent = Accent.Neutral,
-        bool loadSystemCjk = false)
+        bool loadSystemCjk = false,
+        Direction direction = Direction.Inherit)
     {
         ValidateViewport(width, height, scale);
 
@@ -197,6 +211,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
             Theme = theme,
             Accent = accent,
             LoadSystemCjk = (byte)(loadSystemCjk && !OperatingSystem.IsLinux() ? 1 : 0),
+            Direction = direction,
         };
 
         nint ctx = Native.Create(in desc);
@@ -224,12 +239,23 @@ public sealed unsafe partial class CuiSurface : IDisposable
         }
     }
 
+    /// <summary>Creates a GPU surface with the default reading direction.</summary>
+    public static CuiSurface CreateGpu(
+        int width,
+        int height,
+        in NativeRendererIface textures,
+        float scale,
+        Theme theme,
+        Accent accent) => CreateGpu(width, height, in textures, scale, theme, accent, Direction.Inherit);
+
     /// <summary>Creates a windowless context for a GPU renderer (WebGL2 in the browser).</summary>
     /// <remarks>
     /// No rasterizer runs inside the process: the surface produces <c>cui_draw_data</c> and the
     /// host draws it — a JS WebGL2 renderer reads <see cref="GetDrawData"/> straight out of wasm
     /// memory. <paramref name="textures"/> must supply the texture callbacks (create, update,
     /// destroy), because CUI uploads its font atlas through them on the first text it draws.
+    /// <paramref name="direction"/> is the context's base reading direction, inherited by the
+    /// whole tree; <see cref="Direction.Inherit"/> leaves the root left to right.
     /// The desktop GL renderer is a different path: use a window, not this method.
     /// </remarks>
     public static CuiSurface CreateGpu(
@@ -238,7 +264,8 @@ public sealed unsafe partial class CuiSurface : IDisposable
         in NativeRendererIface textures,
         float scale = 1f,
         Theme theme = Theme.Light,
-        Accent accent = Accent.Neutral)
+        Accent accent = Accent.Neutral,
+        Direction direction = Direction.Inherit)
     {
         ValidateViewport(width, height, scale);
         if (textures.TextureCreate == 0 || textures.TextureUpdate == 0 || textures.TextureDestroy == 0)
@@ -252,6 +279,7 @@ public sealed unsafe partial class CuiSurface : IDisposable
             Renderer = textures,
             Theme = theme,
             Accent = accent,
+            Direction = direction,
         };
 
         nint ctx = Native.Create(in desc);

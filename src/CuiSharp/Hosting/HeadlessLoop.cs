@@ -137,7 +137,8 @@ public static class HeadlessLoop
             height,
             theme: window.Theme,
             accent: window.Accent,
-            loadSystemCjk: window.LoadSystemCjk);
+            loadSystemCjk: window.LoadSystemCjk,
+            direction: window.Direction);
         try
         {
             return Run(app, input, output);

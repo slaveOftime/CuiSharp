@@ -203,6 +203,7 @@ public struct CuiSharp.Box
   public field System.String? Id
 public sealed class CuiSharp.Browser.CuiBrowserOptions
   public CuiSharp.Accent Accent { get; set; }
+  public CuiSharp.Direction Direction { get; set; }
   public CuiSharp.Theme Theme { get; set; }
   public System.Action<System.String>? LocationChanged { get; set; }
   public System.Boolean Incremental { get; set; }
@@ -602,6 +603,7 @@ public sealed class CuiSharp.CuiApp : System.IDisposable
 public sealed record CuiSharp.CuiAppOptions : System.IEquatable<CuiSharp.CuiAppOptions>
   public CuiSharp.Accent Accent { get; set; }
   public CuiSharp.Backdrop Backdrop { get; set; }
+  public CuiSharp.Direction Direction { get; set; }
   public CuiSharp.IFileDialogProvider? FileDialog { get; set; }
   public CuiSharp.Renderer Renderer { get; set; }
   public CuiSharp.Theme Theme { get; set; }
@@ -702,8 +704,10 @@ public sealed class CuiSharp.CuiSurface : System.IDisposable
   public System.Nullable<CuiSharp.RectF> LastDamage { get; }
   public System.Single Scale { get; }
   public System.String? DroppedFile(System.Int32 index)
-  public static CuiSharp.CuiSurface Create(System.Int32 width, System.Int32 height, System.Single scale = 1.0f, System.Int32 threads = 1, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)
-  public static CuiSharp.CuiSurface CreateGpu(System.Int32 width, System.Int32 height, in CuiSharp.Rendering.RendererCallbacks textures, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral)
+  public static CuiSharp.CuiSurface Create(System.Int32 width, System.Int32 height, System.Single scale = 1.0f, System.Int32 threads = 1, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.CuiSurface Create(System.Int32 width, System.Int32 height, System.Single scale, System.Int32 threads, CuiSharp.Theme theme, CuiSharp.Accent accent, System.Boolean loadSystemCjk)
+  public static CuiSharp.CuiSurface CreateGpu(System.Int32 width, System.Int32 height, in CuiSharp.Rendering.RendererCallbacks textures, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.CuiSurface CreateGpu(System.Int32 width, System.Int32 height, in CuiSharp.Rendering.RendererCallbacks textures, System.Single scale, CuiSharp.Theme theme, CuiSharp.Accent accent)
   public void BeginFrame(System.Single deltaSeconds = 0.016666668f)
   public void Click(CuiSharp.MouseButton button = CuiSharp.MouseButton.Left)
   public void Dispose()
@@ -1473,8 +1477,10 @@ public class CuiSharp.Hosting.HeadlessApp : System.IDisposable
   public System.String PrintLayout()
   public System.String SavePng(System.String? path = null, System.Boolean parked = true)
   public override System.String ToString()
-  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)
-  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)
+  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.DrawFn draw, System.Int32 width, System.Int32 height, System.Single scale, CuiSharp.Theme theme, CuiSharp.Accent accent, System.Boolean loadSystemCjk)
+  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.Hosting.HeadlessApp Start(CuiSharp.Hosting.Component root, System.Int32 width, System.Int32 height, System.Single scale, CuiSharp.Theme theme, CuiSharp.Accent accent, System.Boolean loadSystemCjk)
   public void Dispose()
 public readonly struct CuiSharp.Hosting.HeadlessApp+WaitOutcome
   public System.Boolean Satisfied { get; }
@@ -4174,5 +4180,7 @@ public static class CuiSharp.Testing.GoldenPng
   public static System.Boolean Updating { get; }
   public static System.String? Compare(CuiSharp.Hosting.HeadlessApp app, System.String path, System.Double tolerance = 0.001, System.Int32 channelTolerance = 2)
 public sealed class CuiSharp.Testing.TestApp : CuiSharp.Hosting.HeadlessApp
-  public static CuiSharp.Testing.TestApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)
-  public static CuiSharp.Testing.TestApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false)
+  public static CuiSharp.Testing.TestApp Start(CuiSharp.DrawFn draw, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.Testing.TestApp Start(CuiSharp.DrawFn draw, System.Int32 width, System.Int32 height, System.Single scale, CuiSharp.Theme theme, CuiSharp.Accent accent, System.Boolean loadSystemCjk)
+  public static CuiSharp.Testing.TestApp Start(CuiSharp.Hosting.Component root, System.Int32 width = 1024, System.Int32 height = 768, System.Single scale = 1.0f, CuiSharp.Theme theme = CuiSharp.Theme.Light, CuiSharp.Accent accent = CuiSharp.Accent.Neutral, System.Boolean loadSystemCjk = false, CuiSharp.Direction direction = CuiSharp.Direction.Inherit)
+  public static CuiSharp.Testing.TestApp Start(CuiSharp.Hosting.Component root, System.Int32 width, System.Int32 height, System.Single scale, CuiSharp.Theme theme, CuiSharp.Accent accent, System.Boolean loadSystemCjk)

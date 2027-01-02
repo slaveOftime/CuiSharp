@@ -76,8 +76,8 @@ internal static unsafe partial class CuiBrowserInterop
 
         _gpu = useGpu;
         _surface = useGpu
-            ? CuiSurface.CreateGpu(1, 1, GpuTextures(), theme: _options.Theme, accent: _options.Accent)
-            : CuiSurface.Create(1, 1, theme: _options.Theme, accent: _options.Accent);
+            ? CuiSurface.CreateGpu(1, 1, GpuTextures(), theme: _options.Theme, accent: _options.Accent, direction: _options.Direction)
+            : CuiSurface.Create(1, 1, theme: _options.Theme, accent: _options.Accent, direction: _options.Direction);
         _surface.SetPlatform(new NativePlatformIface
         {
             User = (nint)(delegate* unmanaged[Cdecl]<float, float, float, void>)&TextInputRectThunk,

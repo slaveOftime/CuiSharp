@@ -62,6 +62,32 @@ public sealed unsafe class GpuSurfaceTests
     }
 
     [Fact]
+    public void APreDirectionGpuFactoryStillUploadsAndReleasesTheAtlas()
+    {
+        GpuFactory create = HostBinaryCompatibilityTests.Factory<GpuFactory>(
+            typeof(CuiSurface), nameof(CuiSurface.CreateGpu),
+            [typeof(int), typeof(int), typeof(NativeRendererIface).MakeByRefType(), typeof(float), typeof(Theme), typeof(Accent)]);
+        TextureCalls calls = default;
+        using (CuiSurface surface = create(96, 64, Iface(&calls), 2f, Theme.Dark, Accent.Violet))
+        {
+            surface.BeginFrame();
+            surface.Ui.Label("Legacy");
+            surface.EndFrame();
+
+            Assert.Equal(96, surface.Width);
+            Assert.Equal(64, surface.Height);
+            Assert.Equal(2f, surface.Scale);
+            Assert.Equal(Theme.Dark, surface.Ui.Theme);
+            Assert.Equal(Accent.Violet, surface.Ui.Accent);
+            Assert.True(surface.CommandCount > 0);
+            Assert.True(calls.Created > 0);
+        }
+        Assert.True(calls.Destroyed > 0);
+    }
+
+    private delegate CuiSurface GpuFactory(int width, int height, in NativeRendererIface textures, float scale, Theme theme, Accent accent);
+
+    [Fact]
     public void RedrawingTextUpdatesTheExistingAtlasInsteadOfReplacingIt()
     {
         if (!NativeReady)

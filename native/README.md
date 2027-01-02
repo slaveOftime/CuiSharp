@@ -74,7 +74,9 @@ using the minimal C standard headers in `tools/clang-include`.
 
 `native/CUI/` stays at a clean upstream revision. The build stages a clean copy and applies no
 local patches: native behaviour belongs upstream, not in a build copy. See D2 in
-[ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+[ARCHITECTURE.md](../docs/ARCHITECTURE.md). The build scripts enable upstream's
+`CUI_TEXT_SHAPING` configure option (desktop shared/static and the wasm archive) so right-to-left
+text shaping and bidi ordering ship in every bind; the provenance records `text-shaping=on`.
 
 The pinned revision is `604c93f` (`v1.6.0-1-g604c93f`), the `master` branch of
 <https://github.com/yappologistic/CUI> — one test-only commit after the official `v1.6.0` tag

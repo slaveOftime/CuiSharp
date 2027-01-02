@@ -46,6 +46,7 @@ win-x64 cui.dll 24EDF8DB…348C
 win-x64 cui.lib FEB51ECF…1C03
 repository https://github.com/slaveoftime/CuiSharp @ b27a909…
 cui-rev=<CUI submodule revision>
+text-shaping=on
 os=Linux-x86_64
 built-on=Debian GNU/Linux 11 (bullseye)
 cc=gcc (Debian 10.2.1-6) 10.2.1 20210110
