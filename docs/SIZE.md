@@ -18,6 +18,14 @@ which still fits the unchanged 3.40 MiB gallery ceiling. The shape ceilings move
 `Direction.Auto`, while Latin-only text keeps its earlier path. Measured on Windows x64, SDK
 11.0.100; an on-demand benchmark run follows for the frame row.
 
+**The gallery's headroom is now smaller than the compiler-version spread.** The same commit built
+locally with MSVC 19.44 measured 3 567 104 B, 1 946 B over the ceiling, while CI (MSVC 19.52)
+measures 3 559 936 B. The five shapes pass on both (local MIN 1 281 024, TABLE 1 312 256,
+CHART 1 337 856, FORM 1 324 544, RICH 1 346 560 B), so the difference is native code generation,
+not managed code or a regression. The ceiling was **not** raised: the released binary is the CI
+one and meets it. Treat the gallery's room as spent — the next change that adds linked code must
+reclaim space, and a size pass is worth doing before the next feature every app carries.
+
 The 1.6.0-rc.1 snapshot measured all five shapes and the gallery with every ceiling unchanged. The
 first direct-Ui build grew the gallery to 3 621 888 B; link maps showed larger page bodies and GC
 information. Keeping generated widget bodies shared rather than inlining reduced it to 3 514 368 B
