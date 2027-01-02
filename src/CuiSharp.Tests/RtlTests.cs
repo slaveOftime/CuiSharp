@@ -163,6 +163,105 @@ public class RtlTests
         Assert.True(firstX > secondX, $"first={firstX} second={secondX}");
     }
 
+    [DesktopFact]
+    public void ManualDirectionRootKeepsPercentageHeightsAtTheViewportEvenAfterResize()
+    {
+        foreach (Direction direction in new[] { Direction.Inherit, Direction.Ltr, Direction.Rtl, Direction.Auto })
+        {
+            using CuiApp? app = CuiApp.Create(new CuiAppOptions
+            {
+                Width = 320,
+                Height = 200,
+                Hidden = true,
+                Renderer = Renderer.Software,
+                Continuous = true,
+                Direction = direction,
+            });
+            Assert.NotNull(app);
+            float firstHeight = 0;
+            foreach (int height in new[] { 200, 300 })
+            {
+                app.SetSize(320, height);
+                float viewportHeight = 0;
+                for (int frame = 0; frame < 2; frame++)
+                {
+                    Assert.True(app.Frame());
+                    viewportHeight = app.Ui.ViewportSize().Y;
+                    DrawOverflow(app.Ui, viewportHeight);
+                }
+                Assert.True(app.Frame());
+
+                RectF rect = app.Ui.RectOf("half");
+                Assert.Equal(viewportHeight / 2, rect.H);
+                Assert.Equal(0f, rect.Y);
+                if (firstHeight == 0)
+                {
+                    firstHeight = viewportHeight;
+                }
+                else
+                {
+                    Assert.NotEqual(firstHeight, viewportHeight);
+                }
+            }
+        }
+    }
+
+    [DesktopFact]
+    public void RunDirectionRootKeepsPercentageHeightsAtTheViewportWithOverflowingContent()
+    {
+        foreach (Direction direction in new[] { Direction.Inherit, Direction.Ltr, Direction.Rtl, Direction.Auto })
+        {
+            float viewportHeight = 0;
+            RectF rect = default;
+            int frames = 0;
+            CuiWindow? window = null;
+            using Timer watchdog = new(_ =>
+            {
+                try
+                {
+                    window?.RequestClose();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }, null, TimeSpan.FromSeconds(10), Timeout.InfiniteTimeSpan);
+
+            int code = CuiApp.Run(new CuiAppOptions
+            {
+                Width = 320,
+                Height = 200,
+                Hidden = true,
+                Renderer = Renderer.Software,
+                Continuous = true,
+                Direction = direction,
+                WindowCreated = created => window = created,
+            }, ui =>
+            {
+                viewportHeight = ui.ViewportSize().Y;
+                DrawOverflow(ui, viewportHeight);
+                if (++frames == 3)
+                {
+                    rect = ui.RectOf("half");
+                    window?.RequestClose();
+                }
+            });
+
+            Assert.Equal(0, code);
+            Assert.Equal(viewportHeight / 2, rect.H);
+            Assert.Equal(0f, rect.Y);
+        }
+    }
+
+    private static void DrawOverflow(Ui ui, float viewportHeight)
+    {
+        using (ui.Box(new() { Id = "half", Height = Size.Percent(50) }))
+        {
+        }
+        using (ui.Box(new() { Height = Size.Px(viewportHeight * 2) }))
+        {
+        }
+    }
+
     private static void DrawButtons(Ui ui)
     {
         using (ui.Row(new() { Width = Size.Fill }))

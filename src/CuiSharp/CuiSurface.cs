@@ -25,7 +25,7 @@ public enum RendererKind
 
 /// <summary>
 /// A CUI context with no window, rendered by the built-in software rasterizer or handed to a
-/// GPU renderer as draw data (<see cref="CreateGpu"/>).
+/// GPU renderer as draw data (<see cref="CreateGpu(int, int, in NativeRendererIface, float, Theme, Accent, Direction)"/>).
 /// <para>
 /// This is the piece that makes UI code testable: the same <see cref="CuiApp"/>
 /// draw callback can run here, produce real pixels, and be asserted on in a unit
@@ -164,6 +164,17 @@ public sealed unsafe partial class CuiSurface : IDisposable
     /// </summary>
     public IReadOnlyList<Exception> Faults => _faults;
 
+    /// <summary>Creates a software surface with the default reading direction.</summary>
+    // Keep the pre-direction CLR signature; only the longer overload has optional parameters.
+    public static CuiSurface Create(
+        int width,
+        int height,
+        float scale,
+        int threads,
+        Theme theme,
+        Accent accent,
+        bool loadSystemCjk) => Create(width, height, scale, threads, theme, accent, loadSystemCjk, Direction.Inherit);
+
     /// <summary>Creates a windowless context backed by the software rasterizer.</summary>
     /// <remarks>
     /// <paramref name="theme"/> and <paramref name="accent"/> are the same two a window takes, so
@@ -227,6 +238,15 @@ public sealed unsafe partial class CuiSurface : IDisposable
             throw;
         }
     }
+
+    /// <summary>Creates a GPU surface with the default reading direction.</summary>
+    public static CuiSurface CreateGpu(
+        int width,
+        int height,
+        in NativeRendererIface textures,
+        float scale,
+        Theme theme,
+        Accent accent) => CreateGpu(width, height, in textures, scale, theme, accent, Direction.Inherit);
 
     /// <summary>Creates a windowless context for a GPU renderer (WebGL2 in the browser).</summary>
     /// <remarks>

@@ -456,7 +456,7 @@ public sealed unsafe class CuiApp : IDisposable
             return;
         }
 
-        Box options = new() { Direction = _direction, Width = Size.Fill, Height = Size.Fill };
+        Box options = DirectionRootBox(_ctx, _direction);
         NativeBox native = options.ToNative();
         uint id = Native.BoxBegin(_ctx, in native);
         WidgetRecorder.Push(_ctx, "Box", options.Id, id);
@@ -618,9 +618,17 @@ public sealed unsafe class CuiApp : IDisposable
     // CUI's window context has no reading-direction field in its app description, so a window
     // gets its base direction from a full-window box around the app's frame. Headless contexts
     // set the direction on their context description instead.
+    private static Box DirectionRootBox(nint context, Direction direction) => new()
+    {
+        Direction = direction,
+        Width = Size.Fill,
+        // Fill can grow to the children's minimum-content height; the window must not.
+        Height = Size.Px(Native.ViewportSize(context).Y),
+    };
+
     private static DrawFn WithRootDirection(DrawFn draw, Direction direction) => ui =>
     {
-        using (ui.Box(new Box { Direction = direction, Width = Size.Fill, Height = Size.Fill }))
+        using (ui.Box(DirectionRootBox(ui.Handle, direction)))
         {
             draw(ui);
         }

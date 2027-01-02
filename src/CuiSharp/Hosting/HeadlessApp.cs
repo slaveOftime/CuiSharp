@@ -324,6 +324,17 @@ public class HeadlessApp : IDisposable
 
     private readonly DrawFn _draw;
 
+    /// <summary>Starts a draw callback with the default reading direction.</summary>
+    // Keep the pre-direction CLR signatures without ambiguous optional-argument calls.
+    public static HeadlessApp Start(
+        DrawFn draw,
+        int width,
+        int height,
+        float scale,
+        Theme theme,
+        Accent accent,
+        bool loadSystemCjk) => Start(draw, width, height, scale, theme, accent, loadSystemCjk, Direction.Inherit);
+
     /// <summary>Starts an app that draws <paramref name="draw"/> for every frame.</summary>
     /// <param name="draw">Drawn once per frame.</param>
     /// <param name="width">Logical width in points.</param>
@@ -350,6 +361,16 @@ public class HeadlessApp : IDisposable
         app.Frame();
         return app;
     }
+
+    /// <summary>Starts a component with the default reading direction.</summary>
+    public static HeadlessApp Start(
+        Component root,
+        int width,
+        int height,
+        float scale,
+        Theme theme,
+        Accent accent,
+        bool loadSystemCjk) => Start(root, width, height, scale, theme, accent, loadSystemCjk, Direction.Inherit);
 
     /// <summary>Starts an app around one component, initializing it the way the host does.</summary>
     /// <param name="root">The component to draw.</param>
