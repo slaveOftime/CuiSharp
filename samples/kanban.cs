@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@1.6.0
+#:package CuiSharp@1.6.*
 
 // Kanban — a native board and calendar over one JSON file, with optional Git sync and Microsoft 365.
 //

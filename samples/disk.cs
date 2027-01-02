@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@1.6.0
+#:package CuiSharp@1.6.*
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -133,21 +133,24 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
     private void DrawWide(Ui ui, ScanResult? result, float width, float height)
     {
         float listWidth = Math.Clamp(width * 0.28f, 320, 420);
-        float mapHeight = Math.Max(280, height - 380);
+        float mapHeight = Math.Max(280, height - 332);
 
-        using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8, Height = Size.Fill }))
+        using (ui.Column(new Box { PadBottom = 8, Height = Size.Fill }))
         {
             HeaderView.Draw(ui, browser, result, wide: true);
-            PathView.Draw(ui, browser);
-            SummaryView.Draw(ui, result, wide: true);
-
-            using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
+            using (ui.Column(new Box { PadX = 8, Gap = 8, Height = Size.Fill }))
             {
-                _map.Draw(ui, result, browser, wide: true, mapHeight);
-                RankingPanel.Draw(ui, result, browser, Size.Fill, Size.Px(listWidth));
-            }
+                PathView.Draw(ui, browser);
+                SummaryView.Draw(ui, result, wide: true);
 
-            FooterView.Draw(ui, result, wide: true);
+                using (ui.Row(new Box { Gap = 12, Width = Size.Fill, Height = Size.Fill, Align = Align.Stretch }))
+                {
+                    _map.Draw(ui, result, browser, wide: true, mapHeight);
+                    RankingPanel.Draw(ui, result, browser, Size.Fill, Size.Px(listWidth));
+                }
+
+                FooterView.Draw(ui, result, wide: true);
+            }
         }
     }
 
@@ -155,17 +158,20 @@ internal sealed class DiskApp(Browser browser, DiskScanner scanner)
     {
         float mapHeight = Math.Clamp(height * 0.40f, 240, 420);
 
-        using (ui.Column(new Box { PadLeft = 8, PadBottom = 8, Gap = 8 }))
+        using (ui.Column(new Box { PadBottom = 8, Gap = 8 }))
         {
             HeaderView.Draw(ui, browser, result, wide: false);
-            using (ui.Scroll(new ScrollOpts { Height = Size.Fill, FadeEdges = true }))
+            using (ui.Column(new Box { PadX = 8, Gap = 8 }))
             {
-                PathView.Draw(ui, browser);
-                SummaryView.Draw(ui, result, wide: false);
-                _map.Draw(ui, result, browser, wide: false, mapHeight);
-                RankingPanel.Draw(ui, result, browser, Size.Px(440), Size.Fill);
+                using (ui.Scroll(new ScrollOpts { Height = Size.Fill, FadeEdges = true }))
+                {
+                    PathView.Draw(ui, browser);
+                    SummaryView.Draw(ui, result, wide: false);
+                    _map.Draw(ui, result, browser, wide: false, mapHeight);
+                    RankingPanel.Draw(ui, result, browser, Size.Px(440), Size.Fill);
+                }
+                FooterView.Draw(ui, result, wide: false);
             }
-            FooterView.Draw(ui, result, wide: false);
         }
     }
 }
@@ -239,7 +245,7 @@ internal static class HeaderView
     {
         if (wide)
         {
-            using (ui.Row(new Box { Align = Align.Start, Gap = 12, Wrap = true }))
+            using (ui.Row(new Box { PadLeft = 8, Align = Align.Start, Gap = 12, Wrap = true }))
             {
                 using (ui.TitleBarDragRegion(new() { Width = Size.Fill }))
                 {
@@ -251,7 +257,7 @@ internal static class HeaderView
         }
         else
         {
-            using (ui.Row(new() { Align = Align.Start }))
+            using (ui.Row(new() { PadLeft = 8, Align = Align.Start }))
             {
                 using (ui.Column(new Box { Gap = 10, Width = Size.Fill }))
                 {

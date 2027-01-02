@@ -1,5 +1,4 @@
-#:project ../src/CuiSharp/CuiSharp.csproj
-// #:package CuiSharp@1.6.1
+#:package CuiSharp@1.6.*
 #:property PublishAot=true
 #:property OptimizationPreference=Size
 #:property InvariantGlobalization=true
@@ -78,6 +77,7 @@ internal sealed class RtlDemo : IDisposable
         Theme = Theme.Light,
         Accent = Accent.Blue,
         Direction = Direction.Rtl,
+        Backdrop = Backdrop.Window,
     };
 
     public static int Run()

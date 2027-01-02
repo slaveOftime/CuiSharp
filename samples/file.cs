@@ -1,5 +1,5 @@
 // #:project ../src/CuiSharp/CuiSharp.csproj
-#:package CuiSharp@1.6.0
+#:package CuiSharp@1.6.*
 
 // ---------------------------------------------------------------------------
 // File Preview — a native CuiSharp app that previews one or more files, and
@@ -842,6 +842,7 @@ internal sealed class FileApp : IDisposable
 
         using (ui.Column(new Box
         {
+            Gap = 6,
             Height = Size.Fill,
             Bg = _chrome.Background,
         }))
