@@ -2,6 +2,7 @@ using CuiSharp.Testing;
 
 namespace CuiSharp.Tests;
 
+[Collection("ProcessWindowState")]
 public class RtlTests
 {
     [Fact]
